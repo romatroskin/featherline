@@ -395,11 +395,29 @@ class App extends StatelessWidget {
 /// Shows one widget as if it were a screen of a running app, without the
 /// app's own screens. Navigation started from inside it works. Used by the
 /// check tool and by galleries.
+///
+/// The screen sees the space it is given as its screen size, so placing a
+/// [Preview] in a phone-sized box shows the phone layout. Only one [Preview]
+/// can be on screen at a time.
 class Preview extends StatelessWidget {
-  const Preview({super.key, required this.tokens, required this.child});
+  const Preview({
+    super.key,
+    required this.tokens,
+    required this.child,
+    this.textScale,
+    this.framed = false,
+  });
 
   final Tokens tokens;
   final Widget child;
+
+  /// Multiplies text size, as the system's text size setting would. Null
+  /// keeps the surrounding setting.
+  final double? textScale;
+
+  /// Whether the preview is drawn inside a frame, away from the real screen
+  /// edges. When true the screen sees no notches, system bars or keyboard.
+  final bool framed;
 
   @override
   Widget build(BuildContext context) {
@@ -409,8 +427,26 @@ class Preview extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       onGenerateRoute: (RouteSettings settings) => _route(child, settings.name),
       onGenerateInitialRoutes: (String location) => <Route<void>>[_route(child, location)],
-      builder: (BuildContext context, Widget? navigator) =>
-          TokenSurface(tokens: tokens, child: navigator!),
+      builder: (BuildContext context, Widget? navigator) => LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints constraints) {
+          final double? textScale = this.textScale;
+          MediaQueryData media = MediaQuery.of(context).copyWith(size: constraints.biggest);
+          if (textScale != null) {
+            media = media.copyWith(textScaler: TextScaler.linear(textScale));
+          }
+          if (framed) {
+            media = media.copyWith(
+              padding: EdgeInsets.zero,
+              viewPadding: EdgeInsets.zero,
+              viewInsets: EdgeInsets.zero,
+            );
+          }
+          return MediaQuery(
+            data: media,
+            child: TokenSurface(tokens: tokens, child: navigator!),
+          );
+        },
+      ),
     );
   }
 }

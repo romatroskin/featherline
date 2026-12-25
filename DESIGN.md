@@ -12,9 +12,11 @@ stay clear of Google's trademarks.
 
 Planned developer tools, each a separate package:
 
-* **Plume** (`featherline_plume`): a gallery of every screen and example,
-  with size, theme and text-scale toggles. Built on the same previews the
-  check tool renders.
+* **Plume** (`featherline_plume`, first version built): a gallery of every
+  screen and example, with size, theme and text-scale toggles. Built on the
+  same previews the check tool renders. It keeps its own choices in plain
+  widget state, because the journal that undoes an example's changes would
+  otherwise undo the gallery's settings too.
 * **Quill** (`featherline_quill`): an inspector for state, resources and
   paged lists: current values, a fetch timeline, what changed and what
   rebuilt. Needs values to carry a name.
