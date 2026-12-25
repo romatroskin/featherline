@@ -1,6 +1,6 @@
 # Kite status
 
-Last updated: 2026-12-25. Version 0.1.0, layer 1 of 4.
+Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 started: forms.
 
 Keep this file current. It is the handover note for whoever, person or
 agent, picks the project up next.
@@ -17,6 +17,7 @@ agent, picks the project up next.
 |---|---|
 | State, computed, effect, batch | `lib/src/core/reactive.dart` |
 | Resource | `lib/src/core/resource.dart` |
+| Forms and validation | `lib/src/core/form.dart` |
 | Route matching | `lib/src/core/route_pattern.dart` |
 | Contrast maths | `lib/src/core/contrast.dart` |
 | Tokens and theme | `lib/src/ui/tokens.dart` |
@@ -30,17 +31,19 @@ agent, picks the project up next.
 
 | What | Evidence |
 |---|---|
-| Reactive core, resource, routes, contrast | 27 tests in `test/core_test.dart`. Passing on Dart 3.14.5 with a stand-in runner, and reported passing under `flutter test` on Flutter 3.50.4 by the repo owner. |
-| Every example state renders | `flutter test` in `example/` on Flutter 3.50.4: 28 cases and the token check passed, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`. Covers exceptions, overflow, tap targets, labels and contrast at phone and tablet size, light and dark. |
-| `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing under `flutter test`. The owner also reports the keyboard opening on tap in the iOS simulator. |
+| Reactive core, resource, routes, contrast | 27 tests in `test/core_test.dart`, passing on Dart 3.14.5 and reported passing under `flutter test` on Flutter 3.50.4 by the repo owner. |
+| Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/kite_check.json`. |
+| `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing. The owner reports the keyboard opening on tap in the iOS simulator. |
+| App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json` (33 of 33 tests). |
+| Form logic: rules, fields, submit, reset | 7 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. Not yet run under `flutter test`. |
 | Whole package type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **App interactions.** Search filtering, checkbox toggle, opening a todo
-  and Back are covered by `example/test/app_test.dart`, which type-checks
-  but has not been run yet. Deep links and dark mode switching have no test
-  and have not been confirmed on a device.
+* **Forms on screen.** `Input` showing a field's error, the new-todo screen
+  and its three examples, and the "add a todo through the form" test all
+  type-check but have not been run.
+* **Deep links and dark mode switching.** No test, not confirmed on a device.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
   confirmed on a device.
@@ -49,8 +52,9 @@ agent, picks the project up next.
 
 * `Input` has no selection handles. Copy and paste use the system menu on
   iOS only.
-* No pull-to-refresh, pagination, forms, auth guards, localisation, offline
+* No pull-to-refresh, pagination, auth guards, localisation, offline
   storage or permissions.
+* Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
 * Built-in strings ("Back", "Try again", "Loading") are English.
@@ -58,9 +62,9 @@ agent, picks the project up next.
 
 ## Next
 
-1. Run `example/test/app_test.dart` and fix what it finds.
-2. Layer 2: forms with validation, pagination and pull-to-refresh, auth
-   guards, tap-through tests in the check tool.
+1. Run the tests in `example/` and fix what the form screen turns up.
+2. Rest of layer 2: pagination and pull-to-refresh, auth guards, tap-through
+   steps declared in screen examples.
 
 ## How to run
 

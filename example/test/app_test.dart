@@ -10,7 +10,7 @@ void main() {
     final Override loaded = todos.withData(sampleTodos);
     loaded.apply();
 
-    await tester.pumpWidget(App(title: 'Todos', home: todoList, screens: [todoDetail]));
+    await tester.pumpWidget(App(title: 'Todos', home: todoList, screens: allScreens));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Buy milk'), findsOneWidget);
     expect(find.text('Call the dentist'), findsOneWidget);
@@ -50,5 +50,42 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     loaded.restore();
     query.set('');
+  });
+
+  testWidgets('add a todo through the form', (WidgetTester tester) async {
+    final Override loaded = todos.withData(sampleTodos);
+    loaded.apply();
+
+    await tester.pumpWidget(App(title: 'Todos', home: todoList, screens: allScreens));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('Add'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('New todo'), findsOneWidget);
+    expect(find.text('Give the todo a title'), findsNothing);
+
+    // Saving an empty form shows the error and stays on the form.
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    expect(find.text('Give the todo a title'), findsOneWidget);
+    expect(todos.data!.length, sampleTodos.length);
+
+    // Fixing the field clears the error as the user types.
+    await tester.enterText(find.byType(EditableText).first, 'Water the plants');
+    await tester.pump();
+    expect(find.text('Give the todo a title'), findsNothing);
+
+    // Saving a valid form adds the todo and returns to the list.
+    await tester.tap(find.text('Save'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('New todo'), findsNothing);
+    expect(find.text('Water the plants'), findsOneWidget);
+    expect(todos.data!.length, sampleTodos.length + 1);
+    expect(newTitle(), '');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    loaded.restore();
   });
 }

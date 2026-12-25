@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+import '../core/form.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
 import 'tokens.dart';
@@ -351,6 +352,9 @@ class Tile extends StatelessWidget {
 
 /// A single-line text field bound to a piece of state. [label] is shown
 /// above the field and announced by screen readers.
+///
+/// Given a form field (see `field`), it also shows the field's error
+/// underneath once the user has left the field or tried to submit.
 class Input extends StatefulWidget {
   const Input(this.value, {super.key, required this.label, this.hint});
 
@@ -390,7 +394,15 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
     _bind();
   }
 
-  void _focusChanged() => setState(() {});
+  void _focusChanged() {
+    // Leaving a form field the user has changed is the moment its error may
+    // start to show. An untouched field stays quiet until submit.
+    final Cell<String> value = widget.value;
+    if (!_focus.hasFocus && value is Field<String> && value.peek() != value.initial) {
+      value.touch();
+    }
+    setState(() {});
+  }
 
   /// Keeps the field in step when the state changes from elsewhere.
   void _bind() {
@@ -424,10 +436,14 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Watch(() => _field(context));
+
+  Widget _field(BuildContext context) {
     final Tokens tokens = KiteTheme.of(context);
     final TextStyle style = tokens.textStyle(.body);
     final String? hint = widget.hint;
+    final Cell<String> value = widget.value;
+    final String? error = value is Field<String> ? value.error : null;
     return fl.Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -444,8 +460,10 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                 color: tokens.surface,
                 borderRadius: BorderRadius.circular(tokens.radius),
                 border: Border.all(
-                  color: _focus.hasFocus ? tokens.primary : tokens.border,
-                  width: _focus.hasFocus ? 2 : 1,
+                  color: error != null
+                      ? tokens.danger
+                      : (_focus.hasFocus ? tokens.primary : tokens.border),
+                  width: error != null || _focus.hasFocus ? 2 : 1,
                 ),
               ),
               child: ConstrainedBox(
@@ -495,6 +513,13 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
             ),
           ),
         ),
+        if (error != null) ...<Widget>[
+          SizedBox(height: tokens.size(.xs)),
+          Semantics(
+            liveRegion: true,
+            child: Text(error, kind: .caption, color: tokens.danger),
+          ),
+        ],
       ],
     );
   }
