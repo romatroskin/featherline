@@ -1,0 +1,292 @@
+import 'package:flutter/widgets.dart';
+
+import '../core/resource.dart';
+import '../core/route_pattern.dart';
+import 'tokens.dart';
+import 'watch.dart';
+
+final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>(debugLabel: 'kite');
+
+/// A named state of a screen: which values to show in place of the real
+/// ones. The check tool renders every example of every screen.
+class Example {
+  const Example(this.name, {this.overrides = const <Override>[], this.arg});
+
+  final String name;
+  final List<Override> overrides;
+
+  /// The argument to open the screen with, for screens that take one.
+  final Object? arg;
+}
+
+/// Declares an example state for a screen.
+///
+/// ```dart
+/// example('empty', [todos.withData([])])
+/// example('loading', [todos.pending()])
+/// ```
+Example example(String name, [List<Override> overrides = const <Override>[], Object? arg]) =>
+    Example(name, overrides: overrides, arg: arg);
+
+/// A destination in the app. Create one with [screen] or [screenOf].
+sealed class Screen {
+  Screen._(String path, this.examples) : pattern = RoutePattern(path);
+
+  /// The path of this screen. It is also its deep link.
+  final RoutePattern pattern;
+
+  /// The states this screen should be checked in.
+  final List<Example> examples;
+
+  String get path => pattern.pattern;
+
+  /// The examples to check. A screen without arguments that declares none
+  /// is still checked once as it is.
+  List<Example> get effectiveExamples;
+
+  /// Builds the screen for [location] when the location fits its path.
+  Widget? _resolve(String location);
+
+  /// Builds the screen as [example] describes it. The caller applies and
+  /// restores the example's overrides.
+  Widget preview(Example example);
+}
+
+/// A screen that takes no argument.
+final class Screen0 extends Screen {
+  Screen0._(super.path, this._build, super.examples) : super._() {
+    assert(pattern.parameters.isEmpty, 'Use screenOf for a path with a parameter: $path');
+  }
+
+  final Widget Function() _build;
+
+  Widget _view() => Watch(_build);
+
+  /// Opens this screen.
+  Future<void> open() => _push(_view(), path);
+
+  /// A callback that opens this screen: `onTap: settings.go()`.
+  VoidCallback go() => open;
+
+  @override
+  List<Example> get effectiveExamples =>
+      examples.isEmpty ? const <Example>[Example('default')] : examples;
+
+  @override
+  Widget? _resolve(String location) => pattern.match(location) == null ? null : _view();
+
+  @override
+  Widget preview(Example example) => _view();
+}
+
+/// A screen that takes one argument, carried in its path.
+final class Screen1<A> extends Screen {
+  Screen1._(super.path, this._build, super.examples, this._parse, this._format) : super._() {
+    assert(
+      pattern.parameters.length == 1,
+      'screenOf needs exactly one parameter in its path, like "/todos/:id": $path',
+    );
+  }
+
+  final Widget Function(A arg) _build;
+  final A Function(String text)? _parse;
+  final String Function(A arg)? _format;
+
+  Widget _view(A arg) => Watch(() => _build(arg));
+
+  String _location(A arg) =>
+      pattern.fill(<String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'});
+
+  /// Opens this screen with [arg].
+  Future<void> open(A arg) => _push(_view(arg), _location(arg));
+
+  /// A callback that opens this screen: `onTap: todoDetail.go(todo.id)`.
+  VoidCallback go(A arg) =>
+      () => open(arg);
+
+  @override
+  List<Example> get effectiveExamples => examples;
+
+  @override
+  Widget? _resolve(String location) {
+    final Map<String, String>? values = pattern.match(location);
+    if (values == null) {
+      return null;
+    }
+    final String text = values[pattern.parameters.single]!;
+    try {
+      return _view(_parse?.call(text) ?? parseArgument<A>(text));
+    } on FormatException {
+      return null;
+    }
+  }
+
+  @override
+  Widget preview(Example example) {
+    final Object? arg = example.arg;
+    if (arg is! A) {
+      throw ArgumentError(
+        'Example "${example.name}" of $path needs an argument of type $A, '
+        'for instance example("${example.name}", [], someValue).',
+      );
+    }
+    return _view(arg);
+  }
+}
+
+/// Declares a screen without arguments.
+///
+/// ```dart
+/// final settings = screen('/settings', () => Page(title: 'Settings', [...]));
+/// ```
+///
+/// [build] may read any state or resource; the screen updates when they
+/// change.
+Screen0 screen(
+  String path,
+  Widget Function() build, {
+  List<Example> examples = const <Example>[],
+}) => Screen0._(path, build, examples);
+
+/// Declares a screen that takes one argument from its path.
+///
+/// ```dart
+/// final todoDetail = screenOf<int>('/todos/:id', (id) => ...);
+/// todoDetail.go(7); // opens /todos/7
+/// ```
+///
+/// [String], [int], [double] and [bool] arguments work as they are. For
+/// other types pass [parse] and [format] so links can be read and written.
+Screen1<A> screenOf<A>(
+  String path,
+  Widget Function(A arg) build, {
+  List<Example> examples = const <Example>[],
+  A Function(String text)? parse,
+  String Function(A arg)? format,
+}) => Screen1<A>._(path, build, examples, parse, format);
+
+Route<void> _route(Widget child, String? name) {
+  return PageRouteBuilder<void>(
+    settings: RouteSettings(name: name),
+    transitionDuration: const Duration(milliseconds: 220),
+    reverseTransitionDuration: const Duration(milliseconds: 180),
+    pageBuilder: (_, _, _) => child,
+    transitionsBuilder: (BuildContext context, Animation<double> animation, _, Widget child) {
+      if (MediaQuery.maybeDisableAnimationsOf(context) ?? false) {
+        return child;
+      }
+      final Animation<double> curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+      return FadeTransition(
+        opacity: curved,
+        child: SlideTransition(
+          position: Tween<Offset>(begin: const Offset(0.06, 0), end: Offset.zero).animate(curved),
+          child: child,
+        ),
+      );
+    },
+  );
+}
+
+Future<void> _push(Widget child, String name) {
+  final NavigatorState? navigator = _navigator.currentState;
+  if (navigator == null) {
+    throw StateError('Navigation needs a running App. Start one with runApp(App(...)).');
+  }
+  return navigator.push<void>(_route(child, name));
+}
+
+/// Goes back to the previous screen, if there is one. Usable directly as a
+/// callback: `onTap: back`.
+void back() {
+  _navigator.currentState?.maybePop();
+}
+
+/// The root of a Kite app.
+///
+/// ```dart
+/// void main() => runApp(App(home: todoList, screens: [todoDetail]));
+/// ```
+class App extends StatelessWidget {
+  const App({
+    super.key,
+    required this.home,
+    this.screens = const <Screen>[],
+    this.title = '',
+    this.light = Tokens.light,
+    this.dark = Tokens.dark,
+  });
+
+  /// The first screen.
+  final Screen0 home;
+
+  /// Every other screen that a link may open.
+  final List<Screen> screens;
+
+  /// The app's name as the system shows it.
+  final String title;
+
+  /// Design tokens for light mode.
+  final Tokens light;
+
+  /// Design tokens for dark mode.
+  final Tokens dark;
+
+  Widget? _resolve(String? location) {
+    if (location == null) {
+      return null;
+    }
+    for (final Screen candidate in <Screen>[home, ...screens]) {
+      final Widget? view = candidate._resolve(location);
+      if (view != null) {
+        return view;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return WidgetsApp(
+      navigatorKey: _navigator,
+      title: title,
+      color: light.primary,
+      debugShowCheckedModeBanner: false,
+      onGenerateRoute: (RouteSettings settings) {
+        final Widget? view = _resolve(settings.name);
+        return view == null ? null : _route(view, settings.name);
+      },
+      // An unknown link opens the home screen instead of failing.
+      onUnknownRoute: (RouteSettings settings) => _route(home._view(), home.path),
+      onGenerateInitialRoutes: (String location) {
+        final Widget? view = _resolve(location);
+        return <Route<void>>[
+          _route(home._view(), home.path),
+          if (view != null && home.pattern.match(location) == null) _route(view, location),
+        ];
+      },
+      builder: (BuildContext context, Widget? child) => KiteSurface(
+        tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
+        child: child!,
+      ),
+    );
+  }
+}
+
+/// Applies [tokens] to everything below: theme, default text and background.
+class KiteSurface extends StatelessWidget {
+  const KiteSurface({super.key, required this.tokens, required this.child});
+
+  final Tokens tokens;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return KiteTheme(
+      tokens: tokens,
+      child: DefaultTextStyle(
+        style: tokens.textStyle(.body),
+        child: ColoredBox(color: tokens.background, child: child),
+      ),
+    );
+  }
+}

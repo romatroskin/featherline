@@ -1,0 +1,24 @@
+/// Kite: a small, declarative layer on top of Flutter's widgets.
+///
+/// Import this one library in app code. To reach raw Flutter widgets, add
+/// `import 'package:flutter/widgets.dart' as fl;`.
+library;
+
+export 'package:flutter/widgets.dart'
+    show
+        BuildContext,
+        Color,
+        CrossAxisAlignment,
+        Expanded,
+        SizedBox,
+        Spacer,
+        ValueChanged,
+        VoidCallback,
+        Widget,
+        runApp;
+
+export 'core.dart';
+export 'src/ui/components.dart';
+export 'src/ui/screen.dart';
+export 'src/ui/tokens.dart';
+export 'src/ui/watch.dart';

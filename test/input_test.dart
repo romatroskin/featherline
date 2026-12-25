@@ -1,0 +1,33 @@
+import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kite/kite.dart';
+
+void main() {
+  testWidgets('tapping the field opens the keyboard; typing and state stay in step', (
+    WidgetTester tester,
+  ) async {
+    final query = state('');
+    final home = screen(
+      '/',
+      () => Page(title: 'Search', [Input(query, label: 'Search', hint: 'Find a todo')]),
+    );
+
+    await tester.pumpWidget(App(home: home));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Find a todo'), findsOneWidget);
+    expect(tester.testTextInput.isVisible, isFalse);
+
+    await tester.tap(find.byType(EditableText));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.testTextInput.isVisible, isTrue, reason: 'a tap should open the keyboard');
+
+    await tester.enterText(find.byType(EditableText), 'milk');
+    await tester.pump();
+    expect(query(), 'milk');
+    expect(find.text('Find a todo'), findsNothing);
+
+    query.set('eggs');
+    await tester.pump();
+    expect(find.text('eggs'), findsOneWidget);
+  });
+}

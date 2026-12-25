@@ -1,0 +1,394 @@
+import 'dart:async';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kite/core.dart';
+
+Future<void> tick([int ms = 0]) => Future<void>.delayed(Duration(milliseconds: ms));
+
+void main() {
+  group('state', () {
+    test('reads and writes', () {
+      final count = state(0);
+      expect(count(), 0);
+      count.set(2);
+      count.update((n) => n + 1);
+      expect(count(), 3);
+      count.value = 9;
+      expect(count.value, 9);
+    });
+
+    test('equal writes do not notify', () {
+      final name = state('a');
+      var runs = 0;
+      final e = effect(() {
+        name();
+        runs++;
+      });
+      name.set('a');
+      expect(runs, 1);
+      name.set('b');
+      expect(runs, 2);
+      e.dispose();
+    });
+  });
+
+  group('computed', () {
+    test('is lazy and cached', () {
+      final a = state(1);
+      final b = state(2);
+      var computes = 0;
+      final sum = computed(() {
+        computes++;
+        return a() + b();
+      });
+      expect(computes, 0);
+      expect(sum(), 3);
+      expect(sum(), 3);
+      expect(computes, 1);
+      a.set(10);
+      expect(computes, 1);
+      expect(sum(), 12);
+      expect(computes, 2);
+    });
+
+    test('chains through other computed values', () {
+      final a = state(2);
+      final doubled = computed(() => a() * 2);
+      final plusOne = computed(() => doubled() + 1);
+      expect(plusOne(), 5);
+      a.set(5);
+      expect(plusOne(), 11);
+    });
+
+    test('drops dependencies it no longer reads', () {
+      final useA = state(true);
+      final a = state('a');
+      final b = state('b');
+      var computes = 0;
+      final picked = computed(() {
+        computes++;
+        return useA() ? a() : b();
+      });
+      expect(picked(), 'a');
+      useA.set(false);
+      expect(picked(), 'b');
+      final before = computes;
+      a.set('changed');
+      expect(picked(), 'b');
+      expect(computes, before);
+    });
+
+    test('reports a cycle', () {
+      late final Computed<int> loop;
+      loop = computed(() => loop() + 1);
+      expect(() => loop(), throwsStateError);
+    });
+  });
+
+  group('effect', () {
+    test('runs now and on change, stops when disposed', () {
+      final count = state(0);
+      final seen = <int>[];
+      final e = effect(() => seen.add(count()));
+      count.set(1);
+      count.set(2);
+      e.dispose();
+      count.set(3);
+      expect(seen, [0, 1, 2]);
+    });
+
+    test('follows computed values', () {
+      final a = state(1);
+      final even = computed(() => a().isEven);
+      final seen = <bool>[];
+      final e = effect(() => seen.add(even()));
+      a.set(2);
+      expect(seen, [false, true]);
+      e.dispose();
+    });
+
+    test('batch runs effects once', () {
+      final a = state(0);
+      final b = state(0);
+      var runs = 0;
+      final e = effect(() {
+        a();
+        b();
+        runs++;
+      });
+      batch(() {
+        a.set(1);
+        b.set(1);
+        a.set(2);
+      });
+      expect(runs, 2);
+      e.dispose();
+    });
+
+    test('untracked and peek do not subscribe', () {
+      final a = state(0);
+      final b = state(0);
+      var runs = 0;
+      final e = effect(() {
+        untracked(() => a());
+        b.peek();
+        runs++;
+      });
+      a.set(1);
+      b.set(1);
+      expect(runs, 1);
+      e.dispose();
+    });
+
+    test('an effect may write other state', () {
+      final input = state(1);
+      final output = state(0);
+      final e = effect(() => output.set(input() * 10));
+      expect(output(), 10);
+      input.set(4);
+      expect(output(), 40);
+      e.dispose();
+    });
+
+    test('a self-feeding effect is reported instead of hanging', () {
+      final n = state(0);
+      expect(() => effect(() => n.set(n() + 1)), throwsStateError);
+    });
+  });
+
+  group('tracker', () {
+    test('fires once per track call', () {
+      final a = state(0);
+      var fired = 0;
+      final tracker = Tracker(() => fired++);
+      expect(tracker.track(() => a() + 1), 1);
+      a.set(1);
+      a.set(2);
+      expect(fired, 1);
+      tracker.track(() => a());
+      a.set(3);
+      expect(fired, 2);
+      tracker.dispose();
+      a.set(4);
+      expect(fired, 2);
+    });
+  });
+
+  group('resource', () {
+    test('starts on first read and becomes ready', () async {
+      var calls = 0;
+      final r = resource(() async {
+        calls++;
+        return 42;
+      });
+      expect(calls, 0);
+      expect(r(), isA<Loading<int>>());
+      expect(calls, 1);
+      await tick();
+      expect(r(), isA<Ready<int>>());
+      expect(r.data, 42);
+      expect(r.isLoading, false);
+      r.dispose();
+    });
+
+    test('reports failure, including a synchronous throw', () async {
+      final r = resource<int>(() => throw StateError('boom'));
+      r();
+      await tick();
+      expect(r(), isA<Failed<int>>());
+      expect(r.error, isA<StateError>());
+      expect(r().hasData, false);
+      r.dispose();
+    });
+
+    test('reload keeps the old value visible and shares one fetch', () async {
+      var calls = 0;
+      final gate = <Completer<int>>[];
+      final r = resource(() {
+        calls++;
+        final c = Completer<int>();
+        gate.add(c);
+        return c.future;
+      });
+      r();
+      gate[0].complete(1);
+      await tick();
+      expect(r.data, 1);
+
+      final first = r.reload();
+      final second = r.reload();
+      expect(calls, 2);
+      expect(identical(first, second), true);
+      expect(r(), isA<Loading<int>>());
+      expect(r.data, 1);
+      gate[1].complete(2);
+      await first;
+      expect(r.data, 2);
+      r.dispose();
+    });
+
+    test('a failed reload keeps the last good value', () async {
+      var fail = false;
+      final r = resource(() async => fail ? throw 'offline' : 7);
+      r();
+      await tick();
+      fail = true;
+      await r.reload();
+      expect(r(), isA<Failed<int>>());
+      expect(r.data, 7);
+      expect(r.error, 'offline');
+      r.dispose();
+    });
+
+    test('refetches when state read by the fetch changes; latest wins', () async {
+      final query = state('a');
+      final gates = <String, Completer<String>>{};
+      final r = resource(() {
+        final q = query();
+        return (gates[q] = Completer<String>()).future;
+      });
+      r();
+      query.set('b');
+      expect(gates.keys.toList(), ['a', 'b']);
+      gates['b']!.complete('result b');
+      await tick();
+      gates['a']!.complete('result a (late)');
+      await tick();
+      expect(r.data, 'result b');
+      r.dispose();
+    });
+
+    test('retries before failing', () async {
+      var calls = 0;
+      final r = resource(
+        () async => ++calls < 3 ? throw 'flaky' : 'ok',
+        retries: 2,
+        retryDelay: const Duration(milliseconds: 1),
+      );
+      r();
+      await tick(30);
+      expect(calls, 3);
+      expect(r.data, 'ok');
+      r.dispose();
+    });
+
+    test('mutate and set change the value locally', () async {
+      final r = resource(() async => <int>[1, 2]);
+      r.mutate((l) => [...l, 99]);
+      expect(r.peek(), isA<Loading<List<int>>>());
+      r();
+      await tick();
+      r.mutate((l) => [...l, 3]);
+      expect(r.data, [1, 2, 3]);
+      r.set([]);
+      expect(r.data, isEmpty);
+      r.dispose();
+    });
+
+    test('goes stale and refreshes in the background', () async {
+      var now = DateTime(2026);
+      var calls = 0;
+      final r = resource(
+        () async => ++calls,
+        staleAfter: const Duration(minutes: 5),
+        now: () => now,
+      );
+      r();
+      await tick();
+      expect(r.data, 1);
+      now = now.add(const Duration(minutes: 4));
+      r();
+      await tick();
+      expect(calls, 1);
+      now = now.add(const Duration(minutes: 2));
+      expect(r.data, 1);
+      await tick();
+      await tick();
+      expect(calls, 2);
+      expect(r.data, 2);
+      r.dispose();
+    });
+
+    test('effects see resource changes', () async {
+      final r = resource(() async => 'x');
+      final seen = <String>[];
+      final e = effect(() => seen.add(r().runtimeType.toString()));
+      await tick();
+      expect(seen, ['Loading<String>', 'Ready<String>']);
+      e.dispose();
+      r.dispose();
+    });
+
+    test('overrides show a state without fetching, then restore', () async {
+      var calls = 0;
+      final r = resource(() async {
+        calls++;
+        return <String>['real'];
+      });
+      final empty = r.withData([]);
+      empty.apply();
+      expect(r.data, isEmpty);
+      await tick();
+      expect(calls, 0);
+      empty.restore();
+
+      final failing = r.failing('nope');
+      failing.apply();
+      expect(r.error, 'nope');
+      failing.restore();
+
+      final pending = r.pending();
+      pending.apply();
+      expect(r.isLoading, true);
+      pending.restore();
+      expect(calls, 0);
+
+      expect(r(), isA<Loading<List<String>>>());
+      await tick();
+      expect(r.data, ['real']);
+      expect(calls, 1);
+      r.dispose();
+    });
+
+    test('state overrides restore the old value', () {
+      final q = state('typed');
+      final o = q.withValue('example');
+      o.apply();
+      expect(q(), 'example');
+      o.restore();
+      expect(q(), 'typed');
+    });
+  });
+
+  group('routes', () {
+    test('match and fill', () {
+      final p = RoutePattern('/todos/:id');
+      expect(p.parameters, ['id']);
+      expect(p.match('/todos/7'), {'id': '7'});
+      expect(p.match('/todos/7?tab=notes'), {'id': '7'});
+      expect(p.match('/todos'), null);
+      expect(p.match('/users/7'), null);
+      expect(p.fill({'id': 'a b'}), '/todos/a%20b');
+      expect(RoutePattern('/').match('/'), <String, String>{});
+      expect(RoutePattern('/').fill({}), '/');
+      expect(() => p.fill({}), throwsArgumentError);
+    });
+
+    test('parse arguments by type', () {
+      expect(parseArgument<int>('12'), 12);
+      expect(parseArgument<String>('x'), 'x');
+      expect(parseArgument<double>('1.5'), 1.5);
+      expect(parseArgument<bool>('true'), true);
+      expect(() => parseArgument<int>('abc'), throwsFormatException);
+      expect(() => parseArgument<Duration>('1'), throwsArgumentError);
+    });
+  });
+
+  group('contrast', () {
+    test('matches WCAG reference values', () {
+      expect(contrastRatio(0xFF000000, 0xFFFFFFFF), closeTo(21, 0.01));
+      expect(contrastRatio(0xFFFFFFFF, 0xFFFFFFFF), closeTo(1, 0.001));
+      expect(contrastRatio(0xFF767676, 0xFFFFFFFF), closeTo(4.54, 0.01));
+    });
+  });
+}

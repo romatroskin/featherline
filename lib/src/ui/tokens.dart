@@ -1,0 +1,152 @@
+import 'package:flutter/widgets.dart';
+
+import '../core/contrast.dart';
+
+/// Spacing steps. Components take these instead of raw pixel values.
+enum Gap {
+  none(0),
+  xs(1),
+  sm(2),
+  md(4),
+  lg(6),
+  xl(8);
+
+  const Gap(this.units);
+
+  /// How many spacing units this step is.
+  final int units;
+}
+
+/// Text roles. Components take these instead of raw text styles.
+enum TextKind { title, heading, body, caption }
+
+/// The design decisions of an app: colours, spacing, shape and type.
+///
+/// Every component reads its look from here, so a brand or a dark mode is a
+/// different [Tokens] value and no component code changes.
+class Tokens {
+  const Tokens({
+    required this.background,
+    required this.surface,
+    required this.text,
+    required this.muted,
+    required this.primary,
+    required this.onPrimary,
+    required this.danger,
+    required this.border,
+    this.unit = 4,
+    this.radius = 12,
+    this.fontFamily,
+  });
+
+  /// Page background.
+  final Color background;
+
+  /// Background of raised or grouped areas such as inputs.
+  final Color surface;
+
+  /// Main text.
+  final Color text;
+
+  /// Secondary text.
+  final Color muted;
+
+  /// Brand and action colour.
+  final Color primary;
+
+  /// Text and icons drawn on [primary].
+  final Color onPrimary;
+
+  /// Errors and destructive actions.
+  final Color danger;
+
+  /// Lines and outlines.
+  final Color border;
+
+  /// One spacing unit in logical pixels. [Gap] steps are multiples of it.
+  final double unit;
+
+  /// Corner radius of buttons, inputs and cards.
+  final double radius;
+
+  /// Font family, or null for the platform default.
+  final String? fontFamily;
+
+  static const Tokens light = Tokens(
+    background: Color(0xFFFFFFFF),
+    surface: Color(0xFFF2F4F7),
+    text: Color(0xFF14161A),
+    muted: Color(0xFF555D6B),
+    primary: Color(0xFF2456E6),
+    onPrimary: Color(0xFFFFFFFF),
+    danger: Color(0xFFB3261E),
+    border: Color(0xFFD5D9E0),
+  );
+
+  static const Tokens dark = Tokens(
+    background: Color(0xFF101216),
+    surface: Color(0xFF1B1E24),
+    text: Color(0xFFF2F4F7),
+    muted: Color(0xFFA6AFBD),
+    primary: Color(0xFF8FB0FF),
+    onPrimary: Color(0xFF0B1B45),
+    danger: Color(0xFFFFB4AB),
+    border: Color(0xFF3A404C),
+  );
+
+  /// The size of a spacing step in logical pixels.
+  double size(Gap gap) => gap.units * unit;
+
+  /// The text style for a role.
+  TextStyle textStyle(TextKind kind) {
+    final (double fontSize, FontWeight weight, Color color) = switch (kind) {
+      .title => (28.0, FontWeight.w700, text),
+      .heading => (20.0, FontWeight.w600, text),
+      .body => (16.0, FontWeight.w400, text),
+      .caption => (13.0, FontWeight.w400, muted),
+    };
+    return TextStyle(
+      fontSize: fontSize,
+      fontWeight: weight,
+      color: color,
+      height: 1.3,
+      fontFamily: fontFamily,
+      decoration: TextDecoration.none,
+    );
+  }
+
+  /// Colour pairs that fail the WCAG AA text contrast minimum, described in
+  /// words. Empty when the tokens are fine.
+  List<String> contrastProblems() {
+    final pairs = <(String, Color, String, Color)>[
+      ('text', text, 'background', background),
+      ('text', text, 'surface', surface),
+      ('muted', muted, 'background', background),
+      ('muted', muted, 'surface', surface),
+      ('onPrimary', onPrimary, 'primary', primary),
+      ('primary', primary, 'background', background),
+      ('danger', danger, 'background', background),
+    ];
+    return <String>[
+      for (final (String a, Color ca, String b, Color cb) in pairs)
+        if (contrastRatio(ca.toARGB32(), cb.toARGB32()) < minimumTextContrast)
+          '$a on $b has contrast '
+              '${contrastRatio(ca.toARGB32(), cb.toARGB32()).toStringAsFixed(2)}, '
+              'below $minimumTextContrast',
+    ];
+  }
+}
+
+/// Makes [Tokens] available to the components below it.
+class KiteTheme extends InheritedWidget {
+  const KiteTheme({super.key, required this.tokens, required super.child});
+
+  final Tokens tokens;
+
+  /// The tokens in effect at [context]. Falls back to [Tokens.light].
+  static Tokens of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<KiteTheme>()?.tokens ?? Tokens.light;
+
+  @override
+  bool updateShouldNotify(KiteTheme oldWidget) => tokens != oldWidget.tokens;
+}

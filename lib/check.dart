@@ -1,0 +1,205 @@
+/// The Kite check tool: renders every example of every screen and reports
+/// what is wrong as JSON, so a person or an agent can fix it and run again.
+///
+/// Put this in `test/check_test.dart` and run `flutter test`:
+///
+/// ```dart
+/// import 'package:kite/check.dart';
+/// import 'package:my_app/main.dart';
+///
+/// void main() => checkScreens([todoList, todoDetail]);
+/// ```
+library;
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/widgets.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'src/core/resource.dart';
+import 'src/ui/screen.dart';
+import 'src/ui/tokens.dart';
+
+/// A screen size to check, in logical pixels.
+class CheckSize {
+  const CheckSize(this.name, this.width, this.height);
+
+  final String name;
+  final double width;
+  final double height;
+
+  static const CheckSize phone = CheckSize('phone', 360, 640);
+  static const CheckSize tablet = CheckSize('tablet', 820, 1180);
+}
+
+/// The line prefix that carries the JSON report in the test output.
+const String checkMarker = 'KITE_CHECK ';
+
+Map<String, Object?> _problem(
+  String kind,
+  String message, {
+  String? screen,
+  String? example,
+  String? size,
+  String? theme,
+}) => <String, Object?>{
+  'kind': kind,
+  'screen': ?screen,
+  'example': ?example,
+  'size': ?size,
+  'theme': ?theme,
+  'message': message,
+};
+
+/// Registers one test per screen, example, size and theme.
+///
+/// Each case reports:
+///
+/// * `exception`: the screen threw while building or laying out
+/// * `overflow`: content did not fit
+/// * `tap-target`: something tappable is smaller than 48 by 48
+/// * `label`: something tappable has no label for screen readers
+/// * `contrast`: text is too close in colour to its background
+/// * `tokens`: a colour pair in the design tokens fails contrast
+/// * `no-examples`: a screen with an argument declares no example
+///
+/// The full report is printed on one line starting with [checkMarker] and,
+/// when [reportPath] is set, written to that file.
+void checkScreens(
+  List<Screen> screens, {
+  List<CheckSize> sizes = const <CheckSize>[CheckSize.phone, CheckSize.tablet],
+  Tokens light = Tokens.light,
+  Tokens dark = Tokens.dark,
+  String? reportPath = 'build/kite_check.json',
+}) {
+  final problems = <Map<String, Object?>>[];
+  var cases = 0;
+  final themes = <(String, Tokens)>[('light', light), ('dark', dark)];
+
+  tearDownAll(() {
+    final report = <String, Object?>{
+      'ok': problems.isEmpty,
+      'screens': screens.length,
+      'cases': cases,
+      'problems': problems,
+    };
+    final String json = jsonEncode(report);
+    // ignore: avoid_print
+    print('$checkMarker$json');
+    if (reportPath != null) {
+      File(reportPath)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
+    }
+  });
+
+  group('kite check', () {
+    test('design tokens', () {
+      final found = <Map<String, Object?>>[
+        for (final (String name, Tokens tokens) in themes)
+          for (final String message in tokens.contrastProblems())
+            _problem('tokens', message, theme: name),
+      ];
+      problems.addAll(found);
+      expect(found, isEmpty);
+    });
+
+    for (final Screen screen in screens) {
+      final List<Example> examples = screen.effectiveExamples;
+      if (examples.isEmpty) {
+        test('${screen.path} has examples', () {
+          final Map<String, Object?> missing = _problem(
+            'no-examples',
+            'This screen takes an argument, so it needs at least one example '
+                'with a value to open it with: example("name", [], value).',
+            screen: screen.path,
+          );
+          problems.add(missing);
+          fail(missing['message']! as String);
+        });
+        continue;
+      }
+      for (final Example example in examples) {
+        for (final CheckSize size in sizes) {
+          for (final (String themeName, Tokens tokens) in themes) {
+            testWidgets('${screen.path} [${example.name}] ${size.name} $themeName', (
+              WidgetTester tester,
+            ) async {
+              cases++;
+              final found = <Map<String, Object?>>[];
+              void report(String kind, String message) => found.add(
+                _problem(
+                  kind,
+                  message,
+                  screen: screen.path,
+                  example: example.name,
+                  size: size.name,
+                  theme: themeName,
+                ),
+              );
+
+              final SemanticsHandle semantics = tester.ensureSemantics();
+              tester.view.devicePixelRatio = 1;
+              tester.view.physicalSize = Size(size.width, size.height);
+              addTearDown(tester.view.reset);
+
+              for (final Override override in example.overrides) {
+                override.apply();
+              }
+              try {
+                Widget content;
+                try {
+                  content = screen.preview(example);
+                } catch (error) {
+                  report('exception', '$error');
+                  content = const SizedBox.shrink();
+                }
+                await tester.pumpWidget(
+                  WidgetsApp(
+                    color: tokens.primary,
+                    debugShowCheckedModeBanner: false,
+                    builder: (_, _) => KiteSurface(tokens: tokens, child: content),
+                  ),
+                );
+                await tester.pump(const Duration(milliseconds: 300));
+
+                final Object? thrown = tester.takeException();
+                if (thrown != null) {
+                  final String text = thrown.toString();
+                  report(text.contains('overflowed') ? 'overflow' : 'exception', text);
+                }
+
+                final guidelines = <(String, AccessibilityGuideline)>[
+                  ('tap-target', androidTapTargetGuideline),
+                  ('label', labeledTapTargetGuideline),
+                  ('contrast', textContrastGuideline),
+                ];
+                for (final (String kind, AccessibilityGuideline guideline) in guidelines) {
+                  final Evaluation result = await guideline.evaluate(tester);
+                  if (!result.passed) {
+                    report(kind, result.reason ?? guideline.description);
+                  }
+                }
+              } finally {
+                // Take the screen down before the real values come back, so
+                // that restoring them cannot start a real fetch.
+                await tester.pumpWidget(const SizedBox.shrink());
+                for (final Override override in example.overrides.reversed) {
+                  override.restore();
+                }
+                semantics.dispose();
+              }
+
+              problems.addAll(found);
+              expect(
+                found.map((Map<String, Object?> p) => '${p['kind']}: ${p['message']}').toList(),
+                isEmpty,
+              );
+            });
+          }
+        }
+      }
+    }
+  });
+}

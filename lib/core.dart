@@ -1,0 +1,7 @@
+/// The parts of Kite that need no Flutter: state, resources and routes.
+library;
+
+export 'src/core/contrast.dart';
+export 'src/core/reactive.dart';
+export 'src/core/resource.dart';
+export 'src/core/route_pattern.dart';

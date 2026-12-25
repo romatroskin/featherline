@@ -1,0 +1,145 @@
+# Kite
+
+A small, declarative layer on top of Flutter's `widgets` library. The goal is
+that a person or an AI agent can build a whole app with little code, one way
+to do each thing, and a tool that says what is wrong.
+
+Status: **0.1.0, layer 1 of 4.** See "What is verified" before relying on it.
+
+## The whole API
+
+Three primitives:
+
+| Primitive | What it is | Example |
+|---|---|---|
+| `state(v)` | A value the UI reacts to | `final query = state('');` |
+| `resource(fn)` | Async data with loading, error, retry, refresh | `final todos = resource(fetchTodos);` |
+| `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
+
+Supporting functions: `computed`, `effect`, `batch`, `untracked`,
+`screenOf<A>` (a screen with one argument), `example`, `back`.
+
+Eleven components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
+`Check`, `Tile`, `ListOf`, `Message`, `Spinner`. Also `Watch` for a narrow
+rebuild and `App` as the root.
+
+### State
+
+```dart
+final count = state(0);
+count();                      // read (and subscribe)
+count.set(1);                 // write
+count.update((n) => n + 1);
+final doubled = computed(() => count() * 2);
+```
+
+No classes, no `setState`, no `BuildContext`, nothing to dispose. Anything
+that reads a value updates when it changes.
+
+### Resources
+
+```dart
+final todos = resource(() => api.list('/todos'), retries: 1);
+todos();            // Loading, Ready or Failed
+todos.data;         // the value, or null
+todos.reload();     // refresh; the old value stays on screen
+todos.mutate((all) => [...all, added]);   // local change
+```
+
+State read by the fetch function before its first `await` is a dependency:
+when it changes the resource fetches again, and a late answer to the older
+request is ignored.
+
+On screen: `todos.view((items) => ...)` shows a spinner, an error with a
+retry button, or your content.
+
+### Screens and navigation
+
+```dart
+final todoDetail = screenOf<int>('/todos/:id', (id) => Page(title: 'Todo', [...]));
+
+Tile(todo.title, onTap: todoDetail.go(todo.id));   // typed
+Button('Back', onTap: back);
+```
+
+The path is the deep link. `String`, `int`, `double` and `bool` arguments
+need nothing more.
+
+### Examples and the check tool
+
+```dart
+final todoList = screen('/', () => ..., examples: [
+  example('empty', [todos.withData([])]),
+  example('loading', [todos.pending()]),
+  example('failed', [todos.failing('No connection')]),
+]);
+```
+
+`test/check_test.dart`:
+
+```dart
+void main() => checkScreens([todoList, todoDetail]);
+```
+
+`flutter test` then renders every example at phone and tablet size in light
+and dark, and prints one line starting with `KITE_CHECK` holding JSON (also
+written to `build/kite_check.json`):
+
+```json
+{"ok": false, "screens": 2, "cases": 28, "problems": [
+  {"kind": "overflow", "screen": "/", "example": "loaded",
+   "size": "phone", "theme": "light", "message": "..."}
+]}
+```
+
+Problem kinds: `exception`, `overflow`, `tap-target`, `label`, `contrast`,
+`tokens`, `no-examples`.
+
+### Theming
+
+Components read `Tokens` (colours, spacing unit, radius, font) and nothing
+else. `App(light: ..., dark: ...)` switches with the system setting.
+
+### Reaching raw Flutter
+
+Kite uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
+widgets next to them:
+
+```dart
+import 'package:flutter/widgets.dart' as fl;
+```
+
+Any Flutter widget can be a child of a Kite component and the reverse.
+
+## Running the example
+
+```sh
+cd example
+flutter create . --platforms=android,ios   # adds the platform folders
+flutter run
+flutter test                               # runs the check tool
+```
+
+Needs Flutter 3.47 or later (Dart 3.13: primary constructors and dot
+shorthands are used).
+
+## What is verified
+
+* **Reactive core, resources, route matching, contrast maths:** 27 tests in
+  `test/core_test.dart`, run and passing on Dart 3.14.5.
+* **Everything else** (components, screens, navigation, the check tool, the
+  example app): type-checked with zero analyzer issues against the Flutter
+  3.50.4 sources, but **not yet run**. The workspace it was written in had
+  no Flutter engine. Expect a first round of fixes when it first runs on a
+  device; `flutter test` in `example/` is the fastest way to find them.
+
+## Known gaps in this version
+
+* `Input` has no text selection handles or copy/paste menu. Those live in
+  Material and Cupertino, which Kite does not depend on.
+* No pull-to-refresh, pagination, forms, auth guards, localisation, offline
+  storage or permissions. These are layers 2 to 4.
+* A resource lives as long as the app. There is no per-key cache with
+  eviction yet.
+* Screens take zero or one argument.
+* Built-in component strings ("Back", "Try again", "Loading") are English.

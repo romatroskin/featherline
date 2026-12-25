@@ -1,0 +1,765 @@
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' hide Column, Page, Row, Text;
+import 'package:flutter/widgets.dart' as fl;
+
+import '../core/reactive.dart';
+import '../core/resource.dart';
+import 'tokens.dart';
+import 'watch.dart';
+
+/// Marks a component that takes up the space left over in a [Page] or
+/// [Column], such as a list.
+abstract interface class Fills {}
+
+/// The smallest comfortable touch target, in logical pixels.
+const double _minTarget = 48;
+
+List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
+  final out = <Widget>[];
+  for (final Widget child in children) {
+    if (out.isNotEmpty && gap > 0) {
+      out.add(axis == Axis.vertical ? SizedBox(height: gap) : SizedBox(width: gap));
+    }
+    out.add(child is Fills ? Expanded(child: child) : child);
+  }
+  return out;
+}
+
+/// Text in one of the app's text roles.
+class Text extends StatelessWidget {
+  const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines});
+
+  final String data;
+  final TextKind kind;
+
+  /// Overrides the role's colour.
+  final Color? color;
+
+  /// Limits the text to this many lines, ending with an ellipsis.
+  final int? maxLines;
+
+  @override
+  Widget build(BuildContext context) {
+    final TextStyle style = KiteTheme.of(context).textStyle(kind);
+    return fl.Text(
+      data,
+      style: color == null ? style : style.copyWith(color: color),
+      maxLines: maxLines,
+      overflow: maxLines == null ? null : TextOverflow.ellipsis,
+    );
+  }
+}
+
+/// Children stacked top to bottom with even spacing.
+class Column extends StatelessWidget {
+  const Column(
+    this.children, {
+    super.key,
+    this.gap = Gap.md,
+    this.align = CrossAxisAlignment.stretch,
+  });
+
+  final List<Widget> children;
+  final Gap gap;
+  final CrossAxisAlignment align;
+
+  @override
+  Widget build(BuildContext context) {
+    final bool fills = children.any((Widget c) => c is Fills);
+    return fl.Column(
+      crossAxisAlignment: align,
+      mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
+      children: _layOut(children, KiteTheme.of(context).size(gap), Axis.vertical),
+    );
+  }
+}
+
+/// Children side by side with even spacing. Wrap a child in [Expanded] to
+/// let it take the remaining width.
+class Row extends StatelessWidget {
+  const Row(
+    this.children, {
+    super.key,
+    this.gap = Gap.sm,
+    this.align = CrossAxisAlignment.center,
+  });
+
+  final List<Widget> children;
+  final Gap gap;
+  final CrossAxisAlignment align;
+
+  @override
+  Widget build(BuildContext context) {
+    return fl.Row(
+      crossAxisAlignment: align,
+      children: _layOut(children, KiteTheme.of(context).size(gap), Axis.horizontal),
+    );
+  }
+}
+
+/// Something that can be tapped, focused and activated from the keyboard,
+/// with a touch target of at least 48 by 48.
+class _Pressable extends StatefulWidget {
+  const _Pressable({required this.onTap, required this.builder});
+
+  final VoidCallback? onTap;
+  final Widget Function(BuildContext context, bool focused) builder;
+
+  @override
+  State<_Pressable> createState() => _PressableState();
+}
+
+class _PressableState extends State<_Pressable> {
+  bool _down = false;
+  bool _focused = false;
+
+  void _setDown(bool value) {
+    if (_down != value) {
+      setState(() => _down = value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final VoidCallback? onTap = widget.onTap;
+    final bool enabled = onTap != null;
+    return FocusableActionDetector(
+      enabled: enabled,
+      mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
+      onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+      actions: <Type, Action<Intent>>{
+        ActivateIntent: CallbackAction<ActivateIntent>(
+          onInvoke: (_) {
+            onTap?.call();
+            return null;
+          },
+        ),
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        onTapDown: enabled ? (_) => _setDown(true) : null,
+        onTapUp: enabled ? (_) => _setDown(false) : null,
+        onTapCancel: enabled ? () => _setDown(false) : null,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: _minTarget, minHeight: _minTarget),
+          child: AnimatedOpacity(
+            opacity: !enabled ? 0.45 : (_down ? 0.6 : 1),
+            duration: const Duration(milliseconds: 90),
+            child: widget.builder(context, _focused),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+BoxBorder? _focusRing(Tokens tokens, bool focused) =>
+    focused ? Border.all(color: tokens.text, width: 2) : null;
+
+/// How prominent a [Button] is.
+enum ButtonKind { primary, secondary, danger }
+
+/// A button with a text label. Pass null as [onTap] to disable it.
+class Button extends StatelessWidget {
+  const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary});
+
+  final String label;
+  final VoidCallback? onTap;
+  final ButtonKind kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final (Color fill, Color ink) = switch (kind) {
+      .primary => (tokens.primary, tokens.onPrimary),
+      .secondary => (tokens.surface, tokens.text),
+      .danger => (tokens.danger, tokens.background),
+    };
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        enabled: onTap != null,
+        child: _Pressable(
+          onTap: onTap,
+          builder: (BuildContext context, bool focused) => DecoratedBox(
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(tokens.radius),
+              border: _focusRing(tokens, focused),
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: tokens.size(.md),
+                vertical: tokens.size(.sm),
+              ),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: fl.Text(
+                  label,
+                  style: tokens.textStyle(.body).copyWith(color: ink, fontWeight: FontWeight.w600),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A checkbox. [label] is what screen readers announce; it is required so a
+/// checkbox can never ship unlabelled.
+class Check extends StatelessWidget {
+  const Check(this.value, {super.key, required this.label, required this.onChanged});
+
+  final bool value;
+  final String label;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final ValueChanged<bool>? onChanged = this.onChanged;
+    return MergeSemantics(
+      child: Semantics(
+        checked: value,
+        enabled: onChanged != null,
+        label: label,
+        child: _Pressable(
+          onTap: onChanged == null ? null : () => onChanged(!value),
+          builder: (BuildContext context, bool focused) => Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: value ? tokens.primary : tokens.background,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(
+                  color: focused ? tokens.text : (value ? tokens.primary : tokens.muted),
+                  width: 2,
+                ),
+              ),
+              child: SizedBox(
+                width: 24,
+                height: 24,
+                child: value ? CustomPaint(painter: _TickPainter(tokens.onPrimary)) : null,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final path = Path()
+      ..moveTo(size.width * 0.22, size.height * 0.52)
+      ..lineTo(size.width * 0.43, size.height * 0.72)
+      ..lineTo(size.width * 0.78, size.height * 0.30);
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter oldDelegate) => oldDelegate.color != color;
+}
+
+/// A row in a list: a title, optional supporting text, and optional widgets
+/// at either end. With [onTap] the title area becomes a button; [trailing]
+/// stays separately tappable.
+class Tile extends StatelessWidget {
+  const Tile(
+    this.title, {
+    super.key,
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+  });
+
+  final String title;
+  final String? subtitle;
+  final Widget? leading;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final String? subtitle = this.subtitle;
+    final Widget? leading = this.leading;
+    final Widget? trailing = this.trailing;
+    final Widget label = Padding(
+      padding: EdgeInsets.symmetric(vertical: tokens.size(.sm)),
+      child: fl.Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(title, maxLines: 2),
+          if (subtitle != null) Text(subtitle, kind: .caption, maxLines: 2),
+        ],
+      ),
+    );
+    final Widget main = onTap == null
+        ? ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: _minTarget),
+            child: Align(alignment: AlignmentDirectional.centerStart, child: label),
+          )
+        : MergeSemantics(
+            child: Semantics(
+              button: true,
+              child: _Pressable(
+                onTap: onTap,
+                builder: (BuildContext context, bool focused) => DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(tokens.radius),
+                    border: _focusRing(tokens, focused),
+                  ),
+                  child: Align(alignment: AlignmentDirectional.centerStart, child: label),
+                ),
+              ),
+            ),
+          );
+    return fl.Row(
+      children: <Widget>[
+        if (leading != null) ...<Widget>[leading, SizedBox(width: tokens.size(.sm))],
+        Expanded(child: main),
+        if (trailing != null) ...<Widget>[SizedBox(width: tokens.size(.sm)), trailing],
+      ],
+    );
+  }
+}
+
+/// A single-line text field bound to a piece of state. [label] is shown
+/// above the field and announced by screen readers.
+class Input extends StatefulWidget {
+  const Input(this.value, {super.key, required this.label, this.hint});
+
+  final Cell<String> value;
+  final String label;
+  final String? hint;
+
+  @override
+  State<Input> createState() => _InputState();
+}
+
+class _InputState extends State<Input> implements TextSelectionGestureDetectorBuilderDelegate {
+  late final TextEditingController _controller = TextEditingController(text: widget.value.peek());
+  final FocusNode _focus = FocusNode();
+
+  // Taps, double taps, long presses and drags on the field are handled by
+  // Flutter's own text gesture logic, so the caret goes where the user taps
+  // and the keyboard opens, with the conventions of each platform.
+  late final TextSelectionGestureDetectorBuilder _gestures = TextSelectionGestureDetectorBuilder(
+    delegate: this,
+  );
+
+  @override
+  final GlobalKey<EditableTextState> editableTextKey = GlobalKey<EditableTextState>();
+
+  @override
+  bool get forcePressEnabled => false;
+
+  @override
+  bool get selectionEnabled => true;
+  Effect? _sync;
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_focusChanged);
+    _bind();
+  }
+
+  void _focusChanged() => setState(() {});
+
+  /// Keeps the field in step when the state changes from elsewhere.
+  void _bind() {
+    _sync?.dispose();
+    _sync = effect(() {
+      final String next = widget.value();
+      if (_controller.text != next) {
+        _controller.value = TextEditingValue(
+          text: next,
+          selection: TextSelection.collapsed(offset: next.length),
+        );
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(Input oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.value, widget.value)) {
+      _bind();
+    }
+  }
+
+  @override
+  void dispose() {
+    _sync?.dispose();
+    _focus.removeListener(_focusChanged);
+    _focus.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final TextStyle style = tokens.textStyle(.body);
+    final String? hint = widget.hint;
+    return fl.Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        ExcludeSemantics(child: Text(widget.label, kind: .caption)),
+        SizedBox(height: tokens.size(.xs)),
+        Semantics(
+          label: widget.label,
+          hint: hint,
+          child: _gestures.buildGestureDetector(
+            behavior: HitTestBehavior.opaque,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: tokens.surface,
+                borderRadius: BorderRadius.circular(tokens.radius),
+                border: Border.all(
+                  color: _focus.hasFocus ? tokens.primary : tokens.border,
+                  width: _focus.hasFocus ? 2 : 1,
+                ),
+              ),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: _minTarget),
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: tokens.size(.md)),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Stack(
+                      children: <Widget>[
+                        if (hint != null)
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _controller,
+                            builder: (_, TextEditingValue value, _) => value.text.isEmpty
+                                ? ExcludeSemantics(
+                                    child: Text(hint, color: tokens.muted, maxLines: 1),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        EditableText(
+                          key: editableTextKey,
+                          // The gesture builder above owns pointer input.
+                          rendererIgnoresPointer: true,
+                          // Copy, paste and friends use the system's own menu
+                          // where the platform offers one (iOS).
+                          contextMenuBuilder: (BuildContext context, EditableTextState field) =>
+                              SystemContextMenu.isSupportedByField(field)
+                              ? SystemContextMenu.editableText(editableTextState: field)
+                              : const SizedBox.shrink(),
+                          controller: _controller,
+                          focusNode: _focus,
+                          style: style,
+                          cursorColor: tokens.primary,
+                          backgroundCursorColor: tokens.muted,
+                          selectionColor: tokens.primary.withValues(alpha: 0.3),
+                          keyboardType: TextInputType.text,
+                          inputFormatters: <TextInputFormatter>[
+                            FilteringTextInputFormatter.singleLineFormatter,
+                          ],
+                          onChanged: widget.value.set,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A scrolling list built from data. Shows [empty] when there are no items.
+class ListOf<T> extends StatelessWidget implements Fills {
+  const ListOf(this.items, this.item, {super.key, this.empty = 'Nothing here yet'});
+
+  final Iterable<T> items;
+  final Widget Function(T item) item;
+
+  /// The message shown in place of an empty list.
+  final String empty;
+
+  @override
+  Widget build(BuildContext context) {
+    final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
+    if (list.isEmpty) {
+      return Message(empty);
+    }
+    final Tokens tokens = KiteTheme.of(context);
+    return ListView.separated(
+      itemCount: list.length,
+      padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+      itemBuilder: (BuildContext context, int index) => item(list[index]),
+      separatorBuilder: (_, _) => SizedBox(
+        height: 1,
+        child: ColoredBox(color: tokens.border),
+      ),
+    );
+  }
+}
+
+/// A centred message for empty and error states, with an optional action.
+class Message extends StatelessWidget implements Fills {
+  const Message(this.text, {super.key, this.detail, this.action, this.onAction})
+    : assert((action == null) == (onAction == null), 'Give both action and onAction, or neither.');
+
+  final String text;
+  final String? detail;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final String? detail = this.detail;
+    final String? action = this.action;
+    return Center(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.all(tokens.size(.lg)),
+        child: fl.Column(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            fl.Text(text, style: tokens.textStyle(.heading), textAlign: TextAlign.center),
+            if (detail != null) ...<Widget>[
+              SizedBox(height: tokens.size(.sm)),
+              fl.Text(detail, style: tokens.textStyle(.caption), textAlign: TextAlign.center),
+            ],
+            if (action != null) ...<Widget>[
+              SizedBox(height: tokens.size(.md)),
+              Button(action, onTap: onAction, kind: .secondary),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// An activity indicator, announced as "Loading".
+class Spinner extends StatefulWidget {
+  const Spinner({super.key});
+
+  @override
+  State<Spinner> createState() => _SpinnerState();
+}
+
+class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
+  late final AnimationController _turn = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _turn.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    return Semantics(
+      label: 'Loading',
+      liveRegion: true,
+      child: SizedBox(
+        width: 32,
+        height: 32,
+        child: AnimatedBuilder(
+          animation: _turn,
+          builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
+        ),
+      ),
+    );
+  }
+}
+
+class _ArcPainter extends CustomPainter {
+  const _ArcPainter(this.color, this.turn);
+
+  final Color color;
+  final double turn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..strokeCap = StrokeCap.round;
+    canvas.drawArc(
+      (Offset.zero & size).deflate(2),
+      turn * 2 * math.pi,
+      1.5 * math.pi,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_ArcPainter oldDelegate) =>
+      oldDelegate.turn != turn || oldDelegate.color != color;
+}
+
+/// The frame of a screen: a title, a back button when there is somewhere to
+/// go back to, optional actions, and the content.
+///
+/// ```dart
+/// Page(title: 'Todos', [
+///   Input(query, label: 'Search'),
+///   todos.view((items) => ListOf(items, (t) => Tile(t.title))),
+/// ])
+/// ```
+class Page extends StatelessWidget {
+  const Page(
+    this.children, {
+    super.key,
+    required this.title,
+    this.actions = const <Widget>[],
+    this.gap = Gap.md,
+  });
+
+  final List<Widget> children;
+  final String title;
+
+  /// Widgets shown beside the title, typically one or two [Button]s.
+  final List<Widget> actions;
+
+  /// Spacing between the children.
+  final Gap gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
+    final bool fills = children.any((Widget c) => c is Fills);
+    final Widget content = Column(children, gap: gap);
+    return ColoredBox(
+      color: tokens.background,
+      child: SafeArea(
+        child: Padding(
+          // The bottom inset keeps content above the on-screen keyboard.
+          padding: EdgeInsets.only(
+            left: tokens.size(.md),
+            right: tokens.size(.md),
+            bottom: MediaQuery.viewInsetsOf(context).bottom,
+          ),
+          child: fl.Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SizedBox(height: tokens.size(.sm)),
+              if (canGoBack)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Button(
+                    'Back',
+                    kind: .secondary,
+                    onTap: () => Navigator.of(context).maybePop(),
+                  ),
+                ),
+              fl.Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(title, kind: .title, maxLines: 2),
+                    ),
+                  ),
+                  for (final Widget action in actions) ...<Widget>[
+                    SizedBox(width: tokens.size(.sm)),
+                    action,
+                  ],
+                ],
+              ),
+              SizedBox(height: tokens.size(.md)),
+              Expanded(
+                child: fills
+                    ? content
+                    : SingleChildScrollView(
+                        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+                        child: content,
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ResourceView<T> extends StatelessWidget implements Fills {
+  const _ResourceView(this.source, this.builder, this.loading, this.error);
+
+  final Resource<T> source;
+  final Widget Function(T data) builder;
+  final Widget? loading;
+  final Widget Function(Object error)? error;
+
+  @override
+  Widget build(BuildContext context) {
+    return Watch(() {
+      final Async<T> current = source();
+      if (current.hasData) {
+        final Widget child = builder(current.data as T);
+        return child is Fills
+            ? child
+            : Align(alignment: AlignmentDirectional.topStart, child: child);
+      }
+      if (current case Failed<T>(error: final Object problem)) {
+        return error?.call(problem) ??
+            Message(
+              'Something went wrong',
+              detail: '$problem',
+              action: 'Try again',
+              onAction: () {
+                source.reload();
+              },
+            );
+      }
+      return loading ?? const Center(child: Spinner());
+    });
+  }
+}
+
+/// Shows a resource on screen.
+extension ResourceView<T> on Resource<T> {
+  /// Builds [builder] with the data once there is some, and shows a spinner
+  /// or an error with a retry button otherwise. A refresh keeps the old
+  /// data visible. Takes up the remaining space of its [Page] or [Column].
+  Widget view(
+    Widget Function(T data) builder, {
+    Widget? loading,
+    Widget Function(Object error)? error,
+  }) => _ResourceView<T>(this, builder, loading, error);
+}
