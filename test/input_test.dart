@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kite/kite.dart';
+import 'package:featherline/featherline.dart';
 
 void main() {
   testWidgets('tapping the field opens the keyboard; typing and state stay in step', (

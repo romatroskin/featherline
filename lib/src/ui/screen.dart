@@ -5,7 +5,7 @@ import '../core/route_pattern.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
-final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>(debugLabel: 'kite');
+final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>(debugLabel: 'featherline');
 
 /// A named state of a screen: which values to show in place of the real
 /// ones. The check tool renders every example of every screen.
@@ -240,7 +240,7 @@ void back() {
   _navigator.currentState?.maybePop();
 }
 
-/// The root of a Kite app.
+/// The root of a Featherline app.
 ///
 /// ```dart
 /// void main() => runApp(App(home: todoList, screens: [todoDetail]));
@@ -303,7 +303,7 @@ class App extends StatelessWidget {
           if (view != null && home.pattern.match(location) == null) _route(view, location),
         ];
       },
-      builder: (BuildContext context, Widget? child) => KiteSurface(
+      builder: (BuildContext context, Widget? child) => TokenSurface(
         tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
         child: child!,
       ),
@@ -312,15 +312,15 @@ class App extends StatelessWidget {
 }
 
 /// Applies [tokens] to everything below: theme, default text and background.
-class KiteSurface extends StatelessWidget {
-  const KiteSurface({super.key, required this.tokens, required this.child});
+class TokenSurface extends StatelessWidget {
+  const TokenSurface({super.key, required this.tokens, required this.child});
 
   final Tokens tokens;
   final Widget child;
 
   @override
   Widget build(BuildContext context) {
-    return KiteTheme(
+    return TokenTheme(
       tokens: tokens,
       child: DefaultTextStyle(
         style: tokens.textStyle(.body),

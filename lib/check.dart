@@ -1,10 +1,10 @@
-/// The Kite check tool: renders every example of every screen and reports
+/// The Featherline check tool: renders every example of every screen and reports
 /// what is wrong as JSON, so a person or an agent can fix it and run again.
 ///
 /// Put this in `test/check_test.dart` and run `flutter test`:
 ///
 /// ```dart
-/// import 'package:kite/check.dart';
+/// import 'package:featherline/check.dart';
 /// import 'package:my_app/main.dart';
 ///
 /// void main() => checkScreens([todoList, todoDetail]);
@@ -34,7 +34,7 @@ class CheckSize {
 }
 
 /// The line prefix that carries the JSON report in the test output.
-const String checkMarker = 'KITE_CHECK ';
+const String checkMarker = 'FEATHERLINE_CHECK ';
 
 Map<String, Object?> _problem(
   String kind,
@@ -71,7 +71,7 @@ void checkScreens(
   List<CheckSize> sizes = const <CheckSize>[CheckSize.phone, CheckSize.tablet],
   Tokens light = Tokens.light,
   Tokens dark = Tokens.dark,
-  String? reportPath = 'build/kite_check.json',
+  String? reportPath = 'build/featherline_check.json',
 }) {
   final problems = <Map<String, Object?>>[];
   var cases = 0;
@@ -94,7 +94,7 @@ void checkScreens(
     }
   });
 
-  group('kite check', () {
+  group('featherline check', () {
     test('design tokens', () {
       final found = <Map<String, Object?>>[
         for (final (String name, Tokens tokens) in themes)
@@ -159,7 +159,7 @@ void checkScreens(
                   WidgetsApp(
                     color: tokens.primary,
                     debugShowCheckedModeBanner: false,
-                    builder: (_, _) => KiteSurface(tokens: tokens, child: content),
+                    builder: (_, _) => TokenSurface(tokens: tokens, child: content),
                   ),
                 );
                 await tester.pump(const Duration(milliseconds: 300));

@@ -1,4 +1,4 @@
-/// Kite: a small, declarative layer on top of Flutter's widgets.
+/// Featherline: a small, declarative layer on top of Flutter's widgets.
 ///
 /// Import this one library in app code. To reach raw Flutter widgets, add
 /// `import 'package:flutter/widgets.dart' as fl;`.

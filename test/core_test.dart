@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kite/core.dart';
+import 'package:featherline/core.dart';
 
 Future<void> tick([int ms = 0]) => Future<void>.delayed(Duration(milliseconds: ms));
 
