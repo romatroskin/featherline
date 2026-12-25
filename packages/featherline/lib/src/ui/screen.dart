@@ -2,8 +2,10 @@ import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import '../core/permission.dart';
 import '../core/route_pattern.dart';
 import '../core/storage.dart';
+import 'device_permissions.dart';
 import 'device_store.dart';
 import 'strings.dart';
 import 'tokens.dart';
@@ -482,7 +484,12 @@ class App extends StatefulWidget {
     this.strings = const <String, FeatherlineStrings>{},
     this.store,
     this.secrets,
+    this.permissions,
   });
+
+  /// How permissions are asked for. Left out, the app asks the device;
+  /// under `flutter test` a [MemoryPermissions] answers instead.
+  final PermissionGate? permissions;
 
   /// Where secrets are kept. Left out, the app keeps them in the device's
   /// protected storage with a [SecretStore]; under `flutter test` they stay
@@ -545,6 +552,13 @@ class _AppState extends State<App> {
   void initState() {
     super.initState();
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
+    final PermissionGate? permissions =
+        widget.permissions ?? (onDevice ? const DevicePermissions() : null);
+    if (permissions != null) {
+      usePermissions(permissions);
+    }
+    // The user may change a permission in the system settings and come back.
+    _lifecycle = AppLifecycleListener(onResume: refreshPermissions);
     final Store? store = widget.store ?? (onDevice ? DeviceStore() : null);
     final Store? secrets = widget.secrets ?? (onDevice ? SecretStore() : null);
     // A store in memory needs no loading, so the first screen shows at once.
@@ -569,6 +583,14 @@ class _AppState extends State<App> {
         setState(() => _ready = true);
       }
     });
+  }
+
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
   }
 
   static Future<bool> _use(void Function() use) {

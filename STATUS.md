@@ -27,6 +27,7 @@ agent, picks the project up next.
 | Dates, numbers, money | `packages/featherline/lib/src/core/format.dart` |
 | Languages | `packages/featherline/lib/src/core/locale.dart`, `packages/featherline/lib/src/ui/strings.dart` |
 | Saved state | `packages/featherline/lib/src/core/storage.dart`, `packages/featherline/lib/src/ui/device_store.dart` |
+| Permissions | `packages/featherline/lib/src/core/permission.dart`, `packages/featherline/lib/src/ui/device_permissions.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
 | Tokens and theme | `packages/featherline/lib/src/ui/tokens.dart` |
@@ -58,6 +59,7 @@ working folder.
 | Continuous integration | The workflow ran on GitHub (Linux, Flutter 3.50.4) and passed: analyze, test and check. This is the first run of the suites on a machine other than the owner's Mac. |
 | Saved state | Core tests passing: restore, save, custom types, unreadable values, clear, failures. `test/storage_test.dart` runs the app over the storage plugin's in-memory stand-in: restore before the first screen, save on change, and the next start sees it. **Not yet run on a device**, where the real plugin stores the values. |
 | Secrets | Core tests passing: own store, restore, clear, not saved during previews. `test/storage_test.dart` runs the app over the secure storage plugin's test stand-in. **Not run on a device**: the real keychain has not been exercised, and the example app does not use a secret. |
+| Permissions | Core tests passing. `test/permission_test.dart` runs the app over a stand-in for the device's permission system: ask, refuse for good, open settings, return and see the change. **Not run on a device**: no real system question has been shown, and the example app asks for nothing. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -80,7 +82,10 @@ working folder.
   iOS only.
 * Saved state is not encrypted and has no versioning: a value saved in a
   shape the app can no longer read falls back to the starting value.
-* No permissions, offline queue or notifications yet.
+* No offline queue or notifications yet.
+* Permissions cover eight kinds, and location is while-in-use only. The
+  platform declarations (Info.plist, Podfile, Android manifest) are still
+  written by hand.
 * Secrets are text only. On iOS they outlive the app being deleted.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
@@ -96,8 +101,8 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. Layer 4, continued: permissions, offline, notifications. Saved state
-   and secrets are done.
+2. Layer 4, continued: offline with queued writes, notifications. Saved
+   state, secrets and permissions are done.
 4. Quill, the inspector, and Preen, the token designer.
 
 ## Before going public

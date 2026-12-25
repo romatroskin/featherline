@@ -19,6 +19,7 @@ Three primitives:
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `stored` (state that survives restarts), `secret` (the same, encrypted),
+`permission` (what the user has allowed),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
 `localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
@@ -313,6 +314,41 @@ outlives the app, so a secret can still be there after the app is deleted
 and installed again; and a macOS app needs the Keychain Sharing capability
 turned on in Xcode.
 
+### Permissions
+
+```dart
+final camera = permission(.camera);
+
+switch (camera()) {
+  .granted || .limited => Scanner(),
+  .blocked => Button('Open settings', onTap: camera.openSettings),
+  _ => Button('Allow camera', onTap: camera.request),
+}
+```
+
+A permission is state with five values: `unknown` for the first moments
+after start, `granted`, `limited` (part of it, such as selected photos),
+`denied` (the app may ask) and `blocked` (the system will not ask again;
+only the settings can change it). `request()` shows the system's question
+and `openSettings()` opens the app's settings page. When the user comes
+back to the app, every permission is looked up again, so a change made in
+the settings shows at once.
+
+The kinds are `camera`, `microphone`, `photos`, `location`, `notifications`,
+`contacts`, `calendar` and `bluetooth`.
+
+In tests, examples and Plume nothing reaches the system. An example shows a
+state with `camera.withValue(Access.blocked)`, and a test chooses the
+user's answer with `App(permissions: MemoryPermissions(answers: {...}))`.
+
+The platforms still need their own declarations, which Featherline cannot
+write for you: a usage text in `ios/Runner/Info.plist` (for the camera,
+`NSCameraUsageDescription`), the matching `PERMISSION_CAMERA=1` line in the
+`Podfile`, and a `<uses-permission>` entry in the Android manifest. Without
+them iOS reports the permission as blocked. The
+[permission_handler setup notes](https://pub.dev/packages/permission_handler#setup)
+list every key.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
@@ -347,7 +383,7 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No permissions or offline queue yet; those are the rest of layer 4.
+* No offline queue or notifications yet; those are the rest of layer 4.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who

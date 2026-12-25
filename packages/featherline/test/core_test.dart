@@ -1023,6 +1023,64 @@ void main() {
     });
   });
 
+  group('permissions', () {
+    test('start unknown, then report what the system says', () async {
+      await usePermissions(MemoryPermissions(initial: {PermissionKind.contacts: Access.granted}));
+      final contacts = permission(PermissionKind.contacts);
+      expect(contacts(), Access.unknown);
+      await Future<void>.delayed(Duration.zero);
+      expect(contacts(), Access.granted);
+      expect(contacts.allowed, true);
+      expect(identical(permission(PermissionKind.contacts), contacts), true);
+    });
+
+    test('asking gives the answer and state that reads it reacts', () async {
+      final gate = MemoryPermissions(answers: {PermissionKind.microphone: Access.blocked});
+      await usePermissions(gate);
+      final camera = permission(PermissionKind.camera);
+      final microphone = permission(PermissionKind.microphone);
+      await refreshPermissions();
+      expect(camera(), Access.denied);
+      final canScan = computed(() => camera.allowed);
+      expect(canScan(), false);
+      expect(await camera.request(), Access.granted);
+      expect(canScan(), true);
+      expect(await microphone.request(), Access.blocked);
+      expect(microphone.allowed, false);
+      expect(gate.asked, [PermissionKind.camera, PermissionKind.microphone]);
+      await microphone.openSettings();
+      expect(gate.settingsOpened, 1);
+    });
+
+    test('a refresh picks up a change made in the system settings', () async {
+      final photos = permission(PermissionKind.photos);
+      await usePermissions(MemoryPermissions());
+      expect(photos(), Access.denied);
+      await usePermissions(MemoryPermissions(initial: {PermissionKind.photos: Access.limited}));
+      expect(photos(), Access.limited);
+      expect(photos.allowed, true);
+    });
+
+    test('something blocked is not asked about again', () async {
+      await usePermissions(MemoryPermissions(initial: {PermissionKind.calendar: Access.blocked}));
+      final calendar = permission(PermissionKind.calendar);
+      await refreshPermissions();
+      expect(await calendar.request(), Access.blocked);
+    });
+
+    test('a value set for an example is not replaced by a refresh', () async {
+      await usePermissions(MemoryPermissions());
+      final bluetooth = permission(PermissionKind.bluetooth);
+      await refreshPermissions();
+      final journal = openJournal();
+      bluetooth.set(Access.blocked);
+      await refreshPermissions();
+      expect(bluetooth(), Access.blocked);
+      journal.rollback();
+      expect(bluetooth(), Access.denied);
+    });
+  });
+
   group('saved state errors', () {
     test('a failed write is reported, and the value still changes', () async {
       storeError.set(null);
