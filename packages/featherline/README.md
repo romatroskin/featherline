@@ -1,0 +1,217 @@
+# Featherline
+
+A small, declarative layer on top of Flutter's `widgets` library. The goal is
+that a person or an AI agent can build a whole app with little code, one way
+to do each thing, and a tool that says what is wrong.
+
+Status: **0.2.0 in progress.** Layer 1 is done; layer 2 has forms, guards
+and paged lists. By the PuffPuff studio. See "What is verified" before relying on it.
+
+## The whole API
+
+Three primitives:
+
+| Primitive | What it is | Example |
+|---|---|---|
+| `state(v)` | A value the UI reacts to | `final query = state('');` |
+| `resource(fn)` | Async data with loading, error, retry, refresh. `paged(fn)` is the same for lists that load page by page. | `final todos = resource(fetchTodos);` |
+| `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
+
+Supporting functions: `computed`, `effect`, `batch`, `untracked`,
+`screenOf<A>` (a screen with one argument), `guard`, `example`, `back`, and for
+forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
+`validEmail`, `pattern`, `rule`.
+
+Eleven components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
+`Check`, `Tile`, `ListOf`, `Message`, `Spinner`. Also `Watch` for a narrow
+rebuild and `App` as the root.
+
+### State
+
+```dart
+final count = state(0);
+count();                      // read (and subscribe)
+count.set(1);                 // write
+count.update((n) => n + 1);
+final doubled = computed(() => count() * 2);
+```
+
+No classes, no `setState`, no `BuildContext`, nothing to dispose. Anything
+that reads a value updates when it changes.
+
+### Resources
+
+```dart
+final todos = resource(() => api.list('/todos'), retries: 1);
+todos();            // Loading, Ready or Failed
+todos.data;         // the value, or null
+todos.reload();     // refresh; the old value stays on screen
+todos.mutate((all) => [...all, added]);   // local change
+```
+
+State read by the fetch function before its first `await` is a dependency:
+when it changes the resource fetches again, and a late answer to the older
+request is ignored.
+
+On screen: `todos.view((items) => ...)` shows a spinner, an error with a
+retry button, or your content.
+
+### Lists that load page by page
+
+```dart
+final feed = paged((int? page) async {
+  final result = await api.posts(page: page ?? 1);
+  return Chunk(result.items, next: result.isLast ? null : (page ?? 1) + 1);
+});
+
+Page(title: 'Feed', [feed.list((post) => Tile(post.title))]);
+```
+
+The function gets the cursor of the page to load (null for the first) and
+returns the items with the cursor of the next page. The cursor can be a page
+number, a token or anything else. `feed.list` loads the next page as the end
+scrolls into view, refreshes on pull-down, and shows loading and error
+states for the first page and for further pages.
+
+### Forms
+
+```dart
+final title = field('', [required(), maxLength(80)]);
+final newTodo = form([title], submit: () async {
+  await api.create(title());
+});
+
+Input(title, label: 'Title');            // shows the error under the field
+Button('Save', onTap: newTodo.action);   // disabled while submitting
+```
+
+A field is state with rules. Its error shows once the user has changed the
+field and left it, or tried to submit. `submit` runs only when every field
+is valid, cannot run twice at once, and records what it throws in
+`submitError`.
+
+### Screens and navigation
+
+```dart
+final todoDetail = screenOf<int>('/todos/:id', (id) => Page(title: 'Todo', [...]));
+
+Tile(todo.title, onTap: todoDetail.go(todo.id));   // typed
+Button('Back', onTap: back);
+```
+
+The path is the deep link. `String`, `int`, `double` and `bool` arguments
+need nothing more.
+
+### Guards
+
+```dart
+final user = state<User?>(null);
+final signedIn = guard(() => user() != null, orElse: signIn);
+
+final account = screen('/account', () => ..., requires: signedIn);
+```
+
+A guarded screen shows `orElse` in its place until the condition holds, then
+shows itself. There is no redirect to manage: signing in reveals the screen
+the user asked for, signing out hides every guarded screen at once, and
+links to a guarded screen behave the same way.
+
+### Examples and the check tool
+
+```dart
+final todoList = screen('/', () => ..., examples: [
+  example('empty', [todos.withData([])]),
+  example('loading', [todos.pending()]),
+  example('failed', [todos.failing('No connection')]),
+]);
+```
+
+The check tool is a separate package, `featherline_check`, added as a dev
+dependency so apps do not ship a test library. In `test/check_test.dart`:
+
+```dart
+import 'package:featherline_check/featherline_check.dart';
+
+void main() => checkScreens([todoList, todoDetail]);
+```
+
+An example can also walk through the screen. The check tool performs each
+step and re-checks everything after it:
+
+```dart
+example('save empty').then([
+  .tap('Save'),
+  .see('Give the todo a title'),
+  .enter('Title', 'Water the plants'),
+  .gone('Give the todo a title'),
+])
+```
+
+`tap` finds a control by its text, or a checkbox by its label. `enter` finds
+an input by its label. Navigation works inside a walk-through. Whatever a
+case changes is undone before the next one runs.
+
+`flutter test` then renders every example at phone and tablet size in light
+and dark, and prints one line starting with `FEATHERLINE_CHECK` holding JSON (also
+written to `build/featherline_check.json`):
+
+```json
+{"ok": false, "screens": 2, "cases": 28, "problems": [
+  {"kind": "overflow", "screen": "/", "example": "loaded",
+   "size": "phone", "theme": "light", "message": "..."}
+]}
+```
+
+Problem kinds: `exception`, `overflow`, `tap-target`, `label`, `contrast`,
+`tokens`, `no-examples`, `step`. A problem found during a walk-through also
+carries a `step` field such as `2: see "Give the todo a title"`.
+
+### Theming
+
+Components read `Tokens` (colours, spacing unit, radius, font) and nothing
+else. `App(light: ..., dark: ...)` switches with the system setting.
+
+### Reaching raw Flutter
+
+Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
+widgets next to them:
+
+```dart
+import 'package:flutter/widgets.dart' as fl;
+```
+
+Any Flutter widget can be a child of a Featherline component and the reverse.
+
+## Running the example
+
+The example app is in [`examples/todo`](../../examples/todo):
+
+```sh
+cd examples/todo
+flutter run
+flutter test
+```
+
+Needs Flutter 3.47 or later (Dart 3.13: primary constructors and dot
+shorthands are used).
+
+## What is verified
+
+See [STATUS.md](../../STATUS.md) for what has been run, on which Flutter
+version, and what has not. [DESIGN.md](../../DESIGN.md) explains why the API
+looks the way it does.
+
+## Known gaps in this version
+
+* `Input` has no text selection handles or copy/paste menu. Those live in
+  Material and Cupertino, which Featherline does not depend on.
+* No localisation, offline storage or permissions. These are layers 3
+  and 4.
+* Pull-to-refresh is a gesture only; there is no button for people who
+  cannot perform it, except on an empty list.
+* Form fields are text and boolean. There are no pickers or multi-line
+  input yet.
+* A resource lives as long as the app. There is no per-key cache with
+  eviction yet.
+* Screens take zero or one argument.
+* Built-in component strings ("Back", "Try again", "Loading") are English.

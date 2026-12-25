@@ -1,16 +1,38 @@
-name: featherline
-description: A small, declarative layer on top of Flutter's widgets, designed so that people and AI agents can build whole apps with little code.
-version: 0.2.0-dev
+name: featherline_workspace
+description: "The Featherline repository: the framework, its tools and examples."
 publish_to: none
-homepage: https://featherline.puffpuff.dev
-repository: https://github.com/romatroskin/featherline
 
 environment:
   sdk: ^3.13.0
-  flutter: ">=3.47.0"
 
-dependencies:
-  flutter:
-    sdk: flutter
-  flutter_test:
-    sdk: flutter
+workspace:
+  - packages/featherline
+  - packages/featherline_check
+  - examples/todo
+
+dev_dependencies:
+  melos: ^8.2.2
+
+melos:
+  scripts:
+    analyze:
+      description: Analyze every package.
+      run: dart analyze .
+      exec:
+        concurrency: 1
+
+    test:
+      description: Run the tests of every package that has them, writing build/test_report.json in each.
+      run: flutter test --file-reporter json:build/test_report.json
+      exec:
+        concurrency: 1
+      packageFilters:
+        dirExists: test
+
+    check:
+      description: Run the check tool on the example app, writing build/featherline_check.json.
+      run: flutter test test/check_test.dart
+      exec:
+        concurrency: 1
+      packageFilters:
+        scope: todo_example

@@ -166,11 +166,21 @@ Anything awkward goes back into the design.
 The rule for every area: the default must be correct, so app code is written
 only where the app differs from it.
 
+## Repository
+
+One repository, several packages, linked by pub workspaces and run with
+Melos. The tools reach into the framework (Plume and the check tool share
+previews, Quill hooks into state), so a change that touches both lands in
+one pull request. Each package still publishes separately.
+
+The check tool is its own package, `featherline_check`, so that apps depend
+on a test library only as a dev dependency. It uses the framework's public
+API and nothing else, which keeps that API honest: anything a tool needs, an
+app author can use too.
+
 ## Open questions
 
 * Per-key resource cache with eviction, versus resources that live as long
   as the app (today).
 * Screens with more than one argument, and query parameters.
-* Whether `flutter_test` should stay a dependency of the main package or the
-  check tool should move to its own package.
 * Text selection handles without Material or Cupertino.
