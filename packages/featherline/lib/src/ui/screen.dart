@@ -324,9 +324,18 @@ Widget _noBody() => const SizedBox.shrink();
 /// visited. `settings.go()` from anywhere switches to that tab, and a link
 /// to a tab's path opens the app on it. A screen opened from inside a tab
 /// covers the tabs, as on iOS and Android.
-Screen0 tabs(String path, List<TabItem> items, {List<Example> examples = const <Example>[]}) {
+///
+/// With [requires], the whole tabbed screen, bar included, is replaced by
+/// the guard's fallback while the condition does not hold: the usual way to
+/// put an app behind a sign-in.
+Screen0 tabs(
+  String path,
+  List<TabItem> items, {
+  List<Example> examples = const <Example>[],
+  Guard? requires,
+}) {
   assert(items.length >= 2, 'A tabbed screen needs at least two tabs.');
-  final Screen0 host = Screen0._(path, _noBody, examples, null, null);
+  final Screen0 host = Screen0._(path, _noBody, examples, requires, null);
   host._tabSet = _TabSet(List<TabItem>.unmodifiable(items));
   for (var i = 0; i < items.length; i++) {
     items[i].screen
