@@ -1,12 +1,19 @@
-import 'package:flutter/widgets.dart' show EditableText, SizedBox;
+import 'package:flutter/widgets.dart' show EditableText, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:featherline/featherline.dart';
 import 'package:todo_example/main.dart';
 
 /// Drives the running app the way a person would: search, toggle a todo,
 /// open it and come back.
+void usePhone(WidgetTester tester) {
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = const Size(390, 844);
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets('search, toggle, open a todo and go back', (WidgetTester tester) async {
+    usePhone(tester);
     final Override loaded = todos.withData(sampleTodos);
     loaded.apply();
 
@@ -53,6 +60,7 @@ void main() {
   });
 
   testWidgets('add a todo through the form', (WidgetTester tester) async {
+    usePhone(tester);
     final Override loaded = todos.withData(sampleTodos);
     loaded.apply();
 
@@ -87,5 +95,41 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
     loaded.restore();
+  });
+
+  testWidgets('on a tablet a todo opens beside the list', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1024, 768);
+    addTearDown(tester.view.reset);
+    final Journal journal = openJournal();
+    final Override loaded = todos.withData(sampleTodos);
+    loaded.apply();
+
+    await tester.pumpWidget(App(title: 'Todos', home: todoList, screens: allScreens));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing selected'), findsOneWidget);
+
+    // Tapping a todo shows it beside the list. The list stays, and there is
+    // no Back button because nothing was opened on top.
+    await tester.tap(find.text('Buy milk'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Oat, two cartons.'), findsOneWidget);
+    expect(find.text('Call the dentist'), findsOneWidget);
+    expect(find.text('Back'), findsNothing);
+    expect(find.text('Nothing selected'), findsNothing);
+    expect(todoDetail.shown(), 1);
+
+    // Picking another todo replaces the one shown.
+    await tester.tap(find.text('Plan the trip to Oaxaca'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Flights first, then the hotel.'), findsOneWidget);
+    expect(find.text('Oat, two cartons.'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    loaded.restore();
+    journal.rollback();
   });
 }

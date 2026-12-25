@@ -136,6 +136,8 @@ final Screen0 todoList = screen(
           subtitle: t.done ? texts().done : null,
           trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
           onTap: todoDetail.go(t.id),
+          // On a wide screen the todo opens beside the list; mark which one.
+          selected: todoDetail.shown() == t.id,
         ),
         empty: texts().noTodosMatch,
       ),
@@ -151,13 +153,13 @@ final Screen0 todoList = screen(
       .see('Buy milk'),
       .gone('Call the dentist'),
     ]),
+    // On a phone this opens the todo on top; on a tablet, beside the list.
     example('open a todo', [todos.withData(sampleTodos)]).then([
       .tap('Buy milk'),
       .see('Oat, two cartons.'),
-      .tap('Back'),
-      .see('Call the dentist'),
     ]),
   ],
+  detail: todoDetail,
 );
 
 final Screen1<int> todoDetail = screenOf<int>(

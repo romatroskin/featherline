@@ -15,6 +15,7 @@ class FeatherlineStrings {
     required this.nothingHere,
     required this.couldNotLoadMore,
     required this.refresh,
+    required this.nothingSelected,
   });
 
   /// The button that returns to the previous screen.
@@ -38,6 +39,9 @@ class FeatherlineStrings {
   /// The button that reloads an empty list.
   final String refresh;
 
+  /// Shown beside a list on a wide screen before an item is picked.
+  final String nothingSelected;
+
   static const FeatherlineStrings en = FeatherlineStrings(
     back: 'Back',
     tryAgain: 'Try again',
@@ -46,6 +50,7 @@ class FeatherlineStrings {
     nothingHere: 'Nothing here yet',
     couldNotLoadMore: 'Could not load more',
     refresh: 'Refresh',
+    nothingSelected: 'Nothing selected',
   );
 
   static const FeatherlineStrings es = FeatherlineStrings(
@@ -56,6 +61,7 @@ class FeatherlineStrings {
     nothingHere: 'Aún no hay nada',
     couldNotLoadMore: 'No se pudo cargar más',
     refresh: 'Actualizar',
+    nothingSelected: 'Nada seleccionado',
   );
 
   /// The built-in languages.
