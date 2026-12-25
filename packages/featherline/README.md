@@ -27,8 +27,9 @@ a connection), `notify` (local notifications),
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
-Thirteen components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
-`Check`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`, `Adaptive`. Also `Watch` for a narrow
+Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
+`Switch`, `Choose`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
+`Adaptive`, `Box`, `Icon`, `Image`. Also `Watch` for a narrow
 rebuild and `App` as the root.
 
 ### State
@@ -175,6 +176,41 @@ carries a `step` field such as `2: see "Give the todo a title"`.
 
 Components read `Tokens` (colours, spacing unit, radius, font) and nothing
 else. `App(light: ..., dark: ...)` switches with the system setting.
+
+### Inputs
+
+```dart
+Input(email, label: 'Email', kind: .email)
+Input(password, label: 'Password', kind: .password)
+Input(notes, label: 'Notes', lines: 4)
+
+Switch(wifi(), label: 'Wi-Fi', onChanged: wifi.set)
+
+Choose(sort, label: 'Sort by', options: {
+  Sort.newest: 'Newest first',
+  Sort.oldest: 'Oldest first',
+})
+```
+
+`kind` picks the keyboard and hides a password. `lines` makes a field
+several lines tall. `Switch` is for a setting that takes effect at once.
+`Choose` shows a few options with the chosen one marked, bound to state
+like `Input`.
+
+### Pictures and icons
+
+```dart
+Image('https://example.com/cover.jpg', label: 'Album cover', height: 180)
+Icon(CupertinoIcons.add, label: 'Add')
+```
+
+`Image` loads from the network when the source starts with `http`, and
+from the app's assets otherwise. While loading or on failure it shows a
+quiet placeholder of the same size. `label` must be given: a description,
+or null for decoration.
+
+Featherline ships no icon set. `Icon` draws icon data from any icon package
+in the app's colours; `cupertino_icons` is a small one.
 
 ### Restyling components
 
