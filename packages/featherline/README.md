@@ -247,3 +247,7 @@ looks the way it does.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.
+
+## Licence
+
+BSD 3-Clause. See [LICENSE](LICENSE).

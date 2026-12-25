@@ -52,3 +52,8 @@ See [`CONTRIBUTING.md`](CONTRIBUTING.md) for what a change needs.
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org)
 (`feat:`, `fix:`, `docs:`, `refactor:`), which Melos uses to version the
 packages and write their changelogs.
+
+## Licence
+
+BSD 3-Clause, the licence Flutter uses. See [LICENSE](LICENSE). Copyright
+belongs to the people listed in [AUTHORS](AUTHORS).
