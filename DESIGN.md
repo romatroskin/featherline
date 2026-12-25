@@ -76,6 +76,24 @@ link. A screen lists the states it should be checked in as examples.
 Examples are part of the screen because they are what makes checking
 automatic: every state a screen can be in is rendered without a backend.
 
+### Guards replace in place, they do not redirect
+
+`screen(..., requires: signedIn)` shows the guard's fallback screen where the
+guarded screen would be, and switches back when the condition holds. Because
+the condition is reactive, there is no "return to where the user was going"
+logic to write or get wrong, and a deep link to a guarded screen needs no
+special case.
+
+### Forms are state with rules
+
+`field(initial, rules)` is a cell that also knows its problem. `Input` takes
+it unchanged. The error shows once the user has changed the field and left
+it, or tried to submit. `form(fields, submit:)` owns submit: it runs only
+when valid, never twice at once, and keeps what it throws.
+
+Rule names avoid words apps use for variables (`validEmail`, not `email`),
+since `final email = field('', [email()])` would not compile.
+
 ### Layout by intent
 
 Components take `Gap` steps and `TextKind` roles, never pixels or text
@@ -106,8 +124,9 @@ Each layer is tested by building a real app on it before the next begins.
 Anything awkward goes back into the design.
 
 1. **Core** (built): state, resource, screen, components, check tool.
-2. **Every app needs:** forms and validation, pagination, pull-to-refresh,
-   auth guards, tap-through tests in the check tool.
+2. **Every app needs** (in progress): forms and validation (built), auth
+   guards (built), pagination, pull-to-refresh, tap-through tests in the
+   check tool.
 3. **Quality:** localisation, responsive layout by size class, animation
    defaults, richer theming.
 4. **Device:** storage and secrets, permissions, offline with queued writes,

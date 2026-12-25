@@ -17,7 +17,7 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
-`screenOf<A>` (a screen with one argument), `example`, `back`, and for
+`screenOf<A>` (a screen with one argument), `guard`, `example`, `back`, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
@@ -83,6 +83,20 @@ Button('Back', onTap: back);
 
 The path is the deep link. `String`, `int`, `double` and `bool` arguments
 need nothing more.
+
+### Guards
+
+```dart
+final user = state<User?>(null);
+final signedIn = guard(() => user() != null, orElse: signIn);
+
+final account = screen('/account', () => ..., requires: signedIn);
+```
+
+A guarded screen shows `orElse` in its place until the condition holds, then
+shows itself. There is no redirect to manage: signing in reveals the screen
+the user asked for, signing out hides every guarded screen at once, and
+links to a guarded screen behave the same way.
 
 ### Examples and the check tool
 
@@ -156,7 +170,7 @@ shorthands are used).
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Kite does not depend on.
-* No pull-to-refresh, pagination, auth guards, localisation, offline
+* No pull-to-refresh, pagination, localisation, offline
   storage or permissions. These are layers 2 to 4.
 * Form fields are text and boolean. There are no pickers or multi-line
   input yet.

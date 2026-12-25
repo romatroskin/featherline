@@ -1,6 +1,6 @@
 # Kite status
 
-Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 started: forms.
+Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 in progress: forms confirmed, guards written.
 
 Keep this file current. It is the handover note for whoever, person or
 agent, picks the project up next.
@@ -34,15 +34,18 @@ agent, picks the project up next.
 | Reactive core, resource, routes, contrast | 27 tests in `test/core_test.dart`, passing on Dart 3.14.5 and reported passing under `flutter test` on Flutter 3.50.4 by the repo owner. |
 | Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/kite_check.json`. |
 | `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing. The owner reports the keyboard opening on tap in the iOS simulator. |
-| App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json` (33 of 33 tests). |
-| Form logic: rules, fields, submit, reset | 7 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. Not yet run under `flutter test`. |
+| App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json`. |
+| Form logic: rules, fields, submit, reset | 7 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. No report read yet for the root tests under `flutter test`. |
+| Forms on screen | `example/` on Flutter 3.50.4: check tool `{"ok":true,"screens":3,"cases":40,"problems":[]}` and the "add a todo through the form" test, 46 of 46 passing in `example/build/test_report.json`. |
 | Whole package type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Forms on screen.** `Input` showing a field's error, the new-todo screen
-  and its three examples, and the "add a todo through the form" test all
-  type-check but have not been run.
+* **Guards.** `guard` and `requires:` type-check; `test/guard_test.dart`
+  has not been run.
+* **Root tests under `flutter test`.** The owner ran them, but they write no
+  report unless run with `--file-reporter json:build/test_report.json`, so
+  their result has not been read.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
@@ -52,7 +55,7 @@ agent, picks the project up next.
 
 * `Input` has no selection handles. Copy and paste use the system menu on
   iOS only.
-* No pull-to-refresh, pagination, auth guards, localisation, offline
+* No pull-to-refresh, pagination, localisation, offline
   storage or permissions.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
@@ -62,16 +65,16 @@ agent, picks the project up next.
 
 ## Next
 
-1. Run the tests in `example/` and fix what the form screen turns up.
-2. Rest of layer 2: pagination and pull-to-refresh, auth guards, tap-through
-   steps declared in screen examples.
+1. Run the root tests with a report and confirm `test/guard_test.dart`.
+2. Rest of layer 2: pagination and pull-to-refresh, tap-through steps
+   declared in screen examples.
 
 ## How to run
 
 ```sh
-fvm flutter test                 # repo root: core and input tests
+fvm flutter test --file-reporter json:build/test_report.json   # repo root
 cd example
-fvm flutter test                 # check tool and app interactions
+fvm flutter test --file-reporter json:build/test_report.json   # check tool, app tests
 fvm flutter run
 ```
 
