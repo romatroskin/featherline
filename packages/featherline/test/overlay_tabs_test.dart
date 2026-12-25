@@ -253,6 +253,27 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('a tab label follows the state it reads', (WidgetTester tester) async {
+      final unread = state(2);
+      final a = screen('/a', () => Page(title: 'A', [Text('first')]));
+      final b = screen('/b', () => Page(title: 'B', [Text('second')]));
+      final both = tabs('/', [
+        tab(a, label: () => unread() == 0 ? 'Mail' : 'Mail (${unread()})'),
+        tab(b, label: () => 'Other'),
+      ]);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(App(home: both, screens: [a, b]));
+      await settle(tester);
+      expect(find.text('Mail (2)'), findsOneWidget);
+      unread.set(0);
+      await tester.pump();
+      expect(find.text('Mail'), findsOneWidget);
+      expect(find.text('Mail (2)'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('on a wide screen the tabs run down the side', (WidgetTester tester) async {
       await start(tester, const Size(1100, 800));
       expect(tester.getCenter(find.text('Search')).dx, lessThan(100));

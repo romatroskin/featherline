@@ -53,6 +53,10 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
       // Text in a row takes the room that is left and wraps, instead of
       // running off the edge when a translation is longer.
       out.add(Flexible(child: child));
+    } else if (axis == Axis.horizontal && child is Column) {
+      // A column in a row takes the room that is left. Its children stretch
+      // across it, which needs a width to stretch to.
+      out.add(Expanded(child: child));
     } else {
       out.add(child);
     }

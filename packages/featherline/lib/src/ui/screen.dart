@@ -410,7 +410,9 @@ class _TabBar extends StatelessWidget {
     final Tokens tokens = TokenTheme.of(context);
     final EdgeInsets safe = MediaQuery.paddingOf(context);
     final items = <Widget>[
-      for (var i = 0; i < tabSet.items.length; i++) _item(context, tokens, i),
+      // Each tab follows what its label reads, such as the language or an
+      // unread count.
+      for (var i = 0; i < tabSet.items.length; i++) Watch(() => _item(context, tokens, i)),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(

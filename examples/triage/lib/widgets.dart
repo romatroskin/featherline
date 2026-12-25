@@ -93,21 +93,24 @@ class Segments<T> extends Component {
   Widget build() {
     final T chosen = value();
     return Row([
+      // Equal shares of the width, so a longer language still fits.
       for (final MapEntry<T, String> option in options.entries)
-        Pressable(
-          label: '$label: ${option.value}',
-          onTap: () => value.set(option.key),
-          builder: (context, press) => Box(
-            padding: .none,
-            press: press.copyWith(selected: option.key == chosen),
-            style: const Style(
-              fill: .surface,
-              radius: 999,
-              padX: .md,
-              padY: .sm,
-              selected: Style(fill: .primary, ink: .onPrimary),
+        Expanded(
+          child: Pressable(
+            label: '$label: ${option.value}',
+            onTap: () => value.set(option.key),
+            builder: (context, press) => Box(
+              padding: .none,
+              press: press.copyWith(selected: option.key == chosen),
+              style: const Style(
+                fill: .surface,
+                radius: 999,
+                padX: .sm,
+                padY: .sm,
+                selected: Style(fill: .primary, ink: .onPrimary),
+              ),
+              [Text(option.value, maxLines: 1)],
             ),
-            [Text(option.value)],
           ),
         ),
     ]);

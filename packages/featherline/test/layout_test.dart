@@ -63,4 +63,20 @@ void main() {
     // A short text keeps its own width, so what follows sits right after it.
     expect(tester.getRect(find.text('Go')).left, lessThan(180));
   });
+
+  testWidgets('a column in a row takes the room that is left', (WidgetTester tester) async {
+    final home = screen(
+      '/',
+      () => Page(title: 'Profile', [
+        Row([
+          Button('A', onTap: () {}),
+          Column([Text('Ana Torres', kind: .heading), Text('@ana-dev', kind: .caption)]),
+        ]),
+      ]),
+    );
+    await pumpAt(tester, const Size(360, 640), home);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('Ana Torres')).left, greaterThan(tester.getRect(find.text('A')).right));
+    expect(tester.getRect(find.text('@ana-dev')).right, lessThanOrEqualTo(360));
+  });
 }
