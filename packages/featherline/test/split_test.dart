@@ -77,4 +77,41 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
     journal.rollback();
   });
+
+  testWidgets('a row built by ListOf follows the item shown beside the list', (
+    WidgetTester tester,
+  ) async {
+    final Journal journal = openJournal();
+    final detail = screenOf<int>('/rows/:id', (id) => Page(title: 'Row $id', [Text('Body $id')]));
+    final rows = screen(
+      '/',
+      () => Page(title: 'Rows', [
+        ListOf([1, 2, 3], (int id) => Tile('Row $id', onTap: detail.go(id), selected: detail.shown() == id)),
+      ]),
+      detail: detail,
+    );
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1000, 700);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(App(home: rows, screens: [detail]));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    bool selected(int id) => tester.widget<Tile>(find.widgetWithText(Tile, 'Row $id')).selected;
+    expect(selected(2), isFalse);
+
+    await tester.tap(find.text('Row 2'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(selected(2), isTrue);
+    expect(selected(1), isFalse);
+
+    await tester.tap(find.text('Row 3'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(selected(3), isTrue);
+    expect(selected(2), isFalse);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    journal.rollback();
+  });
 }
