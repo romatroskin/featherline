@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kite/kite.dart';
+import 'package:featherline/featherline.dart';
 
 void main() {
   testWidgets('a guarded screen shows the fallback until the condition holds', (

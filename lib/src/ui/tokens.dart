@@ -138,15 +138,15 @@ class Tokens {
 }
 
 /// Makes [Tokens] available to the components below it.
-class KiteTheme extends InheritedWidget {
-  const KiteTheme({super.key, required this.tokens, required super.child});
+class TokenTheme extends InheritedWidget {
+  const TokenTheme({super.key, required this.tokens, required super.child});
 
   final Tokens tokens;
 
   /// The tokens in effect at [context]. Falls back to [Tokens.light].
   static Tokens of(BuildContext context) =>
-      context.dependOnInheritedWidgetOfExactType<KiteTheme>()?.tokens ?? Tokens.light;
+      context.dependOnInheritedWidgetOfExactType<TokenTheme>()?.tokens ?? Tokens.light;
 
   @override
-  bool updateShouldNotify(KiteTheme oldWidget) => tokens != oldWidget.tokens;
+  bool updateShouldNotify(TokenTheme oldWidget) => tokens != oldWidget.tokens;
 }

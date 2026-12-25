@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kite/kite.dart';
+import 'package:featherline/featherline.dart';
 
 void main() {
   testWidgets('a paged list loads more near its end and starts over when pulled', (

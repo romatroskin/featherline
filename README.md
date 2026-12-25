@@ -1,10 +1,11 @@
-# Kite
+# Featherline
 
 A small, declarative layer on top of Flutter's `widgets` library. The goal is
 that a person or an AI agent can build a whole app with little code, one way
 to do each thing, and a tool that says what is wrong.
 
-Status: **0.2.0 in progress: layer 1 done, layer 2 started (forms).** See "What is verified" before relying on it.
+Status: **0.2.0 in progress.** Layer 1 is done; layer 2 has forms, guards
+and paged lists. By the PuffPuff studio. See "What is verified" before relying on it.
 
 ## The whole API
 
@@ -132,8 +133,8 @@ void main() => checkScreens([todoList, todoDetail]);
 ```
 
 `flutter test` then renders every example at phone and tablet size in light
-and dark, and prints one line starting with `KITE_CHECK` holding JSON (also
-written to `build/kite_check.json`):
+and dark, and prints one line starting with `FEATHERLINE_CHECK` holding JSON (also
+written to `build/featherline_check.json`):
 
 ```json
 {"ok": false, "screens": 2, "cases": 28, "problems": [
@@ -152,14 +153,14 @@ else. `App(light: ..., dark: ...)` switches with the system setting.
 
 ### Reaching raw Flutter
 
-Kite uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
+Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
 widgets next to them:
 
 ```dart
 import 'package:flutter/widgets.dart' as fl;
 ```
 
-Any Flutter widget can be a child of a Kite component and the reverse.
+Any Flutter widget can be a child of a Featherline component and the reverse.
 
 ## Running the example
 
@@ -175,18 +176,14 @@ shorthands are used).
 
 ## What is verified
 
-* **Reactive core, resources, route matching, contrast maths:** 27 tests in
-  `test/core_test.dart`, run and passing on Dart 3.14.5.
-* **Everything else** (components, screens, navigation, the check tool, the
-  example app): type-checked with zero analyzer issues against the Flutter
-  3.50.4 sources, but **not yet run**. The workspace it was written in had
-  no Flutter engine. Expect a first round of fixes when it first runs on a
-  device; `flutter test` in `example/` is the fastest way to find them.
+See [STATUS.md](STATUS.md) for what has been run, on which Flutter version,
+and what has not. [DESIGN.md](DESIGN.md) explains why the API looks the way
+it does.
 
 ## Known gaps in this version
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
-  Material and Cupertino, which Kite does not depend on.
+  Material and Cupertino, which Featherline does not depend on.
 * No localisation, offline storage or permissions. These are layers 3
   and 4.
 * Pull-to-refresh is a gesture only; there is no button for people who

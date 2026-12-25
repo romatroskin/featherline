@@ -45,7 +45,7 @@ class Text extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final TextStyle style = KiteTheme.of(context).textStyle(kind);
+    final TextStyle style = TokenTheme.of(context).textStyle(kind);
     return fl.Text(
       data,
       style: color == null ? style : style.copyWith(color: color),
@@ -74,7 +74,7 @@ class Column extends StatelessWidget {
     return fl.Column(
       crossAxisAlignment: align,
       mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
-      children: _layOut(children, KiteTheme.of(context).size(gap), Axis.vertical),
+      children: _layOut(children, TokenTheme.of(context).size(gap), Axis.vertical),
     );
   }
 }
@@ -97,7 +97,7 @@ class Row extends StatelessWidget {
   Widget build(BuildContext context) {
     return fl.Row(
       crossAxisAlignment: align,
-      children: _layOut(children, KiteTheme.of(context).size(gap), Axis.horizontal),
+      children: _layOut(children, TokenTheme.of(context).size(gap), Axis.horizontal),
     );
   }
 }
@@ -175,7 +175,7 @@ class Button extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final (Color fill, Color ink) = switch (kind) {
       .primary => (tokens.primary, tokens.onPrimary),
       .secondary => (tokens.surface, tokens.text),
@@ -227,7 +227,7 @@ class Check extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final ValueChanged<bool>? onChanged = this.onChanged;
     return MergeSemantics(
       child: Semantics(
@@ -306,7 +306,7 @@ class Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final String? subtitle = this.subtitle;
     final Widget? leading = this.leading;
     final Widget? trailing = this.trailing;
@@ -441,7 +441,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
   Widget build(BuildContext context) => Watch(() => _field(context));
 
   Widget _field(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final TextStyle style = tokens.textStyle(.body);
     final String? hint = widget.hint;
     final Cell<String> value = widget.value;
@@ -574,7 +574,7 @@ class ListOf<T> extends StatelessWidget implements Fills {
               },
             );
     }
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
     final VoidCallback? onEndReached = this.onEndReached;
     final Widget scroller = ListView.separated(
@@ -657,7 +657,7 @@ class _PullToRefreshState extends State<_PullToRefresh> {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     return fl.Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -698,7 +698,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
         }
         return const Center(child: Spinner());
       }
-      final Tokens tokens = KiteTheme.of(context);
+      final Tokens tokens = TokenTheme.of(context);
       final bool moreFailed = source.moreError != null;
       final Widget? footer = moreFailed
           ? Padding(
@@ -768,7 +768,7 @@ class Message extends StatelessWidget implements Fills {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final String? detail = this.detail;
     final String? action = this.action;
     return Center(
@@ -815,7 +815,7 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     return Semantics(
       label: 'Loading',
       liveRegion: true,
@@ -887,7 +887,7 @@ class Page extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Tokens tokens = KiteTheme.of(context);
+    final Tokens tokens = TokenTheme.of(context);
     final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
     final bool fills = children.any((Widget c) => c is Fills);
     final Widget content = Column(children, gap: gap);

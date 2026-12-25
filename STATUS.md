@@ -1,13 +1,16 @@
-# Kite status
+# Featherline status
 
-Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 in progress: forms and guards confirmed, paging written.
+Last updated: 2026-12-25. Renamed from Kite to Featherline. Layer 1 confirmed. Layer 2: forms, guards and paging confirmed; tap-through steps in the check tool remain.
 
 Keep this file current. It is the handover note for whoever, person or
 agent, picks the project up next.
 
 ## Where things are
 
-* Repo: `romatroskin/kite` on GitHub (private).
+* Repo: `romatroskin/featherline` on GitHub (private). It was created as
+  `romatroskin/kite`; GitHub redirects the old address once the repo is
+  renamed in its settings. The owner's local folder may still be named
+  `kite`.
 * Package: repo root. Example app: `example/`.
 * Developed against Flutter 3.50.4 and Dart 3.14.5.
 
@@ -33,20 +36,21 @@ agent, picks the project up next.
 | What | Evidence |
 |---|---|
 | Reactive core, resource, routes, contrast | 27 tests in `test/core_test.dart`, passing on Dart 3.14.5 and reported passing under `flutter test` on Flutter 3.50.4 by the repo owner. |
-| Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/kite_check.json`. |
+| Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/featherline_check.json`. |
 | `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing. The owner reports the keyboard opening on tap in the iOS simulator. |
 | App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json`. |
-| Root tests: core, forms, input, guards | `flutter test` in the repo root on Flutter 3.50.4, 39 of 39 passing in `build/test_report.json`, including `test/guard_test.dart` and `test/input_test.dart`. |
-| Paging logic | 10 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. Not yet run under `flutter test`. |
+| Root tests: core, forms, paging, input, guards, paged list | `flutter test` in the repo root on Flutter 3.50.4, 51 of 51 passing in `build/test_report.json`, including the test that scrolls to load page two and pulls down to refresh. |
 | Forms on screen | `example/` on Flutter 3.50.4: check tool `{"ok":true,"screens":3,"cases":40,"problems":[]}` and the "add a todo through the form" test, 46 of 46 passing in `example/build/test_report.json`. |
 | Whole package type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Paged lists on screen.** `feed.list`, loading more near the end and
-  pull-to-refresh type-check; `test/paged_list_test.dart` has not been run.
-  The pull gesture in particular depends on scroll physics and may need
-  tuning on a device.
+* **The rename.** Package, imports, classes (`TokenTheme`, `TokenSurface`)
+  and the check report (`FEATHERLINE_CHECK`, `build/featherline_check.json`)
+  were renamed in one change. It type-checks and the core tests pass on
+  Dart; the full suites have not been re-run under `flutter test` since.
+* **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
+  gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
@@ -66,9 +70,11 @@ agent, picks the project up next.
 
 ## Next
 
-1. Run the root tests and confirm `test/paged_list_test.dart`; try the pull
-   gesture on a device.
+1. Re-run both test suites after the rename.
 2. Last piece of layer 2: tap-through steps declared in screen examples.
+3. Plume, the gallery tool.
+4. Before going public: choose a licence, register the `puffpuff.dev`
+   publisher on pub.dev, publish a first version to claim the name.
 
 ## How to run
 
@@ -88,5 +94,5 @@ it and it tests a counter app that does not exist here.
 * When a claim in this file is confirmed or disproved, move it between the
   verified and not-verified sections with the evidence.
 * Flutter's contribution policy requires that a person understands and can
-  discuss any code sent upstream. That applies if parts of Kite are ever
+  discuss any code sent upstream. That applies if parts of Featherline are ever
   proposed to Flutter.

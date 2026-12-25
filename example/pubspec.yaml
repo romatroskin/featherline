@@ -1,5 +1,5 @@
 name: todo_example
-description: A todo app built with Kite.
+description: A todo app built with Featherline.
 publish_to: none
 
 environment:
@@ -9,7 +9,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  kite:
+  featherline:
     path: ../
 
 dev_dependencies:

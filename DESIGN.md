@@ -1,7 +1,28 @@
-# Kite design
+# Featherline design
 
-Why Kite exists, what it is made of, and the reasoning behind each choice.
+Why Featherline exists, what it is made of, and the reasoning behind each choice.
 Read this before changing the API.
+
+## Name
+
+The framework is **Featherline**, published by the PuffPuff studio
+(`puffpuff.dev`). It was first called Kite; that name was already a Flutter
+package on pub.dev. Names containing "Dart" or "Flutter" were ruled out to
+stay clear of Google's trademarks.
+
+Planned developer tools, each a separate package:
+
+* **Plume** (`featherline_plume`): a gallery of every screen and example,
+  with size, theme and text-scale toggles. Built on the same previews the
+  check tool renders.
+* **Quill** (`featherline_quill`): an inspector for state, resources and
+  paged lists: current values, a fetch timeline, what changed and what
+  rebuilt. Needs values to carry a name.
+* **Preen** (`featherline_preen`): a token designer that edits colours,
+  spacing and radius live, shows contrast failures, and exports `Tokens`.
+
+A drag-and-drop visual designer is out of scope until the framework is
+stable.
 
 ## Goals
 
@@ -13,12 +34,12 @@ Read this before changing the API.
    check tool that reports problems as JSON so an agent can fix and re-run
    without a person looking at a phone.
 
-## What Kite is not
+## What Featherline is not
 
-Kite is not a replacement for Flutter. It is a Dart layer on top of Flutter's
+Featherline is not a replacement for Flutter. It is a Dart layer on top of Flutter's
 `widgets` library. Flutter's renderer, text layout, accessibility and
 platform embedders stay underneath, so pub plugins keep working and any
-Flutter widget can sit next to a Kite component.
+Flutter widget can sit next to a Featherline component.
 
 ## Decisions
 
@@ -26,16 +47,16 @@ Flutter widget can sit next to a Kite component.
 
 Flutter 3.50 deprecated the bundled `material.dart` and `cupertino.dart` in
 favour of standalone packages, and describes a style-neutral core as the
-direction. Kite depends only on `widgets`, so it carries no design system it
+direction. Featherline depends only on `widgets`, so it carries no design system it
 would later have to remove.
 
 Cost: text selection handles and the Flutter-drawn copy/paste toolbar live in
-Material and Cupertino. Kite's `Input` uses Flutter's own text gesture logic
+Material and Cupertino. Featherline's `Input` uses Flutter's own text gesture logic
 and the system context menu on iOS, and has no handles yet.
 
 ### No code generation
 
-Dart macros were cancelled and augmentations have no confirmed date. Kite
+Dart macros were cancelled and augmentations have no confirmed date. Featherline
 uses plain functions, primary constructors (Dart 3.13) and dot shorthands
 (Dart 3.10). Nothing needs `build_runner`.
 
@@ -112,7 +133,7 @@ does not write `Expanded` for the common case.
   focus ring.
 * The check tool fails on small targets, missing labels and low contrast.
 
-### Kite reuses the names `Page`, `Column`, `Row`, `Text`
+### Featherline reuses the names `Page`, `Column`, `Row`, `Text`
 
 One obvious name per concept matters more for generated code than avoiding a
 clash. Raw Flutter is reached with

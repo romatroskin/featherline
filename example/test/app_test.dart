@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart' show EditableText, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kite/kite.dart';
+import 'package:featherline/featherline.dart';
 import 'package:todo_example/main.dart';
 
 /// Drives the running app the way a person would: search, toggle a todo,
