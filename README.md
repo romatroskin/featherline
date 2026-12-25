@@ -4,7 +4,7 @@ A small, declarative layer on top of Flutter's `widgets` library. The goal is
 that a person or an AI agent can build a whole app with little code, one way
 to do each thing, and a tool that says what is wrong.
 
-Status: **0.1.0, layer 1 of 4.** See "What is verified" before relying on it.
+Status: **0.2.0 in progress: layer 1 done, layer 2 started (forms).** See "What is verified" before relying on it.
 
 ## The whole API
 
@@ -17,7 +17,9 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
-`screenOf<A>` (a screen with one argument), `example`, `back`.
+`screenOf<A>` (a screen with one argument), `example`, `back`, and for
+forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
+`validEmail`, `pattern`, `rule`.
 
 Eleven components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
 `Check`, `Tile`, `ListOf`, `Message`, `Spinner`. Also `Watch` for a narrow
@@ -52,6 +54,23 @@ request is ignored.
 
 On screen: `todos.view((items) => ...)` shows a spinner, an error with a
 retry button, or your content.
+
+### Forms
+
+```dart
+final title = field('', [required(), maxLength(80)]);
+final newTodo = form([title], submit: () async {
+  await api.create(title());
+});
+
+Input(title, label: 'Title');            // shows the error under the field
+Button('Save', onTap: newTodo.action);   // disabled while submitting
+```
+
+A field is state with rules. Its error shows once the user has changed the
+field and left it, or tried to submit. `submit` runs only when every field
+is valid, cannot run twice at once, and records what it throws in
+`submitError`.
 
 ### Screens and navigation
 
@@ -137,8 +156,10 @@ shorthands are used).
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Kite does not depend on.
-* No pull-to-refresh, pagination, forms, auth guards, localisation, offline
+* No pull-to-refresh, pagination, auth guards, localisation, offline
   storage or permissions. These are layers 2 to 4.
+* Form fields are text and boolean. There are no pickers or multi-line
+  input yet.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.

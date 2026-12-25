@@ -360,6 +360,119 @@ void main() {
     });
   });
 
+  group('forms', () {
+    test('rules', () {
+      expect(required()(''), 'Required');
+      expect(required()('  '), 'Required');
+      expect(required('Name it')(''), 'Name it');
+      expect(required()('x'), null);
+      expect(minLength(3)(''), null);
+      expect(minLength(3)('ab'), isNotNull);
+      expect(minLength(3)('abc'), null);
+      expect(maxLength(2)('abc'), isNotNull);
+      expect(validEmail()(''), null);
+      expect(validEmail()('a@b.co'), null);
+      expect(validEmail()('a@b'), isNotNull);
+      expect(validEmail()('a b@c.d'), isNotNull);
+      expect(pattern(RegExp(r'^\d+$'), 'Digits only')('12a'), 'Digits only');
+      expect(rule<int>((n) => n >= 18, 'Too young')(17), 'Too young');
+      expect(rule<int>((n) => n >= 18, 'Too young')(18), null);
+    });
+
+    test('a field knows its problem but shows it only once touched', () {
+      final title = field('', [required(), maxLength(5)]);
+      expect(title.problem, 'Required');
+      expect(title.isValid, false);
+      expect(title.error, null);
+      title.touch();
+      expect(title.error, 'Required');
+      title.set('much too long');
+      expect(title.error, 'Use at most 5 characters');
+      title.set('fine');
+      expect(title.error, null);
+      expect(title.isValid, true);
+      expect(title.isDirty, true);
+      title.reset();
+      expect(title(), '');
+      expect(title.isTouched, false);
+      expect(title.error, null);
+    });
+
+    test('a field is state: effects follow its value and its error', () {
+      final name = field('', [required()]);
+      final seen = <String?>[];
+      final e = effect(() => seen.add(name.error));
+      name.touch();
+      name.set('x');
+      expect(seen, [null, 'Required', null]);
+      e.dispose();
+    });
+
+    test('submit shows errors and does not run while invalid', () async {
+      final title = field('', [required()]);
+      var runs = 0;
+      final f = form([title], submit: () async => runs++);
+      expect(await f.submit(), false);
+      expect(runs, 0);
+      expect(title.error, 'Required');
+      title.set('ok');
+      expect(await f.submit(), true);
+      expect(runs, 1);
+    });
+
+    test('submit cannot run twice at once and disables its action', () async {
+      final gate = Completer<void>();
+      var runs = 0;
+      final f = form([field('x')], submit: () {
+        runs++;
+        return gate.future;
+      });
+      expect(f.action, isNotNull);
+      final first = f.submit();
+      expect(f.isSubmitting, true);
+      expect(f.action, null);
+      expect(await f.submit(), false);
+      gate.complete();
+      expect(await first, true);
+      expect(runs, 1);
+      expect(f.isSubmitting, false);
+      expect(f.action, isNotNull);
+    });
+
+    test('a failed submit is reported and can be retried', () async {
+      var fail = true;
+      final f = form([field('x')], submit: () async {
+        if (fail) throw 'server said no';
+      });
+      expect(await f.submit(), false);
+      expect(f.submitError, 'server said no');
+      expect(f.isSubmitting, false);
+      fail = false;
+      expect(await f.submit(), true);
+      expect(f.submitError, null);
+    });
+
+    test('reset and overrides', () {
+      final a = field('', [required()]);
+      final b = field(false);
+      final f = form([a, b], submit: () async {});
+      a.set('hello');
+      b.set(true);
+      expect(f.isDirty, true);
+      f.reset();
+      expect(a(), '');
+      expect(b(), false);
+      expect(f.isDirty, false);
+
+      final shown = a.touchedWith('');
+      shown.apply();
+      expect(a.error, 'Required');
+      shown.restore();
+      expect(a.error, null);
+      expect(a.isTouched, false);
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');

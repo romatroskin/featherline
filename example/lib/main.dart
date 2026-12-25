@@ -33,11 +33,25 @@ void toggle(Todo todo) => todos.mutate(
   (all) => <Todo>[for (final t in all) t.id == todo.id ? t.toggled() : t],
 );
 
+// --- New todo form --------------------------------------------------------
+
+final newTitle = field('', [required('Give the todo a title'), maxLength(80)]);
+final newNotes = field('');
+
+final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
+  todos.mutate((all) {
+    final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
+    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim())];
+  });
+  newTodoForm.reset();
+  back();
+});
+
 // --- Screens --------------------------------------------------------------
 
 final Screen0 todoList = screen(
   '/',
-  () => Page(title: 'Todos', [
+  () => Page(title: 'Todos', actions: [Button('Add', onTap: newTodo.go())], [
     Input(query, label: 'Search', hint: 'Find a todo'),
     todos.view(
       (_) => ListOf(
@@ -85,6 +99,23 @@ final Screen1<int> todoDetail = screenOf<int>(
   ],
 );
 
+final Screen0 newTodo = screen(
+  '/new',
+  () => Page(title: 'New todo', [
+    Input(newTitle, label: 'Title', hint: 'What needs doing?'),
+    Input(newNotes, label: 'Notes', hint: 'Optional'),
+    Button('Save', onTap: newTodoForm.action),
+  ]),
+  examples: [
+    example('blank'),
+    example('invalid', [newTitle.touchedWith('')]),
+    example('filled', [newTitle.withValue('Water the plants'), newNotes.withValue('Sundays')]),
+  ],
+);
+
 // --- App ------------------------------------------------------------------
 
-void main() => runApp(App(title: 'Todos', home: todoList, screens: [todoDetail]));
+/// Every screen of the app, for the root and for the check tool.
+final List<Screen> allScreens = <Screen>[todoList, todoDetail, newTodo];
+
+void main() => runApp(App(title: 'Todos', home: todoList, screens: allScreens));

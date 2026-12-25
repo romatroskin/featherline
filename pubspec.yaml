@@ -1,6 +1,6 @@
 name: kite
 description: A small, declarative layer on top of Flutter's widgets, designed so that people and AI agents can build whole apps with little code.
-version: 0.1.0
+version: 0.2.0-dev
 publish_to: none
 
 environment:
