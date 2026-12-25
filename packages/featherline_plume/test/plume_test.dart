@@ -33,6 +33,14 @@ void main() {
     expect(find.text('none'), findsOneWidget);
     expect(find.text('default'), findsOneWidget);
 
+    // The gallery's own controls stay reachable by screen readers while a
+    // screen is being previewed.
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await tester.pump();
+    expect(find.bySemanticsLabel('Reset'), findsWidgets);
+    expect(find.bySemanticsLabel('Dark'), findsWidgets);
+    semantics.dispose();
+
     // Picking another example swaps the data it shows.
     await tester.tap(find.text('none'));
     await tester.pump();
@@ -62,5 +70,35 @@ void main() {
     // Closing the gallery leaves the app's data as it found it.
     await tester.pumpWidget(const SizedBox.shrink());
     expect(items.peek(), isA<Loading<List<String>>>());
+  });
+
+  testWidgets('on a phone the preview fills the space and the list opens from a button', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+
+    final home = screen('/', () => Page(title: 'Home', [Text('Body')]));
+    final about = screen('/about', () => Page(title: 'About', [Text('About body')]));
+
+    await tester.pumpWidget(Plume([home, about]));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // No phone frame inside a phone: the screen gets nearly the full width.
+    expect(tester.getSize(find.byType(Preview)).width, greaterThan(340));
+    expect(tester.takeException(), isNull);
+
+    await tester.tap(find.text('Screens'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('/about'), findsOneWidget);
+
+    await tester.tap(find.text('default').last);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('About body'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
