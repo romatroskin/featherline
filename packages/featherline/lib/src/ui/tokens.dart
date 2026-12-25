@@ -35,6 +35,53 @@ enum SizeClass {
 /// Text roles. Components take these instead of raw text styles.
 enum TextKind { title, heading, body, caption }
 
+/// How every [Button] in the app looks, beyond its colours.
+class ButtonLook {
+  const ButtonLook({
+    this.radius,
+    this.paddingX = Gap.md,
+    this.paddingY = Gap.sm,
+    this.weight = FontWeight.w600,
+    this.uppercase = false,
+    this.outlineSecondary = false,
+  });
+
+  /// Corner radius, or null for [Tokens.radius]. A large value such as 999
+  /// gives a pill.
+  final double? radius;
+
+  /// Space left and right of the label.
+  final Gap paddingX;
+
+  /// Space above and below the label.
+  final Gap paddingY;
+
+  /// How heavy the label is.
+  final FontWeight weight;
+
+  /// Whether the label is shown in capitals.
+  final bool uppercase;
+
+  /// Whether secondary buttons are drawn as an outline instead of a filled
+  /// surface.
+  final bool outlineSecondary;
+}
+
+/// How every `Input` in the app looks, beyond its colours.
+class InputLook {
+  const InputLook({this.radius, this.filled = true, this.underline = false});
+
+  /// Corner radius, or null for [Tokens.radius].
+  final double? radius;
+
+  /// Whether the field has a surface-coloured background.
+  final bool filled;
+
+  /// Whether the field is marked by a line underneath instead of a border
+  /// all round.
+  final bool underline;
+}
+
 /// The design decisions of an app: colours, spacing, shape and type.
 ///
 /// Every component reads its look from here, so a brand or a dark mode is a
@@ -54,7 +101,15 @@ class Tokens {
     this.contentWidth = 640,
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
+    this.button = const ButtonLook(),
+    this.input = const InputLook(),
   });
+
+  /// The look of buttons.
+  final ButtonLook button;
+
+  /// The look of text fields.
+  final InputLook input;
 
   /// Page background.
   final Color background;
@@ -137,6 +192,8 @@ class Tokens {
     double? contentWidth,
     Duration? motion,
     String? fontFamily,
+    ButtonLook? button,
+    InputLook? input,
   }) {
     return Tokens(
       background: background ?? this.background,
@@ -152,8 +209,15 @@ class Tokens {
       contentWidth: contentWidth ?? this.contentWidth,
       motion: motion ?? this.motion,
       fontFamily: fontFamily ?? this.fontFamily,
+      button: button ?? this.button,
+      input: input ?? this.input,
     );
   }
+
+  /// The outline that shows keyboard focus, or null when [focused] is
+  /// false. Components you write yourself use it so focus looks the same
+  /// everywhere.
+  BoxBorder? focusRing(bool focused) => focused ? Border.all(color: text, width: 2) : null;
 
   /// The size of a spacing step in logical pixels.
   double size(Gap gap) => gap.units * unit;
