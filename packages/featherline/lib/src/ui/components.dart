@@ -10,6 +10,7 @@ import '../core/paged.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
 import 'strings.dart';
+import 'style.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -150,7 +151,7 @@ class Row extends StatelessWidget {
 ///   Widget build(BuildContext context) => Pressable(
 ///     label: label,
 ///     onTap: onTap,
-///     builder: (context, focused) => Box(focused: focused, radius: 999, [Text(label, kind: .caption)]),
+///     builder: (context, press) => Box(press: press, style: const Style(radius: 999), [Text(label, kind: .caption)]),
 ///   );
 /// }
 /// ```
@@ -160,8 +161,9 @@ class Pressable extends StatefulWidget {
   /// What a tap does. Null disables the component.
   final VoidCallback? onTap;
 
-  /// Draws the component. `focused` says whether to show the focus ring.
-  final Widget Function(BuildContext context, bool focused) builder;
+  /// Draws the component for what is going on with it: pressed, focused,
+  /// hovered or disabled.
+  final Widget Function(BuildContext context, Press press) builder;
 
   /// When given, the component is announced as a button with this name and
   /// what [builder] draws is treated as decoration. Leave it out when the
@@ -175,6 +177,7 @@ class Pressable extends StatefulWidget {
 class _PressableState extends State<Pressable> {
   bool _down = false;
   bool _focused = false;
+  bool _hovered = false;
 
   void _setDown(bool value) {
     if (_down != value) {
@@ -205,6 +208,7 @@ class _PressableState extends State<Pressable> {
       enabled: enabled,
       mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onShowFocusHighlight: (bool value) => setState(() => _focused = value),
+      onShowHoverHighlight: (bool value) => setState(() => _hovered = value),
       actions: <Type, Action<Intent>>{
         ActivateIntent: CallbackAction<ActivateIntent>(
           onInvoke: (_) {
@@ -224,7 +228,10 @@ class _PressableState extends State<Pressable> {
           child: AnimatedOpacity(
             opacity: !enabled ? 0.45 : (_down ? 0.6 : 1),
             duration: const Duration(milliseconds: 90),
-            child: widget.builder(context, _focused),
+            child: widget.builder(
+              context,
+              Press(pressed: _down, focused: _focused, hovered: _hovered, enabled: enabled),
+            ),
           ),
         ),
       ),
@@ -240,6 +247,10 @@ enum BoxFill { none, surface, background, primary }
 /// A padded, rounded area in the app's colours: the body of a card, a chip
 /// or any component you write yourself. Its children are laid out like a
 /// [Column].
+///
+/// The named options cover the common cases. For anything else give it a
+/// [style]; inside a [Pressable], pass on [press] so the style's hovered,
+/// pressed and focused looks apply.
 class Box extends StatelessWidget {
   const Box(
     this.children, {
@@ -248,8 +259,8 @@ class Box extends StatelessWidget {
     this.outlined = false,
     this.padding = Gap.md,
     this.gap = Gap.sm,
-    this.radius,
-    this.focused = false,
+    this.style,
+    this.press = const Press(),
   });
 
   final List<Widget> children;
@@ -266,39 +277,39 @@ class Box extends StatelessWidget {
   /// Space between children.
   final Gap gap;
 
-  /// Corner radius, or null for [Tokens.radius].
-  final double? radius;
+  /// The exact look, laid over the options above and the app's box style.
+  final Style? style;
 
-  /// Whether to show the focus ring. Pass what [Pressable] gives you.
-  final bool focused;
+  /// What is going on with the component this box draws.
+  final Press press;
 
   @override
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
-    final Color? color = switch (fill) {
-      .none => null,
-      .surface => tokens.surface,
-      .background => tokens.background,
-      .primary => tokens.primary,
-    };
-    final Widget content = Padding(
-      padding: EdgeInsets.all(tokens.size(padding)),
+    final Style look = Style(
+      fill: switch (fill) {
+        .none => Tint.none,
+        .surface => Tint.surface,
+        .background => Tint.background,
+        .primary => Tint.primary,
+      },
+      // Text drawn on the brand colour uses the colour made for it.
+      ink: fill == BoxFill.primary ? Tint.onPrimary : null,
+      border: outlined ? Tint.border : null,
+      padX: padding,
+      padY: padding,
+      gap: gap,
+    ).merge(tokens.styles.box).merge(style);
+    return styled(
+      context: context,
+      style: look,
+      press: press,
+      duration: _motion(context),
       child: fl.Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: _layOut(children, tokens.size(gap), Axis.vertical),
+        children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
       ),
-    );
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(radius ?? tokens.radius),
-        border: tokens.focusRing(focused) ?? (outlined ? Border.all(color: tokens.border) : null),
-      ),
-      // Text drawn on the brand colour uses the colour made for it.
-      child: fill == BoxFill.primary
-          ? TokenTheme(tokens: tokens.copyWith(text: tokens.onPrimary, muted: tokens.onPrimary), child: content)
-          : content,
     );
   }
 }
@@ -307,52 +318,69 @@ class Box extends StatelessWidget {
 enum ButtonKind { primary, secondary, danger }
 
 /// A button with a text label. Pass null as [onTap] to disable it.
+///
+/// Its look comes from three layers: the button's own, the app's
+/// (`Tokens.styles`), and [style] for this one button.
 class Button extends StatelessWidget {
-  const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary});
+  const Button(
+    this.label, {
+    super.key,
+    required this.onTap,
+    this.kind = ButtonKind.primary,
+    this.style,
+  });
 
   final String label;
   final VoidCallback? onTap;
   final ButtonKind kind;
 
+  /// Changes to the look of this button only.
+  final Style? style;
+
   @override
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
-    final (Color fill, Color ink) = switch (kind) {
-      .primary => (tokens.primary, tokens.onPrimary),
-      .secondary => (tokens.surface, tokens.text),
-      .danger => (tokens.danger, tokens.background),
-    };
-    final ButtonLook look = tokens.button;
-    final bool outline = kind == ButtonKind.secondary && look.outlineSecondary;
+    final Styles app = tokens.styles;
+    final Style look = switch (kind) {
+      .primary => const Style(fill: Tint.primary, ink: Tint.onPrimary),
+      .secondary => const Style(fill: Tint.surface, ink: Tint.text),
+      .danger => const Style(fill: Tint.danger, ink: Tint.background),
+    }
+        .merge(const Style(padX: Gap.md, padY: Gap.sm, weight: FontWeight.w600))
+        .merge(app.button)
+        .merge(switch (kind) {
+          .primary => app.primaryButton,
+          .secondary => app.secondaryButton,
+          .danger => app.dangerButton,
+        })
+        .merge(style);
     return MergeSemantics(
       child: Semantics(
         button: true,
         enabled: onTap != null,
         child: Pressable(
           onTap: onTap,
-          builder: (BuildContext context, bool focused) => DecoratedBox(
-            decoration: BoxDecoration(
-              color: outline ? null : fill,
-              borderRadius: BorderRadius.circular(look.radius ?? tokens.radius),
-              border: _focusRing(tokens, focused) ?? (outline ? Border.all(color: tokens.border) : null),
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: tokens.size(look.paddingX),
-                vertical: tokens.size(look.paddingY),
-              ),
+          builder: (BuildContext context, Press press) {
+            final Style now = look.at(press);
+            return styled(
+              context: context,
+              style: look,
+              press: press,
+              duration: _motion(context),
               child: Center(
                 widthFactor: 1,
                 heightFactor: 1,
                 child: fl.Text(
-                  look.uppercase ? label.toUpperCase() : label,
-                  style: tokens.textStyle(.body).copyWith(color: ink, fontWeight: look.weight),
+                  (now.uppercase ?? false) ? label.toUpperCase() : label,
+                  style: tokens
+                      .textStyle(.body)
+                      .copyWith(color: now.ink?.of(tokens), fontWeight: now.weight),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
@@ -379,7 +407,7 @@ class Check extends StatelessWidget {
         label: label,
         child: Pressable(
           onTap: onChanged == null ? null : () => onChanged(!value),
-          builder: (BuildContext context, bool focused) => Center(
+          builder: (BuildContext context, Press press) => Center(
             widthFactor: 1,
             heightFactor: 1,
             child: AnimatedContainer(
@@ -388,7 +416,7 @@ class Check extends StatelessWidget {
                 color: value ? tokens.primary : tokens.background,
                 borderRadius: BorderRadius.circular(6),
                 border: Border.all(
-                  color: focused ? tokens.text : (value ? tokens.primary : tokens.muted),
+                  color: press.focused ? tokens.text : (value ? tokens.primary : tokens.muted),
                   width: 2,
                 ),
               ),
@@ -427,7 +455,7 @@ class Switch extends StatelessWidget {
         label: label,
         child: Pressable(
           onTap: onChanged == null ? null : () => onChanged(!value),
-          builder: (BuildContext context, bool focused) => Center(
+          builder: (BuildContext context, Press press) => Center(
             widthFactor: 1,
             heightFactor: 1,
             child: AnimatedContainer(
@@ -439,7 +467,7 @@ class Switch extends StatelessWidget {
                 color: value ? tokens.primary : tokens.surface,
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: focused ? tokens.text : (value ? tokens.primary : tokens.muted),
+                  color: press.focused ? tokens.text : (value ? tokens.primary : tokens.muted),
                   width: 2,
                 ),
               ),
@@ -516,10 +544,10 @@ class Choose<T> extends StatelessWidget {
                       enabled: enabled,
                       child: Pressable(
                         onTap: enabled ? () => value.set(option.key) : null,
-                        builder: (BuildContext context, bool focused) => DecoratedBox(
+                        builder: (BuildContext context, Press press) => DecoratedBox(
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(tokens.radius),
-                            border: tokens.focusRing(focused),
+                            border: tokens.focusRing(press.focused),
                           ),
                           child: fl.Row(
                             children: <Widget>[
@@ -735,10 +763,10 @@ class Tile extends StatelessWidget {
               button: true,
               child: Pressable(
                 onTap: onTap,
-                builder: (BuildContext context, bool focused) => DecoratedBox(
+                builder: (BuildContext context, Press press) => DecoratedBox(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(tokens.radius),
-                    border: _focusRing(tokens, focused),
+                    border: _focusRing(tokens, press.focused),
                   ),
                   child: Align(alignment: AlignmentDirectional.centerStart, child: label),
                 ),
@@ -785,7 +813,11 @@ class Input extends StatefulWidget {
     this.hint,
     this.kind = InputKind.text,
     this.lines = 1,
+    this.style,
   }) : assert(lines >= 1, 'A field has at least one line.');
+
+  /// Changes to the look of this field only.
+  final Style? style;
 
   final Cell<String> value;
   final String label;
@@ -891,22 +923,16 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
           hint: hint,
           child: _gestures.buildGestureDetector(
             behavior: HitTestBehavior.opaque,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: tokens.input.filled ? tokens.surface : null,
-                borderRadius: tokens.input.underline
-                    ? null
-                    : BorderRadius.circular(tokens.input.radius ?? tokens.radius),
-                border: () {
-                  final line = BorderSide(
-                    color: error != null
-                        ? tokens.danger
-                        : (_focus.hasFocus ? tokens.primary : tokens.border),
-                    width: error != null || _focus.hasFocus ? 2 : 1,
-                  );
-                  return tokens.input.underline ? Border(bottom: line) : Border.fromBorderSide(line);
-                }(),
-              ),
+            child: styled(
+              context: context,
+              duration: _motion(context),
+              press: Press(focused: _focus.hasFocus, invalid: error != null),
+              style: const Style(
+                fill: Tint.surface,
+                border: Tint.border,
+                focused: Style(border: Tint.primary, borderWidth: 2),
+                invalid: Style(border: Tint.danger, borderWidth: 2),
+              ).merge(tokens.styles.input).merge(widget.style),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _minTarget),
                 child: Padding(

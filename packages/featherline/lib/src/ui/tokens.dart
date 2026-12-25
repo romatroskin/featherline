@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 
 import '../core/contrast.dart';
+import 'style.dart';
 
 /// Spacing steps. Components take these instead of raw pixel values.
 enum Gap {
@@ -35,51 +36,45 @@ enum SizeClass {
 /// Text roles. Components take these instead of raw text styles.
 enum TextKind { title, heading, body, caption }
 
-/// How every [Button] in the app looks, beyond its colours.
-class ButtonLook {
-  const ButtonLook({
-    this.radius,
-    this.paddingX = Gap.md,
-    this.paddingY = Gap.sm,
-    this.weight = FontWeight.w600,
-    this.uppercase = false,
-    this.outlineSecondary = false,
+/// The app's look for the built-in components. Each style is laid over the
+/// component's own, so it says only what the app changes.
+///
+/// ```dart
+/// Tokens.light.copyWith(
+///   styles: const Styles(
+///     button: Style(radius: 999, uppercase: true),
+///     secondaryButton: Style(fill: .none, border: .border),
+///     input: Style(fill: .none, underline: true),
+///   ),
+/// )
+/// ```
+class Styles {
+  const Styles({
+    this.button,
+    this.primaryButton,
+    this.secondaryButton,
+    this.dangerButton,
+    this.input,
+    this.box,
   });
 
-  /// Corner radius, or null for [Tokens.radius]. A large value such as 999
-  /// gives a pill.
-  final double? radius;
+  /// Every button, whatever its kind.
+  final Style? button;
 
-  /// Space left and right of the label.
-  final Gap paddingX;
+  /// Primary buttons, on top of [button].
+  final Style? primaryButton;
 
-  /// Space above and below the label.
-  final Gap paddingY;
+  /// Secondary buttons, on top of [button].
+  final Style? secondaryButton;
 
-  /// How heavy the label is.
-  final FontWeight weight;
+  /// Danger buttons, on top of [button].
+  final Style? dangerButton;
 
-  /// Whether the label is shown in capitals.
-  final bool uppercase;
+  /// Text fields.
+  final Style? input;
 
-  /// Whether secondary buttons are drawn as an outline instead of a filled
-  /// surface.
-  final bool outlineSecondary;
-}
-
-/// How every `Input` in the app looks, beyond its colours.
-class InputLook {
-  const InputLook({this.radius, this.filled = true, this.underline = false});
-
-  /// Corner radius, or null for [Tokens.radius].
-  final double? radius;
-
-  /// Whether the field has a surface-coloured background.
-  final bool filled;
-
-  /// Whether the field is marked by a line underneath instead of a border
-  /// all round.
-  final bool underline;
+  /// Every `Box`.
+  final Style? box;
 }
 
 /// The design decisions of an app: colours, spacing, shape and type.
@@ -101,15 +96,11 @@ class Tokens {
     this.contentWidth = 640,
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
-    this.button = const ButtonLook(),
-    this.input = const InputLook(),
+    this.styles = const Styles(),
   });
 
-  /// The look of buttons.
-  final ButtonLook button;
-
-  /// The look of text fields.
-  final InputLook input;
+  /// The app's own look for the built-in components, laid over theirs.
+  final Styles styles;
 
   /// Page background.
   final Color background;
@@ -192,8 +183,7 @@ class Tokens {
     double? contentWidth,
     Duration? motion,
     String? fontFamily,
-    ButtonLook? button,
-    InputLook? input,
+    Styles? styles,
   }) {
     return Tokens(
       background: background ?? this.background,
@@ -209,8 +199,7 @@ class Tokens {
       contentWidth: contentWidth ?? this.contentWidth,
       motion: motion ?? this.motion,
       fontFamily: fontFamily ?? this.fontFamily,
-      button: button ?? this.button,
-      input: input ?? this.input,
+      styles: styles ?? this.styles,
     );
   }
 

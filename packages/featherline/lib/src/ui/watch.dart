@@ -4,22 +4,140 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
+import '../core/resource.dart';
+import 'tokens.dart';
 
 /// Rebuilds whenever a reactive value read by [builder] changes.
 ///
 /// Screens and resource views already do this, so app code rarely needs
 /// [Watch] directly. Use it to limit a rebuild to a small part of a screen.
-class Watch extends StatefulWidget {
+class Watch extends _Tracked {
   const Watch(this.builder, {super.key});
 
   final Widget Function() builder;
 
   @override
-  State<Watch> createState() => _WatchState();
+  Widget _render() => builder();
 }
 
-class _WatchState extends State<Watch> {
+/// A widget whose content is built by a tracked function.
+abstract class _Tracked extends StatefulWidget {
+  const _Tracked({super.key});
+
+  Widget _render();
+
+  @override
+  State<_Tracked> createState() => _TrackedState();
+}
+
+/// The base class for a component you write yourself.
+///
+/// ```dart
+/// class Counter extends Component {
+///   const Counter(this.label, {super.key});
+///
+///   final String label;
+///
+///   @override
+///   Widget build() {
+///     final count = keep('count', () => state(0));
+///     return Button('$label: ${count()}', onTap: () => count.update((n) => n + 1));
+///   }
+/// }
+/// ```
+///
+/// It is a Flutter widget, so it has what Flutter gives a widget: it rebuilds
+/// on its own without its parent, it can be `const`, it takes a `key`, it
+/// shows under its own name in the inspector, and an edit to [build] appears
+/// on hot reload. On top of that:
+///
+/// * [build] takes no `BuildContext`.
+/// * State read in [build] is tracked: when it changes, only this component
+///   rebuilds.
+/// * [keep] gives it state of its own that lasts as long as it is on screen.
+/// * [tokens] gives the design tokens in effect.
+abstract class Component extends _Tracked {
+  const Component({super.key});
+
+  /// Describes the component. Runs again whenever state it read changes.
+  Widget build();
+
+  @override
+  Widget _render() => build();
+}
+
+/// The design tokens in effect where the screen body, [Component] or [Watch]
+/// being built sits. Use it for spacing, colours and text styles in your own
+/// components: `tokens.size(.md)`, `tokens.primary`.
+Tokens get tokens => TokenTheme.of(buildContext);
+
+/// The Flutter `BuildContext` of what is being built, for the rare call into
+/// plain Flutter that needs one. Only valid while a screen body, a
+/// [Component] or a [Watch] is building.
+BuildContext get buildContext {
+  final _TrackedState? host = _TrackedState._current;
+  if (host == null) {
+    throw StateError(
+      'There is nothing being built. `tokens`, `buildContext` and `keep` work inside a screen '
+      'body, a Component.build or a Watch, not in a callback that runs later.',
+    );
+  }
+  return host.context;
+}
+
+/// Something that belongs to the screen or component being built and lasts
+/// as long as it is shown.
+///
+/// ```dart
+/// Widget searchView() {
+///   final query = keep('query', () => state(''));
+///   final results = keep('results', () => resource(() => api.search(query())));
+///   return Page(title: 'Search', [Input(query, label: 'Search'), results.view(...)]);
+/// }
+/// ```
+///
+/// The first build calls [create]; later builds get the same object back.
+/// When the screen is closed or the component leaves the tree it is let go,
+/// and an effect or a resource is disposed. So state made this way starts
+/// fresh every time the screen opens, unlike a top-level `final`, which
+/// lives as long as the app.
+///
+/// [name] tells kept things apart, so they may be asked for in any order
+/// and under a condition. Kept things survive a hot reload; one whose type
+/// was changed by the edit is made again.
+T keep<T>(String name, T Function() create) {
+  final _TrackedState? host = _TrackedState._current;
+  if (host == null) {
+    // Reports the same explanation.
+    buildContext;
+  }
+  final Map<String, Object?> kept = host!._kept;
+  if (kept.containsKey(name)) {
+    final Object? existing = kept[name];
+    if (existing is T) {
+      return existing;
+    }
+    _letGo(existing);
+  }
+  // Making it must not subscribe the build to what the maker reads.
+  final T made = untracked(create);
+  kept[name] = made;
+  return made;
+}
+
+void _letGo(Object? kept) {
+  if (kept is Effect) {
+    kept.dispose();
+  } else if (kept is Resource) {
+    kept.dispose();
+  }
+}
+
+class _TrackedState extends State<_Tracked> {
   static int _building = 0;
+  static _TrackedState? _current;
+
+  final Map<String, Object?> _kept = <String, Object?>{};
 
   late final Tracker _tracker = Tracker(_changed);
 
@@ -48,15 +166,20 @@ class _WatchState extends State<Watch> {
   @override
   Widget build(BuildContext context) {
     _building++;
+    final _TrackedState? outer = _current;
+    _current = this;
     try {
-      return _tracker.track(widget.builder);
+      return _tracker.track(widget._render);
     } finally {
+      _current = outer;
       _building--;
     }
   }
 
   @override
   void dispose() {
+    _kept.values.forEach(_letGo);
+    _kept.clear();
     _tracker.dispose();
     super.dispose();
   }

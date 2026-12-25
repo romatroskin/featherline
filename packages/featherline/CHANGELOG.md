@@ -17,10 +17,13 @@
 * Serialization: `shape` describes a type once for writing and reading
   JSON, with `listOf`, `mapOf`, `date`, `decimal` and `oneOf`. `stored`,
   `resource` and `queued` take `shape:`.
-* Building blocks for your own components: `Pressable`, `Box` and
-  `Tokens.focusRing`.
-* `Tokens.button` and `Tokens.input` restyle every button and field in one
-  place.
+* Your own components: `Component` (a class with one `build()` method),
+  `Pressable`, `Box`, and `tokens` while building.
+* `Style`: one value for any look, with different looks while hovered,
+  pressed, focused, selected, invalid or disabled. `Tokens.styles` restyles
+  the built-in components; `Button` and `Input` take `style:`.
+* `keep` gives a screen or a component state of its own that is let go when
+  it closes.
 * New components: `Switch`, `Choose` (one of a few options), `Icon` and
   `Image`. `Input` takes `lines:` for several lines and `kind:` for email,
   number, phone, URL and password fields.

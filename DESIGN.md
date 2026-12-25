@@ -201,14 +201,31 @@ function" style of component was rejected. Widgets stay underneath for the
 same reason: a widget class gives a rebuild boundary, `const`, keys, a name
 in the inspector, and a method that reloads.
 
-### Components are few; the pieces they are made of are public
+### Any design, from a few pieces
 
-Featherline will never ship every component an app needs. Instead of
-growing the list without end, the parts the built-in ones are made of,
-`Pressable`, `Box` and the tokens, are public, so a component written in an
-app gets the same accessibility and theming and is judged by the same
-check. Restyling goes through `Tokens` (`ButtonLook`, `InputLook`) so that a
-brand is one value and no screen carries style.
+The aim is not a long list of components with options, but that any design
+is easy to build. Four pieces carry that:
+
+* `Style` describes a look as one value, including how it changes while
+  hovered, pressed, focused, selected, invalid or disabled. Styles layer:
+  component, app, instance.
+* `Box` draws a style; `Pressable` supplies behaviour and reports what is
+  going on.
+* `Component` is the class to write your own in.
+* The built-in components are drawn from styles too, so the app restyles
+  them in its tokens instead of forking them.
+
+`Component` is a thin layer over a Flutter widget, on purpose. Tried
+against the checklist above: its `build` is a method, so it hot reloads;
+it has its own element, so it rebuilds alone and its state survives a
+parent rebuild; it can be `const` and keyed; the inspector shows its name.
+What it removes is the ceremony: no `BuildContext`, no separate state class,
+no manual subscription.
+
+State for one screen or component comes from `keep('name', create)`, held
+by the element and disposed with it. It is keyed by name, not by call
+order: order-keyed slots break when an edit adds or removes one during a
+hot reload, and forbid asking under a condition.
 
 ### A type's JSON is described once, as a value
 

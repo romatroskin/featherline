@@ -18,7 +18,7 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', homeView);` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
-`shape` (JSON for your types), `stored` (state that survives restarts), `secret` (the same, encrypted),
+`keep` (state for one screen or component), `shape` (JSON for your types), `stored` (state that survives restarts), `secret` (the same, encrypted),
 `permission` (what the user has allowed), `queued` (writes that wait for
 a connection), `notify` (local notifications),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
@@ -29,7 +29,8 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
 `Switch`, `Choose`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
-`Adaptive`, `Box`, `Icon`, `Image`. Also `Watch` for a narrow
+`Adaptive`, `Box`, `Icon`, `Image`. Your own are made with `Component`,
+`Pressable`, `Box` and `Style`. Also `Watch` for a narrow
 rebuild and `App` as the root.
 
 ### State
@@ -243,56 +244,104 @@ or null for decoration.
 Featherline ships no icon set. `Icon` draws icon data from any icon package
 in the app's colours; `cupertino_icons` is a small one.
 
-### Restyling components
+### Styles: any look, in one value
 
-Colours, spacing, corner radius and font are set once in `Tokens`. The look
-of a kind of component is set there too:
+A `Style` says how a box looks and how that changes with what is going on:
+
+```dart
+const pill = Style(
+  fill: .primary,
+  ink: .onPrimary,
+  radius: 999,
+  padX: .lg,
+  shadow: 4,
+  hovered: Style(shadow: 8),
+  pressed: Style(shadow: 0, opacity: 0.9),
+  disabled: Style(fill: .surface, ink: .muted),
+);
+```
+
+It covers fill, a gradient, text colour, outline (all round or underneath),
+corner radius, padding, shadow and opacity, each optionally different while
+hovered, selected, focused, pressed, invalid or disabled. Changes between
+looks are animated. Colours are the app's own (`.primary`, `.surface`,
+`.danger` and so on), which follow light and dark mode, or an exact one
+with `Tint.color(...)`.
+
+A style says only what it changes, so styles layer. A built-in component
+has its own look; the app lays its look over that, once, in the tokens; and
+one instance can differ again:
 
 ```dart
 final brand = Tokens.light.copyWith(
-  radius: 4,
-  button: const ButtonLook(radius: 999, uppercase: true, outlineSecondary: true),
-  input: const InputLook(filled: false, underline: true),
+  styles: const Styles(
+    button: Style(radius: 999, uppercase: true),
+    secondaryButton: Style(fill: .none, border: .border),
+    input: Style(fill: .none, underline: true),
+  ),
 );
 
-App(home: home, light: brand, dark: brandDark);
+Button('Delete', onTap: remove, style: const Style(fill: .danger));
 ```
-
-Every `Button` and `Input` in the app follows, and no screen changes.
 
 ### Your own components
 
-The built-in components are made of two public pieces, and yours can be
-too:
+A component is a class with one method:
 
 ```dart
-class Chip extends StatelessWidget {
+class Chip extends Component {
   const Chip(this.label, {super.key, required this.onTap});
 
   final String label;
   final VoidCallback? onTap;
 
   @override
-  Widget build(BuildContext context) => Pressable(
+  Widget build() => Pressable(
     label: label,
     onTap: onTap,
-    builder: (context, focused) => Box(focused: focused, radius: 999, [Text(label, kind: .caption)]),
+    builder: (context, press) => Box(
+      press: press,
+      style: const Style(radius: 999, hovered: Style(fill: .primary, ink: .onPrimary)),
+      [Text(label, kind: .caption)],
+    ),
   );
 }
 ```
 
+* `Component` is a Flutter widget underneath. It rebuilds on its own,
+  without its parent; it can be `const` and take a `key`; it shows under
+  its own name in the inspector; and an edit to `build` appears on hot
+  reload. `build` takes no context, and state it reads is tracked.
 * `Pressable` gives a touch target of at least 48 by 48, the hand cursor,
   Enter and Space to activate, a dimmed look while pressed or disabled, and
-  with `label:` an announcement as a button.
-* `Box` is a padded, rounded area in the app's colours, with an optional
-  outline and the focus ring. On `fill: .primary` its text switches to the
-  colour made for the brand colour.
-* `TokenTheme.of(context)` gives the tokens for anything else: `size(.md)`,
-  `textStyle(.body)`, `focusRing(focused)` and the colours.
+  with `label:` an announcement as a button. It tells the builder what is
+  going on (`press`).
+* `Box` draws a `Style` and lays its children out in a column.
+* `tokens` gives the design tokens while building: `tokens.size(.md)`,
+  `tokens.primary`, `tokens.textStyle(.body)`.
 
 A component built this way follows the theme and dark mode, and the check
-tool judges it exactly like a built-in one: tap target, label and contrast.
-Any Flutter widget can also go straight into a `Page`.
+tool judges it like a built-in one. A small piece with no state of its own
+can also be a plain function that returns a widget.
+
+### State that belongs to a screen or a component
+
+A top-level `final` lives as long as the app. For state that should start
+fresh each time a screen opens, or that each instance of a component should
+have for itself, ask for it while building:
+
+```dart
+Widget searchView() {
+  final query = keep('query', () => state(''));
+  final results = keep('results', () => resource(() => api.search(query())));
+  return Page(title: 'Search', [Input(query, label: 'Search'), results.view(...)]);
+}
+```
+
+The first build makes it; later builds get the same object. When the screen
+closes or the component leaves the tree it is let go, and an effect or
+resource is disposed. Kept things are told apart by name, so they can be
+asked for in any order, and they survive a hot reload.
 
 ### Languages
 
