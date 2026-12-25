@@ -78,12 +78,31 @@ class _PlumeState extends State<Plume> {
   Example? _example;
   Journal? _journal;
   bool _dark = false;
-  int _size = 0;
+
+  /// The chosen size, or null until the user picks one. Until then a wide
+  /// window shows the first size and a narrow one fills its space, since a
+  /// phone frame drawn inside a phone is too small to read.
+  int? _size;
   int _textScale = 0;
   bool _browsing = false;
 
   /// Changes whenever the preview should start over from scratch.
   int _epoch = 0;
+
+  /// Whether the window is wide enough for the list beside the preview.
+  bool _wide = true;
+
+  int get _sizeIndex {
+    final int? chosen = _size;
+    if (chosen != null) {
+      return chosen;
+    }
+    if (_wide) {
+      return 0;
+    }
+    final int fill = widget.sizes.indexWhere((PlumeSize s) => s.size == null);
+    return fill < 0 ? 0 : fill;
+  }
 
   @override
   void initState() {
@@ -158,6 +177,7 @@ class _PlumeState extends State<Plume> {
             child: LayoutBuilder(
               builder: (BuildContext context, BoxConstraints constraints) {
                 final bool wide = constraints.maxWidth >= 760;
+                _wide = wide;
                 if (wide) {
                   return fl.Row(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -204,36 +224,13 @@ class _PlumeState extends State<Plume> {
   Widget _stage(Tokens chrome, {required bool showBrowse}) {
     final Screen? screen = _screen;
     final Example? example = _example;
-    final PlumeSize size = widget.sizes[_size];
+    final PlumeSize size = widget.sizes[_sizeIndex];
     return Padding(
       padding: EdgeInsets.all(chrome.size(.md)),
       child: fl.Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Wrap(
-            spacing: chrome.size(.sm),
-            runSpacing: chrome.size(.sm),
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              if (showBrowse)
-                Button('Screens', kind: .secondary, onTap: () => setState(() => _browsing = true)),
-              for (var i = 0; i < widget.sizes.length; i++)
-                _Toggle(
-                  widget.sizes[i].name,
-                  selected: i == _size,
-                  onTap: () => setState(() => _size = i),
-                ),
-              _Toggle('Light', selected: !_dark, onTap: () => setState(() => _dark = false)),
-              _Toggle('Dark', selected: _dark, onTap: () => setState(() => _dark = true)),
-              for (var i = 0; i < widget.textScales.length; i++)
-                _Toggle(
-                  'Text ×${_trim(widget.textScales[i])}',
-                  selected: i == _textScale,
-                  onTap: () => setState(() => _textScale = i),
-                ),
-              Button('Reset', kind: .secondary, onTap: _reset),
-            ],
-          ),
+          _toolbar(chrome, showBrowse: showBrowse),
           SizedBox(height: chrome.size(.sm)),
           if (screen != null && example != null) ...<Widget>[
             Text('${screen.path}  ·  ${example.name}', kind: .caption),
@@ -254,6 +251,50 @@ class _PlumeState extends State<Plume> {
     );
   }
 
+  /// The controls above the preview. On a wide window they wrap; on a narrow
+  /// one they sit in a single row that scrolls sideways, leaving the height
+  /// to the preview.
+  Widget _toolbar(Tokens chrome, {required bool showBrowse}) {
+    final List<Widget> controls = <Widget>[
+      if (showBrowse)
+        Button('Screens', kind: .secondary, onTap: () => setState(() => _browsing = true)),
+      for (var i = 0; i < widget.sizes.length; i++)
+        _Toggle(
+          widget.sizes[i].name,
+          selected: i == _sizeIndex,
+          onTap: () => setState(() => _size = i),
+        ),
+      _Toggle('Light', selected: !_dark, onTap: () => setState(() => _dark = false)),
+      _Toggle('Dark', selected: _dark, onTap: () => setState(() => _dark = true)),
+      for (var i = 0; i < widget.textScales.length; i++)
+        _Toggle(
+          'Text ×${_trim(widget.textScales[i])}',
+          selected: i == _textScale,
+          onTap: () => setState(() => _textScale = i),
+        ),
+      Button('Reset', kind: .secondary, onTap: _reset),
+    ];
+    if (_wide) {
+      return Wrap(
+        spacing: chrome.size(.sm),
+        runSpacing: chrome.size(.sm),
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: controls,
+      );
+    }
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: fl.Row(
+        children: <Widget>[
+          for (final Widget control in controls) ...<Widget>[
+            control,
+            SizedBox(width: chrome.size(.sm)),
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _frame(Tokens chrome, Screen screen, Example example, PlumeSize size) {
     Widget content;
     try {
@@ -261,13 +302,20 @@ class _PlumeState extends State<Plume> {
     } catch (error) {
       content = Message('This example cannot be shown', detail: '$error');
     }
-    final Widget live = KeyedSubtree(
-      key: ValueKey<int>(_epoch),
-      child: Preview(
-        tokens: _dark ? widget.dark : widget.light,
-        textScale: widget.textScales[_textScale],
-        framed: true,
-        child: content,
+    // The preview gets its own place in the accessibility tree. Without it,
+    // the screen inside, being a full route, hides everything drawn before
+    // it from screen readers, including this gallery's own controls.
+    final Widget live = Semantics(
+      container: true,
+      explicitChildNodes: true,
+      child: KeyedSubtree(
+        key: ValueKey<int>(_epoch),
+        child: Preview(
+          tokens: _dark ? widget.dark : widget.light,
+          textScale: widget.textScales[_textScale],
+          framed: true,
+          child: content,
+        ),
       ),
     );
     final Widget bordered = DecoratedBox(
