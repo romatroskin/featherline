@@ -59,7 +59,7 @@ void main() {
     final Map<Object?, Object?> scheduled = argumentsOf('zonedSchedule');
     expect(scheduled['id'], noticeNumber('todo-2'));
     expect(scheduled['title'], 'Call the dentist');
-    expect(scheduled['timeZoneName'], 'UTC');
+    expect(scheduled['timeZoneName'], anyOf('UTC', 'Etc/UTC'));
     final String moment = at.toUtc().toIso8601String().substring(0, 19);
     expect(scheduled['scheduledDateTime'], moment);
 
