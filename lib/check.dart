@@ -17,7 +17,9 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'src/core/reactive.dart';
 import 'src/core/resource.dart';
+import 'src/ui/components.dart';
 import 'src/ui/screen.dart';
 import 'src/ui/tokens.dart';
 
@@ -63,6 +65,11 @@ Map<String, Object?> _problem(
 /// * `contrast`: text is too close in colour to its background
 /// * `tokens`: a colour pair in the design tokens fails contrast
 /// * `no-examples`: a screen with an argument declares no example
+/// * `step`: a step of an example's walk-through could not be done, or what
+///   it expected was not so
+///
+/// A problem found during a walk-through carries a `step` field naming the
+/// step, such as `2: tap "Save"`.
 ///
 /// The full report is printed on one line starting with [checkMarker] and,
 /// when [reportPath] is set, written to that file.
@@ -128,8 +135,9 @@ void checkScreens(
             ) async {
               cases++;
               final found = <Map<String, Object?>>[];
-              void report(String kind, String message) => found.add(
-                _problem(
+              String? during;
+              void report(String kind, String message) => found.add(<String, Object?>{
+                ..._problem(
                   kind,
                   message,
                   screen: screen.path,
@@ -137,39 +145,16 @@ void checkScreens(
                   size: size.name,
                   theme: themeName,
                 ),
-              );
+                'step': ?during,
+              });
 
-              final SemanticsHandle semantics = tester.ensureSemantics();
-              tester.view.devicePixelRatio = 1;
-              tester.view.physicalSize = Size(size.width, size.height);
-              addTearDown(tester.view.reset);
-
-              for (final Override override in example.overrides) {
-                override.apply();
-              }
-              try {
-                Widget content;
-                try {
-                  content = screen.preview(example);
-                } catch (error) {
-                  report('exception', '$error');
-                  content = const SizedBox.shrink();
-                }
-                await tester.pumpWidget(
-                  WidgetsApp(
-                    color: tokens.primary,
-                    debugShowCheckedModeBanner: false,
-                    builder: (_, _) => TokenSurface(tokens: tokens, child: content),
-                  ),
-                );
-                await tester.pump(const Duration(milliseconds: 300));
-
+              /// Everything the tool checks about what is on screen now.
+              Future<void> inspect() async {
                 final Object? thrown = tester.takeException();
                 if (thrown != null) {
                   final String text = thrown.toString();
                   report(text.contains('overflowed') ? 'overflow' : 'exception', text);
                 }
-
                 final guidelines = <(String, AccessibilityGuideline)>[
                   ('tap-target', androidTapTargetGuideline),
                   ('label', labeledTapTargetGuideline),
@@ -181,6 +166,84 @@ void checkScreens(
                     report(kind, result.reason ?? guideline.description);
                   }
                 }
+              }
+
+              /// Performs one step. Returns false when it could not be done,
+              /// which ends the walk-through for this case.
+              Future<bool> perform(Step step) async {
+                switch (step) {
+                  case TapStep(:final String target):
+                    Finder control = find.text(target);
+                    if (control.evaluate().isEmpty) {
+                      control = find.byWidgetPredicate(
+                        (Widget w) => w is Check && w.label == target,
+                      );
+                    }
+                    if (control.evaluate().isEmpty) {
+                      report('step', 'Nothing on screen shows "$target" to tap.');
+                      return false;
+                    }
+                    await tester.ensureVisible(control.first);
+                    await tester.pump();
+                    await tester.tap(control.first, warnIfMissed: false);
+                  case EnterStep(:final String field, :final String text):
+                    final Finder input = find.descendant(
+                      of: find.byWidgetPredicate((Widget w) => w is Input && w.label == field),
+                      matching: find.byType(EditableText),
+                    );
+                    if (input.evaluate().isEmpty) {
+                      report('step', 'No input labelled "$field" is on screen.');
+                      return false;
+                    }
+                    await tester.ensureVisible(input.first);
+                    await tester.pump();
+                    await tester.enterText(input.first, text);
+                  case SeeStep(:final String text):
+                    if (find.textContaining(text).evaluate().isEmpty) {
+                      report('step', 'Expected to see "$text", but it is not on screen.');
+                    }
+                  case GoneStep(:final String text):
+                    if (find.textContaining(text).evaluate().isNotEmpty) {
+                      report('step', 'Expected "$text" to be gone, but it is on screen.');
+                    }
+                }
+                await tester.pump();
+                await tester.pump(const Duration(milliseconds: 500));
+                return true;
+              }
+
+              final SemanticsHandle semantics = tester.ensureSemantics();
+              tester.view.devicePixelRatio = 1;
+              tester.view.physicalSize = Size(size.width, size.height);
+              addTearDown(tester.view.reset);
+
+              // Whatever this case changes, by override, typing, tapping or
+              // loading, is undone at the end, so cases cannot affect each
+              // other.
+              final Journal journal = openJournal();
+              for (final Override override in example.overrides) {
+                override.apply();
+              }
+              try {
+                Widget content;
+                try {
+                  content = screen.preview(example);
+                } catch (error) {
+                  report('exception', '$error');
+                  content = const SizedBox.shrink();
+                }
+                await tester.pumpWidget(Preview(tokens: tokens, child: content));
+                await tester.pump(const Duration(milliseconds: 300));
+                await inspect();
+
+                for (var i = 0; i < example.steps.length; i++) {
+                  final Step step = example.steps[i];
+                  during = '${i + 1}: ${step.description}';
+                  if (!await perform(step)) {
+                    break;
+                  }
+                  await inspect();
+                }
               } finally {
                 // Take the screen down before the real values come back, so
                 // that restoring them cannot start a real fetch.
@@ -188,12 +251,19 @@ void checkScreens(
                 for (final Override override in example.overrides.reversed) {
                   override.restore();
                 }
+                journal.rollback();
                 semantics.dispose();
               }
 
               problems.addAll(found);
               expect(
-                found.map((Map<String, Object?> p) => '${p['kind']}: ${p['message']}').toList(),
+                found
+                    .map(
+                      (Map<String, Object?> p) =>
+                          '${p['kind']}${p['step'] == null ? '' : ' at step ${p['step']}'}: '
+                          '${p['message']}',
+                    )
+                    .toList(),
                 isEmpty,
               );
             });

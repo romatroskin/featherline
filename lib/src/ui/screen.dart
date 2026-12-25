@@ -7,16 +7,97 @@ import 'watch.dart';
 
 final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>(debugLabel: 'featherline');
 
+/// One action or expectation in an example's walk-through. The check tool
+/// performs the steps in order and re-checks the screen after each one.
+///
+/// ```dart
+/// example('save empty').then([
+///   .tap('Save'),
+///   .see('Give the todo a title'),
+///   .enter('Title', 'Water the plants'),
+///   .gone('Give the todo a title'),
+/// ])
+/// ```
+sealed class Step {
+  const Step();
+
+  /// Taps the button, tile or other control showing [target] as its text,
+  /// or the checkbox labelled [target].
+  const factory Step.tap(String target) = TapStep;
+
+  /// Types [text] into the input labelled [field], replacing what is there.
+  const factory Step.enter(String field, String text) = EnterStep;
+
+  /// Expects [text] to be on screen.
+  const factory Step.see(String text) = SeeStep;
+
+  /// Expects [text] not to be on screen.
+  const factory Step.gone(String text) = GoneStep;
+
+  /// The step in words, for reports.
+  String get description;
+}
+
+final class TapStep extends Step {
+  const TapStep(this.target);
+
+  final String target;
+
+  @override
+  String get description => 'tap "$target"';
+}
+
+final class EnterStep extends Step {
+  const EnterStep(this.field, this.text);
+
+  final String field;
+  final String text;
+
+  @override
+  String get description => 'enter "$text" into "$field"';
+}
+
+final class SeeStep extends Step {
+  const SeeStep(this.text);
+
+  final String text;
+
+  @override
+  String get description => 'see "$text"';
+}
+
+final class GoneStep extends Step {
+  const GoneStep(this.text);
+
+  final String text;
+
+  @override
+  String get description => 'gone "$text"';
+}
+
 /// A named state of a screen: which values to show in place of the real
-/// ones. The check tool renders every example of every screen.
+/// ones, and optionally a walk-through of [steps]. The check tool renders
+/// every example of every screen.
 class Example {
-  const Example(this.name, {this.overrides = const <Override>[], this.arg});
+  const Example(
+    this.name, {
+    this.overrides = const <Override>[],
+    this.arg,
+    this.steps = const <Step>[],
+  });
 
   final String name;
   final List<Override> overrides;
 
   /// The argument to open the screen with, for screens that take one.
   final Object? arg;
+
+  /// What to do and expect after the screen first shows.
+  final List<Step> steps;
+
+  /// This example followed by a walk-through. The check tool performs each
+  /// step and re-checks the screen after it.
+  Example then(List<Step> steps) => Example(name, overrides: overrides, arg: arg, steps: steps);
 }
 
 /// Declares an example state for a screen.
@@ -307,6 +388,29 @@ class App extends StatelessWidget {
         tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
         child: child!,
       ),
+    );
+  }
+}
+
+/// Shows one widget as if it were a screen of a running app, without the
+/// app's own screens. Navigation started from inside it works. Used by the
+/// check tool and by galleries.
+class Preview extends StatelessWidget {
+  const Preview({super.key, required this.tokens, required this.child});
+
+  final Tokens tokens;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return WidgetsApp(
+      navigatorKey: _navigator,
+      color: tokens.primary,
+      debugShowCheckedModeBanner: false,
+      onGenerateRoute: (RouteSettings settings) => _route(child, settings.name),
+      onGenerateInitialRoutes: (String location) => <Route<void>>[_route(child, location)],
+      builder: (BuildContext context, Widget? navigator) =>
+          TokenSurface(tokens: tokens, child: navigator!),
     );
   }
 }
