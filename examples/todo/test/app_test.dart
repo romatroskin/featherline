@@ -159,4 +159,55 @@ void main() {
 
     useStore(MemoryStore());
   });
+
+  testWidgets('the device screen counts, keeps a secret and queues a write', (
+    WidgetTester tester,
+  ) async {
+    usePhone(tester);
+    final Override loaded = todos.withData(sampleTodos);
+    loaded.apply();
+    final store = MemoryStore();
+    final secrets = MemoryStore();
+    outbox.retryDelay = null;
+
+    await tester.pumpWidget(
+      App(title: 'Todos', home: todoList, screens: allScreens, store: store, secrets: secrets),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('Device'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    await tester.tap(find.text('Count up'));
+    await tester.pump();
+    expect(find.text('Count: 1. It is still here after a restart.'), findsOneWidget);
+    expect(store.read('device.count'), '1');
+
+    await tester.tap(find.text('Save a secret'));
+    await tester.pump();
+    expect(find.text('A secret is saved in the keychain.'), findsOneWidget);
+    expect(secrets.read('device.secret'), isNotNull);
+    expect(store.read('device.secret'), isNull);
+
+    // With the server switched off a change waits; switched on, it goes.
+    serverReachable.set(false);
+    await tester.pump();
+    await tester.ensureVisible(find.text('Send a change'));
+    await tester.tap(find.text('Send a change'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Waiting to send: 1'), findsOneWidget);
+    serverReachable.set(true);
+    await outbox.flush();
+    await tester.pump();
+    expect(find.text('Nothing waiting. Sent so far: 1'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    loaded.restore();
+    outbox.reset();
+    serverReachable.set(true);
+    changesSent.set(0);
+    useStore(MemoryStore());
+    useSecretStore(MemoryStore());
+  });
 }

@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   featherline: ^0.3.0
+  featherline_notifications: ^0.1.0
   featherline_plume: ^0.1.0
 
 dev_dependencies:
