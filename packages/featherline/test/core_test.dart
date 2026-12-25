@@ -975,6 +975,54 @@ void main() {
     });
   });
 
+  group('secrets', () {
+    test('are saved in their own store and restored from it', () async {
+      final plain = MemoryStore();
+      final vault = MemoryStore({'t.token': '"abc"'});
+      await openStore(plain);
+      await openSecretStore(vault);
+      final token = secret('t.token');
+      expect(token(), 'abc');
+      token.set('xyz');
+      expect(vault.read('t.token'), '"xyz"');
+      expect(plain.read('t.token'), null);
+      expect(identical(secret('t.token'), token), true);
+    });
+
+    test('clear signs out, and state that reads it reacts', () async {
+      final vault = MemoryStore({'t.session': '"s1"'});
+      await openSecretStore(vault);
+      final session = secret('t.session');
+      final signedIn = computed(() => session() != null);
+      expect(signedIn(), true);
+      session.clear();
+      expect(signedIn(), false);
+      expect(vault.read('t.session'), null);
+    });
+
+    test('a secret and saved state may share a name without clashing', () async {
+      await openStore(MemoryStore());
+      await openSecretStore(MemoryStore());
+      final a = stored('t.shared', 1);
+      final b = secret('t.shared');
+      a.set(2);
+      b.set('two');
+      expect(activeStore.read('t.shared'), '2');
+      expect(activeSecretStore.read('t.shared'), '"two"');
+    });
+
+    test('changes inside a journal are not saved', () async {
+      final vault = MemoryStore();
+      await openSecretStore(vault);
+      final pin = secret('t.pin');
+      final journal = openJournal();
+      pin.set('1234');
+      expect(vault.read('t.pin'), null);
+      journal.rollback();
+      expect(pin(), null);
+    });
+  });
+
   group('saved state errors', () {
     test('a failed write is reported, and the value still changes', () async {
       storeError.set(null);

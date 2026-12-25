@@ -481,7 +481,13 @@ class App extends StatefulWidget {
     this.dark = Tokens.dark,
     this.strings = const <String, FeatherlineStrings>{},
     this.store,
+    this.secrets,
   });
+
+  /// Where secrets are kept. Left out, the app keeps them in the device's
+  /// protected storage with a [SecretStore]; under `flutter test` they stay
+  /// in memory.
+  final Store? secrets;
 
   /// Where saved state is kept. Left out, the app keeps it on the device
   /// with a [DeviceStore]; under `flutter test` it stays in memory instead,
@@ -538,23 +544,36 @@ class _AppState extends State<App> {
   @override
   void initState() {
     super.initState();
-    final Store? store =
-        widget.store ?? (WidgetsBinding.instance is WidgetsFlutterBinding ? DeviceStore() : null);
-    if (store == null) {
+    final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
+    final Store? store = widget.store ?? (onDevice ? DeviceStore() : null);
+    final Store? secrets = widget.secrets ?? (onDevice ? SecretStore() : null);
+    // A store in memory needs no loading, so the first screen shows at once.
+    final List<Future<bool>> opening = <Future<bool>>[
+      if (store is MemoryStore) _use(() => useStore(store)) else if (store != null) openStore(store),
+      if (secrets is MemoryStore)
+        _use(() => useSecretStore(secrets))
+      else if (secrets != null)
+        openSecretStore(secrets),
+    ];
+    if (store is MemoryStore? && secrets is MemoryStore?) {
       _ready = true;
-    } else if (store is MemoryStore) {
-      useStore(store);
-      _ready = true;
-    } else {
-      openStore(store).then((bool opened) {
-        if (!opened) {
-          debugPrint('Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}');
-        }
-        if (mounted) {
-          setState(() => _ready = true);
-        }
-      });
+      return;
     }
+    Future.wait(opening).then((List<bool> opened) {
+      if (opened.contains(false)) {
+        debugPrint(
+          'Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}',
+        );
+      }
+      if (mounted) {
+        setState(() => _ready = true);
+      }
+    });
+  }
+
+  static Future<bool> _use(void Function() use) {
+    use();
+    return Future<bool>.value(true);
   }
 
   @override

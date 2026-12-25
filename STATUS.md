@@ -57,6 +57,7 @@ working folder.
 | Languages | `test/language_test.dart` passing: app texts, component texts and rule messages change together, and a right-to-left language mirrors the layout. Example check clean in English and Spanish: `{"ok":true,"screens":3,"cases":96,"problems":[]}`. In Plume on the simulator, switching to ES changed a pushed screen in place, including the built-in Back button. |
 | Continuous integration | The workflow ran on GitHub (Linux, Flutter 3.50.4) and passed: analyze, test and check. This is the first run of the suites on a machine other than the owner's Mac. |
 | Saved state | Core tests passing: restore, save, custom types, unreadable values, clear, failures. `test/storage_test.dart` runs the app over the storage plugin's in-memory stand-in: restore before the first screen, save on change, and the next start sees it. **Not yet run on a device**, where the real plugin stores the values. |
+| Secrets | Core tests passing: own store, restore, clear, not saved during previews. `test/storage_test.dart` runs the app over the secure storage plugin's test stand-in. **Not run on a device**: the real keychain has not been exercised, and the example app does not use a secret. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -79,7 +80,8 @@ working folder.
   iOS only.
 * Saved state is not encrypted and has no versioning: a value saved in a
   shape the app can no longer read falls back to the starting value.
-* No secrets, permissions, offline queue or notifications yet.
+* No permissions, offline queue or notifications yet.
+* Secrets are text only. On iOS they outlive the app being deleted.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
@@ -94,8 +96,8 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. Layer 4, continued: secrets, permissions, offline, notifications. Saved
-   state is done.
+2. Layer 4, continued: permissions, offline, notifications. Saved state
+   and secrets are done.
 4. Quill, the inspector, and Preen, the token designer.
 
 ## Before going public

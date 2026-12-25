@@ -42,11 +42,42 @@ class MemoryStore implements Store {
   Future<void> delete(String key) async => contents.remove(key);
 }
 
-Store _store = MemoryStore();
-final Map<String, Stored<Object?>> _all = <String, Stored<Object?>>{};
+/// A store in use and the state kept in it. There are two: one for ordinary
+/// saved state and one for secrets.
+class _Vault {
+  Store store = MemoryStore();
+  final Map<String, Stored<Object?>> cells = <String, Stored<Object?>>{};
+
+  void use(Store next) {
+    store = next;
+    batch(() {
+      for (final Stored<Object?> cell in cells.values) {
+        cell._hydrate();
+      }
+    });
+  }
+
+  Future<bool> open(Store next) async {
+    try {
+      await next.load();
+    } catch (error) {
+      storeError.set(error);
+      use(MemoryStore());
+      return false;
+    }
+    use(next);
+    return true;
+  }
+}
+
+final _Vault _plain = _Vault();
+final _Vault _secrets = _Vault();
 
 /// The store saved state is kept in.
-Store get activeStore => _store;
+Store get activeStore => _plain.store;
+
+/// The store secrets are kept in.
+Store get activeSecretStore => _secrets.store;
 
 /// Starts keeping saved state in [store], and gives every piece of saved
 /// state the value the store holds for it. The app root calls this; call it
@@ -54,27 +85,16 @@ Store get activeStore => _store;
 ///
 /// If [store] cannot be opened, saved state falls back to memory for this
 /// run and the returned future completes with false.
-Future<bool> openStore(Store store) async {
-  try {
-    await store.load();
-  } catch (error) {
-    storeError.set(error);
-    useStore(MemoryStore());
-    return false;
-  }
-  useStore(store);
-  return true;
-}
+Future<bool> openStore(Store store) => _plain.open(store);
 
 /// Like [openStore], for a store that is already loaded.
-void useStore(Store store) {
-  _store = store;
-  batch(() {
-    for (final Stored<Object?> cell in _all.values) {
-      cell._hydrate();
-    }
-  });
-}
+void useStore(Store store) => _plain.use(store);
+
+/// Like [openStore], for the store that keeps secrets.
+Future<bool> openSecretStore(Store store) => _secrets.open(store);
+
+/// Like [openSecretStore], for a store that is already loaded.
+void useSecretStore(Store store) => _secrets.use(store);
 
 /// The last thing that went wrong while opening the store or saving to it,
 /// or null. Saved state keeps working in memory when the device's storage
@@ -94,9 +114,11 @@ void _guard(Future<void> Function() work) {
 /// A piece of state that is saved whenever it changes and restored when the
 /// app starts again. Create one with [stored].
 class Stored<T> extends Cell<T> {
-  Stored._(this.key, this.initial, this._toJson, this._fromJson) : super(initial) {
+  Stored._(this._vault, this.key, this.initial, this._toJson, this._fromJson) : super(initial) {
     _hydrate();
   }
+
+  final _Vault _vault;
 
   /// The name the value is saved under.
   final String key;
@@ -108,7 +130,7 @@ class Stored<T> extends Cell<T> {
   final T Function(Object? json) _fromJson;
 
   void _hydrate() {
-    final String? raw = _store.read(key);
+    final String? raw = _vault.store.read(key);
     T value = initial;
     if (raw != null) {
       try {
@@ -131,14 +153,14 @@ class Stored<T> extends Cell<T> {
       return;
     }
     final String text = jsonEncode(_toJson(peek()));
-    _guard(() => _store.write(key, text));
+    _guard(() => _vault.store.write(key, text));
   }
 
   /// Puts the value back to [initial] and forgets what was saved.
   void clear() {
     super.set(initial);
     if (!isJournaling) {
-      _guard(() => _store.delete(key));
+      _guard(() => _vault.store.delete(key));
     }
   }
 }
@@ -174,7 +196,7 @@ Stored<T> stored<T>(
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
 }) {
-  final Stored<Object?>? existing = _all[key];
+  final Stored<Object?>? existing = _plain.cells[key];
   if (existing != null) {
     if (existing is! Stored<T>) {
       throw StateError(
@@ -185,11 +207,30 @@ Stored<T> stored<T>(
     return existing;
   }
   final cell = Stored<T>._(
+    _plain,
     key,
     initial,
     toJson ?? (T value) => value,
     fromJson ?? (Object? json) => json as T,
   );
-  _all[key] = cell;
+  _plain.cells[key] = cell;
   return cell;
 }
+
+/// Creates a piece of text that is kept in the device's protected storage:
+/// the keychain on iOS and macOS, encrypted storage on Android. Use it for
+/// tokens, passwords and anything else that must not be readable by others.
+///
+/// ```dart
+/// final token = secret('token');
+/// token.set(response.token);   // saved, encrypted
+/// token();                     // null until something is saved
+/// token.clear();               // sign out
+/// ```
+///
+/// It is state like any other, so a guard that reads it reacts when the
+/// user signs in or out.
+Stored<String?> secret(String key) => _secrets.cells.putIfAbsent(
+  key,
+  () => Stored<String?>._(_secrets, key, null, (String? v) => v, (Object? json) => json as String?),
+) as Stored<String?>;
