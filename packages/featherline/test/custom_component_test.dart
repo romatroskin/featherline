@@ -50,11 +50,11 @@ void main() {
 
     expect(
       tester.getSemantics(find.bySemanticsLabel('Open')),
-      containsSemantics(label: 'Open', isButton: true, hasTapAction: true, isEnabled: true),
+      isSemantics(label: 'Open', isButton: true, hasTapAction: true, isEnabled: true),
     );
     expect(
       tester.getSemantics(find.bySemanticsLabel('Archived')),
-      containsSemantics(label: 'Archived', isButton: true, isEnabled: false),
+      isSemantics(label: 'Archived', isButton: true, isEnabled: false),
     );
     // The label is announced once, not once more for the text inside.
     expect(find.bySemanticsLabel('Open'), findsOneWidget);
