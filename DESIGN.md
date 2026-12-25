@@ -203,6 +203,20 @@ changes, whether through the system's question or the settings. The states
 are reduced to what a screen can act on: allowed, may ask, or must go to
 settings.
 
+### Offline is two small additions, not a database
+
+A cached resource keeps its last value, and a queued write is kept until it
+is sent. Both sit on saved state, so they need no schema and no setup. This
+covers the common case, an app that must stay usable in a lift or on a
+plane, and deliberately stops short of syncing: there is no merging of
+changes made on two devices. An app that needs that needs a real sync
+engine, and Featherline should not pretend to be one.
+
+A failed send is treated as "no connection" unless the send function says
+the server refused it. Guessing from the network interface was rejected:
+it reports a connection behind a captive portal and adds a plugin, while
+the send itself is the only reliable evidence.
+
 ## The four layers
 
 Each layer is tested by building a real app on it before the next begins.

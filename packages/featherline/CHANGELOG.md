@@ -9,6 +9,9 @@
   and in encrypted storage on Android.
 * Permissions: `permission(.camera)` is state that says where the app
   stands, with `request()` and `openSettings()`.
+* Offline: `resource(..., cache: 'name')` keeps the last value for the next
+  start, and `queued` declares writes that wait for a connection. `outbox`
+  says how many are waiting.
 * `ListOf` rows follow the state they read.
 
 ## 0.2.0

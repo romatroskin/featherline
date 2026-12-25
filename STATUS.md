@@ -28,6 +28,7 @@ agent, picks the project up next.
 | Languages | `packages/featherline/lib/src/core/locale.dart`, `packages/featherline/lib/src/ui/strings.dart` |
 | Saved state | `packages/featherline/lib/src/core/storage.dart`, `packages/featherline/lib/src/ui/device_store.dart` |
 | Permissions | `packages/featherline/lib/src/core/permission.dart`, `packages/featherline/lib/src/ui/device_permissions.dart` |
+| Offline: cached resources, queued writes | `packages/featherline/lib/src/core/outbox.dart`, `packages/featherline/lib/src/core/resource.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
 | Tokens and theme | `packages/featherline/lib/src/ui/tokens.dart` |
@@ -60,6 +61,7 @@ working folder.
 | Saved state | Core tests passing: restore, save, custom types, unreadable values, clear, failures. `test/storage_test.dart` runs the app over the storage plugin's in-memory stand-in: restore before the first screen, save on change, and the next start sees it. **Not yet run on a device**, where the real plugin stores the values. |
 | Secrets | Core tests passing: own store, restore, clear, not saved during previews. `test/storage_test.dart` runs the app over the secure storage plugin's test stand-in. **Not run on a device**: the real keychain has not been exercised, and the example app does not use a secret. |
 | Permissions | Core tests passing. `test/permission_test.dart` runs the app over a stand-in for the device's permission system: ask, refuse for good, open settings, return and see the change. **Not run on a device**: no real system question has been shown, and the example app asks for nothing. |
+| Offline | `test/offline_test.dart` passing: writes sent at once, kept on failure, sent in order, kept across a restart, refused writes set aside, retry after a wait, nothing queued during previews; cached resources restored, kept through a failed load, and not overwritten while writes wait. `test/offline_app_test.dart` runs it through the app: a write goes out when the app returns to the front and at the next start. **Not tried against a real server or with a real lost connection.** |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -82,7 +84,13 @@ working folder.
   iOS only.
 * Saved state is not encrypted and has no versioning: a value saved in a
   shape the app can no longer read falls back to the starting value.
-* No offline queue or notifications yet.
+* No notifications or background work yet.
+* Offline: there is no connectivity sensor, so a failed send is what tells
+  the app it is offline, and writes are retried on a timer, at start and on
+  return to the front, not the instant the network comes back. A write
+  waits until the code declaring its kind has run. Writes are sent again
+  if their answer was lost, so servers must tolerate repeats. Nothing
+  resolves conflicts between devices. `paged` has no cache.
 * Permissions cover eight kinds, and location is while-in-use only. The
   platform declarations (Info.plist, Podfile, Android manifest) are still
   written by hand.
@@ -101,8 +109,8 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. Layer 4, continued: offline with queued writes, notifications. Saved
-   state, secrets and permissions are done.
+2. Layer 4, continued: notifications and background work. Saved state,
+   secrets, permissions and offline are done.
 4. Quill, the inspector, and Preen, the token designer.
 
 ## Before going public
