@@ -140,6 +140,14 @@ The language in effect is reactive state, so screens update when it changes.
 Components get their own texts through the widget tree, because component
 build methods are not tracked the way screen builders are.
 
+### A list and its detail are declared once
+
+`screen(..., detail: todoDetail)` is the whole declaration. Navigation
+decides what it means: `todoDetail.go(id)` pushes on a narrow screen and
+fills the pane beside the list on a wide one. App code has no size checks
+and no second navigation path, so there is one thing for a person or an
+agent to get right.
+
 ### Layout by intent
 
 Components take `Gap` steps and `TextKind` roles, never pixels or text
@@ -176,8 +184,8 @@ Anything awkward goes back into the design.
    `Grid` and `Adaptive` for layouts that change with width, and built-in
    transitions that respect reduced motion (all built). Date, number and
    money formatting is built too, on the `intl` package, the framework's
-   one dependency beyond Flutter. Still to do: a list beside its detail on
-   wide screens.
+   one dependency beyond Flutter, and a list shows its detail beside it on
+   wide screens. Layer 3 is complete.
 4. **Device:** storage and secrets, permissions, offline with queued writes,
    notifications, background work.
 

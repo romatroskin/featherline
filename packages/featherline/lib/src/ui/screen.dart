@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/reactive.dart';
 import '../core/resource.dart';
 import '../core/route_pattern.dart';
 import 'strings.dart';
@@ -16,6 +17,10 @@ final GlobalKey<NavigatorState> _appNavigator = GlobalKey<NavigatorState>(
 GlobalKey<NavigatorState>? _previewNavigator;
 
 NavigatorState? get _navigator => (_previewNavigator ?? _appNavigator).currentState;
+
+/// The list-and-detail layout on screen, when it is wide enough to show the
+/// detail beside the list.
+_SplitState? _activeSplit;
 
 /// One action or expectation in an example's walk-through. The check tool
 /// performs the steps in order and re-checks the screen after each one.
@@ -181,13 +186,21 @@ sealed class Screen {
 
 /// A screen that takes no argument.
 final class Screen0 extends Screen {
-  Screen0._(super.path, this._build, super.examples, super.requires) : super._() {
+  Screen0._(super.path, this._build, super.examples, super.requires, this.detail) : super._() {
     assert(pattern.parameters.isEmpty, 'Use screenOf for a path with a parameter: $path');
   }
 
   final Widget Function() _build;
 
-  Widget _view() => Watch(() => _guarded(_build));
+  /// The screen that shows one item of this screen's list. On a wide screen
+  /// it appears beside the list instead of on top of it.
+  final Screen1<Object?>? detail;
+
+  Widget _view() {
+    final Widget own = Watch(() => _guarded(_build));
+    final Screen1<Object?>? detail = this.detail;
+    return detail == null ? own : _Split(list: own, detail: detail);
+  }
 
   /// Opens this screen.
   Future<void> open() => _push(_view(), path);
@@ -222,11 +235,48 @@ final class Screen1<A> extends Screen {
 
   Widget _view(A arg) => Watch(() => _guarded(() => _build(arg)));
 
+  // The argument shown beside a list on a wide screen, wrapped so that "none"
+  // and "an argument that is null" stay distinct.
+  final Cell<List<A>> _beside = Cell<List<A>>(const <Never>[]);
+
+  /// The argument this screen is showing beside its list on a wide screen,
+  /// or null when it is not shown there. Reads reactively, so a list can
+  /// highlight the item: `Tile(..., selected: todoDetail.shown() == todo.id)`.
+  A? shown() {
+    final List<A> current = _beside();
+    return current.isEmpty ? null : current.first;
+  }
+
+  void _showBeside(Object? arg) => _beside.set(<A>[arg as A]);
+
+  bool _hideBeside() {
+    if (_beside.peek().isEmpty) {
+      return false;
+    }
+    _beside.set(const <Never>[]);
+    return true;
+  }
+
+  Widget? _besideView() {
+    final List<A> current = _beside();
+    return current.isEmpty
+        ? null
+        : KeyedSubtree(key: ValueKey<A>(current.first), child: _view(current.first));
+  }
+
   String _location(A arg) =>
       pattern.fill(<String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'});
 
-  /// Opens this screen with [arg].
-  Future<void> open(A arg) => _push(_view(arg), _location(arg));
+  /// Opens this screen with [arg]: beside its list when that list is on
+  /// screen and wide enough, otherwise on top.
+  Future<void> open(A arg) {
+    final _SplitState? split = _activeSplit;
+    if (split != null && split.mounted && identical(split.widget.detail, this)) {
+      _showBeside(arg);
+      return Future<void>.value();
+    }
+    return _push(_view(arg), _location(arg));
+  }
 
   /// A callback that opens this screen: `onTap: todoDetail.go(todo.id)`.
   VoidCallback go(A arg) =>
@@ -270,12 +320,23 @@ final class Screen1<A> extends Screen {
 ///
 /// [build] may read any state or resource; the screen updates when they
 /// change. Pass [requires] to show the screen only while a [guard] allows.
+///
+/// For a list whose items open another screen, pass that screen as [detail]:
+///
+/// ```dart
+/// final todoList = screen('/', () => ..., detail: todoDetail);
+/// ```
+///
+/// On a phone `todoDetail.go(id)` opens the detail on top, as always. On a
+/// wide screen the same call shows it beside the list, and
+/// `todoDetail.shown()` says which item that is, to highlight it.
 Screen0 screen(
   String path,
   Widget Function() build, {
   List<Example> examples = const <Example>[],
   Guard? requires,
-}) => Screen0._(path, build, examples, requires);
+  Screen1<Object?>? detail,
+}) => Screen0._(path, build, examples, requires, detail);
 
 /// Declares a screen that takes one argument from its path.
 ///
@@ -325,10 +386,82 @@ Future<void> _push(Widget child, String name) {
   return navigator.push<void>(_route(child, name));
 }
 
-/// Goes back to the previous screen, if there is one. Usable directly as a
+/// Goes back to the previous screen, if there is one. When a detail is
+/// showing beside its list, closes that instead. Usable directly as a
 /// callback: `onTap: back`.
 void back() {
+  final _SplitState? split = _activeSplit;
+  if (split != null && split.mounted && split.widget.detail._hideBeside()) {
+    return;
+  }
   _navigator?.maybePop();
+}
+
+/// A list with its detail: side by side when there is room, the list alone
+/// when there is not.
+class _Split extends StatefulWidget {
+  const _Split({required this.list, required this.detail});
+
+  final Widget list;
+  final Screen1<Object?> detail;
+
+  @override
+  State<_Split> createState() => _SplitState();
+}
+
+class _SplitState extends State<_Split> {
+  /// The narrowest space that shows the two side by side.
+  static const double _minWidth = 720;
+
+  @override
+  void dispose() {
+    if (identical(_activeSplit, this)) {
+      _activeSplit = null;
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool wide = constraints.maxWidth >= _minWidth;
+        // Navigation asks this to know where a detail should go.
+        if (wide) {
+          _activeSplit = this;
+        } else if (identical(_activeSplit, this)) {
+          _activeSplit = null;
+        }
+        if (!wide) {
+          return widget.list;
+        }
+        final Tokens tokens = TokenTheme.of(context);
+        final double listWidth = (constraints.maxWidth * 0.38).clamp(300, 400);
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            SizedBox(width: listWidth, child: widget.list),
+            SizedBox(width: 1, child: ColoredBox(color: tokens.border)),
+            Expanded(
+              child: Watch(
+                () =>
+                    widget.detail._besideView() ??
+                    ColoredBox(
+                      color: tokens.background,
+                      child: Center(
+                        child: Text(
+                          FeatherlineStrings.of(context).nothingSelected,
+                          style: tokens.textStyle(.caption),
+                        ),
+                      ),
+                    ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 /// The root of a Featherline app.

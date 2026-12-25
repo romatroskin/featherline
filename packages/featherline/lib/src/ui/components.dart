@@ -318,6 +318,7 @@ class Tile extends StatelessWidget {
     this.leading,
     this.trailing,
     this.onTap,
+    this.selected = false,
   });
 
   final String title;
@@ -325,6 +326,11 @@ class Tile extends StatelessWidget {
   final Widget? leading;
   final Widget? trailing;
   final VoidCallback? onTap;
+
+  /// Whether this row is the one currently shown elsewhere, such as beside
+  /// the list on a wide screen. It is drawn highlighted and announced as
+  /// selected.
+  final bool selected;
 
   @override
   Widget build(BuildContext context) {
@@ -364,12 +370,25 @@ class Tile extends StatelessWidget {
               ),
             ),
           );
-    return fl.Row(
+    final Widget row = fl.Row(
       children: <Widget>[
         if (leading != null) ...<Widget>[leading, SizedBox(width: tokens.size(.sm))],
         Expanded(child: main),
         if (trailing != null) ...<Widget>[SizedBox(width: tokens.size(.sm)), trailing],
       ],
+    );
+    if (!selected) {
+      return row;
+    }
+    return Semantics(
+      selected: true,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: tokens.surface,
+          borderRadius: BorderRadius.circular(tokens.radius),
+        ),
+        child: row,
+      ),
     );
   }
 }

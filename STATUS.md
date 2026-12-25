@@ -77,6 +77,9 @@ working folder.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
+* A link to a detail screen opens it on top even on a wide screen; only
+  navigation from the list shows it beside. Narrowing a window while a
+  detail shows beside the list hides the detail.
 * `formatMoney` shows the symbol only; USD and MXN both appear as `$`.
 * Formatting loads the month and weekday names of every language, which
   adds to app size.
@@ -85,8 +88,7 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. The last piece of layer 3: a list beside its detail on wide screens.
-3. Layer 4: storage and secrets, permissions, offline, notifications.
+2. Layer 4: storage and secrets, permissions, offline, notifications.
 4. Quill, the inspector, and Preen, the token designer.
 
 ## Before going public
