@@ -15,14 +15,14 @@ Three primitives:
 |---|---|---|
 | `state(v)` | A value the UI reacts to | `final query = state('');` |
 | `resource(fn)` | Async data with loading, error, retry, refresh. `paged(fn)` is the same for lists that load page by page. | `final todos = resource(fetchTodos);` |
-| `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
+| `screen(path, build)` | A destination with a path and examples | `final home = screen('/', homeView);` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `shape` (JSON for your types), `stored` (state that survives restarts), `secret` (the same, encrypted),
 `permission` (what the user has allowed), `queued` (writes that wait for
 a connection), `notify` (local notifications),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
-`localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
+`byLanguage` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
@@ -99,7 +99,11 @@ is valid, cannot run twice at once, and records what it throws in
 ### Screens and navigation
 
 ```dart
-final todoDetail = screenOf<int>('/todos/:id', (id) => Page(title: 'Todo', [...]));
+final todoList = screen('/', todoListView);
+final todoDetail = screenOf<int>('/todos/:id', todoDetailView);
+
+Widget todoListView() => Page(title: 'Todos', [...]);
+Widget todoDetailView(int id) => Page(title: 'Todo', [...]);
 
 Tile(todo.title, onTap: todoDetail.go(todo.id));   // typed
 Button('Back', onTap: back);
@@ -108,13 +112,40 @@ Button('Back', onTap: back);
 The path is the deep link. `String`, `int`, `double` and `bool` arguments
 need nothing more.
 
+### Hot reload
+
+Write a screen's body as a named function and pass it to `screen`, as
+above. Hot reload replaces the code of named functions and methods. It
+cannot reach a function written inline inside a `final`, because that
+function was created once when the app started and keeps running its old
+code until a restart. So this reloads:
+
+```dart
+final home = screen('/', homeView);
+Widget homeView() => Page(title: 'Home', [...]);
+```
+
+and this needs a restart after every edit:
+
+```dart
+final home = screen('/', () => Page(title: 'Home', [...]));
+```
+
+The check tool reports an inline body as a `hot-reload` problem. Texts
+follow the same rule, which is why they are a function
+(`Texts texts() => byLanguage({...})`) and not a `final`.
+
+Other things kept in a `final`, such as `state`, `computed`, `resource`
+and a screen's list of examples, are created once and need a restart when
+their declaration changes. That is how Dart treats every top-level value.
+
 ### Guards
 
 ```dart
 final user = state<User?>(null);
 final signedIn = guard(() => user() != null, orElse: signIn);
 
-final account = screen('/account', () => ..., requires: signedIn);
+final account = screen('/account', accountView, requires: signedIn);
 ```
 
 A guarded screen shows `orElse` in its place until the condition holds, then
@@ -125,7 +156,7 @@ links to a guarded screen behave the same way.
 ### Examples and the check tool
 
 ```dart
-final todoList = screen('/', () => ..., examples: [
+final todoList = screen('/', todoListView, examples: [
   example('empty', [todos.withData([])]),
   example('loading', [todos.pending()]),
   example('failed', [todos.failing('No connection')]),
@@ -268,7 +299,7 @@ Any Flutter widget can also go straight into a `Page`.
 ```dart
 class Texts(final String title, final String Function(int n) left);
 
-final texts = localized({
+Texts texts() => byLanguage({
   'en': Texts('Todos', (n) => n == 1 ? '1 left' : '$n left'),
   'es': Texts('Tareas', (n) => n == 1 ? 'Queda 1' : 'Quedan $n'),
 });
@@ -330,13 +361,15 @@ layout that should spread out.
 ### A list beside its detail
 
 ```dart
-final todoList = screen('/', () => Page(title: 'Todos', [
+final todoList = screen('/', todoListView, detail: todoDetail);
+
+Widget todoListView() => Page(title: 'Todos', [
   ListOf(todos, (t) => Tile(
     t.title,
     onTap: todoDetail.go(t.id),
     selected: todoDetail.shown() == t.id,
   )),
-]), detail: todoDetail);
+]);
 ```
 
 Naming the detail screen is all it takes. On a phone `todoDetail.go(id)`

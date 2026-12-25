@@ -60,6 +60,8 @@ Map<String, Object?> _problem(
 /// * `contrast`: text is too close in colour to its background
 /// * `tokens`: a colour pair in the design tokens fails contrast
 /// * `no-examples`: a screen with an argument declares no example
+/// * `hot-reload`: a screen's body is written inline, so hot reload cannot
+///   update it
 /// * `shape`: a value did not survive being written as JSON and read back
 /// * `step`: a step of an example's walk-through could not be done, or what
 ///   it expected was not so
@@ -125,6 +127,21 @@ void checkScreens(
           fail(found['message']! as String);
         }
       });
+    }
+
+    for (final Screen screen in screens) {
+      if (!screen.bodyIsNamed) {
+        test('${screen.path} can be hot reloaded', () {
+          final Map<String, Object?> inline = _problem(
+            'hot-reload',
+            'The body of this screen is written inline, so hot reload will not show edits to '
+                'it. Move it to a named function and pass that: screen("${screen.path}", homeView).',
+            screen: screen.path,
+          );
+          problems.add(inline);
+          fail(inline['message']! as String);
+        });
+      }
     }
 
     for (final Screen screen in screens) {

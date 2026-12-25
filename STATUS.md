@@ -68,6 +68,7 @@ working folder.
 | Shapes | `test/shape_test.dart` passing: every field kind in both directions, defaults for missing fields, lists, maps and nullable values, clear errors naming the field, and use in saved state, a cached resource and a queued write. The example's check tries the todo shape on each sample todo. |
 | Custom components and looks | `test/custom_component_test.dart`: a component built on `Pressable` and `Box` is tappable, at least 48 by 48, announced once as a button and inert when disabled; `ButtonLook` and `InputLook` change every button and field; defaults are unchanged. |
 | More inputs, pictures, icons | `test/more_inputs_test.dart`: `Switch` and `Choose` behaviour and announcements, multi-line and typed `Input`, `Image` placeholder and label, `Icon` label. Not looked at on a device; a real network picture has not been loaded. |
+| Hot reload | Measured in the Dart VM: after a reload, methods, named functions and stored tear-offs run new code; a function written inline in a `final`, and one returned by a set-up call, keep the old code. Seen on the simulator: an edit to the example's inline screen body did not appear after `r`. The fix (named functions for screen bodies and texts, and a `hot-reload` rule in the check tool) passes CI but **has not yet been tried on the simulator**. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
