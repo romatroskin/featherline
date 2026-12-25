@@ -19,7 +19,8 @@ Three primitives:
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `stored` (state that survives restarts), `secret` (the same, encrypted),
-`permission` (what the user has allowed),
+`permission` (what the user has allowed), `queued` (writes that wait for
+a connection),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
 `localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
@@ -349,6 +350,63 @@ them iOS reports the permission as blocked. The
 [permission_handler setup notes](https://pub.dev/packages/permission_handler#setup)
 list every key.
 
+### Working offline
+
+Two additions make a screen work without a connection.
+
+**Reads.** Give a resource a cache name and its last value is kept on the
+device. The next start shows it at once while fresh data loads, and keeps
+showing it if loading fails.
+
+```dart
+final todos = resource(
+  () => api.list('/todos'),
+  cache: 'todos',
+  toJson: (all) => [for (final t in all) t.toJson()],
+  fromJson: (json) => [for (final t in json as List) Todo.fromJson(t)],
+);
+```
+
+**Writes.** Declare a write with `queued` and call it like a function. It
+is sent at once when that works. When it does not, it is kept, also across
+restarts, and sent later in the order the writes were made: after a wait
+that grows from two seconds to a minute, when the app starts, and when it
+returns to the front.
+
+```dart
+final addTodo = queued(
+  'addTodo',
+  (Todo todo) => api.post('/todos', todo.toJson()),
+  toJson: (todo) => todo.toJson(),
+  fromJson: Todo.fromJson,
+);
+
+todos.mutate((all) => [...all, todo]);   // show it now
+addTodo(todo);                           // send it now or when possible
+```
+
+While writes are waiting, a cached resource keeps what the user sees
+instead of replacing it with a server answer that does not include those
+writes yet. When the last one has been sent, cached resources load again.
+
+`outbox` tells the user what is going on:
+
+```dart
+if (outbox.waiting > 0) Text('${outbox.waiting} changes waiting to sync'),
+for (final f in outbox.failed)
+  Tile(f.error, trailing: Button('Discard', onTap: () => outbox.discard(f))),
+```
+
+A write the server refuses must not be retried for ever. Throw `Rejected`
+from the send function, or pass `rejectIf: (error) => ...`, and the write
+moves to `outbox.failed`, where the app can `retry` or `discard` it. Any
+other error counts as "no connection" and is retried.
+
+Two limits. The server should accept the same write twice without harm,
+because a write whose answer was lost is sent again. And a waiting write
+goes out only after the code that declares it has run, so declare `queued`
+writes in files the first screen uses.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
@@ -383,7 +441,7 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No offline queue or notifications yet; those are the rest of layer 4.
+* No notifications or background work yet; those are the rest of layer 4.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who

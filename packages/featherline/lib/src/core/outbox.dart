@@ -1,0 +1,280 @@
+/// Writes that wait for a connection. Pure Dart: no Flutter imports.
+library;
+
+import 'dart:async';
+
+import 'reactive.dart';
+import 'storage.dart';
+
+/// Thrown by a send function to say the server refused the write and that
+/// trying again cannot help. The write is set aside in [Outbox.failed]
+/// instead of being retried.
+class Rejected implements Exception {
+  const Rejected([this.reason]);
+
+  /// Why it was refused, to show the user.
+  final Object? reason;
+
+  @override
+  String toString() => 'Rejected${reason == null ? '' : ': $reason'}';
+}
+
+/// A write the server refused. See [Outbox.failed].
+class const FailedWrite(final int id, final String name, final Object? value, final String error);
+
+/// A kind of write that is kept until it has been sent. Create one with
+/// [queued]; call it like a function.
+class Queued<T> {
+  Queued._(this.name, this._send, this._toJson, this._fromJson, this._rejectIf);
+
+  /// The name the writes are saved under.
+  final String name;
+
+  final Future<void> Function(T value) _send;
+  final Object? Function(T value) _toJson;
+  final T Function(Object? json) _fromJson;
+  final bool Function(Object error)? _rejectIf;
+
+  /// Queues [value] and tries to send it at once. If sending fails, the
+  /// write stays queued, also across restarts, and is tried again later.
+  void call(T value) => outbox._add(name, _toJson(value));
+
+  /// The values still waiting to be sent, oldest first.
+  List<T> get pending => <T>[
+    for (final Map<String, Object?> entry in outbox._waiting())
+      if (entry['name'] == name) _fromJson(entry['value']),
+  ];
+
+  Future<void> _sendJson(Object? json) => _send(_fromJson(json));
+}
+
+List<Map<String, Object?>> _entries(Object? json) => <Map<String, Object?>>[
+  for (final Object? entry in json as List<Object?>) (entry! as Map<Object?, Object?>).cast<String, Object?>(),
+];
+
+/// Every write that is waiting to be sent, in the order it was made. There
+/// is one, [outbox].
+class Outbox {
+  Outbox._();
+
+  final Map<String, Queued<Object?>> _kinds = <String, Queued<Object?>>{};
+  final List<void Function()> _onDrained = <void Function()>[];
+  late final Stored<List<Map<String, Object?>>> _queue = stored(
+    '_outbox',
+    const <Map<String, Object?>>[],
+    fromJson: _entries,
+  );
+  late final Stored<List<Map<String, Object?>>> _refused = stored(
+    '_outbox.failed',
+    const <Map<String, Object?>>[],
+    fromJson: _entries,
+  );
+  final Cell<bool> _stalled = Cell<bool>(false);
+  final Cell<Object?> _lastError = Cell<Object?>(null);
+
+  bool _flushing = false;
+  Timer? _timer;
+  int _failuresInARow = 0;
+
+  /// The wait before a failed write is tried again. It doubles after each
+  /// failure in a row, up to a minute. Null turns the timer off, so writes
+  /// are retried only by [flush], which the app root calls when the app
+  /// starts and when it returns to the front.
+  Duration? retryDelay = const Duration(seconds: 2);
+
+  List<Map<String, Object?>> _waiting() => _queue();
+
+  /// How many writes are waiting to be sent.
+  int get waiting => _queue().length;
+
+  /// Whether anything is waiting. Does not subscribe.
+  bool get hasPending => _queue.peek().isNotEmpty;
+
+  /// Whether the last attempt to send failed, which usually means there is
+  /// no connection. The write is kept and tried again.
+  bool get stalled => _stalled();
+
+  /// What went wrong on the last failed attempt, or null.
+  Object? get lastError => _lastError();
+
+  /// Writes the server refused. They are not retried by themselves: show
+  /// them to the user, then [retry] or [discard] each.
+  List<FailedWrite> get failed => <FailedWrite>[
+    for (final Map<String, Object?> e in _refused())
+      FailedWrite(e['id']! as int, e['name']! as String, e['value'], e['error']! as String),
+  ];
+
+  /// Puts a refused write back at the end of the queue.
+  void retry(FailedWrite write) {
+    _refused.set(<Map<String, Object?>>[
+      for (final Map<String, Object?> e in _refused.peek())
+        if (e['id'] != write.id) e,
+    ]);
+    _add(write.name, write.value);
+  }
+
+  /// Drops a refused write for good.
+  void discard(FailedWrite write) => _refused.set(<Map<String, Object?>>[
+    for (final Map<String, Object?> e in _refused.peek())
+      if (e['id'] != write.id) e,
+  ]);
+
+  /// Calls [callback] each time the last waiting write has been sent.
+  void onDrained(void Function() callback) => _onDrained.add(callback);
+
+  int _nextId() {
+    var top = 0;
+    for (final Map<String, Object?> e in <Map<String, Object?>>[..._queue.peek(), ..._refused.peek()]) {
+      final int id = e['id']! as int;
+      top = id > top ? id : top;
+    }
+    return top + 1;
+  }
+
+  void _add(String name, Object? value) {
+    // An example or a check is running: nothing may leave the device.
+    if (isJournaling) {
+      return;
+    }
+    _queue.set(<Map<String, Object?>>[
+      ..._queue.peek(),
+      <String, Object?>{'id': _nextId(), 'name': name, 'value': value},
+    ]);
+    flush();
+  }
+
+  void _remove(int id) => _queue.set(<Map<String, Object?>>[
+    for (final Map<String, Object?> e in _queue.peek())
+      if (e['id'] != id) e,
+  ]);
+
+  /// Tries to send everything that is waiting, in order. Stops at the first
+  /// write that cannot be sent and tries again later.
+  Future<void> flush() async {
+    if (_flushing || isJournaling) {
+      return;
+    }
+    _flushing = true;
+    _timer?.cancel();
+    _timer = null;
+    var sent = 0;
+    try {
+      while (true) {
+        // A write whose kind has not been declared yet in this run waits
+        // until the code that declares it has run.
+        final Map<String, Object?>? entry = _queue.peek().where((e) => _kinds.containsKey(e['name'])).firstOrNull;
+        if (entry == null) {
+          break;
+        }
+        final Queued<Object?> kind = _kinds[entry['name']]!;
+        final int id = entry['id']! as int;
+        try {
+          await kind._sendJson(entry['value']);
+        } catch (error) {
+          if (error is Rejected || (kind._rejectIf?.call(error) ?? false)) {
+            _remove(id);
+            _refused.set(<Map<String, Object?>>[
+              ..._refused.peek(),
+              <String, Object?>{...entry, 'error': '${error is Rejected ? error.reason ?? error : error}'},
+            ]);
+            continue;
+          }
+          _failuresInARow++;
+          batch(() {
+            _stalled.set(true);
+            _lastError.set(error);
+          });
+          final Duration? delay = retryDelay;
+          if (delay != null) {
+            final int factor = 1 << (_failuresInARow - 1).clamp(0, 5);
+            final Duration wait = delay * factor;
+            _timer = Timer(wait > const Duration(minutes: 1) ? const Duration(minutes: 1) : wait, flush);
+          }
+          return;
+        }
+        _remove(id);
+        sent++;
+        _failuresInARow = 0;
+        batch(() {
+          _stalled.set(false);
+          _lastError.set(null);
+        });
+      }
+    } finally {
+      _flushing = false;
+    }
+    if (sent > 0 && _queue.peek().isEmpty) {
+      for (final void Function() callback in _onDrained) {
+        callback();
+      }
+    }
+  }
+
+  /// Stops the retry timer and forgets every waiting and refused write.
+  /// For tests.
+  void reset() {
+    _timer?.cancel();
+    _timer = null;
+    _failuresInARow = 0;
+    _queue.clear();
+    _refused.clear();
+    _stalled.set(false);
+    _lastError.set(null);
+  }
+}
+
+/// Every write that is waiting to be sent.
+///
+/// ```dart
+/// if (outbox.waiting > 0) Text('${outbox.waiting} changes waiting to sync')
+/// ```
+final Outbox outbox = Outbox._();
+
+/// Declares a kind of write that survives a lost connection.
+///
+/// ```dart
+/// final addTodo = queued(
+///   'addTodo',
+///   (Todo todo) => api.post('/todos', todo.toJson()),
+///   toJson: (todo) => todo.toJson(),
+///   fromJson: Todo.fromJson,
+/// );
+///
+/// todos.mutate((all) => [...all, todo]);   // show it now
+/// addTodo(todo);                           // send it now or when possible
+/// ```
+///
+/// A write that fails stays queued, also across restarts, and is sent
+/// again later in the order the writes were made. Throw [Rejected] from
+/// [send], or answer true from [rejectIf], when the server refused the
+/// write and trying again cannot help; it then moves to [Outbox.failed].
+///
+/// Text, numbers, booleans and null need no [toJson] or [fromJson].
+Queued<T> queued<T>(
+  String name,
+  Future<void> Function(T value) send, {
+  Object? Function(T value)? toJson,
+  T Function(Object? json)? fromJson,
+  bool Function(Object error)? rejectIf,
+}) {
+  if (outbox._kinds.containsKey(name)) {
+    throw StateError('A queued write named "$name" already exists; each kind needs its own name.');
+  }
+  final kind = Queued<T>._(
+    name,
+    send,
+    toJson ?? (T value) => value,
+    fromJson ?? (Object? json) => json as T,
+    rejectIf,
+  );
+  outbox._kinds[name] = Queued<Object?>._(
+    name,
+    (Object? value) => send(value as T),
+    (Object? value) => value,
+    (Object? json) => kind._fromJson(json),
+    rejectIf,
+  );
+  // Writes of this kind may be waiting from an earlier run.
+  scheduleMicrotask(outbox.flush);
+  return kind;
+}

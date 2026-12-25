@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import '../core/outbox.dart';
 import '../core/permission.dart';
 import '../core/route_pattern.dart';
 import '../core/storage.dart';
@@ -558,7 +559,14 @@ class _AppState extends State<App> {
       usePermissions(permissions);
     }
     // The user may change a permission in the system settings and come back.
-    _lifecycle = AppLifecycleListener(onResume: refreshPermissions);
+    // Coming back to the front is also a good moment to send writes that
+    // were waiting for a connection.
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        refreshPermissions();
+        outbox.flush();
+      },
+    );
     final Store? store = widget.store ?? (onDevice ? DeviceStore() : null);
     final Store? secrets = widget.secrets ?? (onDevice ? SecretStore() : null);
     // A store in memory needs no loading, so the first screen shows at once.
@@ -571,6 +579,7 @@ class _AppState extends State<App> {
     ];
     if (store is MemoryStore? && secrets is MemoryStore?) {
       _ready = true;
+      outbox.flush();
       return;
     }
     Future.wait(opening).then((List<bool> opened) {
@@ -579,6 +588,8 @@ class _AppState extends State<App> {
           'Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}',
         );
       }
+      // Writes left waiting by the last run can go out now.
+      outbox.flush();
       if (mounted) {
         setState(() => _ready = true);
       }
