@@ -20,5 +20,6 @@ export 'package:flutter/widgets.dart'
 export 'core.dart';
 export 'src/ui/components.dart';
 export 'src/ui/screen.dart';
+export 'src/ui/strings.dart';
 export 'src/ui/tokens.dart';
 export 'src/ui/watch.dart';

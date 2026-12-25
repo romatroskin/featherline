@@ -703,6 +703,88 @@ void main() {
     });
   });
 
+  group('languages', () {
+    test('resolve by exact tag, then language, then fallback', () {
+      final hello = localized({'en': 'Hello', 'es': 'Hola', 'es-MX': 'Qué onda', 'pt_BR': 'Oi'});
+      expect(hello.resolve('en'), 'Hello');
+      expect(hello.resolve('en-GB'), 'Hello');
+      expect(hello.resolve('es'), 'Hola');
+      expect(hello.resolve('es-AR'), 'Hola');
+      expect(hello.resolve('es_MX'), 'Qué onda');
+      expect(hello.resolve('ES-mx'), 'Qué onda');
+      expect(hello.resolve('pt-BR'), 'Oi');
+      expect(hello.resolve('fr'), 'Hello');
+      expect(hello.locales.toSet(), {'en', 'es', 'es-mx', 'pt-br'});
+    });
+
+    test('a missing fallback is reported when declared', () {
+      expect(() => localized({'es': 'Hola'}), throwsArgumentError);
+      expect(localized({'es': 'Hola'}, fallback: 'es').resolve('en'), 'Hola');
+    });
+
+    test('follows the device until the app picks a language, and back', () {
+      final journal = openJournal();
+      final hello = localized({'en': 'Hello', 'es': 'Hola', 'fr': 'Salut'});
+      setSystemLocale('fr-FR');
+      expect(currentLocale(), 'fr-FR');
+      expect(hello(), 'Salut');
+      setLocale('es');
+      expect(chosenLocale(), 'es');
+      expect(hello(), 'Hola');
+      setSystemLocale('en-US');
+      expect(hello(), 'Hola');
+      setLocale(null);
+      expect(hello(), 'Hello');
+      journal.rollback();
+    });
+
+    test('whatever reads a localized value updates when the language changes', () {
+      final journal = openJournal();
+      setSystemLocale('en');
+      final texts = localized({
+        'en': (String title, String Function(int) left) => (title, left),
+        'es': (String title, String Function(int) left) => (title, left),
+      });
+      expect(texts.locales.length, 2);
+
+      final left = localized<String Function(int)>({
+        'en': (n) => n == 1 ? '1 left' : '$n left',
+        'es': (n) => n == 1 ? 'Queda 1' : 'Quedan $n',
+      });
+      final seen = <String>[];
+      final e = effect(() => seen.add(left()(2)));
+      setLocale('es');
+      setLocale('es');
+      setLocale(null);
+      expect(seen, ['2 left', 'Quedan 2', '2 left']);
+      e.dispose();
+      journal.rollback();
+    });
+
+    test('built-in rule messages follow the language', () {
+      final journal = openJournal();
+      setSystemLocale('en');
+      final name = field('', [required(), minLength(3)]);
+      expect(name.problem, 'Required');
+      setLocale('es');
+      expect(name.problem, 'Obligatorio');
+      name.set('ab');
+      expect(name.problem, 'Usa al menos 3 caracteres');
+      setLocale('fr');
+      expect(name.problem, 'Use at least 3 characters');
+      expect(required('Name it')(''), 'Name it');
+      journal.rollback();
+    });
+
+    test('right-to-left languages', () {
+      expect(isRightToLeft('ar'), true);
+      expect(isRightToLeft('he-IL'), true);
+      expect(isRightToLeft('fa_IR'), true);
+      expect(isRightToLeft('en'), false);
+      expect(isRightToLeft('es-MX'), false);
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');

@@ -66,6 +66,10 @@ Map<String, Object?> _problem(
 /// A problem found during a walk-through carries a `step` field naming the
 /// step, such as `2: tap "Save"`.
 ///
+/// Pass [locales] to run every case in each of those languages, which
+/// catches text that no longer fits once translated. Problems then carry a
+/// `locale` field. Walk-through steps run in the first language only.
+///
 /// The full report is printed on one line starting with [checkMarker] and,
 /// when [reportPath] is set, written to that file.
 void checkScreens(
@@ -73,11 +77,14 @@ void checkScreens(
   List<CheckSize> sizes = const <CheckSize>[CheckSize.phone, CheckSize.tablet],
   Tokens light = Tokens.light,
   Tokens dark = Tokens.dark,
+  List<String> locales = const <String>[],
   String? reportPath = 'build/featherline_check.json',
 }) {
   final problems = <Map<String, Object?>>[];
   var cases = 0;
   final themes = <(String, Tokens)>[('light', light), ('dark', dark)];
+  // With no languages given, every case runs once in the language in effect.
+  final List<String?> languages = locales.isEmpty ? const <String?>[null] : locales;
 
   tearDownAll(() {
     final report = <String, Object?>{
@@ -123,9 +130,14 @@ void checkScreens(
         continue;
       }
       for (final Example example in examples) {
+        for (final String? locale in languages) {
+        // Walk-through steps name controls by their visible text, which is
+        // written in one language, so they run in the first language only.
+        final List<Step> steps = locale == languages.first ? example.steps : const <Step>[];
         for (final CheckSize size in sizes) {
           for (final (String themeName, Tokens tokens) in themes) {
-            testWidgets('${screen.path} [${example.name}] ${size.name} $themeName', (
+            testWidgets('${screen.path} [${example.name}] ${size.name} $themeName'
+                '${locale == null ? '' : ' $locale'}', (
               WidgetTester tester,
             ) async {
               cases++;
@@ -140,6 +152,7 @@ void checkScreens(
                   size: size.name,
                   theme: themeName,
                 ),
+                'locale': ?locale,
                 'step': ?during,
               });
 
@@ -216,6 +229,9 @@ void checkScreens(
               // loading, is undone at the end, so cases cannot affect each
               // other.
               final Journal journal = openJournal();
+              if (locale != null) {
+                setLocale(locale);
+              }
               for (final Override override in example.overrides) {
                 override.apply();
               }
@@ -231,8 +247,8 @@ void checkScreens(
                 await tester.pump(const Duration(milliseconds: 300));
                 await inspect();
 
-                for (var i = 0; i < example.steps.length; i++) {
-                  final Step step = example.steps[i];
+                for (var i = 0; i < steps.length; i++) {
+                  final Step step = steps[i];
                   during = '${i + 1}: ${step.description}';
                   if (!await perform(step)) {
                     break;
@@ -263,6 +279,7 @@ void checkScreens(
               );
             });
           }
+        }
         }
       }
     }
