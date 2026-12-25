@@ -174,8 +174,10 @@ Anything awkward goes back into the design.
    pagination and pull-to-refresh, walk-through steps in the check tool.
 3. **Quality** (in progress): localisation, content width on wide screens,
    `Grid` and `Adaptive` for layouts that change with width, and built-in
-   transitions that respect reduced motion (all built). Still to do: date
-   and number formatting, a list beside its detail on wide screens.
+   transitions that respect reduced motion (all built). Date, number and
+   money formatting is built too, on the `intl` package, the framework's
+   one dependency beyond Flutter. Still to do: a list beside its detail on
+   wide screens.
 4. **Device:** storage and secrets, permissions, offline with queued writes,
    notifications, background work.
 

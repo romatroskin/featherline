@@ -3,6 +3,7 @@ library;
 
 export 'src/core/contrast.dart';
 export 'src/core/form.dart';
+export 'src/core/format.dart';
 export 'src/core/locale.dart';
 export 'src/core/paged.dart';
 export 'src/core/reactive.dart';

@@ -24,6 +24,7 @@ agent, picks the project up next.
 | Resource | `packages/featherline/lib/src/core/resource.dart` |
 | Page-by-page lists | `packages/featherline/lib/src/core/paged.dart` |
 | Forms and validation | `packages/featherline/lib/src/core/form.dart` |
+| Dates, numbers, money | `packages/featherline/lib/src/core/format.dart` |
 | Languages | `packages/featherline/lib/src/core/locale.dart`, `packages/featherline/lib/src/ui/strings.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
@@ -76,14 +77,15 @@ working folder.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
-* Dates, numbers and currencies are not formatted per language.
+* `formatMoney` shows the symbol only; USD and MXN both appear as `$`.
+* Formatting loads the month and weekday names of every language, which
+  adds to app size.
 * Walk-through steps in the check tool run in one language only.
 
 ## Next
 
 1. Before going public (see the checklist below).
-2. The rest of layer 3: date and number formatting; a list beside its
-   detail on wide screens.
+2. The last piece of layer 3: a list beside its detail on wide screens.
 3. Layer 4: storage and secrets, permissions, offline, notifications.
 4. Quill, the inspector, and Preen, the token designer.
 

@@ -19,7 +19,8 @@ Three primitives:
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
-`localized` and `setLocale` for languages, and for
+`localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
+`formatMoney` for values, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
@@ -198,6 +199,22 @@ to `ruleTexts`. Right-to-left languages mirror the layout.
 For a translated validation message, write the rule as a function:
 `(v) => v.trim().isEmpty ? texts().nameIt : null`.
 
+### Dates, numbers and money
+
+```dart
+formatDate(due)                 // Dec 25, 2026    ·  25 dic 2026
+formatDate(due, style: .full)   // Friday, December 25, 2026
+formatTime(due)                 // 2:05 PM         ·  14:05
+formatNumber(1234567.5)         // 1,234,567.5     ·  1.234.567,5
+formatMoney(1234.5, 'EUR')      // €1,234.50       ·  1.234,50 €
+formatPercent(0.25)             // 25%
+formatCompact(1234567)          // 1.23M
+```
+
+They follow the language in effect, including regional differences (Mexico
+and Spain write numbers differently), and update when it changes. A
+language without formatting data falls back to English.
+
 ### Wide screens
 
 On a tablet or desktop a `Page` keeps its content to a readable width
@@ -262,7 +279,8 @@ looks the way it does.
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
 * No offline storage or permissions yet; those are layer 4.
-* Dates, numbers and currencies are not formatted per language yet.
+* `formatMoney` writes the currency symbol only, so US and Mexican dollars
+  both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who
   cannot perform it, except on an empty list.
 * Form fields are text and boolean. There are no pickers or multi-line
