@@ -1,0 +1,79 @@
+# Triage
+
+A GitHub client built with [Featherline](../../packages/featherline): the
+notifications inbox, your repositories, their issues and pull requests, and
+commenting. It talks to GitHub's real API.
+
+It is the larger example: a production-shaped app organised by feature.
+
+## What it shows
+
+| In the app | Featherline piece |
+|---|---|
+| The token is kept in the keychain | `secret` |
+| Nothing is fetched before signing in; signing out forgets the account, also on the device | `scope` |
+| Inbox, repositories, issues and comments load page by page | `paged` |
+| All of them open without a connection, with what they last had | `cache:` |
+| Marking as read and commenting work offline and are sent later, in order | `queued`, `outbox` |
+| GitHub's JSON is described once per type, for reading the API and for the cache | `shape` with dotted names |
+| A repository's issues, and an issue's comments and draft, exist while their screen is open | `keep` |
+| Three tabs, a rail on wide screens, a repository beside the list on tablets | `tabs`, `detail:` |
+| Paths with several parts, such as an issue's | `screenOf` with `fromPath` and `toPath` |
+| Pills, avatars and a segmented control | `Component`, `Pressable`, `Box`, `Style` |
+| English and Spanish; light and dark | `byLanguage`, `Tokens` |
+| Every screen in every state, checked without a token | examples, the check tool, a stand-in server |
+
+## Layout
+
+```
+lib/
+  main.dart                 the tabs and the list of every screen
+  texts.dart                every text, in each language
+  theme.dart                the brand
+  widgets.dart              the app's own components
+  samples.dart              the stand-in server as an example override
+  github/
+    models.dart             types and their shapes
+    client.dart             the REST calls
+    sample_server.dart      answers in GitHub's format, from memory
+  session/  inbox/  repos/  issues/  profile/
+    <feature>.dart          logic: imports only featherline/core.dart
+    <feature>_screens.dart  screens and their examples
+test/
+  logic_test.dart           the logic, without drawing anything
+  app_test.dart             the app from sign-in to sign-out
+  check_test.dart           every example of every screen
+  fixtures/                 responses as GitHub sent them
+```
+
+The rule that keeps it tidy: a logic file imports `package:featherline/core.dart`
+only. It cannot reach a widget, and its tests run without one.
+
+## Running it
+
+```sh
+flutter create . --platforms=ios,android   # once, to add the platform folders
+flutter run
+```
+
+Sign in with a GitHub personal access token. For the inbox it needs the
+`notifications` scope; for private repositories, `repo`. The token goes to
+the device's keychain and is sent only to GitHub.
+
+To browse every screen without a token:
+
+```sh
+flutter run -t lib/plume.dart
+```
+
+## What is verified
+
+* `test/logic_test.dart` reads issues and a repository exactly as GitHub
+  sent them (the files in `test/fixtures`), and runs the rest against the
+  stand-in server.
+* The client was run against the live API for a repository's issues, one
+  issue and its comments, including following GitHub's next-page links.
+* The notifications and "my repositories" calls follow GitHub's documented
+  format but have not been run against the live API; they need a user's own
+  token.
+* It has not been run on a device yet.

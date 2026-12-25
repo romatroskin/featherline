@@ -53,6 +53,10 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
       // Text in a row takes the room that is left and wraps, instead of
       // running off the edge when a translation is longer.
       out.add(Flexible(child: child));
+    } else if (axis == Axis.horizontal && child is Column) {
+      // A column in a row takes the room that is left. Its children stretch
+      // across it, which needs a width to stretch to.
+      out.add(Expanded(child: child));
     } else {
       out.add(child);
     }
@@ -632,7 +636,12 @@ class Image extends StatelessWidget {
     this.height,
     this.fit = BoxFit.cover,
     this.rounded = true,
+    this.radius,
   });
+
+  /// Corner radius in logical pixels, instead of [Tokens.radius]. A large
+  /// value with equal [width] and [height] makes a circle, for an avatar.
+  final double? radius;
 
   /// A web address or an asset path.
   final String source;
@@ -677,7 +686,7 @@ class Image extends StatelessWidget {
             errorBuilder: (_, _, _) => placeholder(),
           );
     final Widget clipped = rounded
-        ? ClipRRect(borderRadius: BorderRadius.circular(tokens.radius), child: picture)
+        ? ClipRRect(borderRadius: BorderRadius.circular(radius ?? tokens.radius), child: picture)
         : picture;
     final String? label = this.label;
     return label == null
@@ -1027,8 +1036,13 @@ class ListOf<T> extends StatelessWidget implements Fills {
     this.empty,
     this.onRefresh,
     this.onEndReached,
+    this.header,
     this.footer,
   });
+
+  /// Shown above the first item, scrolling away with the list. Use it for
+  /// what the list is about, such as the post above its comments.
+  final Widget? header;
 
   final Iterable<T> items;
   final Widget Function(T item) item;
@@ -1053,6 +1067,25 @@ class ListOf<T> extends StatelessWidget implements Fills {
     final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
     final Future<void> Function()? onRefresh = this.onRefresh;
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
+    final Widget? header = this.header;
+    if (list.isEmpty && header != null) {
+      // The header still shows; the message sits under it.
+      final Tokens tokens = TokenTheme.of(context);
+      final Widget scroller = ListView(
+        physics: onRefresh == null
+            ? null
+            : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+        children: <Widget>[
+          header,
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
+            child: Center(child: Text(empty ?? strings.nothingHere, color: tokens.muted)),
+          ),
+        ],
+      );
+      return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
+    }
     if (list.isEmpty) {
       final String empty = this.empty ?? strings.nothingHere;
       return onRefresh == null
@@ -1074,9 +1107,13 @@ class ListOf<T> extends StatelessWidget implements Fills {
       physics: onRefresh == null
           ? null
           : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-      itemCount: list.length + (footer == null ? 0 : 1),
+      itemCount: list.length + (footer == null ? 0 : 1) + (header == null ? 0 : 1),
       padding: EdgeInsets.only(bottom: tokens.size(.lg)),
-      itemBuilder: (BuildContext context, int index) {
+      itemBuilder: (BuildContext context, int position) {
+        if (header != null && position == 0) {
+          return header;
+        }
+        final int index = position - (header == null ? 0 : 1);
         if (index == list.length) {
           return footer!;
         }
@@ -1091,10 +1128,10 @@ class ListOf<T> extends StatelessWidget implements Fills {
         final T value = list[index];
         return Watch(() => item(value));
       },
-      separatorBuilder: (_, _) => SizedBox(
-        height: 1,
-        child: ColoredBox(color: tokens.border),
-      ),
+      // No line between the header and the first item.
+      separatorBuilder: (_, int position) => header != null && position == 0
+          ? const SizedBox.shrink()
+          : SizedBox(height: 1, child: ColoredBox(color: tokens.border)),
     );
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
@@ -1170,11 +1207,13 @@ class _PullToRefreshState extends State<_PullToRefresh> {
 }
 
 class _PagedList<T, C> extends StatelessWidget implements Fills {
-  const _PagedList(this.source, this.item, this.empty);
+  const _PagedList(this.source, this.item, this.empty, this.header, this.where);
 
   final Paged<T, C> source;
   final Widget Function(T item) item;
   final String? empty;
+  final Widget? header;
+  final bool Function(T item)? where;
 
   @override
   Widget build(BuildContext context) {
@@ -1224,10 +1263,12 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
               child: const Center(child: Spinner()),
             )
           : null;
+      final bool Function(T item)? where = this.where;
       return _fadeBetween(context, 'data', ListOf<T>(
-        current.data!,
+        where == null ? current.data! : current.data!.where(where).toList(growable: false),
         item,
         empty: empty,
+        header: header,
         onRefresh: source.reload,
         // After a failure the user retries with the button; scrolling does
         // not hammer a failing request.
@@ -1252,8 +1293,16 @@ extension PagedList<T, C> on Paged<T, C> {
   /// ```dart
   /// feed.list((post) => Tile(post.title))
   /// ```
-  Widget list(Widget Function(T item) item, {String? empty}) =>
-      _PagedList<T, C>(this, item, empty);
+  ///
+  /// [where] shows only the loaded items it accepts; it is tracked, so the
+  /// list follows a filter kept in state. [header] is shown above the first
+  /// item and scrolls with the list.
+  Widget list(
+    Widget Function(T item) item, {
+    String? empty,
+    Widget? header,
+    bool Function(T item)? where,
+  }) => _PagedList<T, C>(this, item, empty, header, where);
 }
 
 /// A centred message for empty and error states, with an optional action.

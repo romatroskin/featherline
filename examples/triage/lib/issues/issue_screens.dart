@@ -1,0 +1,72 @@
+import 'package:featherline/featherline.dart';
+
+import '../github/models.dart';
+import '../samples.dart';
+import '../session/session.dart';
+import '../session/session_screens.dart';
+import '../texts.dart';
+import '../widgets.dart';
+import 'issues.dart';
+
+const IssueRef _sampleIssue = IssueRef(RepoRef('puffpuff', 'featherline'), 128);
+
+final Screen1<IssueRef> issueScreen = screenOf<IssueRef>(
+  '/repos/:owner/:repo/issues/:number',
+  issueView,
+  requires: signedIn,
+  fromPath: (Map<String, String> path) =>
+      IssueRef(RepoRef(path['owner']!, path['repo']!), int.parse(path['number']!)),
+  toPath: (IssueRef issue) => {
+    'owner': issue.repo.owner,
+    'repo': issue.repo.name,
+    'number': '${issue.number}',
+  },
+  examples: [
+    example('with comments', signedInOnSamples(), _sampleIssue),
+    example('no comments', signedInOnSamples(), const IssueRef(RepoRef('puffpuff', 'featherline'), 121)),
+    example('write a comment', signedInOnSamples(), _sampleIssue).then([
+      .enter('Write a comment', 'Fixed in the next release.'),
+      .tap('Comment'),
+      .see('Write a comment'),
+    ]),
+  ],
+);
+
+Widget issueView(IssueRef ref) {
+  // The issue, its comments and the draft belong to this visit of the screen.
+  final IssueThread thread = keep('thread', () => IssueThread(ref));
+  final Account? me = account.data;
+  return Page(title: '#${ref.number}', [
+    thread.comments.list(commentRow, header: issueHeader(thread), empty: texts().noComments),
+    Input(thread.draft, label: texts().writeAComment, lines: 2),
+    Button(texts().comment, onTap: me == null || thread.draft().trim().isEmpty ? null : () => thread.send(me)),
+  ]);
+}
+
+/// The issue itself, above its comments.
+Widget issueHeader(IssueThread thread) => Watch(() {
+  final Issue? issue = thread.issue.data;
+  if (issue == null) {
+    return const Spinner();
+  }
+  return Column([
+    Text(issue.title, kind: .heading),
+    Row([
+      StatePill(issue),
+      Avatar(issue.authorAvatar, size: 20),
+      Text(texts().openedBy(issue.author, ago(issue.createdAt)), kind: .caption),
+    ]),
+    if (issue.labels.isNotEmpty) Row([for (final Label label in issue.labels) LabelPill(label)]),
+    Text(issue.body == null || issue.body!.trim().isEmpty ? texts().noDescription : issue.body!),
+    Text(texts().comments(issue.comments), kind: .caption),
+  ]);
+});
+
+Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
+  Row([
+    Avatar(comment.authorAvatar, size: 24),
+    Text(comment.author, kind: .caption),
+    Text(comment.waiting ? texts().waitingToSend : ago(comment.createdAt), kind: .caption),
+  ]),
+  Text(comment.body),
+]);

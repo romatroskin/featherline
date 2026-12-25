@@ -410,7 +410,9 @@ class _TabBar extends StatelessWidget {
     final Tokens tokens = TokenTheme.of(context);
     final EdgeInsets safe = MediaQuery.paddingOf(context);
     final items = <Widget>[
-      for (var i = 0; i < tabSet.items.length; i++) _item(context, tokens, i),
+      // Each tab follows what its label reads, such as the language or an
+      // unread count.
+      for (var i = 0; i < tabSet.items.length; i++) Watch(() => _item(context, tokens, i)),
     ];
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -559,6 +561,13 @@ Widget _panel(BuildContext context, {required bool bottom, required String? labe
   );
 }
 
+/// The buttons of a dialog, at its trailing edge. They go onto a second line
+/// when they do not fit side by side, as with long words or large text.
+Widget _dialogActions(BuildContext context, List<Widget> buttons) {
+  final double gap = TokenTheme.of(context).size(.sm);
+  return Wrap(alignment: WrapAlignment.end, spacing: gap, runSpacing: gap, children: buttons);
+}
+
 /// Asks the user a yes-or-no question and gives the answer. Tapping outside
 /// or going back answers no.
 ///
@@ -584,8 +593,7 @@ Future<bool> confirm(String title, {String? detail, String? action, bool danger 
         child: fc.Column(<Widget>[
           fc.Text(title, kind: .heading),
           if (detail != null) fc.Text(detail),
-          fc.Row(<Widget>[
-            const Spacer(),
+          _dialogActions(context, <Widget>[
             fc.Button(strings.cancel, kind: .secondary, onTap: () => close(false)),
             fc.Button(action ?? strings.ok, kind: danger ? .danger : .primary, onTap: () => close(true)),
           ]),
@@ -606,10 +614,7 @@ Future<void> alert(String title, {String? detail}) => _overlay<void>(
     child: fc.Column(<Widget>[
       fc.Text(title, kind: .heading),
       if (detail != null) fc.Text(detail),
-      fc.Row(<Widget>[
-        const Spacer(),
-        fc.Button(FeatherlineStrings.of(context).ok, onTap: close),
-      ]),
+      _dialogActions(context, <Widget>[fc.Button(FeatherlineStrings.of(context).ok, onTap: close)]),
     ]),
   ),
 );
@@ -640,13 +645,29 @@ Future<T?> sheet<T>(Widget Function() content) => _overlay<T>(
 void close<T extends Object?>([T? result]) => _navigator?.maybePop<T>(result);
 
 final class Screen1<A> extends Screen {
-  Screen1._(super.path, this._build, super.examples, super.requires, this._parse, this._format)
-    : super._() {
+  Screen1._(
+    super.path,
+    this._build,
+    super.examples,
+    super.requires,
+    this._parse,
+    this._format,
+    this._fromPath,
+    this._toPath,
+  ) : super._() {
     assert(
-      pattern.parameters.length == 1,
-      'screenOf needs exactly one parameter in its path, like "/todos/:id": $path',
+      (_fromPath == null) == (_toPath == null),
+      'Give both fromPath and toPath, or neither: $path',
+    );
+    assert(
+      pattern.parameters.length == 1 || _fromPath != null,
+      'A path with several parameters, like "$path", needs fromPath and toPath to turn them '
+      'into the screen\'s argument and back.',
     );
   }
+
+  final A Function(Map<String, String> parameters)? _fromPath;
+  final Map<String, String> Function(A arg)? _toPath;
 
   final Widget Function(A arg) _build;
 
@@ -686,8 +707,14 @@ final class Screen1<A> extends Screen {
         : KeyedSubtree(key: ValueKey<A>(current.first), child: _view(current.first));
   }
 
-  String _location(A arg) =>
-      pattern.fill(<String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'});
+  String _location(A arg) {
+    final Map<String, String> Function(A arg)? toPath = _toPath;
+    return pattern.fill(
+      toPath != null
+          ? toPath(arg)
+          : <String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'},
+    );
+  }
 
   /// Opens this screen with [arg]: beside its list when that list is on
   /// screen and wide enough, otherwise on top.
@@ -712,6 +739,15 @@ final class Screen1<A> extends Screen {
     final Map<String, String>? values = pattern.match(location);
     if (values == null) {
       return null;
+    }
+    final A Function(Map<String, String> parameters)? fromPath = _fromPath;
+    if (fromPath != null) {
+      try {
+        return _view(fromPath(values));
+      } catch (_) {
+        // The link does not describe something this screen can show.
+        return null;
+      }
     }
     final String text = values[pattern.parameters.single]!;
     try {
@@ -776,7 +812,9 @@ Screen1<A> screenOf<A>(
   Guard? requires,
   A Function(String text)? parse,
   String Function(A arg)? format,
-}) => Screen1<A>._(path, build, examples, requires, parse, format);
+  A Function(Map<String, String> parameters)? fromPath,
+  Map<String, String> Function(A arg)? toPath,
+}) => Screen1<A>._(path, build, examples, requires, parse, format, fromPath, toPath);
 
 Route<void> _route(Widget child, String? name) {
   return PageRouteBuilder<void>(

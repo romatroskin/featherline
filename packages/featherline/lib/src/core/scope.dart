@@ -32,7 +32,9 @@ class Scope<K extends Object> {
 
   final K? Function() _key;
   K? _last;
-  final List<Object> _members = <Object>[];
+  // Held weakly: a member made for one screen (with `keep`) goes away with
+  // the screen, and must not be kept alive by its scope.
+  final List<WeakReference<Object>> _members = <WeakReference<Object>>[];
 
   // The names under which members keep things on the device. Kept on the
   // device too: a member that this run of the app never touched has not
@@ -59,7 +61,9 @@ class Scope<K extends Object> {
   }
 
   void _drop() {
-    resetAll(_members);
+    resetAll(<Object>[
+      for (final WeakReference<Object> member in _members) ?member.target,
+    ]);
     // An example or a check changed the key; nothing real may be deleted.
     if (isJournaling) {
       return;
@@ -80,7 +84,9 @@ class Scope<K extends Object> {
   /// Makes [thing] belong to this scope, so it is reset when the user signs
   /// out or changes. For anything [resetAll] takes.
   T own<T extends Object>(T thing) {
-    _members.add(thing);
+    _members
+      ..removeWhere((WeakReference<Object> member) => member.target == null)
+      ..add(WeakReference<Object>(thing));
     return thing;
   }
 

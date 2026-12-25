@@ -107,6 +107,30 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    testWidgets('long buttons in a narrow dialog go onto a second line', (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      final narrow = screen(
+        '/',
+        () => Page(title: 'Narrow', [
+          Button('Ask', onTap: () => confirm('Remove everything?', action: 'Remove everything now')),
+        ]),
+      );
+      await tester.pumpWidget(App(home: narrow));
+      await settle(tester);
+      await tester.tap(find.text('Ask'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.text('Remove everything now')).top,
+        greaterThan(tester.getRect(find.text('Cancel')).bottom),
+      );
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('alert waits until it is dismissed', (WidgetTester tester) async {
       await tester.pumpWidget(App(home: ask));
       await settle(tester);
@@ -251,6 +275,27 @@ void main() {
       expect(item.width, greaterThanOrEqualTo(48));
       await tester.pumpWidget(const SizedBox.shrink());
       handle.dispose();
+    });
+
+    testWidgets('a tab label follows the state it reads', (WidgetTester tester) async {
+      final unread = state(2);
+      final a = screen('/a', () => Page(title: 'A', [Text('first')]));
+      final b = screen('/b', () => Page(title: 'B', [Text('second')]));
+      final both = tabs('/', [
+        tab(a, label: () => unread() == 0 ? 'Mail' : 'Mail (${unread()})'),
+        tab(b, label: () => 'Other'),
+      ]);
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(App(home: both, screens: [a, b]));
+      await settle(tester);
+      expect(find.text('Mail (2)'), findsOneWidget);
+      unread.set(0);
+      await tester.pump();
+      expect(find.text('Mail'), findsOneWidget);
+      expect(find.text('Mail (2)'), findsNothing);
+      await tester.pumpWidget(const SizedBox.shrink());
     });
 
     testWidgets('on a wide screen the tabs run down the side', (WidgetTester tester) async {
