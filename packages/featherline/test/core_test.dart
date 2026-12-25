@@ -863,6 +863,131 @@ void main() {
     });
   });
 
+  group('saved state', () {
+    test('starts from what the store holds, and saves changes', () async {
+      final store = MemoryStore({'t.count': '5'});
+      await openStore(store);
+      final count = stored('t.count', 0);
+      expect(count(), 5);
+      count.set(6);
+      expect(store.read('t.count'), '6');
+      count.update((n) => n + 1);
+      expect(store.read('t.count'), '7');
+      // Writing the same value again saves nothing new.
+      store.contents['t.count'] = 'sentinel';
+      count.set(7);
+      expect(store.read('t.count'), 'sentinel');
+    });
+
+    test('uses the starting value when nothing was saved', () async {
+      await openStore(MemoryStore());
+      final name = stored('t.name', 'guest');
+      expect(name(), 'guest');
+      expect(activeStore.read('t.name'), null);
+    });
+
+    test('state created before the store opens is filled in when it does', () async {
+      await openStore(MemoryStore());
+      final theme = stored('t.theme', 'system');
+      final seen = <String>[];
+      final e = effect(() => seen.add(theme()));
+      await openStore(MemoryStore({'t.theme': '"dark"'}));
+      expect(theme(), 'dark');
+      expect(seen, ['system', 'dark']);
+      // A store without the value puts it back to where it starts.
+      await openStore(MemoryStore());
+      expect(theme(), 'system');
+      e.dispose();
+    });
+
+    test('custom types go through toJson and fromJson', () async {
+      final store = MemoryStore({'t.recent': '["a","b"]', 't.point': '{"x":1,"y":2}'});
+      await openStore(store);
+      final recent = stored<List<String>>(
+        't.recent',
+        const [],
+        fromJson: (json) => (json as List<Object?>).cast<String>(),
+      );
+      expect(recent(), ['a', 'b']);
+      recent.set(['a', 'b', 'c']);
+      expect(store.read('t.recent'), '["a","b","c"]');
+
+      final point = stored<(int, int)>(
+        't.point',
+        (0, 0),
+        toJson: (p) => {'x': p.$1, 'y': p.$2},
+        fromJson: (json) {
+          final map = json as Map<String, Object?>;
+          return (map['x']! as int, map['y']! as int);
+        },
+      );
+      expect(point(), (1, 2));
+      point.set((3, 4));
+      expect(store.read('t.point'), '{"x":3,"y":4}');
+    });
+
+    test('a saved value that cannot be read falls back to the starting value', () async {
+      await openStore(MemoryStore({'t.bad': 'not json at all', 't.shape': '"text"'}));
+      expect(stored('t.bad', 1)(), 1);
+      expect(stored('t.shape', 2)(), 2);
+    });
+
+    test('clear forgets the saved value', () async {
+      final store = MemoryStore({'t.flag': 'true'});
+      await openStore(store);
+      final flag = stored('t.flag', false);
+      expect(flag(), true);
+      flag.clear();
+      expect(flag(), false);
+      expect(store.read('t.flag'), null);
+    });
+
+    test('the same key gives the same state, and one type only', () async {
+      await openStore(MemoryStore());
+      final a = stored('t.same', 1);
+      final b = stored('t.same', 99);
+      expect(identical(a, b), true);
+      expect(() => stored('t.same', 'text'), throwsStateError);
+    });
+
+    test('changes inside a journal are not saved', () async {
+      final store = MemoryStore();
+      await openStore(store);
+      final draft = stored('t.draft', '');
+      final journal = openJournal();
+      draft.set('from a preview');
+      expect(draft(), 'from a preview');
+      expect(store.read('t.draft'), null);
+      journal.rollback();
+      expect(draft(), '');
+      draft.set('real');
+      expect(store.read('t.draft'), '"real"');
+    });
+
+    test('a store that fails to open falls back to memory', () async {
+      final opened = await openStore(_BrokenStore());
+      expect(opened, false);
+      expect(storeError(), isA<StateError>());
+      final n = stored('t.fallback', 1);
+      n.set(2);
+      expect(activeStore, isA<MemoryStore>());
+      expect(activeStore.read('t.fallback'), '2');
+    });
+  });
+
+  group('saved state errors', () {
+    test('a failed write is reported, and the value still changes', () async {
+      storeError.set(null);
+      await openStore(_FullStore());
+      final n = stored('t.full', 1);
+      n.set(2);
+      await Future<void>.delayed(Duration.zero);
+      expect(n(), 2);
+      expect(storeError(), isA<StateError>());
+      await openStore(MemoryStore());
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');
@@ -894,4 +1019,23 @@ void main() {
       expect(contrastRatio(0xFF767676, 0xFFFFFFFF), closeTo(4.54, 0.01));
     });
   });
+}
+
+class _BrokenStore implements Store {
+  @override
+  Future<void> load() async => throw StateError('no storage on this device');
+
+  @override
+  String? read(String key) => null;
+
+  @override
+  Future<void> write(String key, String value) async {}
+
+  @override
+  Future<void> delete(String key) async {}
+}
+
+class _FullStore extends MemoryStore {
+  @override
+  Future<void> write(String key, String value) async => throw StateError('disk full');
 }

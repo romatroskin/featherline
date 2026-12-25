@@ -304,6 +304,10 @@ class Journal {
   }
 }
 
+/// Whether a [Journal] is open, which means changes are being made for a
+/// preview or a check and will be undone.
+bool get isJournaling => _journal != null;
+
 /// Starts recording state changes. Call [Journal.rollback] to undo them.
 Journal openJournal() {
   final journal = Journal._(_journal);

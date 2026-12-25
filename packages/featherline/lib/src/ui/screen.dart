@@ -3,6 +3,8 @@ import 'package:flutter/widgets.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
 import '../core/route_pattern.dart';
+import '../core/storage.dart';
+import 'device_store.dart';
 import 'strings.dart';
 import 'tokens.dart';
 import 'watch.dart';
@@ -469,7 +471,7 @@ class _SplitState extends State<_Split> {
 /// ```dart
 /// void main() => runApp(App(home: todoList, screens: [todoDetail]));
 /// ```
-class App extends StatelessWidget {
+class App extends StatefulWidget {
   const App({
     super.key,
     required this.home,
@@ -478,7 +480,13 @@ class App extends StatelessWidget {
     this.light = Tokens.light,
     this.dark = Tokens.dark,
     this.strings = const <String, FeatherlineStrings>{},
+    this.store,
   });
+
+  /// Where saved state is kept. Left out, the app keeps it on the device
+  /// with a [DeviceStore]; under `flutter test` it stays in memory instead,
+  /// so tests never touch real storage.
+  final Store? store;
 
   /// The first screen.
   final Screen0 home;
@@ -513,7 +521,50 @@ class App extends StatelessWidget {
   }
 
   @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  /// Whether saved state has been read, so screens can be built.
+  bool _ready = false;
+
+  Screen0 get home => widget.home;
+  String get title => widget.title;
+  Tokens get light => widget.light;
+  Tokens get dark => widget.dark;
+  Map<String, FeatherlineStrings> get strings => widget.strings;
+  Widget? _resolve(String? location) => widget._resolve(location);
+
+  @override
+  void initState() {
+    super.initState();
+    final Store? store =
+        widget.store ?? (WidgetsBinding.instance is WidgetsFlutterBinding ? DeviceStore() : null);
+    if (store == null) {
+      _ready = true;
+    } else if (store is MemoryStore) {
+      useStore(store);
+      _ready = true;
+    } else {
+      openStore(store).then((bool opened) {
+        if (!opened) {
+          debugPrint('Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}');
+        }
+        if (mounted) {
+          setState(() => _ready = true);
+        }
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    if (!_ready) {
+      // Reading saved state takes a few milliseconds. Until then show the
+      // page background, so a screen never appears with the wrong values.
+      final Brightness brightness = WidgetsBinding.instance.platformDispatcher.platformBrightness;
+      return ColoredBox(color: (brightness == Brightness.dark ? dark : light).background);
+    }
     return WidgetsApp(
       navigatorKey: _appNavigator,
       title: title,

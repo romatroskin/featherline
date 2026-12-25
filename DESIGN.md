@@ -177,6 +177,17 @@ One obvious name per concept matters more for generated code than avoiding a
 clash. Raw Flutter is reached with
 `import 'package:flutter/widgets.dart' as fl;`.
 
+### Saved state is state
+
+`stored('key', initial)` behaves like `state` in every way and is also kept
+on the device. Reads stay synchronous: the app root reads storage once
+before the first screen, so no screen has to handle "not loaded yet".
+Storage sits behind a small `Store` interface. Tests, examples and Plume
+use a store in memory, and changes made while an example runs are not
+saved, so previewing a screen can never change what the real app has
+stored. A value that cannot be read falls back to its starting value
+instead of stopping the app.
+
 ## The four layers
 
 Each layer is tested by building a real app on it before the next begins.
