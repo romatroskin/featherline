@@ -34,7 +34,3 @@ melos:
     check:
       description: Run the check tool on the example app, writing build/featherline_check.json.
       run: cd examples/todo && flutter test test/check_test.dart
-
-    plume:
-      description: Open the example app's screens in Plume, the gallery.
-      run: cd examples/todo && flutter run -t lib/plume.dart

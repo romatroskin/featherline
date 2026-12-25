@@ -27,7 +27,14 @@ flutter pub get                 # once, at the repository root
 dart run melos run analyze      # analyze every package
 dart run melos run test         # run every package's tests
 dart run melos run check        # run the check tool on the example app
-dart run melos run plume        # open the example app in Plume, the gallery
+```
+
+To open the example app in Plume, the gallery, run Flutter directly so that
+its keys work (`r` to hot reload, `R` to restart, `q` to quit):
+
+```sh
+cd examples/todo
+flutter run -t lib/plume.dart
 ```
 
 Each test run writes `build/test_report.json` in its package. The check tool

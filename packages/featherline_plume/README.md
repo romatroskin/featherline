@@ -29,6 +29,10 @@ void main() => runApp(Plume(allScreens));
 flutter run -t lib/plume.dart
 ```
 
+Run it with `flutter run` directly, not through a task runner such as Melos:
+the keys `r` (hot reload), `R` (restart) and `q` (quit) only work when
+Flutter reads the terminal itself.
+
 On a wide window the list of examples sits beside the frame. On a phone the
 **Screens** button opens the list.
 
