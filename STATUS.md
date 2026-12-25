@@ -47,23 +47,22 @@ working folder.
 | Walk-through steps | The three walk-throughs in the example (search, open a todo and go back, save an empty form then fix it) pass inside the 48 cases. |
 | Workspace and Melos | `pub get` at the root resolves; `melos run test` and `melos run check` complete and write their reports. `melos run analyze` has not been reported. |
 | Plume on the iOS simulator | Opened with `melos run plume` and operated remotely: switching examples across screens, light and dark, text x2, the Fill and Tablet sizes, navigation inside the frame, toggling a checkbox, Reset undoing it, the failed and invalid-form states, and the Screens list all behaved correctly. Typing was not tried. |
-| Plume and preview tests | `plume_test.dart` and `preview_test.dart` passing under `melos run test` (57 framework tests, 2 Plume). |
+| Plume and preview tests | `plume_test.dart` (wide and phone-width) and `preview_test.dart` passing under `melos run test`: 57 framework tests, 3 Plume. |
+| Plume fixes on the iOS simulator | After the fix, the gallery's own buttons appear in the accessibility listing while a screen is previewed; on the phone the preview fills its space under one scrolling row of controls. Seen by operating the simulator remotely. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Plume fixes after the first look on a device.** The gallery's controls
-  were missing from the accessibility tree while a screen was previewed
-  (the previewed route hid everything drawn before it); the preview now has
-  its own place in that tree. On a phone the preview now fills its space by
-  default and the controls sit in one scrolling row. These changes and the
-  new narrow-window test type-check and have not been run.
+* **Content width.** `Page` now keeps its content to `Tokens.contentWidth`
+  (640 by default) and centres it on wide screens; `fullWidth: true` opts
+  out. `test/layout_test.dart` type-checks and has not been run.
 * **Duplicate accessibility entries.** In the simulator's accessibility
-  listing, each control of a previewed screen appeared twice. Whether that
-  is the listing tool, the nested app widget, or the components has not been
-  established.
-* **Wide screens.** At tablet width, inputs and buttons stretch across the
-  whole screen. Content needs a maximum width; that belongs to layer 3.
+  listing every control appeared twice, in Plume's own chrome as well as in
+  previewed screens, so it is not specific to previews. `test/semantics_test.dart`
+  counts the nodes Flutter itself produces for each control, in an app and
+  in a preview, expecting exactly one. If it passes, the duplication is in
+  how the simulator window lists elements; if it fails, it names the
+  control. Not run yet.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
