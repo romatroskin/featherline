@@ -124,6 +124,28 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
     });
   }
 
+  /// Drops every loaded page and goes back to loading. If something is
+  /// showing this list it starts over; otherwise it does the next time it is
+  /// read.
+  void reset() {
+    if (_overridden) {
+      return;
+    }
+    _generation++;
+    _firstInFlight = null;
+    _moreInFlight = null;
+    _next = null;
+    batch(() {
+      _state.set(Loading<List<T>>());
+      _hasMore.set(false);
+      _loadingMore.set(false);
+      _moreError.set(null);
+    });
+    if (_effect != null) {
+      _reloadTick.update((int n) => n + 1);
+    }
+  }
+
   /// Loads the next page and adds it to the end. Does nothing when there is
   /// no further page, or while the first page or another page is loading, so
   /// it is safe to call as often as a list scrolls near its end.

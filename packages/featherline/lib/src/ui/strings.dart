@@ -16,7 +16,20 @@ class FeatherlineStrings {
     required this.couldNotLoadMore,
     required this.refresh,
     required this.nothingSelected,
+    required this.cancel,
+    required this.ok,
+    required this.close,
   });
+
+  /// The button that declines a question.
+  final String cancel;
+
+  /// The button that accepts or dismisses a message.
+  final String ok;
+
+  /// What a screen reader announces for the area that closes a dialog or
+  /// sheet when tapped.
+  final String close;
 
   /// The button that returns to the previous screen.
   final String back;
@@ -51,6 +64,9 @@ class FeatherlineStrings {
     couldNotLoadMore: 'Could not load more',
     refresh: 'Refresh',
     nothingSelected: 'Nothing selected',
+    cancel: 'Cancel',
+    ok: 'OK',
+    close: 'Close',
   );
 
   static const FeatherlineStrings es = FeatherlineStrings(
@@ -62,6 +78,9 @@ class FeatherlineStrings {
     couldNotLoadMore: 'No se pudo cargar más',
     refresh: 'Actualizar',
     nothingSelected: 'Nada seleccionado',
+    cancel: 'Cancelar',
+    ok: 'Aceptar',
+    close: 'Cerrar',
   );
 
   /// The built-in languages.

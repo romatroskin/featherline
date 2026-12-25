@@ -157,6 +157,10 @@ class Stored<T> extends Cell<T> {
     _guard(() => _vault.store.write(key, text));
   }
 
+  /// The same as [clear].
+  @override
+  void reset() => clear();
+
   /// Puts the value back to [initial] and forgets what was saved.
   void clear() {
     super.set(initial);

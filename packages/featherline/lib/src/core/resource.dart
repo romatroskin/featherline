@@ -294,6 +294,24 @@ class Resource<T> implements Readable<Async<T>> {
     return _inFlight ?? Future<void>.value();
   }
 
+  /// Drops the value, also the one kept on the device, and goes back to
+  /// loading. If something is showing this resource it fetches again;
+  /// otherwise it fetches the next time it is read. Use it when the data
+  /// belongs to a user who has signed out.
+  void reset() {
+    if (_overridden) {
+      return;
+    }
+    _generation++;
+    _inFlight = null;
+    _fetchedAt = null;
+    _cached?.clear();
+    _state.set(Loading<T>());
+    if (_effect != null) {
+      _reloadTick.update((int n) => n + 1);
+    }
+  }
+
   /// Replaces the value locally, cancelling any fetch in progress.
   void set(T value) {
     _generation++;

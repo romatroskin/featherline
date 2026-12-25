@@ -24,6 +24,8 @@
   the built-in components; `Button` and `Input` take `style:`.
 * `keep` gives a screen or a component state of its own that is let go when
   it closes.
+* `tabs` for a tabbed home screen; `confirm`, `alert` and `sheet` for
+  dialogs and sheets; `resetAll` for signing out.
 * New components: `Switch`, `Choose` (one of a few options), `Icon` and
   `Image`. `Input` takes `lines:` for several lines and `kind:` for email,
   number, phone, URL and password fields.

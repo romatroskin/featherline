@@ -92,9 +92,13 @@ void _flush() {
 
 /// A mutable reactive value. Create one with [state].
 class Cell<T> extends _Source implements Readable<T> {
-  Cell(this._value);
+  Cell(T value) : _value = value, _start = value;
 
   T _value;
+  final T _start;
+
+  /// Puts back the value this state was created with.
+  void reset() => set(_start);
 
   @override
   T call() {

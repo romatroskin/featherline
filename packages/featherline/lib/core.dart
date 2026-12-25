@@ -7,6 +7,7 @@ export 'src/core/format.dart';
 export 'src/core/locale.dart';
 export 'src/core/paged.dart';
 export 'src/core/reactive.dart';
+export 'src/core/reset.dart';
 export 'src/core/resource.dart';
 export 'src/core/notification.dart';
 export 'src/core/outbox.dart';

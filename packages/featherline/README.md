@@ -21,7 +21,8 @@ Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `keep` (state for one screen or component), `shape` (JSON for your types), `stored` (state that survives restarts), `secret` (the same, encrypted),
 `permission` (what the user has allowed), `queued` (writes that wait for
 a connection), `notify` (local notifications),
-`screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
+`screenOf<A>` (a screen with one argument), `tabs`, `confirm`, `alert`,
+`sheet`, `guard`, `example`, `back`, `resetAll`,
 `byLanguage` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
@@ -112,6 +113,59 @@ Button('Back', onTap: back);
 
 The path is the deep link. `String`, `int`, `double` and `bool` arguments
 need nothing more.
+
+### Tabs
+
+```dart
+final home = tabs('/', [
+  tab(inbox, label: () => texts().inbox),
+  tab(search, label: () => texts().search),
+  tab(settings, label: () => texts().settings),
+]);
+
+runApp(App(home: home, screens: [inbox, search, settings, message]));
+```
+
+Each tab is an ordinary screen. The bar runs along the bottom on a phone
+and down the side on a wide screen. A tab keeps its place and its state
+while another is showing, and is built the first time it is visited.
+`settings.go()` from anywhere switches to that tab, and a link or a tapped
+notification that points at a tab's path does the same. A screen opened
+from inside a tab covers the tabs.
+
+### Dialogs and sheets
+
+```dart
+if (await confirm('Delete this expense?', action: 'Delete', danger: true)) {
+  remove(expense);
+}
+
+await alert('Saved');
+
+final Sort? picked = await sheet<Sort>(sortOptions);
+
+Widget sortOptions() => Column([
+  Text(texts().sortBy, kind: .heading),
+  for (final sort in Sort.values) Tile(sort.label, onTap: () => close(sort)),
+]);
+```
+
+`confirm` answers true or false; tapping outside or going back answers
+false. A `sheet` slides up from the bottom on a phone and sits in the
+middle on a wide screen; its content is tracked like a screen body, `keep`
+inside it lasts until it closes, and `close(result)` hands the result back.
+
+### Signing out
+
+```dart
+void signOut() => resetAll([token, profile, expenses, draft, outbox]);
+```
+
+`resetAll` puts each thing back to how it started: state and form fields
+to their first value, saved state and secrets likewise with what was saved
+forgotten, resources and paged lists to no data (also none kept on the
+device) and fetched again when next shown, the outbox to empty. The list is
+written out on purpose: it says in one place what belongs to the user.
 
 ### Hot reload
 
