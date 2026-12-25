@@ -160,6 +160,9 @@ void main() {
       tester.view.physicalSize = size;
       addTearDown(tester.view.reset);
       settingsBuilds = 0;
+      // Top-level values are made on first use: naming the tabbed screen
+      // first is what makes the others its tabs.
+      home.path;
       inbox.go()();
       await tester.pumpWidget(App(home: home, screens: [inbox, search, settings, message]));
       await settle(tester);
