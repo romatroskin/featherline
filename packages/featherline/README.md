@@ -20,7 +20,7 @@ Three primitives:
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `stored` (state that survives restarts), `secret` (the same, encrypted),
 `permission` (what the user has allowed), `queued` (writes that wait for
-a connection),
+a connection), `notify` (local notifications),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
 `localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
@@ -407,6 +407,32 @@ because a write whose answer was lost is sent again. And a waiting write
 goes out only after the code that declares it has run, so declare `queued`
 writes in files the first screen uses.
 
+### Notifications
+
+```dart
+await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');
+await cancelNotice('todo-1');
+```
+
+`notify` shows a notification now, or at a time. `open` is the path of the
+screen a tap opens, also when the tap starts the app. The first call asks
+for permission. `scheduledNotices()` lists what is still to come.
+
+To reach the device, add the `featherline_notifications` package and call
+`await useDeviceNotifications()` in `main`. Without it, and in tests,
+examples and Plume, notifications stay in memory, where a test can read
+them and tap one:
+
+```dart
+final system = MemoryNotifier();
+useNotifier(system);
+...
+system.tap('todo-1');   // as if the user tapped it
+```
+
+These are notifications the app schedules itself. Push is not part of this
+version.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
@@ -441,7 +467,7 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No notifications or background work yet; those are the rest of layer 4.
+* No push notifications or background work.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who

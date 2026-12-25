@@ -217,6 +217,16 @@ the server refused it. Guessing from the network interface was rejected:
 it reports a connection behind a captive portal and adds a plugin, while
 the send itself is the only reliable evidence.
 
+### Device plugins that cost every app live in their own package
+
+`notify` and its stand-in are in the framework, so screens, tests and
+examples can use them. The code that talks to the device is in
+`featherline_notifications`, because its plugin requires a change to the
+Android build of any app that includes it. The rule: a plugin goes into
+`featherline` only if an app that never uses the feature pays nothing for
+it. Storage, secrets and permissions pass; notifications do not, and push
+will not either.
+
 ## The four layers
 
 Each layer is tested by building a real app on it before the next begins.

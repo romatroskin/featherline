@@ -8,6 +8,7 @@ environment:
 workspace:
   - packages/featherline
   - packages/featherline_check
+  - packages/featherline_notifications
   - packages/featherline_plume
   - examples/todo
 

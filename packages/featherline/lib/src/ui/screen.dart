@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import '../core/notification.dart';
 import '../core/outbox.dart';
 import '../core/permission.dart';
 import '../core/route_pattern.dart';
@@ -580,6 +581,7 @@ class _AppState extends State<App> {
     if (store is MemoryStore? && secrets is MemoryStore?) {
       _ready = true;
       outbox.flush();
+      onNoticeTapped(_open);
       return;
     }
     Future.wait(opening).then((List<bool> opened) {
@@ -592,14 +594,27 @@ class _AppState extends State<App> {
       outbox.flush();
       if (mounted) {
         setState(() => _ready = true);
+        onNoticeTapped(_open);
       }
     });
   }
 
   late final AppLifecycleListener _lifecycle;
 
+  /// Opens the screen a tapped notification points at.
+  void _open(String path) {
+    // The navigator exists only after the first frame with screens in it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _appNavigator.currentState?.pushNamed(path);
+      }
+    });
+    WidgetsBinding.instance.ensureVisualUpdate();
+  }
+
   @override
   void dispose() {
+    onNoticeTapped(null);
     _lifecycle.dispose();
     super.dispose();
   }

@@ -12,6 +12,8 @@
 * Offline: `resource(..., cache: 'name')` keeps the last value for the next
   start, and `queued` declares writes that wait for a connection. `outbox`
   says how many are waiting.
+* Notifications: `notify`, `cancelNotice`, `scheduledNotices`. The device
+  side is in the `featherline_notifications` package.
 * `ListOf` rows follow the state they read.
 
 ## 0.2.0
