@@ -17,6 +17,21 @@ enum Gap {
   final int units;
 }
 
+/// How much room there is, by width: a phone, a small tablet or split view,
+/// or a tablet and larger.
+enum SizeClass {
+  compact,
+  medium,
+  expanded;
+
+  /// The size class for a width in logical pixels.
+  static SizeClass of(double width) => width < 600
+      ? compact
+      : width < 840
+      ? medium
+      : expanded;
+}
+
 /// Text roles. Components take these instead of raw text styles.
 enum TextKind { title, heading, body, caption }
 
@@ -37,6 +52,7 @@ class Tokens {
     this.unit = 4,
     this.radius = 12,
     this.contentWidth = 640,
+    this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
   });
 
@@ -75,6 +91,12 @@ class Tokens {
   /// and form fields do not stretch across the whole screen.
   final double contentWidth;
 
+  /// How long the built-in transitions take: a loaded list fading in, an
+  /// error appearing under a field, a checkbox filling. [Duration.zero]
+  /// turns them off. They are also off when the device asks for reduced
+  /// motion.
+  final Duration motion;
+
   /// Font family, or null for the platform default.
   final String? fontFamily;
 
@@ -99,6 +121,39 @@ class Tokens {
     danger: Color(0xFFFFB4AB),
     border: Color(0xFF3A404C),
   );
+
+  /// These tokens with some values replaced.
+  Tokens copyWith({
+    Color? background,
+    Color? surface,
+    Color? text,
+    Color? muted,
+    Color? primary,
+    Color? onPrimary,
+    Color? danger,
+    Color? border,
+    double? unit,
+    double? radius,
+    double? contentWidth,
+    Duration? motion,
+    String? fontFamily,
+  }) {
+    return Tokens(
+      background: background ?? this.background,
+      surface: surface ?? this.surface,
+      text: text ?? this.text,
+      muted: muted ?? this.muted,
+      primary: primary ?? this.primary,
+      onPrimary: onPrimary ?? this.onPrimary,
+      danger: danger ?? this.danger,
+      border: border ?? this.border,
+      unit: unit ?? this.unit,
+      radius: radius ?? this.radius,
+      contentWidth: contentWidth ?? this.contentWidth,
+      motion: motion ?? this.motion,
+      fontFamily: fontFamily ?? this.fontFamily,
+    );
+  }
 
   /// The size of a spacing step in logical pixels.
   double size(Gap gap) => gap.units * unit;

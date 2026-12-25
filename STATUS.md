@@ -82,8 +82,8 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. The rest of layer 3: date and number formatting, layouts that change by
-   screen size, animation defaults.
+2. The rest of layer 3: date and number formatting; a list beside its
+   detail on wide screens.
 3. Layer 4: storage and secrets, permissions, offline, notifications.
 4. Quill, the inspector, and Preen, the token designer.
 
