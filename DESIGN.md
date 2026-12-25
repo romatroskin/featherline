@@ -135,7 +135,7 @@ they type, tap or load.
 
 ### Texts are a class, not keys
 
-`localized({'en': Texts(...), 'es': Texts(...)})` holds one value per
+`byLanguage({'en': Texts(...), 'es': Texts(...)})` picks one value per
 language, and the value is an ordinary class the app defines. A language
 that misses a text does not compile, a misspelt name does not compile, and
 plurals and interpolation are plain functions. No key strings, no generated
@@ -176,6 +176,30 @@ does not write `Expanded` for the common case.
 One obvious name per concept matters more for generated code than avoiding a
 clash. Raw Flutter is reached with
 `import 'package:flutter/widgets.dart' as fl;`.
+
+### Designs are tested against how Flutter and Dart behave
+
+Featherline sits on Flutter's widget tree and Dart's runtime, and a design
+that reads well can still fight them. Before a shape for state, scopes or
+components is adopted it is tried against the behaviours an app developer
+relies on: hot reload, state kept across a reload, rebuild boundaries,
+`const`, keys, disposal when a widget leaves the tree, and what the
+inspector shows.
+
+The first result of doing so: code that is edited often must live in a
+named function or a method. Hot reload swaps the code of named functions
+and methods in place, but a function written inline in a top-level `final`
+is an object made once, and it keeps its old code. This was measured in the
+Dart VM (methods, named functions and tear-offs updated; inline functions
+kept in a `final` and functions returned by a set-up call did not) and then
+seen in the example on the simulator, where an edit to an inline screen body
+did not appear after a hot reload.
+
+So screen bodies are named functions, texts are a function, components are
+classes with a `build` method, and a "set up once, return a render
+function" style of component was rejected. Widgets stay underneath for the
+same reason: a widget class gives a rebuild boundary, `const`, keys, a name
+in the inspector, and a method that reloads.
 
 ### Components are few; the pieces they are made of are public
 

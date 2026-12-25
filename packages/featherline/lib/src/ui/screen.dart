@@ -159,6 +159,14 @@ class Guard {
 Guard guard(bool Function() allows, {required Screen0 orElse}) => Guard(allows, orElse);
 
 /// A destination in the app. Create one with [screen] or [screenOf].
+/// Whether [function] is a named function or method, as opposed to one
+/// written inline. Only the debug and test runtimes can tell; elsewhere the
+/// answer is true.
+bool _isNamed(Function function) {
+  final description = '$function';
+  return !description.startsWith('Closure') || description.contains('from Function');
+}
+
 sealed class Screen {
   Screen._(String path, this.examples, this.requires) : pattern = RoutePattern(path);
 
@@ -182,6 +190,11 @@ sealed class Screen {
   /// is still checked once as it is.
   List<Example> get effectiveExamples;
 
+  /// Whether the screen's body is a named function, which hot reload can
+  /// update. A body written inline in the `screen(...)` call is created once
+  /// and keeps running its old code until the app restarts.
+  bool get bodyIsNamed;
+
   /// Builds the screen for [location] when the location fits its path.
   Widget? _resolve(String location);
 
@@ -197,6 +210,9 @@ final class Screen0 extends Screen {
   }
 
   final Widget Function() _build;
+
+  @override
+  bool get bodyIsNamed => _isNamed(_build);
 
   /// The screen that shows one item of this screen's list. On a wide screen
   /// it appears beside the list instead of on top of it.
@@ -236,6 +252,9 @@ final class Screen1<A> extends Screen {
   }
 
   final Widget Function(A arg) _build;
+
+  @override
+  bool get bodyIsNamed => _isNamed(_build);
   final A Function(String text)? _parse;
   final String Function(A arg)? _format;
 

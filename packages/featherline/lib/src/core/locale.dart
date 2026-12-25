@@ -84,6 +84,26 @@ class Localized<T> implements Readable<T> {
   T peek() => resolve(untracked(currentLocale));
 }
 
+/// The value for the language in effect, out of one per language. Reading
+/// it subscribes to the language, so what shows it updates on a change.
+///
+/// Write the app's texts as a function that returns this:
+///
+/// ```dart
+/// Texts texts() => byLanguage({
+///   'en': Texts('Todos', (n) => n == 1 ? '1 left' : '$n left'),
+///   'es': Texts('Tareas', (n) => n == 1 ? 'Queda 1' : 'Quedan $n'),
+/// });
+///
+/// Page(title: texts().title, [Text(texts().left(3))]);
+/// ```
+///
+/// A function is evaluated each time it is read, so editing a text shows on
+/// hot reload. The same map kept in a `final` (see [localized]) is built
+/// once and needs a restart to change.
+T byLanguage<T>(Map<String, T> byLocale, {String fallback = 'en'}) =>
+    Localized<T>(byLocale, fallback: fallback)();
+
 /// Declares a value per language. Usually the value is a class holding the
 /// app's texts, so a missing translation is a compile error and every use
 /// is checked:

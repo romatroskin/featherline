@@ -21,6 +21,8 @@
   `Tokens.focusRing`.
 * `Tokens.button` and `Tokens.input` restyle every button and field in one
   place.
+* Hot reload: screen bodies are written as named functions, and texts as a
+  function with `byLanguage`. The check tool reports an inline screen body.
 * `ListOf` rows follow the state they read.
 * Text in a `Row` wraps instead of overflowing.
 

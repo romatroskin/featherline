@@ -24,7 +24,7 @@ Run `flutter test`. The report is printed on one line starting with
 ```
 
 Problem kinds: `exception`, `overflow`, `tap-target`, `label`, `contrast`,
-`tokens`, `no-examples`, `shape`, `step`. A problem found during a walk-through also
+`tokens`, `no-examples`, `hot-reload`, `shape`, `step`. A problem found during a walk-through also
 carries a `step` field such as `2: see "Give the todo a title"`.
 
 Whatever a case changes, by typing, tapping or loading, is undone before the

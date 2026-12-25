@@ -50,7 +50,8 @@ class const Texts({
   required final String Function(int count) changesSent,
 });
 
-final texts = localized<Texts>({
+// A function, not a value, so that editing a text shows on hot reload.
+Texts texts() => byLanguage<Texts>({
   'en': Texts(
     todos: 'Todos',
     add: 'Add',
@@ -211,32 +212,12 @@ final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
 
 // --- Screens --------------------------------------------------------------
 
+// Each screen's body is a named function. Hot reload picks up edits to a
+// named function; it cannot reach a function written inline in a `final`.
+
 final Screen0 todoList = screen(
   '/',
-  () => Page(
-    title: texts().todos,
-    actions: [
-      Button(texts().device, kind: .secondary, onTap: device.go()),
-      Button(texts().add, onTap: newTodo.go()),
-    ],
-    [
-    Input(query, label: texts().search, hint: texts().findATodo),
-    todos.view(
-      (_) => ListOf(
-        visibleTodos(),
-        (t) => Tile(
-          t.title,
-          subtitle: t.done ? texts().done : null,
-          trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
-          onTap: todoDetail.go(t.id),
-          // On a wide screen the todo opens beside the list; mark which one.
-          selected: todoDetail.shown() == t.id,
-        ),
-        empty: texts().noTodosMatch,
-      ),
-    ),
-    ],
-  ),
+  todoListView,
   examples: [
     example('loaded', [todos.withData(sampleTodos)]),
     example('empty', [todos.withData(const <Todo>[])]),
@@ -256,37 +237,60 @@ final Screen0 todoList = screen(
   detail: todoDetail,
 );
 
+Widget todoListView() => Page(
+  title: texts().todos,
+  actions: [
+    Button(texts().device, kind: .secondary, onTap: device.go()),
+    Button(texts().add, onTap: newTodo.go()),
+  ],
+  [
+  Input(query, label: texts().search, hint: texts().findATodo),
+  todos.view(
+    (_) => ListOf(
+      visibleTodos(),
+      (t) => Tile(
+        t.title,
+        subtitle: t.done ? texts().done : null,
+        trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
+        onTap: todoDetail.go(t.id),
+        // On a wide screen the todo opens beside the list; mark which one.
+        selected: todoDetail.shown() == t.id,
+      ),
+      empty: texts().noTodosMatch,
+    ),
+  ),
+  ],
+);
+
 final Screen1<int> todoDetail = screenOf<int>(
   '/todos/:id',
-  (id) => Page(title: texts().todo, [
-    todos.view((all) {
-      final Todo? todo = all.where((t) => t.id == id).firstOrNull;
-      if (todo == null) {
-        return Message(texts().noLongerExists, action: texts().backToTheList, onAction: back);
-      }
-      return Column([
-        Text(todo.title, kind: .heading),
-        if (todo.notes.isNotEmpty) Text(todo.notes),
-        Row([
-          Check(todo.done, label: texts().done, onChanged: (_) => toggle(todo)),
-          Text(todo.done ? texts().done : texts().notDoneYet),
-        ]),
-      ]);
-    }),
-  ]),
+  todoDetailView,
   examples: [
     example('open', [todos.withData(sampleTodos)], 1),
     example('missing', [todos.withData(sampleTodos)], 999),
   ],
 );
 
+Widget todoDetailView(int id) => Page(title: texts().todo, [
+  todos.view((all) {
+    final Todo? todo = all.where((t) => t.id == id).firstOrNull;
+    if (todo == null) {
+      return Message(texts().noLongerExists, action: texts().backToTheList, onAction: back);
+    }
+    return Column([
+      Text(todo.title, kind: .heading),
+      if (todo.notes.isNotEmpty) Text(todo.notes),
+      Row([
+        Check(todo.done, label: texts().done, onChanged: (_) => toggle(todo)),
+        Text(todo.done ? texts().done : texts().notDoneYet),
+      ]),
+    ]);
+  }),
+]);
+
 final Screen0 newTodo = screen(
   '/new',
-  () => Page(title: texts().newTodo, [
-    Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
-    Input(newNotes, label: texts().notes, hint: texts().optional),
-    Button(texts().save, onTap: newTodoForm.action),
-  ]),
+  newTodoView,
   examples: [
     example('blank'),
     example('invalid', [newTitle.touchedWith('')]),
@@ -299,6 +303,12 @@ final Screen0 newTodo = screen(
     ]),
   ],
 );
+
+Widget newTodoView() => Page(title: texts().newTodo, [
+  Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
+  Input(newNotes, label: texts().notes, hint: texts().optional),
+  Button(texts().save, onTap: newTodoForm.action),
+]);
 
 // --- Device ---------------------------------------------------------------
 
@@ -319,61 +329,7 @@ final sendChange = queued('device.change', (int amount) async {
 
 final Screen0 device = screen(
   '/device',
-  () => Page(title: texts().device, [
-    Text(texts().savedState, kind: .heading),
-    Text(texts().savedCount(tapCount())),
-    Button(texts().countUp, onTap: () => tapCount.update((n) => n + 1)),
-
-    Text(texts().secretHeading, kind: .heading),
-    Text(demoSecret() == null ? texts().noSecret : texts().secretSaved),
-    if (demoSecret() == null)
-      Button(texts().saveASecret, onTap: () => demoSecret.set('open sesame'))
-    else
-      Button(texts().forgetIt, onTap: demoSecret.clear),
-
-    Text(texts().camera, kind: .heading),
-    ...switch (cameraAccess()) {
-      .granted || .limited => [Text(texts().cameraAllowed)],
-      .blocked => [
-        Text(texts().cameraBlocked),
-        Button(texts().openSettings, onTap: cameraAccess.openSettings),
-      ],
-      .denied || .unknown => [Button(texts().allowCamera, onTap: cameraAccess.request)],
-    },
-
-    Text(texts().notifications, kind: .heading),
-    Button(
-      texts().notifyNow,
-      onTap: () => notify(texts().reminderTitle, body: texts().reminderBody, id: 'device-now', open: '/todos/1'),
-    ),
-    Button(
-      texts().notifyInFiveSeconds,
-      onTap: () => notify(
-        texts().reminderTitle,
-        body: texts().reminderBody,
-        at: DateTime.now().add(const Duration(seconds: 5)),
-        id: 'device-later',
-        open: '/todos/1',
-      ),
-    ),
-
-    Text(texts().sync, kind: .heading),
-    Row([
-      Check(
-        serverReachable(),
-        label: texts().serverReachable,
-        onChanged: (reachable) {
-          serverReachable.set(reachable);
-          if (reachable) {
-            outbox.flush();
-          }
-        },
-      ),
-      Text(texts().serverReachable),
-    ]),
-    Button(texts().sendAChange, onTap: () => sendChange(1)),
-    Text(outbox.waiting == 0 ? texts().changesSent(changesSent()) : texts().changesWaiting(outbox.waiting)),
-  ]),
+  deviceView,
   examples: [
     example('fresh', [cameraAccess.withValue(.denied)]),
     example('camera allowed', [cameraAccess.withValue(.granted)]),
@@ -385,6 +341,62 @@ final Screen0 device = screen(
     ]),
   ],
 );
+
+Widget deviceView() => Page(title: texts().device, [
+  Text(texts().savedState, kind: .heading),
+  Text(texts().savedCount(tapCount())),
+  Button(texts().countUp, onTap: () => tapCount.update((n) => n + 1)),
+
+  Text(texts().secretHeading, kind: .heading),
+  Text(demoSecret() == null ? texts().noSecret : texts().secretSaved),
+  if (demoSecret() == null)
+    Button(texts().saveASecret, onTap: () => demoSecret.set('open sesame'))
+  else
+    Button(texts().forgetIt, onTap: demoSecret.clear),
+
+  Text(texts().camera, kind: .heading),
+  ...switch (cameraAccess()) {
+    .granted || .limited => [Text(texts().cameraAllowed)],
+    .blocked => [
+      Text(texts().cameraBlocked),
+      Button(texts().openSettings, onTap: cameraAccess.openSettings),
+    ],
+    .denied || .unknown => [Button(texts().allowCamera, onTap: cameraAccess.request)],
+  },
+
+  Text(texts().notifications, kind: .heading),
+  Button(
+    texts().notifyNow,
+    onTap: () => notify(texts().reminderTitle, body: texts().reminderBody, id: 'device-now', open: '/todos/1'),
+  ),
+  Button(
+    texts().notifyInFiveSeconds,
+    onTap: () => notify(
+      texts().reminderTitle,
+      body: texts().reminderBody,
+      at: DateTime.now().add(const Duration(seconds: 5)),
+      id: 'device-later',
+      open: '/todos/1',
+    ),
+  ),
+
+  Text(texts().sync, kind: .heading),
+  Row([
+    Check(
+      serverReachable(),
+      label: texts().serverReachable,
+      onChanged: (reachable) {
+        serverReachable.set(reachable);
+        if (reachable) {
+          outbox.flush();
+        }
+      },
+    ),
+    Text(texts().serverReachable),
+  ]),
+  Button(texts().sendAChange, onTap: () => sendChange(1)),
+  Text(outbox.waiting == 0 ? texts().changesSent(changesSent()) : texts().changesWaiting(outbox.waiting)),
+]);
 
 // --- App ------------------------------------------------------------------
 
