@@ -4,7 +4,7 @@
 /// Put this in `test/check_test.dart` and run `flutter test`:
 ///
 /// ```dart
-/// import 'package:featherline/check.dart';
+/// import 'package:featherline_check/featherline_check.dart';
 /// import 'package:my_app/main.dart';
 ///
 /// void main() => checkScreens([todoList, todoDetail]);
@@ -14,14 +14,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/widgets.dart';
+import 'package:featherline/featherline.dart';
+import 'package:flutter/widgets.dart' show EditableText, Size;
 import 'package:flutter_test/flutter_test.dart';
-
-import 'src/core/reactive.dart';
-import 'src/core/resource.dart';
-import 'src/ui/components.dart';
-import 'src/ui/screen.dart';
-import 'src/ui/tokens.dart';
 
 /// A screen size to check, in logical pixels.
 class CheckSize {

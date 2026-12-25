@@ -1,0 +1,20 @@
+name: featherline
+description: A small, declarative layer on top of Flutter's widgets, designed so that people and AI agents can build whole apps with little code.
+version: 0.2.0
+publish_to: none
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
