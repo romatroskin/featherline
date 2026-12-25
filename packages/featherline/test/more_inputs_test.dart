@@ -153,7 +153,7 @@ void main() {
 
   testWidgets('an icon takes its label for screen readers', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
-    await show(tester, () => Icon(const IconData(0x2b), label: 'Add'));
+    await show(tester, () => Row([Icon(const IconData(0x2b), label: 'Add'), Text('New')]));
     expect(find.bySemanticsLabel('Add'), findsOneWidget);
     expect(tester.getSize(find.byType(Icon)), const Size(24, 24));
     await tester.pumpWidget(const SizedBox.shrink());
