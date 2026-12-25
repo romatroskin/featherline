@@ -36,6 +36,7 @@ class Tokens {
     required this.border,
     this.unit = 4,
     this.radius = 12,
+    this.contentWidth = 640,
     this.fontFamily,
   });
 
@@ -68,6 +69,11 @@ class Tokens {
 
   /// Corner radius of buttons, inputs and cards.
   final double radius;
+
+  /// The widest a page's content gets, in logical pixels. On a tablet or
+  /// desktop the content stays this wide and is centred, so lines of text
+  /// and form fields do not stretch across the whole screen.
+  final double contentWidth;
 
   /// Font family, or null for the platform default.
   final String? fontFamily;

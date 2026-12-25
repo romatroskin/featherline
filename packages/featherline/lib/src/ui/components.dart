@@ -874,10 +874,16 @@ class Page extends StatelessWidget {
     required this.title,
     this.actions = const <Widget>[],
     this.gap = Gap.md,
+    this.fullWidth = false,
   });
 
   final List<Widget> children;
   final String title;
+
+  /// Whether the content may use the whole width of a wide screen. By
+  /// default it is kept to the tokens' content width and centred. Set this
+  /// for pages that need the room, such as tables or galleries.
+  final bool fullWidth;
 
   /// Widgets shown beside the title, typically one or two [Button]s.
   final List<Widget> actions;
@@ -894,50 +900,59 @@ class Page extends StatelessWidget {
     return ColoredBox(
       color: tokens.background,
       child: SafeArea(
-        child: Padding(
-          // The bottom inset keeps content above the on-screen keyboard.
-          padding: EdgeInsets.only(
-            left: tokens.size(.md),
-            right: tokens.size(.md),
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: fl.Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              SizedBox(height: tokens.size(.sm)),
-              if (canGoBack)
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: Button(
-                    'Back',
-                    kind: .secondary,
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
-                ),
-              fl.Row(
+        // On a wide screen the content keeps a readable width and is centred.
+        child: Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: fullWidth ? double.infinity : tokens.contentWidth,
+            ),
+            child: Padding(
+              // The bottom inset keeps content above the on-screen keyboard.
+              padding: EdgeInsets.only(
+                left: tokens.size(.md),
+                right: tokens.size(.md),
+                bottom: MediaQuery.viewInsetsOf(context).bottom,
+              ),
+              child: fl.Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Expanded(
-                    child: Semantics(
-                      header: true,
-                      child: Text(title, kind: .title, maxLines: 2),
+                  SizedBox(height: tokens.size(.sm)),
+                  if (canGoBack)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Button(
+                        'Back',
+                        kind: .secondary,
+                        onTap: () => Navigator.of(context).maybePop(),
+                      ),
                     ),
+                  fl.Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Semantics(
+                          header: true,
+                          child: Text(title, kind: .title, maxLines: 2),
+                        ),
+                      ),
+                      for (final Widget action in actions) ...<Widget>[
+                        SizedBox(width: tokens.size(.sm)),
+                        action,
+                      ],
+                    ],
                   ),
-                  for (final Widget action in actions) ...<Widget>[
-                    SizedBox(width: tokens.size(.sm)),
-                    action,
-                  ],
+                  SizedBox(height: tokens.size(.md)),
+                  Expanded(
+                    child: fills
+                        ? content
+                        : SingleChildScrollView(
+                            padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+                            child: content,
+                          ),
+                  ),
                 ],
               ),
-              SizedBox(height: tokens.size(.md)),
-              Expanded(
-                child: fills
-                    ? content
-                    : SingleChildScrollView(
-                        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
-                        child: content,
-                      ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

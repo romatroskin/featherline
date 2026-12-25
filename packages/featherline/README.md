@@ -171,6 +171,12 @@ carries a `step` field such as `2: see "Give the todo a title"`.
 Components read `Tokens` (colours, spacing unit, radius, font) and nothing
 else. `App(light: ..., dark: ...)` switches with the system setting.
 
+### Wide screens
+
+On a tablet or desktop a `Page` keeps its content to a readable width
+(`Tokens.contentWidth`, 640 by default) and centres it. Pass
+`fullWidth: true` for pages that need the room, such as tables.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
