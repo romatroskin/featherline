@@ -12,4 +12,5 @@ export 'src/core/notification.dart';
 export 'src/core/outbox.dart';
 export 'src/core/permission.dart';
 export 'src/core/route_pattern.dart';
+export 'src/core/shape.dart';
 export 'src/core/storage.dart';

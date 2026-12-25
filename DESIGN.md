@@ -177,6 +177,17 @@ One obvious name per concept matters more for generated code than avoiding a
 clash. Raw Flutter is reached with
 `import 'package:flutter/widgets.dart' as fl;`.
 
+### A type's JSON is described once, as a value
+
+Dart apps cannot inspect their own types, and the language feature that
+would have generated serialization was withdrawn. The usual answer is a
+code generator, which this project rules out. `shape` takes the constructor
+and one line per field, and derives both directions from that single list,
+so writing and reading cannot drift apart. The price is that a mismatch
+with the constructor shows at run time; the check tool closes that gap by
+trying each shape on a sample. If the language gains a built-in way,
+`shape` can become a thin wrapper over it without app code changing.
+
 ### Saved state is state
 
 `stored('key', initial)` behaves like `state` in every way and is also kept

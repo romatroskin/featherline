@@ -14,6 +14,9 @@
   says how many are waiting.
 * Notifications: `notify`, `cancelNotice`, `scheduledNotices`. The device
   side is in the `featherline_notifications` package.
+* Serialization: `shape` describes a type once for writing and reading
+  JSON, with `listOf`, `mapOf`, `date`, `decimal` and `oneOf`. `stored`,
+  `resource` and `queued` take `shape:`.
 * `ListOf` rows follow the state they read.
 * Text in a `Row` wraps instead of overflowing.
 
