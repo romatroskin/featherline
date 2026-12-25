@@ -40,3 +40,7 @@ Every case then runs in each language, which catches a translation that no
 longer fits its button or line. Problems carry a `locale` field.
 Walk-through steps name controls by their visible text, so they run in the
 first language only.
+
+## Licence
+
+BSD 3-Clause. See [LICENSE](LICENSE).

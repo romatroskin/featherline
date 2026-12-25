@@ -86,4 +86,4 @@ with one are welcome on the same terms as any other:
 
 Add your name to [`AUTHORS`](AUTHORS) in your first pull request. By
 contributing you agree that your contribution is released under the
-repository's licence.
+BSD 3-Clause licence in [`LICENSE`](LICENSE).

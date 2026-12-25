@@ -43,3 +43,7 @@ On a wide window the list of examples sits beside the frame. On a phone the
   tool performs them.
 * Showing several sizes side by side.
 * Editing tokens. That is Preen.
+
+## Licence
+
+BSD 3-Clause. See [LICENSE](LICENSE).

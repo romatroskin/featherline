@@ -53,12 +53,13 @@ working folder.
 | Content width | `test/layout_test.dart` passing: content is at most 640 wide and centred at 1200, full width on a phone, and `fullWidth` opts out. Not yet looked at on a device. |
 | One accessibility node per control | `test/semantics_test.dart` passing, in an app and in a preview. The duplicate entries seen in the simulator therefore come from how the simulator window lists elements, not from Featherline. |
 | Languages | `test/language_test.dart` passing: app texts, component texts and rule messages change together, and a right-to-left language mirrors the layout. Example check clean in English and Spanish: `{"ok":true,"screens":3,"cases":96,"problems":[]}`. In Plume on the simulator, switching to ES changed a pushed screen in place, including the built-in Back button. |
+| Continuous integration | The workflow ran on GitHub (Linux, Flutter 3.50.4) and passed: analyze, test and check. This is the first run of the suites on a machine other than the owner's Mac. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Continuous integration.** `.github/workflows/ci.yml` runs the three
-  Melos scripts on every pull request and on `main`. It has not run yet.
+* **Publishing.** The packages are set up to publish, but `dart pub publish
+  --dry-run` has not been run, so pub.dev's own checks have not been seen.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
@@ -88,10 +89,14 @@ working folder.
 
 ## Before going public
 
-- [ ] Choose a licence; add `LICENSE` at the root and in each package.
-- [ ] See the CI workflow pass on a pull request.
+- [x] Choose a licence: BSD 3-Clause. `LICENSE` is at the root and in each
+      package.
+- [x] See the CI workflow pass on a pull request.
 - [ ] Register `puffpuff.dev` as a verified publisher on pub.dev.
-- [ ] Remove `publish_to: none` from the three packages and publish, in
+- [x] Remove `publish_to: none` from the three packages.
+- [ ] Run `dart pub publish --dry-run` in each package and fix what it
+      reports.
+- [ ] Publish, in
       order: `featherline`, then `featherline_check` and `featherline_plume`.
       Publishing claims the names; pub.dev gives them to whoever is first.
 - [ ] Make the GitHub repository public.
