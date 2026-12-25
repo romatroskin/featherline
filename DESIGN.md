@@ -125,8 +125,8 @@ Anything awkward goes back into the design.
 
 1. **Core** (built): state, resource, screen, components, check tool.
 2. **Every app needs** (in progress): forms and validation (built), auth
-   guards (built), pagination, pull-to-refresh, tap-through tests in the
-   check tool.
+   guards (built), pagination and pull-to-refresh (built), tap-through tests
+   in the check tool.
 3. **Quality:** localisation, responsive layout by size class, animation
    defaults, richer theming.
 4. **Device:** storage and secrets, permissions, offline with queued writes,
