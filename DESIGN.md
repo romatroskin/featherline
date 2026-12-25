@@ -79,6 +79,11 @@ Reads are tracked automatically: whatever runs inside a screen, a `Watch`, a
 `computed` or an `effect` subscribes to what it reads and drops what it stops
 reading. Equal writes do not notify.
 
+Tracking covers code that runs while the tracked function runs. A list builds
+its rows later, as they scroll into view, so `ListOf` tracks each row
+separately. A component's own `build` method is not tracked; components get
+what they need through the widget tree instead.
+
 ### Resources own async
 
 `resource(fetch)` is one primitive for anything asynchronous. It holds

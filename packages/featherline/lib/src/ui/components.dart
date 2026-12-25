@@ -647,7 +647,11 @@ class ListOf<T> extends StatelessWidget implements Fills {
           // while the list is being built.
           scheduleMicrotask(onEndReached);
         }
-        return item(list[index]);
+        // Rows are built later than the screen, as they scroll into view, so
+        // each one follows the state it reads on its own. Without this a row
+        // would not update when, say, the item shown beside the list changes.
+        final T value = list[index];
+        return Watch(() => item(value));
       },
       separatorBuilder: (_, _) => SizedBox(
         height: 1,
