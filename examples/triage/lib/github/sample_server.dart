@@ -111,6 +111,21 @@ final List<String> sampleCalls = <String>[];
 /// Whether the stand-in answers. Switched off, it acts as a lost connection.
 final sampleReachable = state(true);
 
+final Set<String> _read = <String>{};
+
+/// Forgets what the stand-in was told, such as which notifications were
+/// marked as read. For tests.
+void resetSampleServer() {
+  _read.clear();
+  sampleCalls.clear();
+  sampleReachable.set(true);
+}
+
+List<Object?> _threads(int from, [int? to]) => <Object?>[
+  for (final Map<String, Object?> thread in sampleThreadsJson.sublist(from, to))
+    _read.contains(thread['id']) ? <String, Object?>{...thread, 'unread': false} : thread,
+];
+
 /// The token the stand-in accepts.
 const String sampleToken = 'sample-token';
 
@@ -126,6 +141,9 @@ Future<Reply> sampleServer(Request request) async {
   }
   final List<String> parts = path.split('/').where((String s) => s.isNotEmpty).toList();
   if (request.method != 'GET') {
+    if (request.method == 'PATCH' && parts.length == 3 && parts[1] == 'threads') {
+      _read.add(parts[2]);
+    }
     return const Reply(200, null);
   }
   if (path == '/user') {
@@ -135,8 +153,8 @@ Future<Reply> sampleServer(Request request) async {
     // Two pages, to show loading more.
     final bool second = request.url.queryParameters['page'] == '2';
     return second
-        ? Reply(200, sampleThreadsJson.sublist(3))
-        : Reply(200, sampleThreadsJson.sublist(0, 3), 'https://api.github.com/notifications?page=2');
+        ? Reply(200, _threads(3))
+        : Reply(200, _threads(0, 3), 'https://api.github.com/notifications?page=2');
   }
   if (path == '/user/repos') {
     return Reply(200, sampleReposJson);

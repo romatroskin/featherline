@@ -33,8 +33,7 @@ void main() {
 
   setUp(() async {
     api.transport = sampleServer;
-    sampleReachable.set(true);
-    sampleCalls.clear();
+    resetSampleServer();
     await openStore(MemoryStore());
     await openSecretStore(MemoryStore());
     outbox.retryDelay = null;

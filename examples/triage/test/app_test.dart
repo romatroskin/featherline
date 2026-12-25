@@ -22,8 +22,7 @@ void main() {
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
     api.transport = sampleServer;
-    sampleReachable.set(true);
-    sampleCalls.clear();
+    resetSampleServer();
     outbox.retryDelay = null;
 
     await tester.pumpWidget(
