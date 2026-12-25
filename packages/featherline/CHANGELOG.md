@@ -7,6 +7,8 @@
   by itself; tests and previews stay in memory.
 * Secrets: `secret('token')` is text kept in the keychain on iOS and macOS
   and in encrypted storage on Android.
+* Permissions: `permission(.camera)` is state that says where the app
+  stands, with `request()` and `openSettings()`.
 * `ListOf` rows follow the state they read.
 
 ## 0.2.0

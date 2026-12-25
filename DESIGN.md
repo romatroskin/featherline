@@ -194,6 +194,15 @@ than by an option means the choice is visible wherever the value is
 declared, and a secret can never end up in plain storage by a forgotten
 flag.
 
+### A permission is state, not a call
+
+Asking for a permission is usually written as a sequence: check, ask, branch,
+remember. Here a permission is a value the screen reads, so the screen is
+one `switch` over what the user has allowed and it redraws when that
+changes, whether through the system's question or the settings. The states
+are reduced to what a screen can act on: allowed, may ask, or must go to
+settings.
+
 ## The four layers
 
 Each layer is tested by building a real app on it before the next begins.
