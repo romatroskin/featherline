@@ -21,6 +21,9 @@
   `Tokens.focusRing`.
 * `Tokens.button` and `Tokens.input` restyle every button and field in one
   place.
+* New components: `Switch`, `Choose` (one of a few options), `Icon` and
+  `Image`. `Input` takes `lines:` for several lines and `kind:` for email,
+  number, phone, URL and password fields.
 * Hot reload: screen bodies are written as named functions, and texts as a
   function with `byLanguage`. The check tool reports an inline screen body.
 * `ListOf` rows follow the state they read.

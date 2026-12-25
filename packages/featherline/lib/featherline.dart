@@ -6,12 +6,17 @@ library;
 
 export 'package:flutter/widgets.dart'
     show
+        BoxFit,
         BuildContext,
         Color,
         CrossAxisAlignment,
         Expanded,
+        IconData,
         SizedBox,
         Spacer,
+        State,
+        StatefulWidget,
+        StatelessWidget,
         ValueChanged,
         VoidCallback,
         Widget,
