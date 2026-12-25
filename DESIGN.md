@@ -172,9 +172,10 @@ Anything awkward goes back into the design.
 1. **Core** (built): state, resource, screen, components, check tool.
 2. **Every app needs** (built): forms and validation, auth guards,
    pagination and pull-to-refresh, walk-through steps in the check tool.
-3. **Quality** (in progress): localisation (built), content width on wide
-   screens (built), responsive layout by size class, animation defaults,
-   richer theming, date and number formatting.
+3. **Quality** (in progress): localisation, content width on wide screens,
+   `Grid` and `Adaptive` for layouts that change with width, and built-in
+   transitions that respect reduced motion (all built). Still to do: date
+   and number formatting, a list beside its detail on wide screens.
 4. **Device:** storage and secrets, permissions, offline with queued writes,
    notifications, background work.
 

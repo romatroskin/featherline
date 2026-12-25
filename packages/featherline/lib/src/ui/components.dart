@@ -20,6 +20,26 @@ abstract interface class Fills {}
 /// The smallest comfortable touch target, in logical pixels.
 const double _minTarget = 48;
 
+/// How long built-in transitions take here: the tokens' duration, or none
+/// when the device asks for reduced motion.
+Duration _motion(BuildContext context) => (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+    ? Duration.zero
+    : TokenTheme.of(context).motion;
+
+/// Cross-fades between the states of something that loads: waiting, failed,
+/// and showing data. [kind] names the state; the fade runs when it changes,
+/// not when the data inside a state does.
+Widget _fadeBetween(BuildContext context, String kind, Widget child) {
+  return AnimatedSwitcher(
+    duration: _motion(context),
+    layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+      fit: StackFit.expand,
+      children: <Widget>[...previous, ?current],
+    ),
+    child: KeyedSubtree(key: ValueKey<String>(kind), child: child),
+  );
+}
+
 List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
   final out = <Widget>[];
   for (final Widget child in children) {
@@ -240,7 +260,8 @@ class Check extends StatelessWidget {
           builder: (BuildContext context, bool focused) => Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: DecoratedBox(
+            child: AnimatedContainer(
+              duration: _motion(context),
               decoration: BoxDecoration(
                 color: value ? tokens.primary : tokens.background,
                 borderRadius: BorderRadius.circular(6),
@@ -516,13 +537,22 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
             ),
           ),
         ),
-        if (error != null) ...<Widget>[
-          SizedBox(height: tokens.size(.xs)),
-          Semantics(
-            liveRegion: true,
-            child: Text(error, kind: .caption, color: tokens.danger),
-          ),
-        ],
+        AnimatedSize(
+          duration: _motion(context),
+          alignment: AlignmentDirectional.topStart,
+          child: error == null
+              ? const SizedBox(width: double.infinity)
+              : Padding(
+                  padding: EdgeInsets.only(top: tokens.size(.xs)),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(error, kind: .caption, color: tokens.danger),
+                    ),
+                  ),
+                ),
+        ),
       ],
     );
   }
@@ -692,16 +722,20 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
       final Async<List<T>> current = source();
       if (!current.hasData) {
         if (current case Failed<List<T>>(error: final Object problem)) {
-          return Message(
-            strings.somethingWentWrong,
-            detail: '$problem',
-            action: strings.tryAgain,
-            onAction: () {
-              source.reload();
-            },
+          return _fadeBetween(
+            context,
+            'failed',
+            Message(
+              strings.somethingWentWrong,
+              detail: '$problem',
+              action: strings.tryAgain,
+              onAction: () {
+                source.reload();
+              },
+            ),
           );
         }
-        return const Center(child: Spinner());
+        return _fadeBetween(context, 'loading', const Center(child: Spinner()));
       }
       final Tokens tokens = TokenTheme.of(context);
       final bool moreFailed = source.moreError != null;
@@ -729,7 +763,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
               child: const Center(child: Spinner()),
             )
           : null;
-      return ListOf<T>(
+      return _fadeBetween(context, 'data', ListOf<T>(
         current.data!,
         item,
         empty: empty,
@@ -742,7 +776,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
           }
         },
         footer: footer,
-      );
+      ));
     });
   }
 }
@@ -863,6 +897,83 @@ class _ArcPainter extends CustomPainter {
       oldDelegate.turn != turn || oldDelegate.color != color;
 }
 
+/// Shows a different layout depending on how much width there is.
+///
+/// ```dart
+/// Adaptive(
+///   compact: () => Column([summary, details]),
+///   expanded: () => Row([Expanded(child: summary), Expanded(child: details)]),
+/// )
+/// ```
+///
+/// The width measured is the space this widget is given, not the screen, so
+/// it also works inside a pane or a preview frame. A size without a layout
+/// uses the next smaller one.
+class Adaptive extends StatelessWidget {
+  const Adaptive({super.key, required this.compact, this.medium, this.expanded});
+
+  /// The layout for a phone-width space. Also used for wider spaces that
+  /// have no layout of their own.
+  final Widget Function() compact;
+
+  /// The layout from 600 logical pixels wide.
+  final Widget Function()? medium;
+
+  /// The layout from 840 logical pixels wide.
+  final Widget Function()? expanded;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final Widget Function() layout = switch (SizeClass.of(constraints.maxWidth)) {
+          .compact => compact,
+          .medium => medium ?? compact,
+          .expanded => expanded ?? medium ?? compact,
+        };
+        return layout();
+      },
+    );
+  }
+}
+
+/// Children in as many equal columns as fit, wrapping onto further rows.
+/// One column on a phone, more on wider screens, with no breakpoints to
+/// write.
+class Grid extends StatelessWidget {
+  const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md});
+
+  final List<Widget> children;
+
+  /// The narrowest a column may be. Columns are added while each stays at
+  /// least this wide.
+  final double minItemWidth;
+
+  /// Spacing between columns and between rows.
+  final Gap gap;
+
+  @override
+  Widget build(BuildContext context) {
+    final double spacing = TokenTheme.of(context).size(gap);
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final double width = constraints.maxWidth;
+        final int columns = math.max(1, ((width + spacing) / (minItemWidth + spacing)).floor());
+        // Rounded down a hair so that rounding never pushes the last column
+        // of a row onto the next one.
+        final double itemWidth = ((width - spacing * (columns - 1)) / columns) - 0.01;
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: <Widget>[
+            for (final Widget child in children) SizedBox(width: itemWidth, child: child),
+          ],
+        );
+      },
+    );
+  }
+}
+
 /// The frame of a screen: a title, a back button when there is somewhere to
 /// go back to, optional actions, and the content.
 ///
@@ -980,12 +1091,17 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
       final Async<T> current = source();
       if (current.hasData) {
         final Widget child = builder(current.data as T);
-        return child is Fills
-            ? child
-            : Align(alignment: AlignmentDirectional.topStart, child: child);
+        return _fadeBetween(
+          context,
+          'data',
+          child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
+        );
       }
       if (current case Failed<T>(error: final Object problem)) {
-        return error?.call(problem) ??
+        return _fadeBetween(
+          context,
+          'failed',
+          error?.call(problem) ??
             Message(
               strings.somethingWentWrong,
               detail: '$problem',
@@ -993,9 +1109,10 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
               onAction: () {
                 source.reload();
               },
-            );
+            ),
+        );
       }
-      return loading ?? const Center(child: Spinner());
+      return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()));
     });
   }
 }

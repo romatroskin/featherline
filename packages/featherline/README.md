@@ -23,8 +23,8 @@ Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
-Eleven components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
-`Check`, `Tile`, `ListOf`, `Message`, `Spinner`. Also `Watch` for a narrow
+Thirteen components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`,
+`Check`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`, `Adaptive`. Also `Watch` for a narrow
 rebuild and `App` as the root.
 
 ### State
@@ -203,6 +203,29 @@ For a translated validation message, write the rule as a function:
 On a tablet or desktop a `Page` keeps its content to a readable width
 (`Tokens.contentWidth`, 640 by default) and centres it. Pass
 `fullWidth: true` for pages that need the room, such as tables.
+
+`Grid` lays children out in as many equal columns as fit, and `Adaptive`
+picks a layout by the width it is given:
+
+```dart
+Grid([for (final p in photos) Thumbnail(p)], minItemWidth: 160);
+
+Adaptive(
+  compact: () => Column([summary, details]),
+  expanded: () => Row([Expanded(child: summary), Expanded(child: details)]),
+);
+```
+
+`Adaptive` measures its own space, not the screen, so inside a normal page
+it sees at most the content width. Use `fullWidth: true` on the page for a
+layout that should spread out.
+
+### Motion
+
+Loading, failed and loaded states cross-fade, a field's error slides open
+and a checkbox fills, all over `Tokens.motion` (200 ms by default). Set it
+to `Duration.zero` to turn them off. They are also off when the device asks
+for reduced motion.
 
 ### Reaching raw Flutter
 
