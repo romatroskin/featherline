@@ -25,7 +25,7 @@ class Chunk<T> {
 ///
 /// Reading it gives the items loaded so far, as [Loading], [Ready] or
 /// [Failed], exactly like a resource.
-class Paged<T, C> implements Readable<Async<List<T>>> {
+class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
   Paged(this._fetch, {this.cache, Shape<T>? shape, this.when, this.cacheLimit = 60})
     : _item = shape;
 

@@ -189,7 +189,14 @@ class Computed<T> extends _Source with _Observer implements Readable<T> {
 
 /// A function that re-runs when what it read changes. Create one with
 /// [effect].
-class Effect with _Observer {
+/// Something that holds on to work or subscriptions until told to let go.
+/// `keep` calls [dispose] on what it kept when the screen or component goes
+/// away, so a class of your own that owns resources can implement this.
+abstract interface class Disposable {
+  void dispose();
+}
+
+class Effect with _Observer implements Disposable {
   Effect._(this._body);
 
   final void Function() _body;

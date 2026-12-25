@@ -1,0 +1,281 @@
+// The app's logic, tested without drawing anything. The files under test
+// import only `package:featherline/core.dart`.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:featherline/core.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import '../lib/github/client.dart' as api;
+import '../lib/github/models.dart';
+import '../lib/github/sample_server.dart';
+import '../lib/inbox/inbox.dart';
+import '../lib/issues/issues.dart';
+import '../lib/repos/repos.dart';
+import '../lib/session/session.dart';
+
+Future<void> settle() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+Object? fixture(String name) {
+  final String here = File('test/fixtures/$name').existsSync() ? 'test/fixtures' : 'examples/triage/test/fixtures';
+  return jsonDecode(File('$here/$name').readAsStringSync());
+}
+
+void main() {
+  final shown = <Effect>[];
+
+  /// Stands in for a screen that shows [things].
+  void show(void Function() things) => shown.add(effect(things));
+
+  setUp(() async {
+    api.transport = sampleServer;
+    sampleReachable.set(true);
+    sampleCalls.clear();
+    await openStore(MemoryStore());
+    await openSecretStore(MemoryStore());
+    outbox.retryDelay = null;
+    signOut();
+    outbox.reset();
+    signInForm.reset();
+    await settle();
+  });
+
+  tearDown(() {
+    for (final Effect e in shown) {
+      e.dispose();
+    }
+    shown.clear();
+  });
+
+  Future<void> signIn() async {
+    tokenField.set(sampleToken);
+    expect(await signInForm.submit(), true);
+    await settle();
+  }
+
+  group('real responses', () {
+    test('issues, as GitHub sent them, read into the app\'s types and back', () {
+      final List<Issue> issues = issueShape.list.fromJson(fixture('issues_page.json'));
+      expect(issues.length, 3);
+      expect(issues.every((i) => i.isPull), true);
+      expect(issues.first.author, 'romatroskin');
+      expect(issues.first.authorAvatar, startsWith('https://avatars.githubusercontent.com/'));
+      expect(issues.first.createdAt.isBefore(DateTime.now()), true);
+      for (final Issue issue in issues) {
+        expect(issueShape.problemWith(issue), null);
+      }
+      final Issue one = issueShape.fromJson(fixture('issue.json'));
+      expect(one.number, 31);
+      expect(one.body, contains('hot reload'));
+    });
+
+    test('a repository, as GitHub sent it', () {
+      final Repo repo = repoShape.fromJson(fixture('repo.json'));
+      expect(repo.ref, const RepoRef('romatroskin', 'featherline'));
+      expect(repo.language, 'Dart');
+      expect(repo.private, true);
+      expect(repo.description, null);
+      expect(repoShape.problemWith(repo), null);
+    });
+  });
+
+  group('session', () {
+    test('a token GitHub refuses signs nobody in and says why', () async {
+      tokenField.set('not-the-token');
+      expect(await signInForm.submit(), false);
+      expect(session.isOpen, false);
+      expect(signInProblem(), 'GitHub did not accept that token.');
+    });
+
+    test('without a connection the reason is different', () async {
+      sampleReachable.set(false);
+      tokenField.set(sampleToken);
+      expect(await signInForm.submit(), false);
+      expect(signInProblem(), 'No connection. Try again in a moment.');
+    });
+
+    test('nothing is asked of GitHub before signing in', () async {
+      show(() {
+        threads();
+        repos();
+        account();
+      });
+      await settle();
+      expect(sampleCalls, isEmpty);
+      await signIn();
+      expect(account.data!.login, 'ana-dev');
+      expect(sampleCalls, containsAll(['GET /user', 'GET /notifications', 'GET /user/repos']));
+    });
+
+    test('signing out forgets the user, on screen and on the device', () async {
+      final store = MemoryStore();
+      await openStore(store);
+      show(() {
+        threads();
+        repos();
+      });
+      await signIn();
+      repoFilter.set('feather');
+      expect(store.read('cache.threads'), isNotNull);
+      expect(store.read('cache.repos'), isNotNull);
+      expect(store.read('cache.account'), isNotNull);
+
+      signOut();
+      await settle();
+      expect(session.isOpen, false);
+      expect(threads.peek().hasData, false);
+      expect(repos.peek().hasData, false);
+      expect(repoFilter(), '');
+      expect(store.read('cache.threads'), null);
+      expect(store.read('cache.repos'), null);
+      expect(store.read('cache.account'), null);
+    });
+  });
+
+  group('inbox', () {
+    test('loads a page, then the next, and counts what is unread', () async {
+      show(() => threads());
+      await signIn();
+      expect(threads.data!.length, 3);
+      expect(threads.hasMore, true);
+      expect(unreadCount(), 2);
+      await threads.loadMore();
+      expect(threads.data!.length, 5);
+      expect(threads.hasMore, false);
+      unreadOnly.set(true);
+      expect(shownThreads().map((t) => t.id), ['t1', 't2']);
+    });
+
+    test('a notification knows which issue it is about', () async {
+      show(() => threads());
+      await signIn();
+      await threads.loadMore();
+      final Map<String, Thread> byId = {for (final Thread t in threads.data!) t.id: t};
+      expect(byId['t1']!.issue, const IssueRef(RepoRef('puffpuff', 'featherline'), 128));
+      expect(byId['t2']!.issue, const IssueRef(RepoRef('puffpuff', 'featherline'), 126));
+      // A release is not something this app opens.
+      expect(byId['t4']!.issue, null);
+    });
+
+    test('marking as read without a connection waits, then reaches GitHub', () async {
+      show(() => threads());
+      await signIn();
+      sampleReachable.set(false);
+      markRead(threads.data!.first);
+      await settle();
+      expect(threads.data!.first.unread, false);
+      expect(unreadCount(), 1);
+      expect(outbox.waiting, 1);
+      expect(sampleCalls.where((c) => c.startsWith('PATCH')), isEmpty);
+
+      sampleReachable.set(true);
+      await outbox.flush();
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(sampleCalls, contains('PATCH /notifications/threads/t1'));
+    });
+  });
+
+  group('repositories', () {
+    test('the filter narrows by name and description', () async {
+      show(() => repos());
+      await signIn();
+      expect(shownRepos().length, 5);
+      repoFilter.set('private notes');
+      expect(shownRepos().map((r) => r.name), ['notes']);
+      repoFilter.set('PLUME');
+      expect(shownRepos().map((r) => r.name), ['plume']);
+    });
+
+    test('the issues of a repository follow the chosen filter', () async {
+      await signIn();
+      final issues = RepoIssues(const RepoRef('puffpuff', 'featherline'));
+      show(() => issues.list());
+      await settle();
+      expect(issues.list.data!.map((i) => i.number), [128, 127, 126, 121]);
+      expect(issues.list.data![2].isPull, true);
+      issues.filter.set(IssueFilter.closed);
+      await settle();
+      expect(issues.list.data!.map((i) => i.number), [119]);
+      issues.dispose();
+    });
+  });
+
+  group('an issue', () {
+    const ref = IssueRef(RepoRef('puffpuff', 'featherline'), 128);
+
+    test('loads with its labels and comments', () async {
+      await signIn();
+      final thread = IssueThread(ref);
+      show(() {
+        thread.issue();
+        thread.comments();
+      });
+      await settle();
+      expect(thread.issue.data!.title, startsWith('Input loses focus'));
+      expect(thread.issue.data!.labels.map((l) => l.name), ['bug', 'input']);
+      expect(thread.comments.data!.map((c) => c.author), ['mika', 'ana-dev']);
+      thread.dispose();
+    });
+
+    test('a comment written without a connection shows at once and is sent later', () async {
+      show(() => account());
+      await signIn();
+      final thread = IssueThread(ref);
+      show(() => thread.comments());
+      await settle();
+      sampleReachable.set(false);
+      thread.draft.set('  Fixed in the next release.  ');
+      thread.send(account.data!);
+      await settle();
+      final Comment mine = thread.comments.data!.last;
+      expect(mine.body, 'Fixed in the next release.');
+      expect(mine.author, 'ana-dev');
+      expect(mine.waiting, true);
+      expect(thread.draft(), '');
+      expect(waitingComments(), 1);
+
+      sampleReachable.set(true);
+      await outbox.flush();
+      await settle();
+      expect(waitingComments(), 0);
+      expect(sampleCalls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
+      thread.dispose();
+    });
+
+    test('an empty comment is not sent', () async {
+      show(() => account());
+      await signIn();
+      final thread = IssueThread(ref);
+      show(() => thread.comments());
+      await settle();
+      thread.draft.set('   ');
+      thread.send(account.data!);
+      expect(thread.comments.data!.length, 2);
+      expect(outbox.waiting, 0);
+      thread.dispose();
+    });
+
+    test('a comment waiting when the user signs out is never sent', () async {
+      show(() => account());
+      await signIn();
+      final thread = IssueThread(ref);
+      show(() => thread.comments());
+      await settle();
+      sampleReachable.set(false);
+      thread.draft.set('Written by the first user');
+      thread.send(account.data!);
+      await settle();
+      signOut();
+      await settle();
+      sampleReachable.set(true);
+      await outbox.flush();
+      expect(sampleCalls.where((c) => c.startsWith('POST')), isEmpty);
+      thread.dispose();
+    });
+  });
+}

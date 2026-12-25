@@ -96,7 +96,7 @@ extension CellOverride<T> on Cell<T> {
 
 /// Async data with loading, error, retry and refresh built in. Create one
 /// with [resource].
-class Resource<T> implements Readable<Async<T>> {
+class Resource<T> implements Readable<Async<T>>, Disposable {
   Resource(
     this._fetch, {
     this.retries = 0,

@@ -640,13 +640,29 @@ Future<T?> sheet<T>(Widget Function() content) => _overlay<T>(
 void close<T extends Object?>([T? result]) => _navigator?.maybePop<T>(result);
 
 final class Screen1<A> extends Screen {
-  Screen1._(super.path, this._build, super.examples, super.requires, this._parse, this._format)
-    : super._() {
+  Screen1._(
+    super.path,
+    this._build,
+    super.examples,
+    super.requires,
+    this._parse,
+    this._format,
+    this._fromPath,
+    this._toPath,
+  ) : super._() {
     assert(
-      pattern.parameters.length == 1,
-      'screenOf needs exactly one parameter in its path, like "/todos/:id": $path',
+      (_fromPath == null) == (_toPath == null),
+      'Give both fromPath and toPath, or neither: $path',
+    );
+    assert(
+      pattern.parameters.length == 1 || _fromPath != null,
+      'A path with several parameters, like "$path", needs fromPath and toPath to turn them '
+      'into the screen\'s argument and back.',
     );
   }
+
+  final A Function(Map<String, String> parameters)? _fromPath;
+  final Map<String, String> Function(A arg)? _toPath;
 
   final Widget Function(A arg) _build;
 
@@ -686,8 +702,14 @@ final class Screen1<A> extends Screen {
         : KeyedSubtree(key: ValueKey<A>(current.first), child: _view(current.first));
   }
 
-  String _location(A arg) =>
-      pattern.fill(<String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'});
+  String _location(A arg) {
+    final Map<String, String> Function(A arg)? toPath = _toPath;
+    return pattern.fill(
+      toPath != null
+          ? toPath(arg)
+          : <String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'},
+    );
+  }
 
   /// Opens this screen with [arg]: beside its list when that list is on
   /// screen and wide enough, otherwise on top.
@@ -712,6 +734,15 @@ final class Screen1<A> extends Screen {
     final Map<String, String>? values = pattern.match(location);
     if (values == null) {
       return null;
+    }
+    final A Function(Map<String, String> parameters)? fromPath = _fromPath;
+    if (fromPath != null) {
+      try {
+        return _view(fromPath(values));
+      } catch (_) {
+        // The link does not describe something this screen can show.
+        return null;
+      }
     }
     final String text = values[pattern.parameters.single]!;
     try {
@@ -776,7 +807,9 @@ Screen1<A> screenOf<A>(
   Guard? requires,
   A Function(String text)? parse,
   String Function(A arg)? format,
-}) => Screen1<A>._(path, build, examples, requires, parse, format);
+  A Function(Map<String, String> parameters)? fromPath,
+  Map<String, String> Function(A arg)? toPath,
+}) => Screen1<A>._(path, build, examples, requires, parse, format, fromPath, toPath);
 
 Route<void> _route(Widget child, String? name) {
   return PageRouteBuilder<void>(

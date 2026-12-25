@@ -7,6 +7,8 @@ enum Priority { low, high }
 
 class const User(final String name, final int age);
 
+class const Repo(final String name, final String owner, final int stars, final bool isFork, [final String? license]);
+
 class const Task(
   final int id,
   final String title,
@@ -97,6 +99,44 @@ void main() {
       final Shape<Map<String, User>> byId = mapOf(userShape);
       expect(byId.fromJson(jsonDecode(jsonEncode(byId.toJson({'a': const User('Ana', 30)}))))['a']!.age, 30);
       expect(mapOf<int>().fromJson({'x': 1}), {'x': 1});
+    });
+
+    test('a dotted name reaches into nested JSON, and a field can count by being there', () {
+      final repo = shape<Repo>(
+        Repo.new,
+        {
+          'name': (r) => r.name,
+          'owner.login': (r) => r.owner,
+          'stargazers_count': (r) => r.stars,
+          'parent': (r) => r.isFork,
+          'license.spdx.id': (r) => r.license,
+        },
+        using: {'parent': present},
+      );
+      final Repo read = repo.fromJson({
+        'name': 'featherline',
+        'owner': {'login': 'puffpuff', 'id': 7},
+        'stargazers_count': 12,
+        'parent': {'name': 'upstream'},
+        'license': {'spdx': {'id': 'BSD-3-Clause'}},
+      });
+      expect(read.owner, 'puffpuff');
+      expect(read.stars, 12);
+      expect(read.isFork, true);
+      expect(read.license, 'BSD-3-Clause');
+      expect(repo.toJson(read), {
+        'name': 'featherline',
+        'owner': {'login': 'puffpuff'},
+        'stargazers_count': 12,
+        'parent': <String, Object?>{},
+        'license': {'spdx': {'id': 'BSD-3-Clause'}},
+      });
+      // Missing branches read as null, and an absent marker as false.
+      final Repo bare = repo.fromJson({'name': 'x', 'owner': {'login': 'y'}, 'stargazers_count': 0});
+      expect(bare.isFork, false);
+      expect(bare.license, null);
+      expect(repo.problemWith(read), null);
+      expect(repo.problemWith(bare), null);
     });
 
     test('JSON that does not fit says which field and why', () {

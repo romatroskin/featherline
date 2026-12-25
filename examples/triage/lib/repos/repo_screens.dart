@@ -1,0 +1,90 @@
+import 'package:featherline/featherline.dart';
+
+import '../github/models.dart';
+import '../issues/issue_screens.dart';
+import '../issues/issues.dart';
+import '../samples.dart';
+import '../session/session_screens.dart';
+import '../texts.dart';
+import '../widgets.dart';
+import 'repos.dart';
+
+// --- The list --------------------------------------------------------------
+
+final Screen0 reposScreen = screen(
+  '/repos',
+  reposView,
+  requires: signedIn,
+  // On a tablet a repository opens beside the list.
+  detail: repoScreen,
+  examples: [
+    example('loaded', signedInOnSamples()),
+    example('filtered', signedInOnSamples([repoFilter.withValue('feather')])),
+    example('loading', signedInOnSamples([repos.pending()])),
+    example('open one', signedInOnSamples()).then([
+      .tap('featherline'),
+      .see('Input loses focus when the keyboard language changes'),
+    ]),
+  ],
+);
+
+Widget reposView() => Page(title: texts().repositories, [
+  Input(repoFilter, label: texts().filter, hint: texts().filterHint),
+  repos.list(repoRow, where: matchesFilter, empty: texts().noRepositories),
+]);
+
+bool matchesFilter(Repo repo) => shownRepos().contains(repo);
+
+Widget repoRow(Repo repo) => Tile(
+  repo.name,
+  subtitle: repo.description ?? repo.owner,
+  trailing: Text(repoFacts(repo), kind: .caption),
+  onTap: repoScreen.go(repo.ref),
+  selected: repoScreen.shown() == repo.ref,
+);
+
+/// Stars and language in a few characters: `★ 1.3K · Dart`.
+String repoFacts(Repo repo) => <String>[
+  '★ ${formatCompact(repo.stars)}',
+  ?repo.language,
+  if (repo.private) texts().private,
+].join(' · ');
+
+// --- One repository --------------------------------------------------------
+
+final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
+  '/repos/:owner/:repo',
+  repoView,
+  requires: signedIn,
+  fromPath: (Map<String, String> path) => RepoRef(path['owner']!, path['repo']!),
+  toPath: (RepoRef repo) => {'owner': repo.owner, 'repo': repo.name},
+  examples: [
+    example('open issues', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')),
+    example('show closed', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+      .tap('Closed'),
+      .see('Text in a row overflows in Spanish'),
+      .gone('Add a date picker'),
+    ]),
+  ],
+);
+
+Widget repoView(RepoRef repo) {
+  // The list belongs to this visit of the screen.
+  final RepoIssues issues = keep('issues', () => RepoIssues(repo));
+  return Page(title: repo.name, [
+    Text(repo.owner, kind: .caption),
+    Segments(issues.filter, label: texts().show, options: {
+      IssueFilter.open: texts().open,
+      IssueFilter.closed: texts().closed,
+      IssueFilter.all: texts().all,
+    }),
+    issues.list.list((Issue issue) => issueRow(repo, issue), empty: texts().noIssues),
+  ]);
+}
+
+Widget issueRow(RepoRef repo, Issue issue) => Tile(
+  issue.title,
+  subtitle: '#${issue.number} · ${texts().openedBy(issue.author, ago(issue.createdAt))}',
+  trailing: issue.comments == 0 ? null : Text('${issue.comments}', kind: .caption),
+  onTap: issueScreen.go(IssueRef(repo, issue.number)),
+);

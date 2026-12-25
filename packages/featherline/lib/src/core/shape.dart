@@ -7,7 +7,12 @@ import 'dart:convert';
 /// own types with [shape]; pass it as `shape:` to `stored`, `resource` and
 /// `queued`.
 class Shape<T> {
-  const Shape({required this.toJson, required this.fromJson});
+  const Shape({required this.toJson, required this.fromJson, this.readsMissing = false});
+
+  /// Whether [fromJson] is also called for a field that is null or absent.
+  /// Most shapes leave such a field null; a shape like [present] turns its
+  /// absence into a value.
+  final bool readsMissing;
 
   /// Turns a value into something `jsonEncode` accepts.
   final Object? Function(T value) toJson;
@@ -77,7 +82,9 @@ class ShapeSample {
 /// ```
 ///
 /// [fields] lists every constructor argument in the constructor's order,
-/// each with how to read it from a value. Text, numbers, booleans and null
+/// each with how to read it from a value. A name with dots reaches into
+/// nested JSON, so a shape can describe a server's own format:
+/// `'owner.login': (r) => r.owner` reads and writes `{"owner": {"login": ...}}`. Text, numbers, booleans and null
 /// need nothing more. Any other field names its own shape in [using]:
 ///
 /// ```dart
@@ -103,22 +110,29 @@ Shape<T> shape<T>(
     }
   }
   final List<String> names = fields.keys.toList(growable: false);
+  final List<List<String>> paths = <List<String>>[for (final String name in names) name.split('.')];
   return Shape<T>(
-    toJson: (T value) => <String, Object?>{
-      for (final MapEntry<String, Object? Function(T)> field in fields.entries)
-        field.key: _write(using[field.key], field.value(value)),
+    toJson: (T value) {
+      final out = <String, Object?>{};
+      for (var i = 0; i < names.length; i++) {
+        _put(out, paths[i], _write(using[names[i]], fields[names[i]]!(value)));
+      }
+      return out;
     },
     fromJson: (Object? json) {
       if (json is! Map) {
         throw FormatException('$T: expected an object, got ${json.runtimeType}.');
       }
-      // Arguments missing at the end are left out so defaults apply.
+      // Arguments missing at the end are left out so defaults apply, unless
+      // their shape gives a value to a missing field.
       var count = names.length;
-      while (count > 0 && !json.containsKey(names[count - 1])) {
+      while (count > 0 &&
+          !_has(json, paths[count - 1]) &&
+          !(using[names[count - 1]]?.readsMissing ?? false)) {
         count--;
       }
       final arguments = <Object?>[
-        for (var i = 0; i < count; i++) _read<T>(names[i], using[names[i]], json[names[i]]),
+        for (var i = 0; i < count; i++) _read<T>(names[i], using[names[i]], _get(json, paths[i])),
       ];
       final Object? built;
       try {
@@ -138,6 +152,36 @@ Shape<T> shape<T>(
   );
 }
 
+bool _has(Object? json, List<String> path) {
+  Object? at = json;
+  for (final String part in path) {
+    if (at is! Map || !at.containsKey(part)) {
+      return false;
+    }
+    at = at[part];
+  }
+  return true;
+}
+
+Object? _get(Object? json, List<String> path) {
+  Object? at = json;
+  for (final String part in path) {
+    if (at is! Map) {
+      return null;
+    }
+    at = at[part];
+  }
+  return at;
+}
+
+void _put(Map<String, Object?> out, List<String> path, Object? value) {
+  var at = out;
+  for (var i = 0; i < path.length - 1; i++) {
+    at = at.putIfAbsent(path[i], () => <String, Object?>{})! as Map<String, Object?>;
+  }
+  at[path.last] = value;
+}
+
 Object? _write(Shape<Object?>? via, Object? value) {
   if (via == null || value == null) {
     return value;
@@ -147,7 +191,7 @@ Object? _write(Shape<Object?>? via, Object? value) {
 }
 
 Object? _read<T>(String name, Shape<Object?>? via, Object? json) {
-  if (via == null || json == null) {
+  if (via == null || (json == null && !via.readsMissing)) {
     return json;
   }
   try {
@@ -213,6 +257,14 @@ final Shape<DateTime> date = Shape<DateTime>(
 final Shape<double> decimal = Shape<double>(
   toJson: (double value) => value,
   fromJson: (Object? json) => json is num ? json.toDouble() : throw FormatException('Expected a number, got $json.'),
+);
+
+/// True when the field has a value, false when it is null or absent. For
+/// JSON that marks something by a field merely being there.
+final Shape<bool> present = Shape<bool>(
+  readsMissing: true,
+  toJson: (bool value) => value ? const <String, Object?>{} : null,
+  fromJson: (Object? json) => json != null,
 );
 
 /// The shape of an enum, written by name: `oneOf(Status.values)`.

@@ -4,7 +4,6 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
-import '../core/resource.dart';
 import 'tokens.dart';
 
 /// Rebuilds whenever a reactive value read by [builder] changes.
@@ -98,7 +97,8 @@ BuildContext get buildContext {
 ///
 /// The first build calls [create]; later builds get the same object back.
 /// When the screen is closed or the component leaves the tree it is let go,
-/// and an effect or a resource is disposed. So state made this way starts
+/// and anything [Disposable] (an effect, a resource, a paged list, or a class
+/// of your own) is disposed. So state made this way starts
 /// fresh every time the screen opens, unlike a top-level `final`, which
 /// lives as long as the app.
 ///
@@ -126,9 +126,7 @@ T keep<T>(String name, T Function() create) {
 }
 
 void _letGo(Object? kept) {
-  if (kept is Effect) {
-    kept.dispose();
-  } else if (kept is Resource) {
+  if (kept is Disposable) {
     kept.dispose();
   }
 }
