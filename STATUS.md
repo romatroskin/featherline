@@ -51,8 +51,9 @@ restructure, and read from the JSON reports in the working folder.
 * **The restructure.** The move into `packages/` and `examples/`, the split
   of the check tool into its own package (it now uses only the framework's
   public API), the workspace `pubspec.yaml` and the Melos scripts have not
-  been run. `pub get` at the root and the Melos commands are the first
-  things to try.
+  been run to completion. `pub get` at the root resolves. The first Melos
+  run failed because the scripts used the pre-8.0 syntax (`run` together
+  with `exec`); they now use `exec.command`, and have not been re-run.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.

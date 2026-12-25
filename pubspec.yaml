@@ -17,22 +17,19 @@ melos:
   scripts:
     analyze:
       description: Analyze every package.
-      run: dart analyze .
       exec:
+        command: dart analyze .
         concurrency: 1
 
     test:
       description: Run the tests of every package that has them, writing build/test_report.json in each.
-      run: flutter test --file-reporter json:build/test_report.json
       exec:
+        command: flutter test --file-reporter json:build/test_report.json
         concurrency: 1
       packageFilters:
-        dirExists: test
+        dirExists:
+          - test
 
     check:
       description: Run the check tool on the example app, writing build/featherline_check.json.
-      run: flutter test test/check_test.dart
-      exec:
-        concurrency: 1
-      packageFilters:
-        scope: todo_example
+      run: cd examples/todo && flutter test test/check_test.dart
