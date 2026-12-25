@@ -30,6 +30,7 @@ agent, picks the project up next.
 | Permissions | `packages/featherline/lib/src/core/permission.dart`, `packages/featherline/lib/src/ui/device_permissions.dart` |
 | Offline: cached resources, queued writes | `packages/featherline/lib/src/core/outbox.dart`, `packages/featherline/lib/src/core/resource.dart` |
 | Notifications | `packages/featherline/lib/src/core/notification.dart`, `packages/featherline_notifications/lib/featherline_notifications.dart` |
+| Shapes (serialization) | `packages/featherline/lib/src/core/shape.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
 | Tokens and theme | `packages/featherline/lib/src/ui/tokens.dart` |
@@ -64,6 +65,7 @@ working folder.
 | Permissions | Core tests passing. `test/permission_test.dart` runs the app over a stand-in for the device's permission system: ask, refuse for good, open settings, return and see the change. **Not run on a device**: no real system question has been shown, and the example app asks for nothing. |
 | Offline | `test/offline_test.dart` passing: writes sent at once, kept on failure, sent in order, kept across a restart, refused writes set aside, retry after a wait, nothing queued during previews; cached resources restored, kept through a failed load, and not overwritten while writes wait. `test/offline_app_test.dart` runs it through the app: a write goes out when the app returns to the front and at the next start. **Not tried against a real server or with a real lost connection.** |
 | Notifications | `test/notification_test.dart` passing: permission asked once, schedule listed and kept across a restart, replace, cancel, taps. `test/notification_app_test.dart`: a tap opens its screen, also when it starts the app. `featherline_notifications` tests run against a stand-in for the plugin's channel. **No notification has been shown on a device**, and the package cannot be type-checked in the assistant's workspace, only on CI. |
+| Shapes | `test/shape_test.dart` passing: every field kind in both directions, defaults for missing fields, lists, maps and nullable values, clear errors naming the field, and use in saved state, a cached resource and a queued write. The example's check tries the todo shape on each sample todo. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -104,6 +106,8 @@ working folder.
   platform declarations (Info.plist, Podfile, Android manifest) are still
   written by hand.
 * Secrets are text only. On iOS they outlive the app being deleted.
+* Shapes work with positional constructor arguments only, and a sample
+  cannot reveal an optional field the shape leaves out.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.

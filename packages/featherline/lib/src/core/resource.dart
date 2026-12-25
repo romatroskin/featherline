@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'outbox.dart';
 import 'reactive.dart';
+import 'shape.dart';
 import 'storage.dart';
 
 /// The state of something asynchronous: [Loading], [Ready] or [Failed].
@@ -369,10 +370,13 @@ Resource<T> resource<T>(
   Duration retryDelay = const Duration(milliseconds: 400),
   Duration? staleAfter,
   String? cache,
+  Shape<T>? shape,
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
   DateTime Function()? now,
 }) {
+  toJson ??= shape?.toJson;
+  fromJson ??= shape?.fromJson;
   return Resource<T>(
     fetch,
     retries: retries,

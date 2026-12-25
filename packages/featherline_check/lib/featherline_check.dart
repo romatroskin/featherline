@@ -60,6 +60,7 @@ Map<String, Object?> _problem(
 /// * `contrast`: text is too close in colour to its background
 /// * `tokens`: a colour pair in the design tokens fails contrast
 /// * `no-examples`: a screen with an argument declares no example
+/// * `shape`: a value did not survive being written as JSON and read back
 /// * `step`: a step of an example's walk-through could not be done, or what
 ///   it expected was not so
 ///
@@ -78,6 +79,7 @@ void checkScreens(
   Tokens light = Tokens.light,
   Tokens dark = Tokens.dark,
   List<String> locales = const <String>[],
+  List<ShapeSample> shapes = const <ShapeSample>[],
   String? reportPath = 'build/featherline_check.json',
 }) {
   final problems = <Map<String, Object?>>[];
@@ -113,6 +115,17 @@ void checkScreens(
       problems.addAll(found);
       expect(found, isEmpty);
     });
+
+    for (final ShapeSample sample in shapes) {
+      test('shape of ${sample.name}', () {
+        final String? message = sample.problem();
+        if (message != null) {
+          final Map<String, Object?> found = _problem('shape', '${sample.name}: $message');
+          problems.add(found);
+          fail(found['message']! as String);
+        }
+      });
+    }
 
     for (final Screen screen in screens) {
       final List<Example> examples = screen.effectiveExamples;

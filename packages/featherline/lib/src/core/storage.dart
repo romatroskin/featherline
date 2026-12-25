@@ -4,6 +4,7 @@ library;
 import 'dart:convert';
 
 import 'reactive.dart';
+import 'shape.dart';
 
 /// Somewhere to keep small pieces of text by key. The app root opens the
 /// device's own store; tests and previews use a [MemoryStore].
@@ -173,7 +174,8 @@ class Stored<T> extends Cell<T> {
 /// ```
 ///
 /// Text, numbers, booleans and null work as they are. For anything else,
-/// say how to turn it into JSON and back:
+/// pass its [shape], `stored('todos', <Todo>[], shape: todoShape.list)`, or
+/// say by hand how to turn it into JSON and back:
 ///
 /// ```dart
 /// final recent = stored<List<String>>(
@@ -193,9 +195,12 @@ class Stored<T> extends Cell<T> {
 Stored<T> stored<T>(
   String key,
   T initial, {
+  Shape<T>? shape,
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
 }) {
+  toJson ??= shape?.toJson;
+  fromJson ??= shape?.fromJson;
   final Stored<Object?>? existing = _plain.cells[key];
   if (existing != null) {
     if (existing is! Stored<T>) {

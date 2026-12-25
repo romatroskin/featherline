@@ -148,14 +148,15 @@ const List<String> appLocales = <String>['en', 'es'];
 
 class const Todo(final int id, final String title, final bool done, [final String notes = '']) {
   Todo toggled() => Todo(id, title, !done, notes);
-
-  Map<String, Object?> toJson() => {'id': id, 'title': title, 'done': done, 'notes': notes};
-
-  static Todo fromJson(Object? json) {
-    final map = json as Map<String, Object?>;
-    return Todo(map['id']! as int, map['title']! as String, map['done']! as bool, map['notes']! as String);
-  }
 }
+
+/// How a todo is written as JSON and read back.
+final todoShape = shape<Todo>(Todo.new, {
+  'id': (t) => t.id,
+  'title': (t) => t.title,
+  'done': (t) => t.done,
+  'notes': (t) => t.notes,
+});
 
 const List<Todo> sampleTodos = <Todo>[
   Todo(1, 'Buy milk', false, 'Oat, two cartons.'),
@@ -165,12 +166,7 @@ const List<Todo> sampleTodos = <Todo>[
 
 /// The todos as they were last changed on this device. They are saved on
 /// every change and are still there after the app restarts.
-final savedTodos = stored<List<Todo>?>(
-  'todos',
-  null,
-  toJson: (all) => all?.map((t) => t.toJson()).toList(),
-  fromJson: (json) => (json as List<Object?>?)?.map(Todo.fromJson).toList(),
-);
+final savedTodos = stored<List<Todo>?>('todos', null, shape: todoShape.list.orNull);
 
 /// Stands in for a real backend so the example runs anywhere.
 Future<List<Todo>> fetchTodos() async {

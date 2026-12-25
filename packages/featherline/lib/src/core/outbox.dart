@@ -4,6 +4,7 @@ library;
 import 'dart:async';
 
 import 'reactive.dart';
+import 'shape.dart';
 import 'storage.dart';
 
 /// Thrown by a send function to say the server refused the write and that
@@ -249,14 +250,18 @@ final Outbox outbox = Outbox._();
 /// [send], or answer true from [rejectIf], when the server refused the
 /// write and trying again cannot help; it then moves to [Outbox.failed].
 ///
-/// Text, numbers, booleans and null need no [toJson] or [fromJson].
+/// Text, numbers, booleans and null need no [shape]. Other types pass
+/// their [shape], or [toJson] and [fromJson] written by hand.
 Queued<T> queued<T>(
   String name,
   Future<void> Function(T value) send, {
+  Shape<T>? shape,
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
   bool Function(Object error)? rejectIf,
 }) {
+  toJson ??= shape?.toJson;
+  fromJson ??= shape?.fromJson;
   if (outbox._kinds.containsKey(name)) {
     throw StateError('A queued write named "$name" already exists; each kind needs its own name.');
   }
