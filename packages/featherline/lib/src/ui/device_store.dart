@@ -1,3 +1,4 @@
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/storage.dart';
@@ -7,7 +8,7 @@ import '../core/storage.dart';
 /// opens one by itself.
 ///
 /// It is for small things such as settings and drafts. It is not encrypted,
-/// so it is not the place for passwords or tokens.
+/// so it is not the place for passwords or tokens; those go in a [SecretStore].
 class DeviceStore implements Store {
   DeviceStore({this.prefix = 'featherline.'});
 
@@ -40,4 +41,34 @@ class DeviceStore implements Store {
 
   @override
   Future<void> delete(String key) async => _preferences?.remove('$prefix$key');
+}
+
+/// Keeps secrets in the device's protected storage: the keychain on iOS and
+/// macOS, encrypted storage on Android. The app root opens one by itself.
+class SecretStore implements Store {
+  SecretStore({this.prefix = 'featherline.'});
+
+  /// Put in front of every key.
+  final String prefix;
+
+  static const FlutterSecureStorage _storage = FlutterSecureStorage();
+  Map<String, String> _values = <String, String>{};
+
+  @override
+  Future<void> load() async => _values = await _storage.readAll();
+
+  @override
+  String? read(String key) => _values['$prefix$key'];
+
+  @override
+  Future<void> write(String key, String value) {
+    _values['$prefix$key'] = value;
+    return _storage.write(key: '$prefix$key', value: value);
+  }
+
+  @override
+  Future<void> delete(String key) {
+    _values.remove('$prefix$key');
+    return _storage.delete(key: '$prefix$key');
+  }
 }

@@ -188,6 +188,12 @@ saved, so previewing a screen can never change what the real app has
 stored. A value that cannot be read falls back to its starting value
 instead of stopping the app.
 
+A secret is the same thing over a second store, the device's protected
+storage. Keeping the two apart by function name (`stored`, `secret`) rather
+than by an option means the choice is visible wherever the value is
+declared, and a secret can never end up in plain storage by a forgotten
+flag.
+
 ## The four layers
 
 Each layer is tested by building a real app on it before the next begins.

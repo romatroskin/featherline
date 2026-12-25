@@ -18,7 +18,7 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
-`stored` (state that survives restarts),
+`stored` (state that survives restarts), `secret` (the same, encrypted),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
 `localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
@@ -290,6 +290,29 @@ went wrong.
 It is for small things such as settings and drafts. It is not encrypted, so
 do not keep passwords or tokens in it.
 
+### Secrets
+
+```dart
+final token = secret('token');
+
+token.set(response.token);   // saved in the keychain
+token();                     // null until something is saved
+token.clear();               // sign out
+
+final signedIn = guard(() => token() != null, orElse: signIn);
+```
+
+A secret is text kept in the device's protected storage: the keychain on iOS
+and macOS, encrypted storage on Android. It is state, so a guard that reads
+it lets the user in the moment they sign in and shows the sign-in screen the
+moment the secret is cleared. Like saved state, it needs no setup and stays
+in memory in tests, examples and Plume.
+
+Two things the platforms do that are worth knowing: on iOS the keychain
+outlives the app, so a secret can still be there after the app is deleted
+and installed again; and a macOS app needs the Keychain Sharing capability
+turned on in Xcode.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
@@ -324,8 +347,7 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No secrets, permissions or offline queue yet; those are the rest of
-  layer 4.
+* No permissions or offline queue yet; those are the rest of layer 4.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who

@@ -5,6 +5,8 @@
 * Saved state: `stored('key', initial)` is state that is saved when it
   changes and restored on the next start. `App` opens the device's storage
   by itself; tests and previews stay in memory.
+* Secrets: `secret('token')` is text kept in the keychain on iOS and macOS
+  and in encrypted storage on Android.
 * `ListOf` rows follow the state they read.
 
 ## 0.2.0
