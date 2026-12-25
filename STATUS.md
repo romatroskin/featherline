@@ -70,6 +70,7 @@ working folder.
 | More inputs, pictures, icons | `test/more_inputs_test.dart`: `Switch` and `Choose` behaviour and announcements, multi-line and typed `Input`, `Image` placeholder and label, `Icon` label. Not looked at on a device; a real network picture has not been loaded. |
 | Hot reload | Measured in the Dart VM: after a reload, methods, named functions and stored tear-offs run new code; a function written inline in a `final`, and one returned by a set-up call, keep the old code. Seen on the simulator before the fix: an edit to an inline screen body did not appear after `r`. Seen on the simulator after the fix: an edit to a named screen function and an edit to the texts function both appeared after `r`, with the open screen and its state kept. |
 | Device features on the iOS simulator | Operated by hand through the example's Device screen on a real build: the app built and installed with every plugin; a todo ticked in an earlier run was still ticked after a rebuild and restart; a secret saved; the real camera question appeared with the app's text and the screen followed the answer; the real notification question appeared; a notification banner showed in the foreground and tapping it opened the todo it pointed at. Not yet tried: the count and secret after a restart, a scheduled notification with the app in the background, the offline section, Android. |
+| Tabs, dialogs, sheets, reset | `test/overlay_tabs_test.dart`: `confirm` answers yes, no, and no when dismissed; `alert` waits; a sheet keeps its own state and returns its result; tabs keep each tab's state, build a tab on first visit, switch on `go()` and on a tapped notification, are announced with the chosen one marked, and run down the side when wide. `test/reset_test.dart`: state, saved state, secrets, resources (with cache), paged lists, forms and the outbox. Not looked at on a device. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -116,9 +117,9 @@ working folder.
   and `Page` follow the tokens but take no style yet.
 * No date picker and no drop-down select; `Choose` suits a few options
   only. No icon set is included.
-* There is no single call that resets everything a signed-in user loaded.
-  State kept by a screen (`keep`) is let go when it closes; top-level state
-  lives as long as the app.
+* Tabs have one navigation stack for the whole app: a screen opened from a
+  tab covers the tabs, and there is no stack per tab.
+* Dialogs offer a question and a message; anything richer is a `sheet`.
 * Screens take zero or one argument.
 * A link to a detail screen opens it on top even on a wide screen; only
   navigation from the list shows it beside. Narrowing a window while a

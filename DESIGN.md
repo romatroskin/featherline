@@ -227,6 +227,23 @@ by the element and disposed with it. It is keyed by name, not by call
 order: order-keyed slots break when an edit adds or removes one during a
 hot reload, and forbid asking under a condition.
 
+### Tabs keep state the way Flutter keeps it
+
+A tabbed screen keeps every visited tab mounted and shows one, so each
+tab's element, and with it its scroll position and kept state, survives a
+switch. Tabs are built on first visit, so opening the app does not start
+every tab's loading at once. There is one navigator for the app: a screen
+opened from a tab covers the tabs. A navigator per tab was left out; it
+doubles the rules for back, deep links and dialogs, and most apps do not
+need it.
+
+### Signing out names what it resets
+
+`resetAll([...])` takes an explicit list. Resetting "everything" would
+also reset things that do not belong to the user, such as the chosen
+language, and would depend on which top-level values happen to have been
+created yet. A list is one line longer and says what the user owns.
+
 ### A type's JSON is described once, as a value
 
 Dart apps cannot inspect their own types, and the language feature that

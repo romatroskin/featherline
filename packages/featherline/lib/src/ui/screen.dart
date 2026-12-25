@@ -7,9 +7,11 @@ import '../core/outbox.dart';
 import '../core/permission.dart';
 import '../core/route_pattern.dart';
 import '../core/storage.dart';
+import 'components.dart' as fc;
 import 'device_permissions.dart';
 import 'device_store.dart';
 import 'strings.dart';
+import 'style.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -211,21 +213,41 @@ final class Screen0 extends Screen {
 
   final Widget Function() _build;
 
+  /// The tabs this screen shows, when it was made with [tabs].
+  _TabSet? _tabSet;
+
+  /// The tabbed screen this screen is a tab of, and its place there.
+  Screen0? _tabHost;
+  int _tabAt = 0;
+
   @override
-  bool get bodyIsNamed => _isNamed(_build);
+  bool get bodyIsNamed => _tabSet != null || _isNamed(_build);
 
   /// The screen that shows one item of this screen's list. On a wide screen
   /// it appears beside the list instead of on top of it.
   final Screen1<Object?>? detail;
 
   Widget _view() {
+    final _TabSet? tabSet = _tabSet;
+    if (tabSet != null) {
+      return Watch(() => _guarded(() => _TabsView(tabSet)));
+    }
     final Widget own = Watch(() => _guarded(_build));
     final Screen1<Object?>? detail = this.detail;
     return detail == null ? own : _Split(list: own, detail: detail);
   }
 
-  /// Opens this screen.
-  Future<void> open() => _push(_view(), path);
+  /// Opens this screen. A screen that is a tab is switched to instead of
+  /// being put on top, and whatever was open above the tabs is closed.
+  Future<void> open() {
+    final Screen0? host = _tabHost;
+    if (host != null) {
+      host._tabSet!.index.set(_tabAt);
+      _navigator?.popUntil((Route<Object?> route) => route.isFirst);
+      return Future<void>.value();
+    }
+    return _push(_view(), path);
+  }
 
   /// A callback that opens this screen: `onTap: settings.go()`.
   VoidCallback go() => open;
@@ -237,11 +259,377 @@ final class Screen0 extends Screen {
   @override
   Widget? _resolve(String location) => pattern.match(location) == null ? null : _view();
 
+  /// Switches to the tab whose path is [location], if this is a tabbed
+  /// screen with such a tab, and says whether it did.
+  bool _selectTabFor(String location) {
+    final _TabSet? tabSet = _tabSet;
+    if (tabSet == null) {
+      return false;
+    }
+    for (var i = 0; i < tabSet.items.length; i++) {
+      if (tabSet.items[i].screen.pattern.match(location) != null) {
+        tabSet.index.set(i);
+        return true;
+      }
+    }
+    return false;
+  }
+
   @override
   Widget preview(Example example) => _view();
 }
 
-/// A screen that takes one argument, carried in its path.
+/// One tab of a tabbed screen. Create one with [tab].
+class TabItem {
+  const TabItem(this.screen, {required this.label, this.icon});
+
+  /// What the tab shows.
+  final Screen0 screen;
+
+  /// The tab's name. A function, so it follows the language.
+  final String Function() label;
+
+  /// An optional icon above the name, from any icon package.
+  final IconData? icon;
+}
+
+/// Declares one tab: `tab(inbox, label: () => texts().inbox)`.
+TabItem tab(Screen0 screen, {required String Function() label, IconData? icon}) =>
+    TabItem(screen, label: label, icon: icon);
+
+class _TabSet {
+  _TabSet(this.items);
+
+  final List<TabItem> items;
+  final Cell<int> index = Cell<int>(0);
+}
+
+Widget _noBody() => const SizedBox.shrink();
+
+/// A screen made of tabs: a bar along the bottom on a phone, a rail down the
+/// side on a wide screen.
+///
+/// ```dart
+/// final home = tabs('/', [
+///   tab(inbox, label: () => texts().inbox),
+///   tab(search, label: () => texts().search),
+///   tab(settings, label: () => texts().settings),
+/// ]);
+///
+/// runApp(App(home: home, screens: [inbox, search, settings, ...]));
+/// ```
+///
+/// Each tab is an ordinary screen. A tab keeps its place, scroll position
+/// and state while another is showing, and is built the first time it is
+/// visited. `settings.go()` from anywhere switches to that tab, and a link
+/// to a tab's path opens the app on it. A screen opened from inside a tab
+/// covers the tabs, as on iOS and Android.
+Screen0 tabs(String path, List<TabItem> items, {List<Example> examples = const <Example>[]}) {
+  assert(items.length >= 2, 'A tabbed screen needs at least two tabs.');
+  final Screen0 host = Screen0._(path, _noBody, examples, null, null);
+  host._tabSet = _TabSet(List<TabItem>.unmodifiable(items));
+  for (var i = 0; i < items.length; i++) {
+    items[i].screen
+      .._tabHost = host
+      .._tabAt = i;
+  }
+  return host;
+}
+
+class _TabsView extends StatefulWidget {
+  const _TabsView(this.tabSet);
+
+  final _TabSet tabSet;
+
+  @override
+  State<_TabsView> createState() => _TabsViewState();
+}
+
+class _TabsViewState extends State<_TabsView> {
+  /// Tabs that have been shown. The others are not built yet.
+  final Set<int> _visited = <int>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final _TabSet tabSet = widget.tabSet;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool wide = SizeClass.of(constraints.maxWidth) != SizeClass.compact;
+        return Watch(() {
+          final int current = tabSet.index().clamp(0, tabSet.items.length - 1);
+          _visited.add(current);
+          final Widget body = IndexedStack(
+            index: current,
+            children: <Widget>[
+              for (var i = 0; i < tabSet.items.length; i++)
+                _visited.contains(i) ? tabSet.items[i].screen._view() : const SizedBox.shrink(),
+            ],
+          );
+          final Widget bar = _TabBar(tabSet: tabSet, current: current, vertical: wide);
+          if (wide) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                bar,
+                Expanded(child: MediaQuery.removePadding(context: context, removeLeft: true, child: body)),
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              // The bar takes the bottom safe area, so the tab must not.
+              Expanded(child: MediaQuery.removePadding(context: context, removeBottom: true, child: body)),
+              bar,
+            ],
+          );
+        });
+      },
+    );
+  }
+}
+
+class _TabBar extends StatelessWidget {
+  const _TabBar({required this.tabSet, required this.current, required this.vertical});
+
+  final _TabSet tabSet;
+  final int current;
+  final bool vertical;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final EdgeInsets safe = MediaQuery.paddingOf(context);
+    final items = <Widget>[
+      for (var i = 0; i < tabSet.items.length; i++) _item(context, tokens, i),
+    ];
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.background,
+        border: vertical
+            ? BorderDirectional(end: BorderSide(color: tokens.border))
+            : Border(top: BorderSide(color: tokens.border)),
+      ),
+      child: Padding(
+        padding: vertical
+            ? EdgeInsets.only(top: safe.top + tokens.size(.sm), left: safe.left, bottom: safe.bottom)
+            : EdgeInsets.only(bottom: safe.bottom, left: safe.left, right: safe.right),
+        child: vertical
+            ? SizedBox(width: 96, child: Column(children: items))
+            : Row(children: <Widget>[for (final Widget item in items) Expanded(child: item)]),
+      ),
+    );
+  }
+
+  Widget _item(BuildContext context, Tokens tokens, int i) {
+    final TabItem item = tabSet.items[i];
+    final bool selected = i == current;
+    final String label = item.label();
+    final Color ink = selected ? tokens.primary : tokens.muted;
+    final IconData? icon = item.icon;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      onTap: () => tabSet.index.set(i),
+      excludeSemantics: true,
+      child: fc.Pressable(
+        onTap: () => tabSet.index.set(i),
+        builder: (BuildContext context, Press press) => DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(tokens.radius),
+            border: tokens.focusRing(press.focused),
+          ),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: tokens.size(.xs), vertical: tokens.size(.xs)),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  if (icon != null) Icon(icon, size: 24, color: ink),
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: tokens
+                        .textStyle(.caption)
+                        .copyWith(color: ink, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// --- Dialogs and sheets ---------------------------------------------------
+
+Future<T?> _overlay<T>({required bool bottom, required Widget Function(BuildContext context) builder}) {
+  final NavigatorState? navigator = _navigator;
+  if (navigator == null) {
+    return Future<T?>.value();
+  }
+  final BuildContext host = navigator.context;
+  final bool still = MediaQuery.maybeDisableAnimationsOf(host) ?? false;
+  return navigator.push<T>(
+    RawDialogRoute<T>(
+      barrierDismissible: true,
+      barrierLabel: FeatherlineStrings.of(host).close,
+      barrierColor: const Color(0x73000000),
+      transitionDuration: still ? Duration.zero : const Duration(milliseconds: 200),
+      pageBuilder: (BuildContext context, _, _) => builder(context),
+      transitionBuilder: (BuildContext context, Animation<double> animation, _, Widget child) {
+        final Animation<double> curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+        return FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween<Offset>(
+              begin: bottom ? const Offset(0, 0.15) : const Offset(0, 0.03),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        );
+      },
+    ),
+  );
+}
+
+Widget _panel(BuildContext context, {required bool bottom, required String? label, required Widget child}) {
+  final Tokens tokens = TokenTheme.of(context);
+  final EdgeInsets insets = MediaQuery.viewInsetsOf(context);
+  // On a phone a sheet sits at the bottom edge; on a wide screen it would be
+  // a stripe across the window, so it is centred like a dialog instead.
+  final bool atBottom = bottom && SizeClass.of(MediaQuery.sizeOf(context).width) == SizeClass.compact;
+  return SafeArea(
+    bottom: !atBottom,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: insets.bottom),
+      child: Align(
+        alignment: atBottom ? Alignment.bottomCenter : Alignment.center,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: atBottom ? double.infinity : 440),
+          child: Padding(
+            padding: atBottom ? EdgeInsets.zero : EdgeInsets.all(tokens.size(.lg)),
+            child: Semantics(
+              scopesRoute: true,
+              namesRoute: label != null,
+              label: label,
+              explicitChildNodes: true,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tokens.background,
+                  borderRadius: atBottom
+                      ? BorderRadius.vertical(top: Radius.circular(tokens.radius * 1.5))
+                      : BorderRadius.circular(tokens.radius * 1.5),
+                  boxShadow: const <BoxShadow>[
+                    BoxShadow(color: Color(0x33000000), blurRadius: 32, offset: Offset(0, 8)),
+                  ],
+                ),
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(
+                    tokens.size(.lg),
+                    tokens.size(.lg),
+                    tokens.size(.lg),
+                    tokens.size(.lg) + (atBottom ? MediaQuery.paddingOf(context).bottom : 0),
+                  ),
+                  child: SingleChildScrollView(child: child),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Asks the user a yes-or-no question and gives the answer. Tapping outside
+/// or going back answers no.
+///
+/// ```dart
+/// Button('Delete', kind: .danger, onTap: () async {
+///   if (await confirm('Delete this expense?', action: 'Delete', danger: true)) {
+///     remove(expense);
+///   }
+/// })
+/// ```
+///
+/// [action] names the button that says yes; it defaults to OK. With
+/// [danger] that button is drawn as destructive.
+Future<bool> confirm(String title, {String? detail, String? action, bool danger = false}) async {
+  final bool? answer = await _overlay<bool>(
+    bottom: false,
+    builder: (BuildContext context) {
+      final FeatherlineStrings strings = FeatherlineStrings.of(context);
+      return _panel(
+        context,
+        bottom: false,
+        label: title,
+        child: fc.Column(<Widget>[
+          fc.Text(title, kind: .heading),
+          if (detail != null) fc.Text(detail),
+          fc.Row(<Widget>[
+            const Spacer(),
+            fc.Button(strings.cancel, kind: .secondary, onTap: () => close(false)),
+            fc.Button(action ?? strings.ok, kind: danger ? .danger : .primary, onTap: () => close(true)),
+          ]),
+        ]),
+      );
+    },
+  );
+  return answer ?? false;
+}
+
+/// Tells the user something and waits until they dismiss it.
+Future<void> alert(String title, {String? detail}) => _overlay<void>(
+  bottom: false,
+  builder: (BuildContext context) => _panel(
+    context,
+    bottom: false,
+    label: title,
+    child: fc.Column(<Widget>[
+      fc.Text(title, kind: .heading),
+      if (detail != null) fc.Text(detail),
+      fc.Row(<Widget>[
+        const Spacer(),
+        fc.Button(FeatherlineStrings.of(context).ok, onTap: close),
+      ]),
+    ]),
+  ),
+);
+
+/// Shows [content] in a panel that slides up from the bottom on a phone and
+/// sits in the middle on a wide screen, and gives what it was closed with.
+///
+/// ```dart
+/// final Sort? picked = await sheet<Sort>(sortOptions);
+///
+/// Widget sortOptions() => Column([
+///   Text(texts().sortBy, kind: .heading),
+///   for (final sort in Sort.values)
+///     Tile(sort.label, onTap: () => close(sort)),
+/// ]);
+/// ```
+///
+/// [content] is tracked like a screen body, and `keep` inside it lasts
+/// until the sheet closes. Tapping outside or going back closes it with
+/// null.
+Future<T?> sheet<T>(Widget Function() content) => _overlay<T>(
+  bottom: true,
+  builder: (BuildContext context) => _panel(context, bottom: true, label: null, child: Watch(content)),
+);
+
+/// Closes the dialog, sheet or screen on top, handing [result] to whoever
+/// opened it.
+void close<T extends Object?>([T? result]) => _navigator?.maybePop<T>(result);
+
 final class Screen1<A> extends Screen {
   Screen1._(super.path, this._build, super.examples, super.requires, this._parse, this._format)
     : super._() {
@@ -624,7 +1012,14 @@ class _AppState extends State<App> {
   void _open(String path) {
     // The navigator exists only after the first frame with screens in it.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
+      if (!mounted) {
+        return;
+      }
+      // A path that belongs to a tab switches to it; anything else opens
+      // on top.
+      if (home._selectTabFor(path)) {
+        _appNavigator.currentState?.popUntil((Route<Object?> route) => route.isFirst);
+      } else {
         _appNavigator.currentState?.pushNamed(path);
       }
     });
@@ -663,6 +1058,10 @@ class _AppState extends State<App> {
       // An unknown link opens the home screen instead of failing.
       onUnknownRoute: (RouteSettings settings) => _route(home._view(), home.path),
       onGenerateInitialRoutes: (String location) {
+        // A link to a tab opens the app on that tab, with nothing on top.
+        if (home._selectTabFor(location)) {
+          return <Route<void>>[_route(home._view(), home.path)];
+        }
         final Widget? view = _resolve(location);
         return <Route<void>>[
           _route(home._view(), home.path),
