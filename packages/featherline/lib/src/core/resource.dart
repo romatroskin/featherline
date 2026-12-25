@@ -103,6 +103,7 @@ class Resource<T> implements Readable<Async<T>> {
     this.retryDelay = const Duration(milliseconds: 400),
     this.staleAfter,
     this.cache,
+    this.when,
     Object? Function(T value)? toJson,
     T Function(Object? json)? fromJson,
     DateTime Function()? now,
@@ -114,6 +115,10 @@ class Resource<T> implements Readable<Async<T>> {
   /// next start shows it at once while fresh data loads, and keeps showing
   /// it if loading fails, so the screen works without a connection.
   final String? cache;
+
+  /// When given, nothing is fetched while it answers false. It is tracked,
+  /// so fetching starts by itself when it turns true.
+  final bool Function()? when;
 
   final Object? Function(T value) _toJson;
   final T Function(Object? json) _fromJson;
@@ -175,7 +180,9 @@ class Resource<T> implements Readable<Async<T>> {
     // resource fetches again.
     _effect = effect(() {
       _reloadTick();
-      _start();
+      if (when?.call() ?? true) {
+        _start();
+      }
     });
   }
 
@@ -389,6 +396,7 @@ Resource<T> resource<T>(
   Duration? staleAfter,
   String? cache,
   Shape<T>? shape,
+  bool Function()? when,
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
   DateTime Function()? now,
@@ -401,6 +409,7 @@ Resource<T> resource<T>(
     retryDelay: retryDelay,
     staleAfter: staleAfter,
     cache: cache,
+    when: when,
     toJson: toJson,
     fromJson: fromJson,
     now: now,

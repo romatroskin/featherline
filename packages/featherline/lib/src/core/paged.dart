@@ -3,8 +3,11 @@ library;
 
 import 'dart:async';
 
+import 'outbox.dart';
 import 'reactive.dart';
 import 'resource.dart';
+import 'shape.dart';
+import 'storage.dart';
 
 /// One page of results: its [items] and the cursor for the page after it.
 /// A null [next] means this was the last page.
@@ -23,9 +26,76 @@ class Chunk<T> {
 /// Reading it gives the items loaded so far, as [Loading], [Ready] or
 /// [Failed], exactly like a resource.
 class Paged<T, C> implements Readable<Async<List<T>>> {
-  Paged(this._fetch);
+  Paged(this._fetch, {this.cache, Shape<T>? shape, this.when, this.cacheLimit = 60})
+    : _item = shape;
 
   final Future<Chunk<T>> Function(C? cursor) _fetch;
+
+  /// When set, the items loaded so far are kept on the device under this
+  /// name, up to [cacheLimit]. The next start shows them at once while the
+  /// first page loads, and keeps showing them if loading fails.
+  final String? cache;
+
+  /// The most items kept on the device.
+  final int cacheLimit;
+
+  /// When given, nothing is fetched while it answers false. It is tracked,
+  /// so fetching starts by itself when it turns true.
+  final bool Function()? when;
+
+  final Shape<T>? _item;
+  late final Stored<Object?>? _cached = cache == null ? null : stored<Object?>('cache.$cache', null);
+  static bool _reloadsOnDrain = false;
+  static final Set<Paged<Object?, Object?>> _cachedLists = <Paged<Object?, Object?>>{};
+
+  /// Shows the items kept from an earlier run while the first page loads.
+  void _restore() {
+    final Stored<Object?>? cached = _cached;
+    if (cached == null) {
+      return;
+    }
+    _cachedLists.add(this);
+    if (!_reloadsOnDrain) {
+      _reloadsOnDrain = true;
+      outbox.onDrained(() {
+        for (final Paged<Object?, Object?> list in _cachedLists) {
+          list.reload();
+        }
+      });
+    }
+    final Object? kept = cached.peek();
+    final Async<List<T>> now = _state.peek();
+    if (kept is Map && kept['v'] is List && now is Loading<List<T>> && !now.hasData) {
+      try {
+        final Shape<T>? item = _item;
+        _state.set(
+          Loading<List<T>>.keeping(
+            List<T>.unmodifiable(<T>[
+              for (final Object? json in kept['v'] as List<Object?>)
+                item == null ? json as T : item.fromJson(json),
+            ]),
+          ),
+        );
+      } catch (_) {
+        // Kept by an older version in a shape this one cannot read.
+      }
+    }
+  }
+
+  void _keep(List<T> items) {
+    final Stored<Object?>? cached = _cached;
+    if (cached == null) {
+      return;
+    }
+    try {
+      final Shape<T>? item = _item;
+      cached.set(<String, Object?>{
+        'v': <Object?>[for (final T value in items.take(cacheLimit)) item == null ? value : item.toJson(value)],
+      });
+    } catch (_) {
+      // Items that cannot be kept are still shown; they are only not cached.
+    }
+  }
 
   final Cell<Async<List<T>>> _state = Cell<Async<List<T>>>(Loading<List<T>>());
   final Cell<bool> _hasMore = Cell<bool>(false);
@@ -72,11 +142,14 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
     if (_effect != null || _overridden) {
       return;
     }
+    _restore();
     // As with a resource, state read by the fetch function before its first
     // await is a dependency: when it changes, the list starts over.
     _effect = effect(() {
       _reloadTick();
-      _startFirst();
+      if (when?.call() ?? true) {
+        _startFirst();
+      }
     });
   }
 
@@ -117,11 +190,20 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
       return;
     }
     _firstInFlight = null;
+    final Async<List<T>> shown = _state.peek();
+    if (cache != null && outbox.hasPending && shown.hasData) {
+      // Changes made on this device are still waiting to be sent, and the
+      // server's answer does not include them yet. Keep what the user sees.
+      _state.set(Ready<List<T>>(shown.data!));
+      return;
+    }
     _next = chunk.next as C?;
+    final List<T> items = List<T>.unmodifiable(chunk.items);
     batch(() {
       _hasMore.set(chunk.next != null);
-      _state.set(Ready<List<T>>(List<T>.unmodifiable(chunk.items)));
+      _state.set(Ready<List<T>>(items));
     });
+    _keep(items);
   }
 
   /// Drops every loaded page and goes back to loading. If something is
@@ -135,6 +217,7 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
     _firstInFlight = null;
     _moreInFlight = null;
     _next = null;
+    _cached?.clear();
     batch(() {
       _state.set(Loading<List<T>>());
       _hasMore.set(false);
@@ -183,7 +266,9 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
     batch(() {
       _loadingMore.set(false);
       _hasMore.set(chunk.next != null);
-      _state.set(Ready<List<T>>(List<T>.unmodifiable(<T>[...current, ...chunk.items])));
+      final List<T> items = List<T>.unmodifiable(<T>[...current, ...chunk.items]);
+      _state.set(Ready<List<T>>(items));
+      _keep(items);
     });
   }
 
@@ -207,7 +292,9 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
   void mutate(List<T> Function(List<T> current) change) {
     final Async<List<T>> current = _state.peek();
     if (current.hasData) {
-      _state.set(Ready<List<T>>(List<T>.unmodifiable(change(current.data!))));
+      final List<T> items = List<T>.unmodifiable(change(current.data!));
+      _state.set(Ready<List<T>>(items));
+      _keep(items);
     }
   }
 
@@ -289,4 +376,9 @@ class Paged<T, C> implements Readable<Async<List<T>>> {
 ///   return Chunk(result.items, next: result.isLast ? null : (page ?? 1) + 1);
 /// });
 /// ```
-Paged<T, C> paged<T, C>(Future<Chunk<T>> Function(C? cursor) fetch) => Paged<T, C>(fetch);
+Paged<T, C> paged<T, C>(
+  Future<Chunk<T>> Function(C? cursor) fetch, {
+  String? cache,
+  Shape<T>? shape,
+  bool Function()? when,
+}) => Paged<T, C>(fetch, cache: cache, shape: shape, when: when);

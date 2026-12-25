@@ -25,7 +25,10 @@
 * `keep` gives a screen or a component state of its own that is let go when
   it closes.
 * `tabs` for a tabbed home screen; `confirm`, `alert` and `sheet` for
-  dialogs and sheets; `resetAll` for signing out.
+  dialogs and sheets.
+* `scope` declares what belongs to the signed-in user: fetched only while
+  signed in, and reset on sign-out. `resetAll` for a one-off reset.
+* `paged` takes `cache:`; `resource` and `paged` take `when:`.
 * New components: `Switch`, `Choose` (one of a few options), `Icon` and
   `Image`. `Input` takes `lines:` for several lines and `kind:` for email,
   number, phone, URL and password fields.

@@ -202,6 +202,15 @@ Stored<T> stored<T>(
   Shape<T>? shape,
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
+}) => storedState<T>(key, initial, shape: shape, toJson: toJson, fromJson: fromJson);
+
+/// The function behind [stored], for code where that name is taken.
+Stored<T> storedState<T>(
+  String key,
+  T initial, {
+  Shape<T>? shape,
+  Object? Function(T value)? toJson,
+  T Function(Object? json)? fromJson,
 }) {
   toJson ??= shape?.toJson;
   fromJson ??= shape?.fromJson;
