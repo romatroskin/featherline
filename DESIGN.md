@@ -1,0 +1,126 @@
+# Kite design
+
+Why Kite exists, what it is made of, and the reasoning behind each choice.
+Read this before changing the API.
+
+## Goals
+
+1. **Less code.** A screen is mostly declarations. The framework supplies
+   loading states, errors, navigation and layout defaults.
+2. **Few concepts.** Three primitives and about a dozen components, small
+   enough to fit in one prompt.
+3. **Apps an AI agent can build end to end.** One way to do each thing, and a
+   check tool that reports problems as JSON so an agent can fix and re-run
+   without a person looking at a phone.
+
+## What Kite is not
+
+Kite is not a replacement for Flutter. It is a Dart layer on top of Flutter's
+`widgets` library. Flutter's renderer, text layout, accessibility and
+platform embedders stay underneath, so pub plugins keep working and any
+Flutter widget can sit next to a Kite component.
+
+## Decisions
+
+### Build on `widgets`, not Material
+
+Flutter 3.50 deprecated the bundled `material.dart` and `cupertino.dart` in
+favour of standalone packages, and describes a style-neutral core as the
+direction. Kite depends only on `widgets`, so it carries no design system it
+would later have to remove.
+
+Cost: text selection handles and the Flutter-drawn copy/paste toolbar live in
+Material and Cupertino. Kite's `Input` uses Flutter's own text gesture logic
+and the system context menu on iOS, and has no handles yet.
+
+### No code generation
+
+Dart macros were cancelled and augmentations have no confirmed date. Kite
+uses plain functions, primary constructors (Dart 3.13) and dot shorthands
+(Dart 3.10). Nothing needs `build_runner`.
+
+This shaped two APIs:
+
+* Navigation is `todoDetail.go(id)`, a method on the screen, because that is
+  what makes the argument type-checked without generated code.
+* Examples are `example('empty', [todos.withData([])])`, a list of overrides,
+  because named arguments per resource would need generation.
+
+### State is a value
+
+`state(v)` returns a cell. Calling it reads and subscribes; `set` and
+`update` write. `computed` derives and caches. There is no `StatefulWidget`,
+`setState`, `BuildContext` or disposal in app code.
+
+Reads are tracked automatically: whatever runs inside a screen, a `Watch`, a
+`computed` or an `effect` subscribes to what it reads and drops what it stops
+reading. Equal writes do not notify.
+
+### Resources own async
+
+`resource(fetch)` is one primitive for anything asynchronous. It holds
+`Loading`, `Ready` or `Failed`, and keeps the last good value during a
+refresh or after a failed one.
+
+* The first read starts the fetch.
+* State the fetch reads before its first `await` is a dependency. When it
+  changes, the resource fetches again and ignores the older answer.
+* `reload` calls made during a fetch share that fetch.
+* `retries` and `staleAfter` are options, not separate concepts.
+
+### Screens declare their path and their examples
+
+`screen(path, build)` and `screenOf<A>(path, build)`. The path is the deep
+link. A screen lists the states it should be checked in as examples.
+
+Examples are part of the screen because they are what makes checking
+automatic: every state a screen can be in is rendered without a backend.
+
+### Layout by intent
+
+Components take `Gap` steps and `TextKind` roles, never pixels or text
+styles. All colour, spacing, radius and type come from `Tokens`, so a brand
+or dark mode is a different `Tokens` value.
+
+A component that should take the remaining space (`ListOf`, `Message`, a
+resource view) implements `Fills`; `Page` and `Column` expand it. App code
+does not write `Expanded` for the common case.
+
+### Accessibility by construction
+
+* `Check` and `Input` require a `label`, so an unlabelled control does not
+  compile.
+* Every pressable has a 48 by 48 minimum target, keyboard activation and a
+  focus ring.
+* The check tool fails on small targets, missing labels and low contrast.
+
+### Kite reuses the names `Page`, `Column`, `Row`, `Text`
+
+One obvious name per concept matters more for generated code than avoiding a
+clash. Raw Flutter is reached with
+`import 'package:flutter/widgets.dart' as fl;`.
+
+## The four layers
+
+Each layer is tested by building a real app on it before the next begins.
+Anything awkward goes back into the design.
+
+1. **Core** (built): state, resource, screen, components, check tool.
+2. **Every app needs:** forms and validation, pagination, pull-to-refresh,
+   auth guards, tap-through tests in the check tool.
+3. **Quality:** localisation, responsive layout by size class, animation
+   defaults, richer theming.
+4. **Device:** storage and secrets, permissions, offline with queued writes,
+   notifications, background work.
+
+The rule for every area: the default must be correct, so app code is written
+only where the app differs from it.
+
+## Open questions
+
+* Per-key resource cache with eviction, versus resources that live as long
+  as the app (today).
+* Screens with more than one argument, and query parameters.
+* Whether `flutter_test` should stay a dependency of the main package or the
+  check tool should move to its own package.
+* Text selection handles without Material or Cupertino.
