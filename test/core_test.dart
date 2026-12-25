@@ -473,6 +473,177 @@ void main() {
     });
   });
 
+  group('paged', () {
+    Paged<int, int> numbers({int pages = 3, List<int>? calls, bool Function(int page)? fail}) {
+      return paged((int? cursor) async {
+        final page = cursor ?? 1;
+        calls?.add(page);
+        if (fail?.call(page) ?? false) throw 'page $page failed';
+        return Chunk([page * 10, page * 10 + 1], next: page < pages ? page + 1 : null);
+      });
+    }
+
+    test('loads the first page on first read', () async {
+      final calls = <int>[];
+      final p = numbers(calls: calls);
+      expect(calls, isEmpty);
+      expect(p(), isA<Loading<List<int>>>());
+      await tick();
+      expect(p.data, [10, 11]);
+      expect(p.hasMore, true);
+      expect(calls, [1]);
+      p.dispose();
+    });
+
+    test('loadMore appends until the last page, then does nothing', () async {
+      final calls = <int>[];
+      final p = numbers(pages: 2, calls: calls);
+      p();
+      await tick();
+      await p.loadMore();
+      expect(p.data, [10, 11, 20, 21]);
+      expect(p.hasMore, false);
+      await p.loadMore();
+      expect(calls, [1, 2]);
+      p.dispose();
+    });
+
+    test('loadMore calls made together share one fetch', () async {
+      final calls = <int>[];
+      final p = numbers(calls: calls);
+      p();
+      await tick();
+      final a = p.loadMore();
+      final b = p.loadMore();
+      expect(identical(a, b), true);
+      expect(p.isLoadingMore, true);
+      await a;
+      expect(p.isLoadingMore, false);
+      expect(calls, [1, 2]);
+      p.dispose();
+    });
+
+    test('loadMore before the first page arrives does nothing', () async {
+      final calls = <int>[];
+      final p = numbers(calls: calls);
+      p();
+      await p.loadMore();
+      expect(calls, [1]);
+      await tick();
+      p.dispose();
+    });
+
+    test('a failed loadMore keeps the items and can be retried', () async {
+      var failing = true;
+      final p = numbers(fail: (page) => page == 2 && failing);
+      p();
+      await tick();
+      await p.loadMore();
+      expect(p.moreError, 'page 2 failed');
+      expect(p.data, [10, 11]);
+      expect(p.hasMore, true);
+      failing = false;
+      await p.loadMore();
+      expect(p.moreError, null);
+      expect(p.data, [10, 11, 20, 21]);
+      p.dispose();
+    });
+
+    test('reload starts over and keeps items visible meanwhile', () async {
+      final calls = <int>[];
+      final p = numbers(calls: calls);
+      p();
+      await tick();
+      await p.loadMore();
+      final reloading = p.reload();
+      expect(p(), isA<Loading<List<int>>>());
+      expect(p.data, [10, 11, 20, 21]);
+      await reloading;
+      expect(p.data, [10, 11]);
+      expect(p.hasMore, true);
+      expect(calls, [1, 2, 1]);
+      p.dispose();
+    });
+
+    test('a failed first page is reported', () async {
+      final p = numbers(fail: (page) => page == 1);
+      p();
+      await tick();
+      expect(p(), isA<Failed<List<int>>>());
+      expect(p.error, 'page 1 failed');
+      p.dispose();
+    });
+
+    test('starts over when state read by the fetch changes', () async {
+      final filter = state('a');
+      final p = paged((int? cursor) {
+        final f = filter();
+        return Future.value(Chunk(['$f${cursor ?? 1}'], next: (cursor ?? 1) + 1));
+      });
+      p();
+      await tick();
+      await p.loadMore();
+      expect(p.data, ['a1', 'a2']);
+      filter.set('b');
+      await tick();
+      expect(p.data, ['b1']);
+      p.dispose();
+    });
+
+    test('a page that arrives after a reload is dropped', () async {
+      final gates = <Completer<Chunk<String>>>[];
+      final p = paged((int? cursor) {
+        final c = Completer<Chunk<String>>();
+        gates.add(c);
+        return c.future;
+      });
+      p();
+      gates[0].complete(const Chunk(['first'], next: 2));
+      await tick();
+      final more = p.loadMore();
+      final again = p.reload();
+      gates[2].complete(const Chunk(['fresh'], next: 2));
+      await again;
+      gates[1].complete(const Chunk(['stale page two'], next: 3));
+      await more;
+      await tick();
+      expect(p.data, ['fresh']);
+      p.dispose();
+    });
+
+    test('mutate and overrides', () async {
+      var calls = 0;
+      final p = paged((int? cursor) async {
+        calls++;
+        return const Chunk(['real'], next: null);
+      });
+      final shown = p.withData(['x', 'y'], hasMore: true);
+      shown.apply();
+      expect(p.data, ['x', 'y']);
+      expect(p.hasMore, true);
+      await p.loadMore();
+      shown.restore();
+
+      final more = p.loadingMore(['x']);
+      more.apply();
+      expect(p.isLoadingMore, true);
+      more.restore();
+
+      final broken = p.failingMore(['x'], 'nope');
+      broken.apply();
+      expect(p.moreError, 'nope');
+      broken.restore();
+      expect(calls, 0);
+
+      p();
+      await tick();
+      p.mutate((items) => [...items, 'local']);
+      expect(p.data, ['real', 'local']);
+      expect(calls, 1);
+      p.dispose();
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');

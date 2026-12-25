@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -5,6 +6,7 @@ import 'package:flutter/widgets.dart' hide Column, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
 import '../core/form.dart';
+import '../core/paged.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
 import 'tokens.dart';
@@ -526,8 +528,19 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
 }
 
 /// A scrolling list built from data. Shows [empty] when there are no items.
+///
+/// For a list that loads page by page, use `paged(...).list(...)`, which
+/// sets [onRefresh], [onEndReached] and [footer] for you.
 class ListOf<T> extends StatelessWidget implements Fills {
-  const ListOf(this.items, this.item, {super.key, this.empty = 'Nothing here yet'});
+  const ListOf(
+    this.items,
+    this.item, {
+    super.key,
+    this.empty = 'Nothing here yet',
+    this.onRefresh,
+    this.onEndReached,
+    this.footer,
+  });
 
   final Iterable<T> items;
   final Widget Function(T item) item;
@@ -535,23 +548,212 @@ class ListOf<T> extends StatelessWidget implements Fills {
   /// The message shown in place of an empty list.
   final String empty;
 
+  /// When set, pulling the list down past its top runs this, and a spinner
+  /// shows until it completes.
+  final Future<void> Function()? onRefresh;
+
+  /// Called when the last item comes into view. It may be called many
+  /// times, so it should do nothing when there is nothing more to load.
+  final VoidCallback? onEndReached;
+
+  /// Shown after the last item, for example while more items load.
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
+    final Future<void> Function()? onRefresh = this.onRefresh;
     if (list.isEmpty) {
-      return Message(empty);
+      return onRefresh == null
+          ? Message(empty)
+          : Message(
+              empty,
+              action: 'Refresh',
+              onAction: () {
+                onRefresh();
+              },
+            );
     }
     final Tokens tokens = KiteTheme.of(context);
-    return ListView.separated(
-      itemCount: list.length,
+    final Widget? footer = this.footer;
+    final VoidCallback? onEndReached = this.onEndReached;
+    final Widget scroller = ListView.separated(
+      // Pulling past the top needs a list that can overscroll, on every
+      // platform and even when its content is shorter than the screen.
+      physics: onRefresh == null
+          ? null
+          : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      itemCount: list.length + (footer == null ? 0 : 1),
       padding: EdgeInsets.only(bottom: tokens.size(.lg)),
-      itemBuilder: (BuildContext context, int index) => item(list[index]),
+      itemBuilder: (BuildContext context, int index) {
+        if (index == list.length) {
+          return footer!;
+        }
+        if (index == list.length - 1 && onEndReached != null) {
+          // Deferred: loading more changes state, which must not happen
+          // while the list is being built.
+          scheduleMicrotask(onEndReached);
+        }
+        return item(list[index]);
+      },
       separatorBuilder: (_, _) => SizedBox(
         height: 1,
         child: ColoredBox(color: tokens.border),
       ),
     );
+    return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
+}
+
+/// Runs [onRefresh] when the scrollable [child] is pulled down past its top
+/// and released, showing a spinner until it completes.
+class _PullToRefresh extends StatefulWidget {
+  const _PullToRefresh({required this.onRefresh, required this.child});
+
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  State<_PullToRefresh> createState() => _PullToRefreshState();
+}
+
+class _PullToRefreshState extends State<_PullToRefresh> {
+  /// How far past the top the list must be pulled, in logical pixels.
+  static const double _pullDistance = 72;
+
+  bool _armed = false;
+  bool _refreshing = false;
+
+  bool _onScroll(ScrollNotification notification) {
+    if (_refreshing || notification.depth != 0) {
+      return false;
+    }
+    if (notification is ScrollUpdateNotification) {
+      if (notification.dragDetails != null) {
+        // Still under the finger: armed only while pulled far enough.
+        _armed = notification.metrics.pixels <= -_pullDistance;
+      } else if (_armed) {
+        // Released while armed.
+        _armed = false;
+        _refresh();
+      }
+    } else if (notification is ScrollEndNotification && _armed) {
+      _armed = false;
+      _refresh();
+    }
+    return false;
+  }
+
+  Future<void> _refresh() async {
+    setState(() => _refreshing = true);
+    try {
+      await widget.onRefresh();
+    } finally {
+      if (mounted) {
+        setState(() => _refreshing = false);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = KiteTheme.of(context);
+    return fl.Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        if (_refreshing)
+          Padding(
+            padding: EdgeInsets.symmetric(vertical: tokens.size(.sm)),
+            child: const Center(child: Spinner()),
+          ),
+        Expanded(
+          child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child),
+        ),
+      ],
+    );
+  }
+}
+
+class _PagedList<T, C> extends StatelessWidget implements Fills {
+  const _PagedList(this.source, this.item, this.empty);
+
+  final Paged<T, C> source;
+  final Widget Function(T item) item;
+  final String empty;
+
+  @override
+  Widget build(BuildContext context) {
+    return Watch(() {
+      final Async<List<T>> current = source();
+      if (!current.hasData) {
+        if (current case Failed<List<T>>(error: final Object problem)) {
+          return Message(
+            'Something went wrong',
+            detail: '$problem',
+            action: 'Try again',
+            onAction: () {
+              source.reload();
+            },
+          );
+        }
+        return const Center(child: Spinner());
+      }
+      final Tokens tokens = KiteTheme.of(context);
+      final bool moreFailed = source.moreError != null;
+      final Widget? footer = moreFailed
+          ? Padding(
+              padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
+              child: fl.Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  const Text('Could not load more', kind: .caption),
+                  SizedBox(height: tokens.size(.sm)),
+                  Button(
+                    'Try again',
+                    kind: .secondary,
+                    onTap: () {
+                      source.loadMore();
+                    },
+                  ),
+                ],
+              ),
+            )
+          : source.isLoadingMore
+          ? Padding(
+              padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
+              child: const Center(child: Spinner()),
+            )
+          : null;
+      return ListOf<T>(
+        current.data!,
+        item,
+        empty: empty,
+        onRefresh: source.reload,
+        // After a failure the user retries with the button; scrolling does
+        // not hammer a failing request.
+        onEndReached: () {
+          if (source.hasMore && source.moreError == null) {
+            source.loadMore();
+          }
+        },
+        footer: footer,
+      );
+    });
+  }
+}
+
+/// Shows a page-by-page list on screen.
+extension PagedList<T, C> on Paged<T, C> {
+  /// A scrolling list that loads the next page as its end comes into view,
+  /// refreshes when pulled down, and shows loading and error states for the
+  /// first page and for further pages. Takes up the remaining space of its
+  /// [Page] or [Column].
+  ///
+  /// ```dart
+  /// feed.list((post) => Tile(post.title))
+  /// ```
+  Widget list(Widget Function(T item) item, {String empty = 'Nothing here yet'}) =>
+      _PagedList<T, C>(this, item, empty);
 }
 
 /// A centred message for empty and error states, with an optional action.

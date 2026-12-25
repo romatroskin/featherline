@@ -1,6 +1,6 @@
 # Kite status
 
-Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 in progress: forms confirmed, guards written.
+Last updated: 2026-12-25. Layer 1 confirmed. Layer 2 in progress: forms and guards confirmed, paging written.
 
 Keep this file current. It is the handover note for whoever, person or
 agent, picks the project up next.
@@ -18,6 +18,7 @@ agent, picks the project up next.
 | State, computed, effect, batch | `lib/src/core/reactive.dart` |
 | Resource | `lib/src/core/resource.dart` |
 | Forms and validation | `lib/src/core/form.dart` |
+| Page-by-page lists | `lib/src/core/paged.dart` |
 | Route matching | `lib/src/core/route_pattern.dart` |
 | Contrast maths | `lib/src/core/contrast.dart` |
 | Tokens and theme | `lib/src/ui/tokens.dart` |
@@ -35,17 +36,17 @@ agent, picks the project up next.
 | Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/kite_check.json`. |
 | `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing. The owner reports the keyboard opening on tap in the iOS simulator. |
 | App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json`. |
-| Form logic: rules, fields, submit, reset | 7 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. No report read yet for the root tests under `flutter test`. |
+| Root tests: core, forms, input, guards | `flutter test` in the repo root on Flutter 3.50.4, 39 of 39 passing in `build/test_report.json`, including `test/guard_test.dart` and `test/input_test.dart`. |
+| Paging logic | 10 tests in `test/core_test.dart`, passing on Dart 3.14.5 with a stand-in runner. Not yet run under `flutter test`. |
 | Forms on screen | `example/` on Flutter 3.50.4: check tool `{"ok":true,"screens":3,"cases":40,"problems":[]}` and the "add a todo through the form" test, 46 of 46 passing in `example/build/test_report.json`. |
 | Whole package type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Guards.** `guard` and `requires:` type-check; `test/guard_test.dart`
-  has not been run.
-* **Root tests under `flutter test`.** The owner ran them, but they write no
-  report unless run with `--file-reporter json:build/test_report.json`, so
-  their result has not been read.
+* **Paged lists on screen.** `feed.list`, loading more near the end and
+  pull-to-refresh type-check; `test/paged_list_test.dart` has not been run.
+  The pull gesture in particular depends on scroll physics and may need
+  tuning on a device.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
@@ -55,7 +56,7 @@ agent, picks the project up next.
 
 * `Input` has no selection handles. Copy and paste use the system menu on
   iOS only.
-* No pull-to-refresh, pagination, localisation, offline
+* No localisation, offline
   storage or permissions.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
@@ -65,9 +66,9 @@ agent, picks the project up next.
 
 ## Next
 
-1. Run the root tests with a report and confirm `test/guard_test.dart`.
-2. Rest of layer 2: pagination and pull-to-refresh, tap-through steps
-   declared in screen examples.
+1. Run the root tests and confirm `test/paged_list_test.dart`; try the pull
+   gesture on a device.
+2. Last piece of layer 2: tap-through steps declared in screen examples.
 
 ## How to run
 
