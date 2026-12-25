@@ -28,9 +28,45 @@ class Example {
 Example example(String name, [List<Override> overrides = const <Override>[], Object? arg]) =>
     Example(name, overrides: overrides, arg: arg);
 
+/// A condition a screen needs, and the screen to show while it is not met.
+/// Create one with [guard].
+class Guard {
+  Guard(this.allows, this.orElse)
+    : assert(orElse.requires == null, 'The screen a guard falls back to cannot be guarded itself.');
+
+  /// Whether the guarded screen may show. Reads state like any other
+  /// reactive code, so the answer updates when that state changes.
+  final bool Function() allows;
+
+  /// What to show in place of the guarded screen while [allows] is false.
+  final Screen0 orElse;
+}
+
+/// Declares a condition for screens, typically "signed in".
+///
+/// ```dart
+/// final user = state<User?>(null);
+/// final signedIn = guard(() => user() != null, orElse: signIn);
+/// final account = screen('/account', () => ..., requires: signedIn);
+/// ```
+///
+/// A guarded screen shows [orElse] in its place until the condition holds,
+/// then shows itself. Nothing needs to redirect back: signing in reveals the
+/// screen the user asked for, and signing out hides every guarded screen at
+/// once. Links to a guarded screen behave the same way.
+Guard guard(bool Function() allows, {required Screen0 orElse}) => Guard(allows, orElse);
+
 /// A destination in the app. Create one with [screen] or [screenOf].
 sealed class Screen {
-  Screen._(String path, this.examples) : pattern = RoutePattern(path);
+  Screen._(String path, this.examples, this.requires) : pattern = RoutePattern(path);
+
+  /// The condition this screen needs, if any.
+  final Guard? requires;
+
+  Widget _guarded(Widget Function() build) {
+    final Guard? guard = requires;
+    return guard == null || guard.allows() ? build() : guard.orElse._view();
+  }
 
   /// The path of this screen. It is also its deep link.
   final RoutePattern pattern;
@@ -54,13 +90,13 @@ sealed class Screen {
 
 /// A screen that takes no argument.
 final class Screen0 extends Screen {
-  Screen0._(super.path, this._build, super.examples) : super._() {
+  Screen0._(super.path, this._build, super.examples, super.requires) : super._() {
     assert(pattern.parameters.isEmpty, 'Use screenOf for a path with a parameter: $path');
   }
 
   final Widget Function() _build;
 
-  Widget _view() => Watch(_build);
+  Widget _view() => Watch(() => _guarded(_build));
 
   /// Opens this screen.
   Future<void> open() => _push(_view(), path);
@@ -81,7 +117,8 @@ final class Screen0 extends Screen {
 
 /// A screen that takes one argument, carried in its path.
 final class Screen1<A> extends Screen {
-  Screen1._(super.path, this._build, super.examples, this._parse, this._format) : super._() {
+  Screen1._(super.path, this._build, super.examples, super.requires, this._parse, this._format)
+    : super._() {
     assert(
       pattern.parameters.length == 1,
       'screenOf needs exactly one parameter in its path, like "/todos/:id": $path',
@@ -92,7 +129,7 @@ final class Screen1<A> extends Screen {
   final A Function(String text)? _parse;
   final String Function(A arg)? _format;
 
-  Widget _view(A arg) => Watch(() => _build(arg));
+  Widget _view(A arg) => Watch(() => _guarded(() => _build(arg)));
 
   String _location(A arg) =>
       pattern.fill(<String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'});
@@ -141,12 +178,13 @@ final class Screen1<A> extends Screen {
 /// ```
 ///
 /// [build] may read any state or resource; the screen updates when they
-/// change.
+/// change. Pass [requires] to show the screen only while a [guard] allows.
 Screen0 screen(
   String path,
   Widget Function() build, {
   List<Example> examples = const <Example>[],
-}) => Screen0._(path, build, examples);
+  Guard? requires,
+}) => Screen0._(path, build, examples, requires);
 
 /// Declares a screen that takes one argument from its path.
 ///
@@ -161,9 +199,10 @@ Screen1<A> screenOf<A>(
   String path,
   Widget Function(A arg) build, {
   List<Example> examples = const <Example>[],
+  Guard? requires,
   A Function(String text)? parse,
   String Function(A arg)? format,
-}) => Screen1<A>._(path, build, examples, parse, format);
+}) => Screen1<A>._(path, build, examples, requires, parse, format);
 
 Route<void> _route(Widget child, String? name) {
   return PageRouteBuilder<void>(
