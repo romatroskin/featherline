@@ -50,11 +50,13 @@ working folder.
 
 ## What is not verified
 
-* **Plume.** The gallery package, the device-sized `Preview` frame with
-  text scale, and the example app's `lib/plume.dart` entry point type-check.
-  `packages/featherline_plume/test/plume_test.dart` has not been run, and
-  the gallery has not been opened on a device. Nesting one app widget inside
-  another, which the frame relies on, is the part most likely to misbehave.
+* **Plume.** The first run of `plume_test.dart` failed: picking an example
+  of a different screen kept showing the previous screen. Cause: every
+  `Preview` shared one navigator key, so Flutter carried the old navigator,
+  and its screen, over to the new preview. Each preview now owns its
+  navigator. The fix and `packages/featherline/test/preview_test.dart`
+  type-check and have not been run. The gallery has not been opened on a
+  device.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.

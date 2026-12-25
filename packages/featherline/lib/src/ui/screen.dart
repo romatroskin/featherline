@@ -5,7 +5,16 @@ import '../core/route_pattern.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
-final GlobalKey<NavigatorState> _navigator = GlobalKey<NavigatorState>(debugLabel: 'featherline');
+final GlobalKey<NavigatorState> _appNavigator = GlobalKey<NavigatorState>(
+  debugLabel: 'featherline',
+);
+
+/// The navigator of the [Preview] on screen, when there is one. It takes
+/// over from the app's own navigator, so navigation started inside a preview
+/// stays inside it.
+GlobalKey<NavigatorState>? _previewNavigator;
+
+NavigatorState? get _navigator => (_previewNavigator ?? _appNavigator).currentState;
 
 /// One action or expectation in an example's walk-through. The check tool
 /// performs the steps in order and re-checks the screen after each one.
@@ -308,7 +317,7 @@ Route<void> _route(Widget child, String? name) {
 }
 
 Future<void> _push(Widget child, String name) {
-  final NavigatorState? navigator = _navigator.currentState;
+  final NavigatorState? navigator = _navigator;
   if (navigator == null) {
     throw StateError('Navigation needs a running App. Start one with runApp(App(...)).');
   }
@@ -318,7 +327,7 @@ Future<void> _push(Widget child, String name) {
 /// Goes back to the previous screen, if there is one. Usable directly as a
 /// callback: `onTap: back`.
 void back() {
-  _navigator.currentState?.maybePop();
+  _navigator?.maybePop();
 }
 
 /// The root of a Featherline app.
@@ -367,7 +376,7 @@ class App extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return WidgetsApp(
-      navigatorKey: _navigator,
+      navigatorKey: _appNavigator,
       title: title,
       color: light.primary,
       debugShowCheckedModeBanner: false,
@@ -397,9 +406,9 @@ class App extends StatelessWidget {
 /// check tool and by galleries.
 ///
 /// The screen sees the space it is given as its screen size, so placing a
-/// [Preview] in a phone-sized box shows the phone layout. Only one [Preview]
-/// can be on screen at a time.
-class Preview extends StatelessWidget {
+/// [Preview] in a phone-sized box shows the phone layout. While a preview is
+/// on screen, navigation goes to it; with several, to the newest.
+class Preview extends StatefulWidget {
   const Preview({
     super.key,
     required this.tokens,
@@ -409,6 +418,9 @@ class Preview extends StatelessWidget {
   });
 
   final Tokens tokens;
+
+  /// The screen to show. It is read once, when the preview first appears;
+  /// to show a different screen, give the new [Preview] a different key.
   final Widget child;
 
   /// Multiplies text size, as the system's text size setting would. Null
@@ -420,21 +432,46 @@ class Preview extends StatelessWidget {
   final bool framed;
 
   @override
+  State<Preview> createState() => _PreviewState();
+}
+
+class _PreviewState extends State<Preview> {
+  // Each preview owns its navigator. A shared one would be carried over from
+  // one preview to the next, along with the screen it was showing.
+  final GlobalKey<NavigatorState> _key = GlobalKey<NavigatorState>(debugLabel: 'preview');
+
+  @override
+  void initState() {
+    super.initState();
+    _previewNavigator = _key;
+  }
+
+  @override
+  void dispose() {
+    if (identical(_previewNavigator, _key)) {
+      _previewNavigator = null;
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final Tokens tokens = widget.tokens;
+    final Widget child = widget.child;
     return WidgetsApp(
-      navigatorKey: _navigator,
+      navigatorKey: _key,
       color: tokens.primary,
       debugShowCheckedModeBanner: false,
       onGenerateRoute: (RouteSettings settings) => _route(child, settings.name),
       onGenerateInitialRoutes: (String location) => <Route<void>>[_route(child, location)],
       builder: (BuildContext context, Widget? navigator) => LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final double? textScale = this.textScale;
+          final double? textScale = widget.textScale;
           MediaQueryData media = MediaQuery.of(context).copyWith(size: constraints.biggest);
           if (textScale != null) {
             media = media.copyWith(textScaler: TextScaler.linear(textScale));
           }
-          if (framed) {
+          if (widget.framed) {
             media = media.copyWith(
               padding: EdgeInsets.zero,
               viewPadding: EdgeInsets.zero,
