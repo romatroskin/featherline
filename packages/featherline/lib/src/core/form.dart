@@ -1,6 +1,7 @@
 /// Form fields and validation. Pure Dart: no Flutter imports.
 library;
 
+import 'locale.dart';
 import 'reactive.dart';
 import 'resource.dart';
 
@@ -8,27 +9,71 @@ import 'resource.dart';
 /// null when it is fine.
 typedef Rule<T> = String? Function(T value);
 
+/// The default messages of the built-in rules, in one language.
+class RuleTexts {
+  const RuleTexts({
+    required this.required,
+    required this.atLeast,
+    required this.atMost,
+    required this.email,
+  });
+
+  final String required;
+  final String Function(int length) atLeast;
+  final String Function(int length) atMost;
+  final String email;
+}
+
+String _atLeastEn(int n) => 'Use at least $n characters';
+String _atMostEn(int n) => 'Use at most $n characters';
+String _atLeastEs(int n) => 'Usa al menos $n caracteres';
+String _atMostEs(int n) => 'Usa como máximo $n caracteres';
+
+/// The default rule messages by language tag. English and Spanish are built
+/// in; add an entry to cover another language.
+final Map<String, RuleTexts> ruleTexts = <String, RuleTexts>{
+  'en': const RuleTexts(
+    required: 'Required',
+    atLeast: _atLeastEn,
+    atMost: _atMostEn,
+    email: 'Enter a valid email address',
+  ),
+  'es': const RuleTexts(
+    required: 'Obligatorio',
+    atLeast: _atLeastEs,
+    atMost: _atMostEs,
+    email: 'Escribe un correo válido',
+  ),
+};
+
+// Read when a rule runs, so messages follow the language in effect.
+RuleTexts _texts() => Localized<RuleTexts>(ruleTexts).resolve(currentLocale());
+
 /// Fails when the text is empty or only spaces.
-Rule<String> required([String message = 'Required']) =>
-    (String value) => value.trim().isEmpty ? message : null;
+///
+/// A [message] given here is fixed. For a translated one, write the rule as
+/// a function: `(v) => v.trim().isEmpty ? texts().nameIt : null`.
+Rule<String> required([String? message]) =>
+    (String value) => value.trim().isEmpty ? message ?? _texts().required : null;
 
 /// Fails when the text is shorter than [length]. Empty text passes, so
 /// combine with [required] when the field must be filled in.
 Rule<String> minLength(int length, [String? message]) =>
     (String value) => value.isNotEmpty && value.length < length
-    ? message ?? 'Use at least $length characters'
+    ? message ?? _texts().atLeast(length)
     : null;
 
 /// Fails when the text is longer than [length].
 Rule<String> maxLength(int length, [String? message]) =>
-    (String value) => value.length > length ? message ?? 'Use at most $length characters' : null;
+    (String value) => value.length > length ? message ?? _texts().atMost(length) : null;
 
 final RegExp _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 
 /// Fails when the text does not look like an email address. Empty text
 /// passes, so combine with [required] when the field must be filled in.
-Rule<String> validEmail([String message = 'Enter a valid email address']) =>
-    (String value) => value.isEmpty || _emailShape.hasMatch(value.trim()) ? null : message;
+Rule<String> validEmail([String? message]) =>
+    (String value) =>
+        value.isEmpty || _emailShape.hasMatch(value.trim()) ? null : message ?? _texts().email;
 
 /// Fails when the text does not match [shape]. Empty text passes.
 Rule<String> pattern(RegExp shape, String message) =>

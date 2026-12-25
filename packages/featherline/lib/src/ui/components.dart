@@ -9,6 +9,7 @@ import '../core/form.dart';
 import '../core/paged.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import 'strings.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -536,7 +537,7 @@ class ListOf<T> extends StatelessWidget implements Fills {
     this.items,
     this.item, {
     super.key,
-    this.empty = 'Nothing here yet',
+    this.empty,
     this.onRefresh,
     this.onEndReached,
     this.footer,
@@ -545,8 +546,9 @@ class ListOf<T> extends StatelessWidget implements Fills {
   final Iterable<T> items;
   final Widget Function(T item) item;
 
-  /// The message shown in place of an empty list.
-  final String empty;
+  /// The message shown in place of an empty list. Defaults to a general
+  /// one in the language in effect.
+  final String? empty;
 
   /// When set, pulling the list down past its top runs this, and a spinner
   /// shows until it completes.
@@ -563,12 +565,14 @@ class ListOf<T> extends StatelessWidget implements Fills {
   Widget build(BuildContext context) {
     final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
     final Future<void> Function()? onRefresh = this.onRefresh;
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
     if (list.isEmpty) {
+      final String empty = this.empty ?? strings.nothingHere;
       return onRefresh == null
           ? Message(empty)
           : Message(
               empty,
-              action: 'Refresh',
+              action: strings.refresh,
               onAction: () {
                 onRefresh();
               },
@@ -679,18 +683,19 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
 
   final Paged<T, C> source;
   final Widget Function(T item) item;
-  final String empty;
+  final String? empty;
 
   @override
   Widget build(BuildContext context) {
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
     return Watch(() {
       final Async<List<T>> current = source();
       if (!current.hasData) {
         if (current case Failed<List<T>>(error: final Object problem)) {
           return Message(
-            'Something went wrong',
+            strings.somethingWentWrong,
             detail: '$problem',
-            action: 'Try again',
+            action: strings.tryAgain,
             onAction: () {
               source.reload();
             },
@@ -706,10 +711,10 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
               child: fl.Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
-                  const Text('Could not load more', kind: .caption),
+                  Text(strings.couldNotLoadMore, kind: .caption),
                   SizedBox(height: tokens.size(.sm)),
                   Button(
-                    'Try again',
+                    strings.tryAgain,
                     kind: .secondary,
                     onTap: () {
                       source.loadMore();
@@ -752,7 +757,7 @@ extension PagedList<T, C> on Paged<T, C> {
   /// ```dart
   /// feed.list((post) => Tile(post.title))
   /// ```
-  Widget list(Widget Function(T item) item, {String empty = 'Nothing here yet'}) =>
+  Widget list(Widget Function(T item) item, {String? empty}) =>
       _PagedList<T, C>(this, item, empty);
 }
 
@@ -793,7 +798,7 @@ class Message extends StatelessWidget implements Fills {
   }
 }
 
-/// An activity indicator, announced as "Loading".
+/// An activity indicator, announced as "Loading" in the language in effect.
 class Spinner extends StatefulWidget {
   const Spinner({super.key});
 
@@ -817,7 +822,7 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
     return Semantics(
-      label: 'Loading',
+      label: FeatherlineStrings.of(context).loading,
       liveRegion: true,
       child: SizedBox(
         width: 32,
@@ -922,7 +927,7 @@ class Page extends StatelessWidget {
                     Align(
                       alignment: AlignmentDirectional.centerStart,
                       child: Button(
-                        'Back',
+                        FeatherlineStrings.of(context).back,
                         kind: .secondary,
                         onTap: () => Navigator.of(context).maybePop(),
                       ),
@@ -970,6 +975,7 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
 
   @override
   Widget build(BuildContext context) {
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
     return Watch(() {
       final Async<T> current = source();
       if (current.hasData) {
@@ -981,9 +987,9 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
       if (current case Failed<T>(error: final Object problem)) {
         return error?.call(problem) ??
             Message(
-              'Something went wrong',
+              strings.somethingWentWrong,
               detail: '$problem',
-              action: 'Try again',
+              action: strings.tryAgain,
               onAction: () {
                 source.reload();
               },

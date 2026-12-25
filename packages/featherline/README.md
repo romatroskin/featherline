@@ -18,7 +18,8 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
-`screenOf<A>` (a screen with one argument), `guard`, `example`, `back`, and for
+`screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
+`localized` and `setLocale` for languages, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
@@ -171,6 +172,32 @@ carries a `step` field such as `2: see "Give the todo a title"`.
 Components read `Tokens` (colours, spacing unit, radius, font) and nothing
 else. `App(light: ..., dark: ...)` switches with the system setting.
 
+### Languages
+
+```dart
+class Texts(final String title, final String Function(int n) left);
+
+final texts = localized({
+  'en': Texts('Todos', (n) => n == 1 ? '1 left' : '$n left'),
+  'es': Texts('Tareas', (n) => n == 1 ? 'Queda 1' : 'Quedan $n'),
+});
+
+Page(title: texts().title, [Text(texts().left(3))]);
+```
+
+The texts are an ordinary class, so a language that misses one does not
+compile, every use is checked, and plurals are plain functions. The app
+follows the device's language; `setLocale('es')` overrides it and
+`setLocale(null)` follows the device again. A language tag is matched
+exactly first (`es-MX`), then by language (`es`), then the fallback.
+
+Featherline's own texts (Back, Try again, the default rule messages) come
+in English and Spanish. For others pass `App(strings: {'fr': ...})` and add
+to `ruleTexts`. Right-to-left languages mirror the layout.
+
+For a translated validation message, write the rule as a function:
+`(v) => v.trim().isEmpty ? texts().nameIt : null`.
+
 ### Wide screens
 
 On a tablet or desktop a `Page` keeps its content to a readable width
@@ -211,8 +238,8 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No localisation, offline storage or permissions. These are layers 3
-  and 4.
+* No offline storage or permissions yet; those are layer 4.
+* Dates, numbers and currencies are not formatted per language yet.
 * Pull-to-refresh is a gesture only; there is no button for people who
   cannot perform it, except on an empty list.
 * Form fields are text and boolean. There are no pickers or multi-line
@@ -220,4 +247,3 @@ looks the way it does.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.
-* Built-in component strings ("Back", "Try again", "Loading") are English.

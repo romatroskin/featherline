@@ -1,5 +1,76 @@
 import 'package:featherline/featherline.dart';
 
+// --- Texts ----------------------------------------------------------------
+
+/// Every text the app shows. A language that leaves one out does not
+/// compile.
+class const Texts({
+  required final String todos,
+  required final String add,
+  required final String search,
+  required final String findATodo,
+  required final String done,
+  required final String notDoneYet,
+  required final String Function(String title) doneFor,
+  required final String noTodosMatch,
+  required final String todo,
+  required final String noLongerExists,
+  required final String backToTheList,
+  required final String newTodo,
+  required final String title,
+  required final String whatNeedsDoing,
+  required final String notes,
+  required final String optional,
+  required final String save,
+  required final String giveItATitle,
+});
+
+final texts = localized<Texts>({
+  'en': Texts(
+    todos: 'Todos',
+    add: 'Add',
+    search: 'Search',
+    findATodo: 'Find a todo',
+    done: 'Done',
+    notDoneYet: 'Not done yet',
+    doneFor: (title) => 'Done: $title',
+    noTodosMatch: 'No todos match',
+    todo: 'Todo',
+    noLongerExists: 'This todo no longer exists',
+    backToTheList: 'Back to the list',
+    newTodo: 'New todo',
+    title: 'Title',
+    whatNeedsDoing: 'What needs doing?',
+    notes: 'Notes',
+    optional: 'Optional',
+    save: 'Save',
+    giveItATitle: 'Give the todo a title',
+  ),
+  'es': Texts(
+    todos: 'Tareas',
+    add: 'Añadir',
+    search: 'Buscar',
+    findATodo: 'Busca una tarea',
+    done: 'Hecha',
+    notDoneYet: 'Pendiente',
+    doneFor: (title) => 'Hecha: $title',
+    noTodosMatch: 'Ninguna tarea coincide',
+    todo: 'Tarea',
+    noLongerExists: 'Esta tarea ya no existe',
+    backToTheList: 'Volver a la lista',
+    newTodo: 'Nueva tarea',
+    title: 'Título',
+    whatNeedsDoing: '¿Qué hay que hacer?',
+    notes: 'Notas',
+    optional: 'Opcional',
+    save: 'Guardar',
+    giveItATitle: 'Ponle un título a la tarea',
+  ),
+});
+
+/// The languages the app is written in.
+const List<String> appLocales = <String>['en', 'es'];
+
 // --- Data -----------------------------------------------------------------
 
 class const Todo(final int id, final String title, final bool done, [final String notes = '']) {
@@ -35,7 +106,11 @@ void toggle(Todo todo) => todos.mutate(
 
 // --- New todo form --------------------------------------------------------
 
-final newTitle = field('', [required('Give the todo a title'), maxLength(80)]);
+// The rule is a function so its message follows the language in effect.
+final newTitle = field('', [
+  (String value) => value.trim().isEmpty ? texts().giveItATitle : null,
+  maxLength(80),
+]);
 final newNotes = field('');
 
 final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
@@ -51,18 +126,18 @@ final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
 
 final Screen0 todoList = screen(
   '/',
-  () => Page(title: 'Todos', actions: [Button('Add', onTap: newTodo.go())], [
-    Input(query, label: 'Search', hint: 'Find a todo'),
+  () => Page(title: texts().todos, actions: [Button(texts().add, onTap: newTodo.go())], [
+    Input(query, label: texts().search, hint: texts().findATodo),
     todos.view(
       (_) => ListOf(
         visibleTodos(),
         (t) => Tile(
           t.title,
-          subtitle: t.done ? 'Done' : null,
-          trailing: Check(t.done, label: 'Done: ${t.title}', onChanged: (_) => toggle(t)),
+          subtitle: t.done ? texts().done : null,
+          trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
           onTap: todoDetail.go(t.id),
         ),
-        empty: 'No todos match',
+        empty: texts().noTodosMatch,
       ),
     ),
   ]),
@@ -87,18 +162,18 @@ final Screen0 todoList = screen(
 
 final Screen1<int> todoDetail = screenOf<int>(
   '/todos/:id',
-  (id) => Page(title: 'Todo', [
+  (id) => Page(title: texts().todo, [
     todos.view((all) {
       final Todo? todo = all.where((t) => t.id == id).firstOrNull;
       if (todo == null) {
-        return Message('This todo no longer exists', action: 'Back to the list', onAction: back);
+        return Message(texts().noLongerExists, action: texts().backToTheList, onAction: back);
       }
       return Column([
         Text(todo.title, kind: .heading),
         if (todo.notes.isNotEmpty) Text(todo.notes),
         Row([
-          Check(todo.done, label: 'Done', onChanged: (_) => toggle(todo)),
-          Text(todo.done ? 'Done' : 'Not done yet'),
+          Check(todo.done, label: texts().done, onChanged: (_) => toggle(todo)),
+          Text(todo.done ? texts().done : texts().notDoneYet),
         ]),
       ]);
     }),
@@ -111,10 +186,10 @@ final Screen1<int> todoDetail = screenOf<int>(
 
 final Screen0 newTodo = screen(
   '/new',
-  () => Page(title: 'New todo', [
-    Input(newTitle, label: 'Title', hint: 'What needs doing?'),
-    Input(newNotes, label: 'Notes', hint: 'Optional'),
-    Button('Save', onTap: newTodoForm.action),
+  () => Page(title: texts().newTodo, [
+    Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
+    Input(newNotes, label: texts().notes, hint: texts().optional),
+    Button(texts().save, onTap: newTodoForm.action),
   ]),
   examples: [
     example('blank'),

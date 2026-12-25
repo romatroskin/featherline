@@ -128,6 +128,18 @@ Each check case runs inside a journal that records every state change and
 rolls all of it back afterwards. Cases cannot affect each other, whatever
 they type, tap or load.
 
+### Texts are a class, not keys
+
+`localized({'en': Texts(...), 'es': Texts(...)})` holds one value per
+language, and the value is an ordinary class the app defines. A language
+that misses a text does not compile, a misspelt name does not compile, and
+plurals and interpolation are plain functions. No key strings, no generated
+code, no separate files to keep in step.
+
+The language in effect is reactive state, so screens update when it changes.
+Components get their own texts through the widget tree, because component
+build methods are not tracked the way screen builders are.
+
 ### Layout by intent
 
 Components take `Gap` steps and `TextKind` roles, never pixels or text
@@ -160,8 +172,9 @@ Anything awkward goes back into the design.
 1. **Core** (built): state, resource, screen, components, check tool.
 2. **Every app needs** (built): forms and validation, auth guards,
    pagination and pull-to-refresh, walk-through steps in the check tool.
-3. **Quality:** localisation, responsive layout by size class, animation
-   defaults, richer theming.
+3. **Quality** (in progress): localisation (built), content width on wide
+   screens (built), responsive layout by size class, animation defaults,
+   richer theming, date and number formatting.
 4. **Device:** storage and secrets, permissions, offline with queued writes,
    notifications, background work.
 

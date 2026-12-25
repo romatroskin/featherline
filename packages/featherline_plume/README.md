@@ -6,6 +6,7 @@ screens and it shows every example of every screen:
 * at a device size (phone, small phone, tablet, or filling the window)
 * in light or dark
 * at normal, larger or double text size
+* in each of the app's languages, with `Plume(allScreens, locales: ['en', 'es'])`
 
 The screen in the frame is live. It can be tapped, typed into and navigated,
 and **Reset** puts it back as the example describes. Whatever is done in one

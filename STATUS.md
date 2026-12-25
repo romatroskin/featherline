@@ -24,6 +24,7 @@ agent, picks the project up next.
 | Resource | `packages/featherline/lib/src/core/resource.dart` |
 | Page-by-page lists | `packages/featherline/lib/src/core/paged.dart` |
 | Forms and validation | `packages/featherline/lib/src/core/form.dart` |
+| Languages | `packages/featherline/lib/src/core/locale.dart`, `packages/featherline/lib/src/ui/strings.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
 | Tokens and theme | `packages/featherline/lib/src/ui/tokens.dart` |
@@ -55,6 +56,14 @@ working folder.
 
 ## What is not verified
 
+* **Languages (layer 3, first piece).** `localized`, `setLocale`, built-in
+  component and rule texts in English and Spanish, right-to-left layout,
+  the check tool's `locales` option, Plume's language control, and the
+  example app translated into Spanish. The language logic has 6 tests
+  passing on Dart 3.14.5 with a stand-in runner. Everything on screen,
+  `test/language_test.dart`, and the example's check in two languages
+  (expected: 96 cases) type-check and have not been run. Spanish texts are
+  longer, so overflow in the check report is a real possibility.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
@@ -66,18 +75,19 @@ working folder.
 
 * `Input` has no selection handles. Copy and paste use the system menu on
   iOS only.
-* No localisation, offline
+* No offline
   storage or permissions.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
-* Built-in strings ("Back", "Try again", "Loading") are English.
+* Dates, numbers and currencies are not formatted per language.
+* Walk-through steps in the check tool run in one language only.
 
 ## Next
 
 1. Run `pub get` at the root and the Melos scripts; fix what the
    restructure turns up.
-2. Layer 3, starting with localisation.
+2. Run the language work; fix what the Spanish check turns up.
 3. The rest of layer 3: responsive layout by size class, animation defaults.
 4. Continuous integration that runs the Melos scripts on every pull request.
 5. Before going public: choose a licence, register the `puffpuff.dev`

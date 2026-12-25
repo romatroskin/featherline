@@ -49,6 +49,7 @@ class Plume extends StatefulWidget {
       PlumeSize.fill,
     ],
     this.textScales = const <double>[1, 1.3, 2],
+    this.locales = const <String>[],
   });
 
   /// The screens to browse, usually every screen of the app.
@@ -65,6 +66,10 @@ class Plume extends StatefulWidget {
 
   /// The text sizes offered, as multiples of the normal size.
   final List<double> textScales;
+
+  /// The languages offered, as tags such as `en` and `es`. With none, the
+  /// preview uses the language in effect and no language control shows.
+  final List<String> locales;
 
   @override
   State<Plume> createState() => _PlumeState();
@@ -84,6 +89,7 @@ class _PlumeState extends State<Plume> {
   /// phone frame drawn inside a phone is too small to read.
   int? _size;
   int _textScale = 0;
+  int _locale = 0;
   bool _browsing = false;
 
   /// Changes whenever the preview should start over from scratch.
@@ -137,6 +143,10 @@ class _PlumeState extends State<Plume> {
 
   void _enter(Screen screen, Example example) {
     _journal = openJournal();
+    // Inside the journal, so leaving the example puts the language back too.
+    if (widget.locales.isNotEmpty) {
+      setLocale(widget.locales[_locale]);
+    }
     for (final Override override in example.overrides) {
       override.apply();
     }
@@ -271,6 +281,15 @@ class _PlumeState extends State<Plume> {
           'Text ×${_trim(widget.textScales[i])}',
           selected: i == _textScale,
           onTap: () => setState(() => _textScale = i),
+        ),
+      for (var i = 0; i < widget.locales.length; i++)
+        _Toggle(
+          widget.locales[i].toUpperCase(),
+          selected: i == _locale,
+          onTap: () => setState(() {
+            _locale = i;
+            setLocale(widget.locales[i]);
+          }),
         ),
       Button('Reset', kind: .secondary, onTap: _reset),
     ];

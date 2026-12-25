@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 
 import '../core/resource.dart';
 import '../core/route_pattern.dart';
+import 'strings.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -343,6 +344,7 @@ class App extends StatelessWidget {
     this.title = '',
     this.light = Tokens.light,
     this.dark = Tokens.dark,
+    this.strings = const <String, FeatherlineStrings>{},
   });
 
   /// The first screen.
@@ -359,6 +361,10 @@ class App extends StatelessWidget {
 
   /// Design tokens for dark mode.
   final Tokens dark;
+
+  /// Texts of Featherline's own components (Back, Try again and so on) for
+  /// languages beyond the built-in English and Spanish, by language tag.
+  final Map<String, FeatherlineStrings> strings;
 
   Widget? _resolve(String? location) {
     if (location == null) {
@@ -393,9 +399,14 @@ class App extends StatelessWidget {
           if (view != null && home.pattern.match(location) == null) _route(view, location),
         ];
       },
-      builder: (BuildContext context, Widget? child) => TokenSurface(
-        tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
-        child: child!,
+      builder: (BuildContext context, Widget? child) => SystemLocaleSync(
+        child: LanguageScope(
+          strings: strings,
+          child: TokenSurface(
+            tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
+            child: child!,
+          ),
+        ),
       ),
     );
   }
@@ -415,9 +426,13 @@ class Preview extends StatefulWidget {
     required this.child,
     this.textScale,
     this.framed = false,
+    this.strings = const <String, FeatherlineStrings>{},
   });
 
   final Tokens tokens;
+
+  /// Component texts for languages beyond the built-in ones, as on [App].
+  final Map<String, FeatherlineStrings> strings;
 
   /// The screen to show. It is read once, when the preview first appears;
   /// to show a different screen, give the new [Preview] a different key.
@@ -480,7 +495,10 @@ class _PreviewState extends State<Preview> {
           }
           return MediaQuery(
             data: media,
-            child: TokenSurface(tokens: tokens, child: navigator!),
+            child: LanguageScope(
+              strings: widget.strings,
+              child: TokenSurface(tokens: tokens, child: navigator!),
+            ),
           );
         },
       ),

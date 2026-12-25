@@ -29,3 +29,14 @@ carries a `step` field such as `2: see "Give the todo a title"`.
 
 Whatever a case changes, by typing, tapping or loading, is undone before the
 next case runs.
+
+## Several languages
+
+```dart
+void main() => checkScreens(allScreens, locales: ['en', 'es']);
+```
+
+Every case then runs in each language, which catches a translation that no
+longer fits its button or line. Problems carry a `locale` field.
+Walk-through steps name controls by their visible text, so they run in the
+first language only.
