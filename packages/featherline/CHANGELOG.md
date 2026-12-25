@@ -17,6 +17,10 @@
 * Serialization: `shape` describes a type once for writing and reading
   JSON, with `listOf`, `mapOf`, `date`, `decimal` and `oneOf`. `stored`,
   `resource` and `queued` take `shape:`.
+* Building blocks for your own components: `Pressable`, `Box` and
+  `Tokens.focusRing`.
+* `Tokens.button` and `Tokens.input` restyle every button and field in one
+  place.
 * `ListOf` rows follow the state they read.
 * Text in a `Row` wraps instead of overflowing.
 

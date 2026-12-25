@@ -177,6 +177,15 @@ One obvious name per concept matters more for generated code than avoiding a
 clash. Raw Flutter is reached with
 `import 'package:flutter/widgets.dart' as fl;`.
 
+### Components are few; the pieces they are made of are public
+
+Featherline will never ship every component an app needs. Instead of
+growing the list without end, the parts the built-in ones are made of,
+`Pressable`, `Box` and the tokens, are public, so a component written in an
+app gets the same accessibility and theming and is judged by the same
+check. Restyling goes through `Tokens` (`ButtonLook`, `InputLook`) so that a
+brand is one value and no screen carries style.
+
 ### A type's JSON is described once, as a value
 
 Dart apps cannot inspect their own types, and the language feature that
