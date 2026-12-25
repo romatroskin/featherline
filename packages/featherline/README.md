@@ -18,6 +18,7 @@ Three primitives:
 | `screen(path, build)` | A destination with a path and examples | `final home = screen('/', () => Page(...));` |
 
 Supporting functions: `computed`, `effect`, `batch`, `untracked`,
+`stored` (state that survives restarts),
 `screenOf<A>` (a screen with one argument), `guard`, `example`, `back`,
 `localized` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
@@ -261,6 +262,34 @@ and a checkbox fills, all over `Tokens.motion` (200 ms by default). Set it
 to `Duration.zero` to turn them off. They are also off when the device asks
 for reduced motion.
 
+### Saved state
+
+```dart
+final theme = stored('theme', 'system');
+theme.set('dark');   // saved; still 'dark' after the app restarts
+```
+
+`stored` is `state` that outlives the app. Text, numbers, booleans and null
+work as they are; anything else says how to become JSON and back:
+
+```dart
+final recent = stored<List<String>>(
+  'recent',
+  const [],
+  fromJson: (json) => (json as List).cast<String>(),
+);
+```
+
+There is nothing to set up: `App` reads saved values before it shows the
+first screen. Under `flutter test`, in examples and in Plume, saved state
+stays in memory, and `App(store: MemoryStore({'theme': '"dark"'}))` starts
+a test from chosen values. `clear()` forgets a value. If the device's
+storage fails, the app keeps working in memory and `storeError()` says what
+went wrong.
+
+It is for small things such as settings and drafts. It is not encrypted, so
+do not keep passwords or tokens in it.
+
 ### Reaching raw Flutter
 
 Featherline uses the names `Page`, `Column`, `Row` and `Text`. To use Flutter's own
@@ -295,7 +324,8 @@ looks the way it does.
 
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
-* No offline storage or permissions yet; those are layer 4.
+* No secrets, permissions or offline queue yet; those are the rest of
+  layer 4.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who

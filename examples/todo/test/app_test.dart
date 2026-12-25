@@ -132,4 +132,31 @@ void main() {
     loaded.restore();
     journal.rollback();
   });
+
+  testWidgets('changes are saved and come back on the next start', (WidgetTester tester) async {
+    usePhone(tester);
+    final store = MemoryStore();
+    final Override loaded = todos.withData(sampleTodos);
+    loaded.apply();
+
+    await tester.pumpWidget(App(title: 'Todos', home: todoList, screens: allScreens, store: store));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(store.read('todos'), isNull);
+
+    await tester.tap(find.byType(Check).first);
+    await tester.pump();
+    expect(store.read('todos'), contains('"title":"Buy milk","done":true'));
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    loaded.restore();
+
+    // A new store with the same contents stands in for a restart.
+    useStore(MemoryStore());
+    expect(savedTodos(), isNull);
+    useStore(MemoryStore(store.contents));
+    expect(savedTodos()!.first.done, isTrue);
+    expect(savedTodos()!.length, sampleTodos.length);
+
+    useStore(MemoryStore());
+  });
 }

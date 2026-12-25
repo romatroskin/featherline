@@ -75,6 +75,13 @@ const List<String> appLocales = <String>['en', 'es'];
 
 class const Todo(final int id, final String title, final bool done, [final String notes = '']) {
   Todo toggled() => Todo(id, title, !done, notes);
+
+  Map<String, Object?> toJson() => {'id': id, 'title': title, 'done': done, 'notes': notes};
+
+  static Todo fromJson(Object? json) {
+    final map = json as Map<String, Object?>;
+    return Todo(map['id']! as int, map['title']! as String, map['done']! as bool, map['notes']! as String);
+  }
 }
 
 const List<Todo> sampleTodos = <Todo>[
@@ -83,10 +90,19 @@ const List<Todo> sampleTodos = <Todo>[
   Todo(3, 'Plan the trip to Oaxaca', false, 'Flights first, then the hotel.'),
 ];
 
+/// The todos as they were last changed on this device. They are saved on
+/// every change and are still there after the app restarts.
+final savedTodos = stored<List<Todo>?>(
+  'todos',
+  null,
+  toJson: (all) => all?.map((t) => t.toJson()).toList(),
+  fromJson: (json) => (json as List<Object?>?)?.map(Todo.fromJson).toList(),
+);
+
 /// Stands in for a real backend so the example runs anywhere.
 Future<List<Todo>> fetchTodos() async {
   await Future<void>.delayed(const Duration(milliseconds: 600));
-  return sampleTodos;
+  return savedTodos.peek() ?? sampleTodos;
 }
 
 // --- State ----------------------------------------------------------------
@@ -100,9 +116,10 @@ final visibleTodos = computed(() {
   return text.isEmpty ? all : all.where((t) => t.title.toLowerCase().contains(text)).toList();
 });
 
-void toggle(Todo todo) => todos.mutate(
-  (all) => <Todo>[for (final t in all) t.id == todo.id ? t.toggled() : t],
-);
+void toggle(Todo todo) {
+  todos.mutate((all) => <Todo>[for (final t in all) t.id == todo.id ? t.toggled() : t]);
+  savedTodos.set(todos.data);
+}
 
 // --- New todo form --------------------------------------------------------
 
@@ -118,6 +135,7 @@ final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
     final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
     return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim())];
   });
+  savedTodos.set(todos.data);
   newTodoForm.reset();
   back();
 });

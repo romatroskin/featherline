@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+* Saved state: `stored('key', initial)` is state that is saved when it
+  changes and restored on the next start. `App` opens the device's storage
+  by itself; tests and previews stay in memory.
+* `ListOf` rows follow the state they read.
+
 ## 0.2.0
 
 First release.

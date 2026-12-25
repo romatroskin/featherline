@@ -26,6 +26,7 @@ agent, picks the project up next.
 | Forms and validation | `packages/featherline/lib/src/core/form.dart` |
 | Dates, numbers, money | `packages/featherline/lib/src/core/format.dart` |
 | Languages | `packages/featherline/lib/src/core/locale.dart`, `packages/featherline/lib/src/ui/strings.dart` |
+| Saved state | `packages/featherline/lib/src/core/storage.dart`, `packages/featherline/lib/src/ui/device_store.dart` |
 | Route matching | `packages/featherline/lib/src/core/route_pattern.dart` |
 | Contrast maths | `packages/featherline/lib/src/core/contrast.dart` |
 | Tokens and theme | `packages/featherline/lib/src/ui/tokens.dart` |
@@ -55,6 +56,7 @@ working folder.
 | One accessibility node per control | `test/semantics_test.dart` passing, in an app and in a preview. The duplicate entries seen in the simulator therefore come from how the simulator window lists elements, not from Featherline. |
 | Languages | `test/language_test.dart` passing: app texts, component texts and rule messages change together, and a right-to-left language mirrors the layout. Example check clean in English and Spanish: `{"ok":true,"screens":3,"cases":96,"problems":[]}`. In Plume on the simulator, switching to ES changed a pushed screen in place, including the built-in Back button. |
 | Continuous integration | The workflow ran on GitHub (Linux, Flutter 3.50.4) and passed: analyze, test and check. This is the first run of the suites on a machine other than the owner's Mac. |
+| Saved state | Core tests passing: restore, save, custom types, unreadable values, clear, failures. `test/storage_test.dart` runs the app over the storage plugin's in-memory stand-in: restore before the first screen, save on change, and the next start sees it. **Not yet run on a device**, where the real plugin stores the values. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -64,6 +66,9 @@ working folder.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
+* **Saved state on a device.** Tests use the plugin's in-memory stand-in.
+  Whether values survive a real restart on iOS has to be tried in the
+  simulator: tick a todo, stop the app, start it again.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
   confirmed on a device.
@@ -72,8 +77,9 @@ working folder.
 
 * `Input` has no selection handles. Copy and paste use the system menu on
   iOS only.
-* No offline
-  storage or permissions.
+* Saved state is not encrypted and has no versioning: a value saved in a
+  shape the app can no longer read falls back to the starting value.
+* No secrets, permissions, offline queue or notifications yet.
 * Form fields are text and boolean. No pickers or multi-line input.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
@@ -88,7 +94,8 @@ working folder.
 ## Next
 
 1. Before going public (see the checklist below).
-2. Layer 4: storage and secrets, permissions, offline, notifications.
+2. Layer 4, continued: secrets, permissions, offline, notifications. Saved
+   state is done.
 4. Quill, the inspector, and Preen, the token designer.
 
 ## Before going public

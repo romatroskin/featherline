@@ -9,3 +9,4 @@ export 'src/core/paged.dart';
 export 'src/core/reactive.dart';
 export 'src/core/resource.dart';
 export 'src/core/route_pattern.dart';
+export 'src/core/storage.dart';
