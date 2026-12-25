@@ -4,6 +4,11 @@ version: 0.2.0
 publish_to: none
 homepage: https://featherline.puffpuff.dev
 repository: https://github.com/romatroskin/featherline
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - ui
+  - framework
+  - state-management
 
 environment:
   sdk: ^3.13.0
