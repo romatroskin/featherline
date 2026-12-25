@@ -42,27 +42,19 @@ working folder.
 
 | What | Evidence |
 |---|---|
-| Framework tests: core, forms, paging, journal, input, guards, paged list | 55 of 55 passing. Includes tapping an input to open the keyboard, a guard revealing and hiding a screen, and a list loading page two and refreshing on pull. |
+| Framework tests: core, forms, paging, journal, input, guards, paged list, preview, layout, semantics | 64 of 64 passing. Includes tapping an input to open the keyboard, a guard revealing and hiding a screen, and a list loading page two and refreshing on pull. |
 | Example app: interaction tests and check tool | 54 of 54 passing. Check report `{"ok":true,"screens":3,"cases":48,"problems":[]}`. |
 | Walk-through steps | The three walk-throughs in the example (search, open a todo and go back, save an empty form then fix it) pass inside the 48 cases. |
 | Workspace and Melos | `pub get` at the root resolves; `melos run test` and `melos run check` complete and write their reports. `melos run analyze` has not been reported. |
 | Plume on the iOS simulator | Opened with `melos run plume` and operated remotely: switching examples across screens, light and dark, text x2, the Fill and Tablet sizes, navigation inside the frame, toggling a checkbox, Reset undoing it, the failed and invalid-form states, and the Screens list all behaved correctly. Typing was not tried. |
 | Plume and preview tests | `plume_test.dart` (wide and phone-width) and `preview_test.dart` passing under `melos run test`: 57 framework tests, 3 Plume. |
 | Plume fixes on the iOS simulator | After the fix, the gallery's own buttons appear in the accessibility listing while a screen is previewed; on the phone the preview fills its space under one scrolling row of controls. Seen by operating the simulator remotely. |
+| Content width | `test/layout_test.dart` passing: content is at most 640 wide and centred at 1200, full width on a phone, and `fullWidth` opts out. Not yet looked at on a device. |
+| One accessibility node per control | `test/semantics_test.dart` passing, in an app and in a preview. The duplicate entries seen in the simulator therefore come from how the simulator window lists elements, not from Featherline. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Content width.** `Page` now keeps its content to `Tokens.contentWidth`
-  (640 by default) and centres it on wide screens; `fullWidth: true` opts
-  out. `test/layout_test.dart` type-checks and has not been run.
-* **Duplicate accessibility entries.** In the simulator's accessibility
-  listing every control appeared twice, in Plume's own chrome as well as in
-  previewed screens, so it is not specific to previews. `test/semantics_test.dart`
-  counts the nodes Flutter itself produces for each control, in an app and
-  in a preview, expecting exactly one. If it passes, the duplication is in
-  how the simulator window lists elements; if it fails, it names the
-  control. Not run yet.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
@@ -85,9 +77,8 @@ working folder.
 
 1. Run `pub get` at the root and the Melos scripts; fix what the
    restructure turns up.
-2. Run the Plume test and open the gallery (`melos run plume`); fix what it
-   turns up.
-3. Layer 3: localisation, responsive layout, animation defaults.
+2. Layer 3, starting with localisation.
+3. The rest of layer 3: responsive layout by size class, animation defaults.
 4. Continuous integration that runs the Melos scripts on every pull request.
 5. Before going public: choose a licence, register the `puffpuff.dev`
    publisher on pub.dev, publish a first version to claim the name.
@@ -99,10 +90,16 @@ fvm flutter pub get                  # once, at the repository root
 fvm dart run melos run analyze
 fvm dart run melos run test          # writes build/test_report.json per package
 fvm dart run melos run check         # writes examples/todo/build/featherline_check.json
-fvm dart run melos run plume         # opens the example app in the gallery
 ```
 
-Or without Melos:
+To open the gallery, run Flutter directly. Started through Melos, `flutter
+run` does not receive key presses, so `r`, `R` and `q` do nothing:
+
+```sh
+cd examples/todo && fvm flutter run -t lib/plume.dart
+```
+
+Or the tests without Melos:
 
 ```sh
 cd packages/featherline && fvm flutter test --file-reporter json:build/test_report.json
