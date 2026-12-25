@@ -785,6 +785,84 @@ void main() {
     });
   });
 
+  group('formatting', () {
+    // Some languages separate parts with non-breaking spaces, and which kind
+    // has changed between versions of the formatting data.
+    String plain(String s) => s.replaceAll('\u00a0', ' ').replaceAll('\u202f', ' ');
+    final day = DateTime(2026, 12, 25, 14, 5);
+
+    test('dates follow the language and the chosen style', () {
+      final journal = openJournal();
+      setLocale('en');
+      expect(formatDate(day), 'Dec 25, 2026');
+      expect(formatDate(day, style: .short), '12/25/2026');
+      expect(formatDate(day, style: .long), 'December 25, 2026');
+      expect(formatDate(day, style: .full), 'Friday, December 25, 2026');
+      setLocale('en-GB');
+      expect(formatDate(day, style: .short), '25/12/2026');
+      setLocale('es');
+      expect(formatDate(day, style: .long), '25 de diciembre de 2026');
+      expect(formatDate(day, style: .full), startsWith('viernes'));
+      journal.rollback();
+    });
+
+    test('times use 12 or 24 hours as the language prefers', () {
+      final journal = openJournal();
+      setLocale('en');
+      expect(plain(formatTime(day)), '2:05 PM');
+      setLocale('es');
+      expect(formatTime(day), '14:05');
+      setLocale('en');
+      expect(plain(formatDateTime(day)), 'Dec 25, 2026 2:05 PM');
+      journal.rollback();
+    });
+
+    test('numbers use the grouping and decimal marks of the place', () {
+      final journal = openJournal();
+      setLocale('en');
+      expect(formatNumber(1234567.891), '1,234,567.891');
+      expect(formatNumber(3, decimals: 2), '3.00');
+      expect(formatPercent(0.256), '26%');
+      expect(formatCompact(1234567), '1.23M');
+      setLocale('es');
+      expect(formatNumber(1234567.891), '1.234.567,891');
+      expect(formatNumber(3, decimals: 2), '3,00');
+      // Mexico writes numbers the other way round from Spain.
+      setLocale('es-MX');
+      expect(formatNumber(1234567.891), '1,234,567.891');
+      journal.rollback();
+    });
+
+    test('money is written the way the language writes it', () {
+      final journal = openJournal();
+      setLocale('en');
+      expect(formatMoney(1234.5, 'USD'), r'$1,234.50');
+      expect(formatMoney(1234.5, 'EUR'), '€1,234.50');
+      setLocale('es');
+      expect(plain(formatMoney(1234.5, 'EUR')), '1.234,50 €');
+      journal.rollback();
+    });
+
+    test('a language without formatting data falls back to English', () {
+      final journal = openJournal();
+      setLocale('xx');
+      expect(formatDate(day), 'Dec 25, 2026');
+      expect(formatNumber(1234.5), '1,234.5');
+      journal.rollback();
+    });
+
+    test('formatted values update when the language changes', () {
+      final journal = openJournal();
+      setLocale('en');
+      final seen = <String>[];
+      final e = effect(() => seen.add(formatNumber(1234.5)));
+      setLocale('es');
+      expect(seen, ['1,234.5', '1.234,5']);
+      e.dispose();
+      journal.rollback();
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');
