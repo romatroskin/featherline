@@ -19,4 +19,4 @@ dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
-  featherline: ^0.2.0
+  featherline: ^0.3.0
