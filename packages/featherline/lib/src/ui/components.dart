@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' hide Column, Page, Row, Text;
+import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
 import '../core/form.dart';
@@ -405,6 +405,259 @@ class Check extends StatelessWidget {
   }
 }
 
+/// An on/off switch. Use it for a setting that takes effect at once; use
+/// [Check] for something the user confirms later, such as a form.
+class Switch extends StatelessWidget {
+  const Switch(this.value, {super.key, required this.label, required this.onChanged});
+
+  final bool value;
+
+  /// What screen readers announce.
+  final String label;
+  final ValueChanged<bool>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final ValueChanged<bool>? onChanged = this.onChanged;
+    return MergeSemantics(
+      child: Semantics(
+        toggled: value,
+        enabled: onChanged != null,
+        label: label,
+        child: Pressable(
+          onTap: onChanged == null ? null : () => onChanged(!value),
+          builder: (BuildContext context, bool focused) => Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: AnimatedContainer(
+              duration: _motion(context),
+              width: 52,
+              height: 32,
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                color: value ? tokens.primary : tokens.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: focused ? tokens.text : (value ? tokens.primary : tokens.muted),
+                  width: 2,
+                ),
+              ),
+              child: AnimatedAlign(
+                duration: _motion(context),
+                alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: value ? tokens.onPrimary : tokens.muted,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const SizedBox(width: 22, height: 22),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One choice out of a few, shown as a list of options with the chosen one
+/// marked. Bound to a piece of state, like [Input].
+///
+/// ```dart
+/// final sort = state(Sort.newest);
+///
+/// Choose(sort, label: 'Sort by', options: {
+///   Sort.newest: 'Newest first',
+///   Sort.oldest: 'Oldest first',
+/// })
+/// ```
+class Choose<T> extends StatelessWidget {
+  const Choose(this.value, {super.key, required this.label, required this.options, this.enabled = true});
+
+  /// The state holding the chosen option.
+  final Cell<T> value;
+
+  /// Shown above the options and announced with them.
+  final String label;
+
+  /// Every option with the text to show for it, in order.
+  final Map<T, String> options;
+
+  /// Whether the user can change the choice.
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    return Semantics(
+      container: true,
+      label: label,
+      explicitChildNodes: true,
+      child: fl.Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          ExcludeSemantics(child: Text(label, kind: .caption)),
+          // The options follow the state on their own; a component's build
+          // is not tracked.
+          Watch(() {
+            final T chosen = value();
+            return fl.Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                for (final MapEntry<T, String> option in options.entries)
+                  MergeSemantics(
+                    child: Semantics(
+                      inMutuallyExclusiveGroup: true,
+                      checked: option.key == chosen,
+                      enabled: enabled,
+                      child: Pressable(
+                        onTap: enabled ? () => value.set(option.key) : null,
+                        builder: (BuildContext context, bool focused) => DecoratedBox(
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(tokens.radius),
+                            border: tokens.focusRing(focused),
+                          ),
+                          child: fl.Row(
+                            children: <Widget>[
+                              AnimatedContainer(
+                                duration: _motion(context),
+                                width: 24,
+                                height: 24,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: tokens.background,
+                                  border: Border.all(
+                                    color: option.key == chosen ? tokens.primary : tokens.muted,
+                                    width: option.key == chosen ? 7 : 2,
+                                  ),
+                                ),
+                              ),
+                              SizedBox(width: tokens.size(.sm)),
+                              Flexible(child: Text(option.value)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          }),
+        ],
+      ),
+    );
+  }
+}
+
+/// An icon in the app's colours. Featherline ships no icon set of its own:
+/// pass icon data from any icon package, such as `CupertinoIcons.add` from
+/// `cupertino_icons`.
+///
+/// An icon that means something on its own needs a [label] for screen
+/// readers. One that sits beside text saying the same thing does not.
+class Icon extends StatelessWidget {
+  const Icon(this.icon, {super.key, this.label, this.size = 24, this.color});
+
+  final IconData icon;
+
+  /// What screen readers announce, or null when the icon is decoration.
+  final String? label;
+
+  /// Width and height in logical pixels.
+  final double size;
+
+  /// Overrides the text colour.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => fl.Icon(
+    icon,
+    size: size,
+    color: color ?? TokenTheme.of(context).text,
+    semanticLabel: label,
+  );
+}
+
+/// A picture from the network or from the app's assets.
+///
+/// ```dart
+/// Image('https://example.com/cover.jpg', label: 'Album cover', height: 180)
+/// Image('assets/logo.png', label: null)   // decoration
+/// ```
+///
+/// A source starting with `http` is loaded from the network; anything else
+/// is an asset. While it loads, and if it cannot be loaded, a quiet
+/// placeholder of the same size is shown instead of an error.
+///
+/// [label] is required so the decision is always made: text that describes
+/// the picture for screen readers, or null when it is decoration.
+class Image extends StatelessWidget {
+  const Image(
+    this.source, {
+    super.key,
+    required this.label,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.rounded = true,
+  });
+
+  /// A web address or an asset path.
+  final String source;
+
+  /// A description for screen readers, or null for decoration.
+  final String? label;
+
+  final double? width;
+  final double? height;
+
+  /// How the picture fills its box.
+  final BoxFit fit;
+
+  /// Whether the corners follow [Tokens.radius].
+  final bool rounded;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    Widget placeholder() => SizedBox(
+      width: width,
+      height: height,
+      child: ColoredBox(color: tokens.surface),
+    );
+    final Widget picture = source.startsWith('http')
+        ? fl.Image.network(
+            source,
+            width: width,
+            height: height,
+            fit: fit,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => placeholder(),
+            loadingBuilder: (_, Widget child, ImageChunkEvent? progress) =>
+                progress == null ? child : placeholder(),
+          )
+        : fl.Image.asset(
+            source,
+            width: width,
+            height: height,
+            fit: fit,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => placeholder(),
+          );
+    final Widget clipped = rounded
+        ? ClipRRect(borderRadius: BorderRadius.circular(tokens.radius), child: picture)
+        : picture;
+    final String? label = this.label;
+    return label == null
+        ? ExcludeSemantics(child: clipped)
+        : Semantics(image: true, label: label, child: clipped);
+  }
+}
+
 class _TickPainter extends CustomPainter {
   const _TickPainter(this.color);
 
@@ -515,17 +768,35 @@ class Tile extends StatelessWidget {
   }
 }
 
-/// A single-line text field bound to a piece of state. [label] is shown
-/// above the field and announced by screen readers.
+/// What a text field is for. It picks the keyboard and, for a password,
+/// hides what is typed.
+enum InputKind { text, email, number, phone, url, password }
+
+/// A text field bound to a piece of state. [label] is shown above the field
+/// and announced by screen readers.
 ///
 /// Given a form field (see `field`), it also shows the field's error
 /// underneath once the user has left the field or tried to submit.
 class Input extends StatefulWidget {
-  const Input(this.value, {super.key, required this.label, this.hint});
+  const Input(
+    this.value, {
+    super.key,
+    required this.label,
+    this.hint,
+    this.kind = InputKind.text,
+    this.lines = 1,
+  }) : assert(lines >= 1, 'A field has at least one line.');
 
   final Cell<String> value;
   final String label;
   final String? hint;
+
+  /// What the field is for.
+  final InputKind kind;
+
+  /// How many lines tall the field starts. With more than one, Return adds
+  /// a line and the field grows with its text.
+  final int lines;
 
   @override
   State<Input> createState() => _InputState();
@@ -669,9 +940,23 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           cursorColor: tokens.primary,
                           backgroundCursorColor: tokens.muted,
                           selectionColor: tokens.primary.withValues(alpha: 0.3),
-                          keyboardType: TextInputType.text,
+                          keyboardType: widget.lines > 1
+                              ? TextInputType.multiline
+                              : switch (widget.kind) {
+                                  .text => TextInputType.text,
+                                  .email => TextInputType.emailAddress,
+                                  .number => const TextInputType.numberWithOptions(decimal: true, signed: true),
+                                  .phone => TextInputType.phone,
+                                  .url => TextInputType.url,
+                                  .password => TextInputType.visiblePassword,
+                                },
+                          maxLines: widget.lines > 1 ? null : 1,
+                          minLines: widget.lines > 1 ? widget.lines : null,
+                          obscureText: widget.kind == InputKind.password && widget.lines == 1,
+                          autocorrect: widget.kind == InputKind.text,
+                          enableSuggestions: widget.kind == InputKind.text,
                           inputFormatters: <TextInputFormatter>[
-                            FilteringTextInputFormatter.singleLineFormatter,
+                            if (widget.lines == 1) FilteringTextInputFormatter.singleLineFormatter,
                           ],
                           onChanged: widget.value.set,
                         ),
