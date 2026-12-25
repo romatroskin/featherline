@@ -10,6 +10,7 @@ This repository holds the framework, its tools and an example app.
 |---|---|
 | [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, guards, paged lists, components. Start with its README. |
 | [`packages/featherline_check`](packages/featherline_check) | The check tool: renders every example of every screen, walks through its steps, reports problems as JSON. |
+| [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications: connects `notify` to the device. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: browse every screen and example at any device size, theme and text size. |
 | [`examples/todo`](examples/todo) | A todo app built with Featherline. |
 | [`DESIGN.md`](DESIGN.md) | Why the API looks the way it does. |
