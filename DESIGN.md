@@ -115,6 +115,17 @@ when valid, never twice at once, and keeps what it throws.
 Rule names avoid words apps use for variables (`validEmail`, not `email`),
 since `final email = field('', [email()])` would not compile.
 
+### Walk-throughs are data, and every case is undone
+
+An example can carry steps: tap, enter, see, gone. They are plain values in
+app code, so the app never imports a test library, and the check tool
+interprets them. Steps find controls the way a person does, by visible text
+or label, which also keeps them readable to an agent.
+
+Each check case runs inside a journal that records every state change and
+rolls all of it back afterwards. Cases cannot affect each other, whatever
+they type, tap or load.
+
 ### Layout by intent
 
 Components take `Gap` steps and `TextKind` roles, never pixels or text
@@ -145,9 +156,8 @@ Each layer is tested by building a real app on it before the next begins.
 Anything awkward goes back into the design.
 
 1. **Core** (built): state, resource, screen, components, check tool.
-2. **Every app needs** (in progress): forms and validation (built), auth
-   guards (built), pagination and pull-to-refresh (built), tap-through tests
-   in the check tool.
+2. **Every app needs** (built): forms and validation, auth guards,
+   pagination and pull-to-refresh, walk-through steps in the check tool.
 3. **Quality:** localisation, responsive layout by size class, animation
    defaults, richer theming.
 4. **Device:** storage and secrets, permissions, offline with queued writes,

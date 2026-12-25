@@ -132,6 +132,22 @@ final todoList = screen('/', () => ..., examples: [
 void main() => checkScreens([todoList, todoDetail]);
 ```
 
+An example can also walk through the screen. The check tool performs each
+step and re-checks everything after it:
+
+```dart
+example('save empty').then([
+  .tap('Save'),
+  .see('Give the todo a title'),
+  .enter('Title', 'Water the plants'),
+  .gone('Give the todo a title'),
+])
+```
+
+`tap` finds a control by its text, or a checkbox by its label. `enter` finds
+an input by its label. Navigation works inside a walk-through. Whatever a
+case changes is undone before the next one runs.
+
 `flutter test` then renders every example at phone and tablet size in light
 and dark, and prints one line starting with `FEATHERLINE_CHECK` holding JSON (also
 written to `build/featherline_check.json`):
@@ -144,7 +160,8 @@ written to `build/featherline_check.json`):
 ```
 
 Problem kinds: `exception`, `overflow`, `tap-target`, `label`, `contrast`,
-`tokens`, `no-examples`.
+`tokens`, `no-examples`, `step`. A problem found during a walk-through also
+carries a `step` field such as `2: see "Give the todo a title"`.
 
 ### Theming
 

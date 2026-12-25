@@ -19,6 +19,7 @@ _Observer? _current;
 int _batchDepth = 0;
 bool _flushing = false;
 final List<Effect> _pending = <Effect>[];
+Map<Cell<Object?>, void Function()>? _journal;
 
 abstract class _Source {
   final Set<_Observer> _observers = <_Observer>{};
@@ -114,6 +115,14 @@ class Cell<T> extends _Source implements Readable<T> {
   void set(T next) {
     if (identical(next, _value) || next == _value) {
       return;
+    }
+    final Map<Cell<Object?>, void Function()>? journal = _journal;
+    if (journal != null && !journal.containsKey(this)) {
+      final T before = _value;
+      journal[this] = () {
+        _value = before;
+        _notify();
+      };
     }
     _value = next;
     _notify();
@@ -267,6 +276,39 @@ R batch<R>(R Function() body) {
     _batchDepth--;
     _flush();
   }
+}
+
+/// A record of every state change made while it is open, so that all of it
+/// can be undone at once. The check tool wraps each case in one, which keeps
+/// what a case types, taps or loads from leaking into the next case.
+class Journal {
+  Journal._(this._previous);
+
+  final Map<Cell<Object?>, void Function()>? _previous;
+  final Map<Cell<Object?>, void Function()> _undo = <Cell<Object?>, void Function()>{};
+  bool _open = true;
+
+  /// Puts every changed value back to what it was when the journal was
+  /// opened, and closes the journal. Safe to call more than once.
+  void rollback() {
+    if (!_open) {
+      return;
+    }
+    _open = false;
+    _journal = _previous;
+    batch(() {
+      for (final void Function() undo in _undo.values) {
+        undo();
+      }
+    });
+  }
+}
+
+/// Starts recording state changes. Call [Journal.rollback] to undo them.
+Journal openJournal() {
+  final journal = Journal._(_journal);
+  _journal = journal._undo;
+  return journal;
 }
 
 /// Runs [body] without subscribing to anything it reads.

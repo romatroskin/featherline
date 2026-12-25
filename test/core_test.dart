@@ -644,6 +644,65 @@ void main() {
     });
   });
 
+  group('journal', () {
+    test('rollback undoes every change made while open', () {
+      final a = state(1);
+      final b = state('x');
+      final title = field('', [required()]);
+      final doubled = computed(() => a() * 2);
+      expect(doubled(), 2);
+
+      final journal = openJournal();
+      a.set(2);
+      a.set(3);
+      b.set('y');
+      title.set('typed');
+      title.touch();
+      expect(doubled(), 6);
+      journal.rollback();
+
+      expect(a(), 1);
+      expect(b(), 'x');
+      expect(title(), '');
+      expect(title.isTouched, false);
+      expect(doubled(), 2);
+    });
+
+    test('changes after rollback are kept, and rollback is safe to repeat', () {
+      final a = state(1);
+      final journal = openJournal();
+      a.set(2);
+      journal.rollback();
+      a.set(5);
+      journal.rollback();
+      expect(a(), 5);
+    });
+
+    test('observers are told about the rollback', () {
+      final a = state(1);
+      final seen = <int>[];
+      final e = effect(() => seen.add(a()));
+      final journal = openJournal();
+      a.set(2);
+      journal.rollback();
+      expect(seen, [1, 2, 1]);
+      e.dispose();
+    });
+
+    test('a resource changed during a journal goes back to its earlier state', () async {
+      final r = resource(() async => <int>[1]);
+      final shown = r.withData([7, 8]);
+      final journal = openJournal();
+      shown.apply();
+      r.mutate((l) => [...l, 9]);
+      expect(r.data, [7, 8, 9]);
+      shown.restore();
+      journal.rollback();
+      expect(r.peek(), isA<Loading<List<int>>>());
+      r.dispose();
+    });
+  });
+
   group('routes', () {
     test('match and fill', () {
       final p = RoutePattern('/todos/:id');

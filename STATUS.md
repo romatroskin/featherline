@@ -1,6 +1,6 @@
 # Featherline status
 
-Last updated: 2026-12-25. Renamed from Kite to Featherline. Layer 1 confirmed. Layer 2: forms, guards and paging confirmed; tap-through steps in the check tool remain.
+Last updated: 2026-12-25. Renamed from Kite to Featherline. Layers 1 and 2 built. Everything confirmed except the walk-through steps in the check tool, which are written but not run.
 
 Keep this file current. It is the handover note for whoever, person or
 agent, picks the project up next.
@@ -39,16 +39,17 @@ agent, picks the project up next.
 | Every layer 1 example state renders | `flutter test` in `example/`: 28 cases and the token check, report `{"ok":true,"screens":2,"cases":28,"problems":[]}`, read from `example/build/featherline_check.json`. |
 | `Input` focuses on tap and stays in step with state | `test/input_test.dart`, reported passing. The owner reports the keyboard opening on tap in the iOS simulator. |
 | App interactions: search, toggle, open, back | `example/test/app_test.dart` first test, passing in `example/build/test_report.json`. |
-| Root tests: core, forms, paging, input, guards, paged list | `flutter test` in the repo root on Flutter 3.50.4, 51 of 51 passing in `build/test_report.json`, including the test that scrolls to load page two and pulls down to refresh. |
+| Root tests: core, forms, paging, input, guards, paged list | `flutter test` in the repo root on Flutter 3.50.4, 51 of 51 passing in `build/test_report.json` after the rename, including the test that scrolls to load page two and pulls down to refresh. |
+| Example app after the rename | 46 of 46 passing in `example/build/test_report.json`; check report `{"ok":true,"screens":3,"cases":40,"problems":[]}` in `example/build/featherline_check.json`. |
 | Forms on screen | `example/` on Flutter 3.50.4: check tool `{"ok":true,"screens":3,"cases":40,"problems":[]}` and the "add a todo through the form" test, 46 of 46 passing in `example/build/test_report.json`. |
 | Whole package type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **The rename.** Package, imports, classes (`TokenTheme`, `TokenSurface`)
-  and the check report (`FEATHERLINE_CHECK`, `build/featherline_check.json`)
-  were renamed in one change. It type-checks and the core tests pass on
-  Dart; the full suites have not been re-run under `flutter test` since.
+* **Walk-through steps.** `example(...).then([...])`, the `Preview` host
+  with working navigation, and the journal that undoes each case's changes.
+  The journal has 4 tests passing on Dart. The check tool running steps,
+  and the three walk-throughs in the example app, have not been run.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
@@ -66,13 +67,13 @@ agent, picks the project up next.
 * A resource lives as long as the app.
 * Screens take zero or one argument.
 * Built-in strings ("Back", "Try again", "Loading") are English.
-* The check tool renders states; it does not tap through them.
 
 ## Next
 
-1. Re-run both test suites after the rename.
-2. Last piece of layer 2: tap-through steps declared in screen examples.
-3. Plume, the gallery tool.
+1. Run both suites and confirm the walk-through steps. The check tool should
+   report 48 cases across 3 screens.
+2. Plume, the gallery tool.
+3. Layer 3: localisation, responsive layout, animation defaults.
 4. Before going public: choose a licence, register the `puffpuff.dev`
    publisher on pub.dev, publish a first version to claim the name.
 

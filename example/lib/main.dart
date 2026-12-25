@@ -71,7 +71,17 @@ final Screen0 todoList = screen(
     example('empty', [todos.withData(const <Todo>[])]),
     example('loading', [todos.pending()]),
     example('failed', [todos.failing('No connection')]),
-    example('searching', [todos.withData(sampleTodos), query.withValue('milk')]),
+    example('searching', [todos.withData(sampleTodos)]).then([
+      .enter('Search', 'milk'),
+      .see('Buy milk'),
+      .gone('Call the dentist'),
+    ]),
+    example('open a todo', [todos.withData(sampleTodos)]).then([
+      .tap('Buy milk'),
+      .see('Oat, two cartons.'),
+      .tap('Back'),
+      .see('Call the dentist'),
+    ]),
   ],
 );
 
@@ -110,6 +120,12 @@ final Screen0 newTodo = screen(
     example('blank'),
     example('invalid', [newTitle.touchedWith('')]),
     example('filled', [newTitle.withValue('Water the plants'), newNotes.withValue('Sundays')]),
+    example('save empty').then([
+      .tap('Save'),
+      .see('Give the todo a title'),
+      .enter('Title', 'Water the plants'),
+      .gone('Give the todo a title'),
+    ]),
   ],
 );
 
