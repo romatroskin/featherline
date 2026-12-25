@@ -46,7 +46,15 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
     if (out.isNotEmpty && gap > 0) {
       out.add(axis == Axis.vertical ? SizedBox(height: gap) : SizedBox(width: gap));
     }
-    out.add(child is Fills ? Expanded(child: child) : child);
+    if (child is Fills) {
+      out.add(Expanded(child: child));
+    } else if (axis == Axis.horizontal && child is Text) {
+      // Text in a row takes the room that is left and wraps, instead of
+      // running off the edge when a translation is longer.
+      out.add(Flexible(child: child));
+    } else {
+      out.add(child);
+    }
   }
   return out;
 }

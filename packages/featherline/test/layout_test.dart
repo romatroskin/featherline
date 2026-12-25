@@ -43,4 +43,24 @@ void main() {
     await pumpAt(tester, const Size(1200, 800), home);
     expect(tester.getSize(find.byType(Button)).width, closeTo(1200 - 32, 1));
   });
+
+  testWidgets('text in a row wraps instead of running off the edge', (WidgetTester tester) async {
+    const long = 'A label that is much too long to fit on one line beside a checkbox';
+    final home = screen(
+      '/',
+      () => Page(title: 'Row', [
+        Row([Check(false, label: 'Agree', onChanged: (_) {}), Text(long)]),
+        Row([Text('Short'), Button('Go', onTap: () {})]),
+      ]),
+    );
+
+    await pumpAt(tester, const Size(360, 640), home);
+    expect(tester.takeException(), isNull);
+    final Rect text = tester.getRect(find.text(long));
+    expect(text.right, lessThanOrEqualTo(360));
+    // It wrapped onto more lines than a short text takes.
+    expect(text.height, greaterThan(tester.getSize(find.text('Short')).height));
+    // A short text keeps its own width, so what follows sits right after it.
+    expect(tester.getRect(find.text('Go')).left, lessThan(180));
+  });
 }
