@@ -66,9 +66,10 @@ working folder.
 | Offline | `test/offline_test.dart` passing: writes sent at once, kept on failure, sent in order, kept across a restart, refused writes set aside, retry after a wait, nothing queued during previews; cached resources restored, kept through a failed load, and not overwritten while writes wait. `test/offline_app_test.dart` runs it through the app: a write goes out when the app returns to the front and at the next start. **Not tried against a real server or with a real lost connection.** |
 | Notifications | `test/notification_test.dart` passing: permission asked once, schedule listed and kept across a restart, replace, cancel, taps. `test/notification_app_test.dart`: a tap opens its screen, also when it starts the app. `featherline_notifications` tests run against a stand-in for the plugin's channel. **No notification has been shown on a device**, and the package cannot be type-checked in the assistant's workspace, only on CI. |
 | Shapes | `test/shape_test.dart` passing: every field kind in both directions, defaults for missing fields, lists, maps and nullable values, clear errors naming the field, and use in saved state, a cached resource and a queued write. The example's check tries the todo shape on each sample todo. |
-| Custom components and looks | `test/custom_component_test.dart`: a component built on `Pressable` and `Box` is tappable, at least 48 by 48, announced once as a button and inert when disabled; `ButtonLook` and `InputLook` change every button and field; defaults are unchanged. |
+| Components, styles, kept state | `test/custom_component_test.dart`: a `Component` on `Pressable` and `Box` is tappable, at least 48 by 48 and announced; it keeps its own state, rebuilds without its screen, and starts fresh after leaving the tree; state kept by a screen is let go when the screen closes and its effect disposed; styles layer (component, app, instance) and change while pressed; defaults unchanged. Not looked at on a device. |
 | More inputs, pictures, icons | `test/more_inputs_test.dart`: `Switch` and `Choose` behaviour and announcements, multi-line and typed `Input`, `Image` placeholder and label, `Icon` label. Not looked at on a device; a real network picture has not been loaded. |
-| Hot reload | Measured in the Dart VM: after a reload, methods, named functions and stored tear-offs run new code; a function written inline in a `final`, and one returned by a set-up call, keep the old code. Seen on the simulator: an edit to the example's inline screen body did not appear after `r`. The fix (named functions for screen bodies and texts, and a `hot-reload` rule in the check tool) passes CI but **has not yet been tried on the simulator**. |
+| Hot reload | Measured in the Dart VM: after a reload, methods, named functions and stored tear-offs run new code; a function written inline in a `final`, and one returned by a set-up call, keep the old code. Seen on the simulator before the fix: an edit to an inline screen body did not appear after `r`. Seen on the simulator after the fix: an edit to a named screen function and an edit to the texts function both appeared after `r`, with the open screen and its state kept. |
+| Device features on the iOS simulator | Operated by hand through the example's Device screen on a real build: the app built and installed with every plugin; a todo ticked in an earlier run was still ticked after a rebuild and restart; a secret saved; the real camera question appeared with the app's text and the screen followed the answer; the real notification question appeared; a notification banner showed in the foreground and tapping it opened the todo it pointed at. Not yet tried: the count and secret after a restart, a scheduled notification with the app in the background, the offline section, Android. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -111,11 +112,13 @@ working folder.
 * Secrets are text only. On iOS they outlive the app being deleted.
 * Shapes work with positional constructor arguments only, and a sample
   cannot reveal an optional field the shape leaves out.
-* Looks exist for `Button` and `Input` only. `Tile`, `Check` and `Page`
-  follow the general tokens but have no look of their own yet.
+* Styles apply to `Box`, `Button` and `Input`. `Tile`, `Check`, `Switch`
+  and `Page` follow the tokens but take no style yet.
 * No date picker and no drop-down select; `Choose` suits a few options
   only. No icon set is included.
-* A resource lives as long as the app.
+* There is no single call that resets everything a signed-in user loaded.
+  State kept by a screen (`keep`) is let go when it closes; top-level state
+  lives as long as the app.
 * Screens take zero or one argument.
 * A link to a detail screen opens it on top even on a wide screen; only
   navigation from the list shows it beside. Narrowing a window while a

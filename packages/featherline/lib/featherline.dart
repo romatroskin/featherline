@@ -14,9 +14,6 @@ export 'package:flutter/widgets.dart'
         IconData,
         SizedBox,
         Spacer,
-        State,
-        StatefulWidget,
-        StatelessWidget,
         ValueChanged,
         VoidCallback,
         Widget,
@@ -28,5 +25,6 @@ export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
 export 'src/ui/screen.dart';
 export 'src/ui/strings.dart';
+export 'src/ui/style.dart';
 export 'src/ui/tokens.dart';
 export 'src/ui/watch.dart';
