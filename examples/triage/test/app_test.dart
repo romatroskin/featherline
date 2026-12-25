@@ -67,8 +67,9 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Comment'));
     await settle(tester);
-    expect(find.text('Fixed in the next release.'), findsOneWidget);
+    // It is on its way to GitHub, and the field is empty again.
     expect(sampleCalls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
+    expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '');
 
     await tester.tap(find.text('Back'));
     await settle(tester);

@@ -27,8 +27,7 @@ final Screen1<IssueRef> issueScreen = screenOf<IssueRef>(
     example('write a comment', signedInOnSamples(), _sampleIssue).then([
       .enter('Write a comment', 'Fixed in the next release.'),
       .tap('Comment'),
-      // The field empties once the comment is on its way.
-      .gone('Fixed in the next release.'),
+      .see('Write a comment'),
     ]),
   ],
 );

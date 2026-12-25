@@ -561,6 +561,13 @@ Widget _panel(BuildContext context, {required bool bottom, required String? labe
   );
 }
 
+/// The buttons of a dialog, at its trailing edge. They go onto a second line
+/// when they do not fit side by side, as with long words or large text.
+Widget _dialogActions(BuildContext context, List<Widget> buttons) {
+  final double gap = TokenTheme.of(context).size(.sm);
+  return Wrap(alignment: WrapAlignment.end, spacing: gap, runSpacing: gap, children: buttons);
+}
+
 /// Asks the user a yes-or-no question and gives the answer. Tapping outside
 /// or going back answers no.
 ///
@@ -586,8 +593,7 @@ Future<bool> confirm(String title, {String? detail, String? action, bool danger 
         child: fc.Column(<Widget>[
           fc.Text(title, kind: .heading),
           if (detail != null) fc.Text(detail),
-          fc.Row(<Widget>[
-            const Spacer(),
+          _dialogActions(context, <Widget>[
             fc.Button(strings.cancel, kind: .secondary, onTap: () => close(false)),
             fc.Button(action ?? strings.ok, kind: danger ? .danger : .primary, onTap: () => close(true)),
           ]),
@@ -608,10 +614,7 @@ Future<void> alert(String title, {String? detail}) => _overlay<void>(
     child: fc.Column(<Widget>[
       fc.Text(title, kind: .heading),
       if (detail != null) fc.Text(detail),
-      fc.Row(<Widget>[
-        const Spacer(),
-        fc.Button(FeatherlineStrings.of(context).ok, onTap: close),
-      ]),
+      _dialogActions(context, <Widget>[fc.Button(FeatherlineStrings.of(context).ok, onTap: close)]),
     ]),
   ),
 );

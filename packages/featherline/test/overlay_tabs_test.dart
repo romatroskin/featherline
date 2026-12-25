@@ -107,6 +107,30 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
+    testWidgets('long buttons in a narrow dialog go onto a second line', (WidgetTester tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.reset);
+      final narrow = screen(
+        '/',
+        () => Page(title: 'Narrow', [
+          Button('Ask', onTap: () => confirm('Remove everything?', action: 'Remove everything now')),
+        ]),
+      );
+      await tester.pumpWidget(App(home: narrow));
+      await settle(tester);
+      await tester.tap(find.text('Ask'));
+      await settle(tester);
+      expect(tester.takeException(), isNull);
+      expect(
+        tester.getRect(find.text('Remove everything now')).top,
+        greaterThan(tester.getRect(find.text('Cancel')).bottom),
+      );
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
     testWidgets('alert waits until it is dismissed', (WidgetTester tester) async {
       await tester.pumpWidget(App(home: ask));
       await settle(tester);
