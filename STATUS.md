@@ -76,6 +76,12 @@ working folder.
 * **Saved state on a device.** Tests use the plugin's in-memory stand-in.
   Whether values survive a real restart on iOS has to be tried in the
   simulator: tick a todo, stop the app, start it again.
+* **The device screen.** The example has a Device screen with one of each
+  device feature. Its logic passes in tests; on a phone it is the way to
+  confirm saved state, the keychain, a permission question, a notification
+  and a queued write. The iOS and Android setup files for it (Podfile,
+  Info.plist, AppDelegate, Gradle, manifest) were written without being
+  built.
 * **Android.** Only the iOS simulator has been used.
 * **Keyboard inset.** `Page` pads its bottom by the keyboard height; not
   confirmed on a device.

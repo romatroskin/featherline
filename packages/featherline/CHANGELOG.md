@@ -15,6 +15,7 @@
 * Notifications: `notify`, `cancelNotice`, `scheduledNotices`. The device
   side is in the `featherline_notifications` package.
 * `ListOf` rows follow the state they read.
+* Text in a `Row` wraps instead of overflowing.
 
 ## 0.2.0
 

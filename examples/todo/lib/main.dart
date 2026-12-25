@@ -1,4 +1,5 @@
 import 'package:featherline/featherline.dart';
+import 'package:featherline_notifications/featherline_notifications.dart';
 
 // --- Texts ----------------------------------------------------------------
 
@@ -23,6 +24,30 @@ class const Texts({
   required final String optional,
   required final String save,
   required final String giveItATitle,
+  required final String device,
+  required final String savedState,
+  required final String Function(int count) savedCount,
+  required final String countUp,
+  required final String secretHeading,
+  required final String secretSaved,
+  required final String noSecret,
+  required final String saveASecret,
+  required final String forgetIt,
+  required final String camera,
+  required final String cameraAllowed,
+  required final String allowCamera,
+  required final String cameraBlocked,
+  required final String openSettings,
+  required final String notifications,
+  required final String notifyNow,
+  required final String notifyInFiveSeconds,
+  required final String reminderTitle,
+  required final String reminderBody,
+  required final String sync,
+  required final String serverReachable,
+  required final String sendAChange,
+  required final String Function(int count) changesWaiting,
+  required final String Function(int count) changesSent,
 });
 
 final texts = localized<Texts>({
@@ -45,6 +70,30 @@ final texts = localized<Texts>({
     optional: 'Optional',
     save: 'Save',
     giveItATitle: 'Give the todo a title',
+    device: 'Device',
+    savedState: 'Saved state',
+    savedCount: (count) => 'Count: $count. It is still here after a restart.',
+    countUp: 'Count up',
+    secretHeading: 'Secret',
+    secretSaved: 'A secret is saved in the keychain.',
+    noSecret: 'No secret is saved.',
+    saveASecret: 'Save a secret',
+    forgetIt: 'Forget it',
+    camera: 'Camera permission',
+    cameraAllowed: 'The camera is allowed.',
+    allowCamera: 'Allow camera',
+    cameraBlocked: 'The camera is blocked. Only the settings can change that.',
+    openSettings: 'Open settings',
+    notifications: 'Notifications',
+    notifyNow: 'Notify now',
+    notifyInFiveSeconds: 'Notify in 5 seconds',
+    reminderTitle: 'Buy milk',
+    reminderBody: 'Tap to open the todo.',
+    sync: 'Offline writes',
+    serverReachable: 'Server reachable',
+    sendAChange: 'Send a change',
+    changesWaiting: (count) => 'Waiting to send: $count',
+    changesSent: (count) => 'Nothing waiting. Sent so far: $count',
   ),
   'es': Texts(
     todos: 'Tareas',
@@ -65,6 +114,30 @@ final texts = localized<Texts>({
     optional: 'Opcional',
     save: 'Guardar',
     giveItATitle: 'Ponle un título a la tarea',
+    device: 'Equipo',
+    savedState: 'Estado guardado',
+    savedCount: (count) => 'Cuenta: $count. Sigue aquí tras reiniciar.',
+    countUp: 'Sumar uno',
+    secretHeading: 'Secreto',
+    secretSaved: 'Hay un secreto guardado en el llavero.',
+    noSecret: 'No hay ningún secreto guardado.',
+    saveASecret: 'Guardar un secreto',
+    forgetIt: 'Olvidarlo',
+    camera: 'Permiso de cámara',
+    cameraAllowed: 'La cámara está permitida.',
+    allowCamera: 'Permitir cámara',
+    cameraBlocked: 'La cámara está bloqueada. Solo se cambia en los ajustes.',
+    openSettings: 'Abrir ajustes',
+    notifications: 'Notificaciones',
+    notifyNow: 'Notificar ahora',
+    notifyInFiveSeconds: 'Notificar en 5 segundos',
+    reminderTitle: 'Comprar leche',
+    reminderBody: 'Toca para abrir la tarea.',
+    sync: 'Escrituras sin conexión',
+    serverReachable: 'Servidor disponible',
+    sendAChange: 'Enviar un cambio',
+    changesWaiting: (count) => 'Pendientes de enviar: $count',
+    changesSent: (count) => 'Nada pendiente. Enviados: $count',
   ),
 });
 
@@ -144,7 +217,13 @@ final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
 
 final Screen0 todoList = screen(
   '/',
-  () => Page(title: texts().todos, actions: [Button(texts().add, onTap: newTodo.go())], [
+  () => Page(
+    title: texts().todos,
+    actions: [
+      Button(texts().device, kind: .secondary, onTap: device.go()),
+      Button(texts().add, onTap: newTodo.go()),
+    ],
+    [
     Input(query, label: texts().search, hint: texts().findATodo),
     todos.view(
       (_) => ListOf(
@@ -160,7 +239,8 @@ final Screen0 todoList = screen(
         empty: texts().noTodosMatch,
       ),
     ),
-  ]),
+    ],
+  ),
   examples: [
     example('loaded', [todos.withData(sampleTodos)]),
     example('empty', [todos.withData(const <Todo>[])]),
@@ -224,9 +304,98 @@ final Screen0 newTodo = screen(
   ],
 );
 
+// --- Device ---------------------------------------------------------------
+
+// One of each thing that lives on the device, to try on a real phone.
+final tapCount = stored('device.count', 0);
+final demoSecret = secret('device.secret');
+final cameraAccess = permission(.camera);
+final serverReachable = state(true);
+final changesSent = state(0);
+
+/// Stands in for a write to a server that can be switched off.
+final sendChange = queued('device.change', (int amount) async {
+  if (!serverReachable.peek()) {
+    throw StateError('The server cannot be reached');
+  }
+  changesSent.update((n) => n + amount);
+});
+
+final Screen0 device = screen(
+  '/device',
+  () => Page(title: texts().device, [
+    Text(texts().savedState, kind: .heading),
+    Text(texts().savedCount(tapCount())),
+    Button(texts().countUp, onTap: () => tapCount.update((n) => n + 1)),
+
+    Text(texts().secretHeading, kind: .heading),
+    Text(demoSecret() == null ? texts().noSecret : texts().secretSaved),
+    if (demoSecret() == null)
+      Button(texts().saveASecret, onTap: () => demoSecret.set('open sesame'))
+    else
+      Button(texts().forgetIt, onTap: demoSecret.clear),
+
+    Text(texts().camera, kind: .heading),
+    ...switch (cameraAccess()) {
+      .granted || .limited => [Text(texts().cameraAllowed)],
+      .blocked => [
+        Text(texts().cameraBlocked),
+        Button(texts().openSettings, onTap: cameraAccess.openSettings),
+      ],
+      .denied || .unknown => [Button(texts().allowCamera, onTap: cameraAccess.request)],
+    },
+
+    Text(texts().notifications, kind: .heading),
+    Button(
+      texts().notifyNow,
+      onTap: () => notify(texts().reminderTitle, body: texts().reminderBody, id: 'device-now', open: '/todos/1'),
+    ),
+    Button(
+      texts().notifyInFiveSeconds,
+      onTap: () => notify(
+        texts().reminderTitle,
+        body: texts().reminderBody,
+        at: DateTime.now().add(const Duration(seconds: 5)),
+        id: 'device-later',
+        open: '/todos/1',
+      ),
+    ),
+
+    Text(texts().sync, kind: .heading),
+    Row([
+      Check(
+        serverReachable(),
+        label: texts().serverReachable,
+        onChanged: (reachable) {
+          serverReachable.set(reachable);
+          if (reachable) {
+            outbox.flush();
+          }
+        },
+      ),
+      Text(texts().serverReachable),
+    ]),
+    Button(texts().sendAChange, onTap: () => sendChange(1)),
+    Text(outbox.waiting == 0 ? texts().changesSent(changesSent()) : texts().changesWaiting(outbox.waiting)),
+  ]),
+  examples: [
+    example('fresh', [cameraAccess.withValue(.denied)]),
+    example('camera allowed', [cameraAccess.withValue(.granted)]),
+    example('camera blocked', [cameraAccess.withValue(.blocked)]),
+    example('secret saved', [cameraAccess.withValue(.denied), demoSecret.withValue('open sesame')]),
+    example('count up', [cameraAccess.withValue(.denied), tapCount.withValue(0)]).then([
+      .tap('Count up'),
+      .see('Count: 1. It is still here after a restart.'),
+    ]),
+  ],
+);
+
 // --- App ------------------------------------------------------------------
 
 /// Every screen of the app, for the root and for the check tool.
-final List<Screen> allScreens = <Screen>[todoList, todoDetail, newTodo];
+final List<Screen> allScreens = <Screen>[todoList, todoDetail, newTodo, device];
 
-void main() => runApp(App(title: 'Todos', home: todoList, screens: allScreens));
+Future<void> main() async {
+  await useDeviceNotifications();
+  runApp(App(title: 'Todos', home: todoList, screens: allScreens));
+}
