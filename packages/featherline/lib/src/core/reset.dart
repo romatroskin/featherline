@@ -20,6 +20,7 @@ import 'resource.dart';
 ///   fetched again when next shown
 /// * a form: every field, and its error
 /// * the outbox: nothing waiting, nothing refused
+/// * a queued write: none of its kind waiting or refused
 ///
 /// The list is written out on purpose. It says in one place what belongs to
 /// the user, and nothing is reset that is not named.
@@ -37,10 +38,12 @@ void resetAll(List<Object> things) {
           thing.reset();
         case Outbox():
           thing.reset();
+        case Queued<Object?>():
+          thing.clear();
         default:
           throw ArgumentError(
             'resetAll cannot reset a ${thing.runtimeType}. It takes state, saved state, secrets, '
-            'resources, paged lists, forms and the outbox.',
+            'resources, paged lists, forms, queued writes and the outbox.',
           );
       }
     }

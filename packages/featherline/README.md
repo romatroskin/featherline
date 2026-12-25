@@ -22,7 +22,8 @@ Supporting functions: `computed`, `effect`, `batch`, `untracked`,
 `permission` (what the user has allowed), `queued` (writes that wait for
 a connection), `notify` (local notifications),
 `screenOf<A>` (a screen with one argument), `tabs`, `confirm`, `alert`,
-`sheet`, `guard`, `example`, `back`, `resetAll`,
+`sheet`, `guard`, `example`, `back`, `scope` (the signed-in user),
+`resetAll`,
 `byLanguage` and `setLocale` for languages, `formatDate`, `formatNumber` and
 `formatMoney` for values, and for
 forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
@@ -155,17 +156,45 @@ false. A `sheet` slides up from the bottom on a phone and sits in the
 middle on a wide screen; its content is tracked like a screen body, `keep`
 inside it lasts until it closes, and `close(result)` hands the result back.
 
-### Signing out
+### How long state lives
+
+| Lifetime | Declared as | Ends when |
+|---|---|---|
+| The app | a top-level `final`: `state`, `stored`, `resource` | the app closes |
+| A signed-in user | through a scope: `session.state`, `session.resource` | they sign out or another user signs in |
+| A screen or sheet | `keep('name', ...)` in its body | it closes |
+| A component | `keep('name', ...)` in its `build` | it leaves the screen |
+
+### The signed-in user
 
 ```dart
-void signOut() => resetAll([token, profile, expenses, draft, outbox]);
+final token = secret('token');
+final session = scope('session', token.call);
+
+final repos = session.paged(fetchRepos, cache: 'repos', shape: repoShape);
+final profile = session.resource(() => api.me(session.key));
+final draft = session.stored('draft', '');
+final filter = session.state(Filter.all);
+final star = session.queued('star', (int id) => api.star(session.key, id));
+
+final signedIn = guard(() => session.isOpen, orElse: signIn);
 ```
 
-`resetAll` puts each thing back to how it started: state and form fields
-to their first value, saved state and secrets likewise with what was saved
-forgotten, resources and paged lists to no data (also none kept on the
-device) and fetched again when next shown, the outbox to empty. The list is
-written out on purpose: it says in one place what belongs to the user.
+A scope is the time someone is signed in. Its key says who; null means
+nobody. Everything made through it belongs to that user:
+
+* Resources and paged lists are not fetched while nobody is signed in, so
+  no fetch function checks for a token.
+* When the user signs out, or a different one signs in, all of it is
+  reset: state to its first value, data dropped, what was saved or kept on
+  the device forgotten, waiting writes discarded unsent.
+* `session.key` is the token, for calls to the server.
+
+Signing out is `token.clear()`. No file lists what to reset, and features
+import the session, never the other way round. `session.own(thing)` adds
+anything else that can be reset, such as a form.
+
+For a one-off reset without a scope there is `resetAll([...])`.
 
 ### Hot reload
 
@@ -635,9 +664,10 @@ list every key.
 
 Two additions make a screen work without a connection.
 
-**Reads.** Give a resource a cache name and its last value is kept on the
-device. The next start shows it at once while fresh data loads, and keeps
-showing it if loading fails.
+**Reads.** Give a resource or a paged list a cache name and what it last
+had is kept on the device. The next start shows it at once while fresh
+data loads, and keeps showing it if loading fails. A paged list keeps the
+items loaded so far, up to sixty.
 
 ```dart
 final todos = resource(

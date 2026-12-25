@@ -237,6 +237,26 @@ opened from a tab covers the tabs. A navigator per tab was left out; it
 doubles the rules for back, deep links and dialogs, and most apps do not
 need it.
 
+### The signed-in user is a lifetime
+
+State has four lifetimes: the app, the signed-in user, a screen, a
+component. The second had no home at first, and a draft of a larger app
+showed the cost: every fetch checked for a token by hand, sign-out needed a
+hand-kept list of everything to reset, and that list made the session and
+the features import each other in a circle.
+
+A `scope` is keyed by who is signed in. What is made through it is fetched
+only while the key is set and reset when the key goes away or changes. Two
+details come from how Dart and the device behave:
+
+* Opening a scope resets nothing. At start the key appears when the
+  keychain is read back; treating that as a new user would wipe the cache
+  kept for this very user.
+* Top-level values are created on first use, so a member whose screen was
+  never opened in this run does not exist yet, while what it saved in an
+  earlier run does. The scope therefore keeps, on the device, the names
+  its members save under, and deletes by name at sign-out.
+
 ### Signing out names what it resets
 
 `resetAll([...])` takes an explicit list. Resetting "everything" would

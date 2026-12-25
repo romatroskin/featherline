@@ -46,6 +46,10 @@ class Queued<T> {
       if (entry['name'] == name) _fromJson(entry['value']),
   ];
 
+  /// Forgets every write of this kind that is waiting or was refused,
+  /// without sending it.
+  void clear() => outbox._forget(name);
+
   Future<void> _sendJson(Object? json) => _send(_fromJson(json));
 }
 
@@ -142,6 +146,20 @@ class Outbox {
       <String, Object?>{'id': _nextId(), 'name': name, 'value': value},
     ]);
     flush();
+  }
+
+  void _forget(String name) {
+    if (isJournaling) {
+      return;
+    }
+    _queue.set(<Map<String, Object?>>[
+      for (final Map<String, Object?> e in _queue.peek())
+        if (e['name'] != name) e,
+    ]);
+    _refused.set(<Map<String, Object?>>[
+      for (final Map<String, Object?> e in _refused.peek())
+        if (e['name'] != name) e,
+    ]);
   }
 
   void _remove(int id) => _queue.set(<Map<String, Object?>>[
@@ -253,6 +271,16 @@ final Outbox outbox = Outbox._();
 /// Text, numbers, booleans and null need no [shape]. Other types pass
 /// their [shape], or [toJson] and [fromJson] written by hand.
 Queued<T> queued<T>(
+  String name,
+  Future<void> Function(T value) send, {
+  Shape<T>? shape,
+  Object? Function(T value)? toJson,
+  T Function(Object? json)? fromJson,
+  bool Function(Object error)? rejectIf,
+}) => queuedWrite<T>(name, send, shape: shape, toJson: toJson, fromJson: fromJson, rejectIf: rejectIf);
+
+/// The function behind [queued], for code where that name is taken.
+Queued<T> queuedWrite<T>(
   String name,
   Future<void> Function(T value) send, {
   Shape<T>? shape,

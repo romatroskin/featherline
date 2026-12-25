@@ -71,6 +71,7 @@ working folder.
 | Hot reload | Measured in the Dart VM: after a reload, methods, named functions and stored tear-offs run new code; a function written inline in a `final`, and one returned by a set-up call, keep the old code. Seen on the simulator before the fix: an edit to an inline screen body did not appear after `r`. Seen on the simulator after the fix: an edit to a named screen function and an edit to the texts function both appeared after `r`, with the open screen and its state kept. |
 | Device features on the iOS simulator | Operated by hand through the example's Device screen on a real build: the app built and installed with every plugin; a todo ticked in an earlier run was still ticked after a rebuild and restart; a secret saved; the real camera question appeared with the app's text and the screen followed the answer; the real notification question appeared; a notification banner showed in the foreground and tapping it opened the todo it pointed at. Not yet tried: the count and secret after a restart, a scheduled notification with the app in the background, the offline section, Android. |
 | Tabs, dialogs, sheets, reset | `test/overlay_tabs_test.dart`: `confirm` answers yes, no, and no when dismissed; `alert` waits; a sheet keeps its own state and returns its result; tabs keep each tab's state, build a tab on first visit, switch on `go()` and on a tapped notification, are announced with the chosen one marked, and run down the side when wide. `test/reset_test.dart`: state, saved state, secrets, resources (with cache), paged lists, forms and the outbox. Not looked at on a device. |
+| Scope and paged cache | `test/scope_test.dart` passing: nothing fetched while signed out; sign-out resets state, saved state, resources, paged lists and queued writes, on screen and on the device; a different user sees none of the first one's data; a user found signed in at start keeps their cache; what an untouched member saved in an earlier run is also forgotten; a paged list restores its items, keeps them through a failed load, uses its item shape and respects its limit. Pure Dart, run locally and on CI. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
@@ -106,7 +107,8 @@ working folder.
   return to the front, not the instant the network comes back. A write
   waits until the code declaring its kind has run. Writes are sent again
   if their answer was lost, so servers must tolerate repeats. Nothing
-  resolves conflicts between devices. `paged` has no cache.
+  resolves conflicts between devices. A paged list keeps its first sixty
+  items, not its place: after a restart it loads again from the first page.
 * Permissions cover eight kinds, and location is while-in-use only. The
   platform declarations (Info.plist, Podfile, Android manifest) are still
   written by hand.
