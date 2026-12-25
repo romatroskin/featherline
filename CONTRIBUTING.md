@@ -1,0 +1,89 @@
+# Contributing to Featherline
+
+Thanks for helping. This page says how the repository works and what a
+change needs before it can be merged.
+
+## Set up
+
+You need Flutter 3.50.4 (pinned in `.fvmrc`; with [fvm](https://fvm.app) put
+`fvm` in front of the commands below).
+
+```sh
+flutter pub get                 # once, at the repository root
+dart run melos run analyze      # must report no issues
+dart run melos run test         # every package's tests
+dart run melos run check        # the check tool on the example app
+```
+
+To see the example app in Plume, the gallery:
+
+```sh
+cd examples/todo
+flutter run -t lib/plume.dart
+```
+
+## Where things are
+
+Read these first; they are short.
+
+* [`README.md`](README.md): the layout of the repository.
+* [`DESIGN.md`](DESIGN.md): why the API looks the way it does. A change that
+  goes against a decision recorded there needs to argue the decision, not
+  only the code.
+* [`STATUS.md`](STATUS.md): what is built, what has been run and what has
+  not.
+
+## What a change needs
+
+1. **Tests.** Logic gets a test in `packages/featherline/test/core_test.dart`
+   or a file beside it. Anything on screen gets a widget test. A new
+   component or screen state gets an example, so the check tool covers it.
+2. **No analyzer issues**, and all three Melos scripts passing.
+3. **Docs in the same change.** The package README if the API changed,
+   `DESIGN.md` if a decision changed, `STATUS.md` if what is verified
+   changed.
+4. **A commit message in the
+   [Conventional Commits](https://www.conventionalcommits.org) form**:
+   `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, with `!` and a
+   `BREAKING CHANGE:` footer for breaking changes. Melos builds versions and
+   changelogs from these.
+
+## Say what you ran
+
+`STATUS.md` separates what has been run from what only type-checks, and pull
+requests should do the same. In the description, say what you ran and on
+which Flutter version, and say plainly what you did not run. "Type-checked
+only" is an acceptable thing to write; leaving it out is not.
+
+## Design rules
+
+These keep the framework small enough to hold in one's head, and in a
+prompt.
+
+* **One way to do each thing.** Before adding an option or a second
+  component, check whether an existing one can cover the case.
+* **The default must be correct.** App code should be needed only where an
+  app differs from the default.
+* **No code generation.** Plain functions, primary constructors and dot
+  shorthands.
+* **Only the `widgets` layer.** No dependency on Material or Cupertino.
+* **Accessible by construction.** Controls need labels to compile, touch
+  targets are at least 48 by 48, and the check tool must stay clean.
+* **Tools use the public API.** If the check tool or Plume needs something,
+  it becomes public and documented, so app authors can use it too.
+
+## Using AI assistants
+
+Much of Featherline was written with an AI assistant, and contributions made
+with one are welcome on the same terms as any other:
+
+* You have read and understood every line you submit, and can discuss it in
+  review.
+* You have run it, or you say that you have not.
+* The description is yours and matches the change.
+
+## Authors and licence
+
+Add your name to [`AUTHORS`](AUTHORS) in your first pull request. By
+contributing you agree that your contribution is released under the
+repository's licence.

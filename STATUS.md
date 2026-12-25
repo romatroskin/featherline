@@ -43,8 +43,8 @@ working folder.
 
 | What | Evidence |
 |---|---|
-| Framework tests: core, forms, paging, journal, input, guards, paged list, preview, layout, semantics | 64 of 64 passing. Includes tapping an input to open the keyboard, a guard revealing and hiding a screen, and a list loading page two and refreshing on pull. |
-| Example app: interaction tests and check tool | 54 of 54 passing. Check report `{"ok":true,"screens":3,"cases":48,"problems":[]}`. |
+| Framework tests: core, forms, paging, journal, languages, input, guards, paged list, preview, layout, semantics | 72 of 72 passing. Includes tapping an input to open the keyboard, a guard revealing and hiding a screen, and a list loading page two and refreshing on pull. |
+| Example app: interaction tests and check tool | 102 of 102 passing. |
 | Walk-through steps | The three walk-throughs in the example (search, open a todo and go back, save an empty form then fix it) pass inside the 48 cases. |
 | Workspace and Melos | `pub get` at the root resolves; `melos run test` and `melos run check` complete and write their reports. `melos run analyze` has not been reported. |
 | Plume on the iOS simulator | Opened with `melos run plume` and operated remotely: switching examples across screens, light and dark, text x2, the Fill and Tablet sizes, navigation inside the frame, toggling a checkbox, Reset undoing it, the failed and invalid-form states, and the Screens list all behaved correctly. Typing was not tried. |
@@ -52,18 +52,13 @@ working folder.
 | Plume fixes on the iOS simulator | After the fix, the gallery's own buttons appear in the accessibility listing while a screen is previewed; on the phone the preview fills its space under one scrolling row of controls. Seen by operating the simulator remotely. |
 | Content width | `test/layout_test.dart` passing: content is at most 640 wide and centred at 1200, full width on a phone, and `fullWidth` opts out. Not yet looked at on a device. |
 | One accessibility node per control | `test/semantics_test.dart` passing, in an app and in a preview. The duplicate entries seen in the simulator therefore come from how the simulator window lists elements, not from Featherline. |
+| Languages | `test/language_test.dart` passing: app texts, component texts and rule messages change together, and a right-to-left language mirrors the layout. Example check clean in English and Spanish: `{"ok":true,"screens":3,"cases":96,"problems":[]}`. In Plume on the simulator, switching to ES changed a pushed screen in place, including the built-in Back button. |
 | Whole repository type-checks | Zero analyzer issues against the Flutter 3.50.4 sources. |
 
 ## What is not verified
 
-* **Languages (layer 3, first piece).** `localized`, `setLocale`, built-in
-  component and rule texts in English and Spanish, right-to-left layout,
-  the check tool's `locales` option, Plume's language control, and the
-  example app translated into Spanish. The language logic has 6 tests
-  passing on Dart 3.14.5 with a stand-in runner. Everything on screen,
-  `test/language_test.dart`, and the example's check in two languages
-  (expected: 96 cases) type-check and have not been run. Spanish texts are
-  longer, so overflow in the check report is a real possibility.
+* **Continuous integration.** `.github/workflows/ci.yml` runs the three
+  Melos scripts on every pull request and on `main`. It has not run yet.
 * **Pull-to-refresh on a device.** Passing in a widget test; the feel of the
   gesture on a real phone has not been tried.
 * **Deep links and dark mode switching.** No test, not confirmed on a device.
@@ -85,13 +80,22 @@ working folder.
 
 ## Next
 
-1. Run `pub get` at the root and the Melos scripts; fix what the
-   restructure turns up.
-2. Run the language work; fix what the Spanish check turns up.
-3. The rest of layer 3: responsive layout by size class, animation defaults.
-4. Continuous integration that runs the Melos scripts on every pull request.
-5. Before going public: choose a licence, register the `puffpuff.dev`
-   publisher on pub.dev, publish a first version to claim the name.
+1. Before going public (see the checklist below).
+2. The rest of layer 3: date and number formatting, layouts that change by
+   screen size, animation defaults.
+3. Layer 4: storage and secrets, permissions, offline, notifications.
+4. Quill, the inspector, and Preen, the token designer.
+
+## Before going public
+
+- [ ] Choose a licence; add `LICENSE` at the root and in each package.
+- [ ] See the CI workflow pass on a pull request.
+- [ ] Register `puffpuff.dev` as a verified publisher on pub.dev.
+- [ ] Remove `publish_to: none` from the three packages and publish, in
+      order: `featherline`, then `featherline_check` and `featherline_plume`.
+      Publishing claims the names; pub.dev gives them to whoever is first.
+- [ ] Make the GitHub repository public.
+- [ ] Put the docs site up at `featherline.puffpuff.dev`.
 
 ## How to run
 

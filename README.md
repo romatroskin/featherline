@@ -47,6 +47,8 @@ cd packages/featherline && flutter test
 cd examples/todo && flutter test
 ```
 
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for what a change needs.
+
 Commit messages follow [Conventional Commits](https://www.conventionalcommits.org)
 (`feat:`, `fix:`, `docs:`, `refactor:`), which Melos uses to version the
 packages and write their changelogs.
