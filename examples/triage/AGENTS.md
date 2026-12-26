@@ -37,8 +37,7 @@ particular to this app.
 Run from `examples/triage`:
 
 ```sh
-dart test/logic_test.dart            # logic only: needs no Flutter, see below
-flutter test test/logic_test.dart    # the same, through Flutter
+flutter test test/logic_test.dart    # logic only, fast
 flutter test                         # logic, the app end to end, and the check
 dart analyze .
 ```
