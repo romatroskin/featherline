@@ -38,6 +38,8 @@
   `paged.list(header:, where:)`, `Image(radius:)`, `Disposable`.
 * `shape` reaches into nested JSON with dotted names; `present`.
 * `screenOf(fromPath:, toPath:)` for paths with several parameters.
+* `queued(onRejected:)` tells the app when the server refuses a write, so
+  it can put back what it showed.
 * `Row(wrap: true)` puts children that do not fit on further lines.
 * `Markdown` shows markdown text in the app's type and colours;
   `parseMarkdown` and `plainText` read it without any UI.

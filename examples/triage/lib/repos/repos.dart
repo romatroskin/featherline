@@ -30,48 +30,46 @@ final shownRepos = computed<List<Repo>>(() {
   ];
 });
 
+/// Counts the changes of star GitHub has refused, so that a screen showing
+/// a star asks again.
+final _starsRefused = session.state(0);
+
 /// Stars given and taken away, on their way to GitHub. Declared once for
 /// the app, so one left waiting by an earlier run is sent whichever screen
 /// is open. They go out in the order they were made, so the last one wins.
-final _setStar = session.queued<StarChange>('setStar', api.setStarred, shape: starChangeShape);
+///
+/// GitHub may refuse one, for example when the token may not star. What
+/// was shown ahead of its answer is then wrong, so both the star and the
+/// list are asked for again.
+final _setStar = session.queued<StarChange>(
+  'setStar',
+  api.setStarred,
+  shape: starChangeShape,
+  onRejected: starRefused,
+);
+
+void starRefused(StarChange change, Object error) {
+  _starsRefused.update((int n) => n + 1);
+  repos.reload();
+}
 
 /// Whether the user has starred one repository, for the screen that shows
 /// it.
 class RepoStar implements Disposable {
-  RepoStar(this.repo) {
-    // GitHub may refuse a change, for example when the token may not star.
-    // What was shown ahead of its answer is then wrong, so ask again.
-    _whenRefused = effect(() {
-      final int refused = _refused();
-      final int? before = _refusedBefore;
-      _refusedBefore = refused;
-      if (before != null && refused > before) {
-        untracked(() {
-          starred.reload();
-          repos.reload();
-        });
-      }
-    });
-  }
+  RepoStar(this.repo);
 
   @override
-  void dispose() {
-    _whenRefused.dispose();
-    starred.dispose();
-  }
+  void dispose() => starred.dispose();
 
   final RepoRef repo;
 
-  /// Kept on the device, so the screen shows it without a connection.
-  late final Resource<bool> starred = session.resource(() => api.fetchStarred(repo), cache: 'starred.${repo.path}');
-
-  late final Effect _whenRefused;
-  int? _refusedBefore;
-
-  /// How many changes to this repository's star GitHub has refused.
-  int _refused() => outbox.failed
-      .where((FailedWrite write) => write.name == _setStar.name && starChangeShape.fromJson(write.value).ref == repo)
-      .length;
+  /// Kept on the device, so the screen shows it without a connection. It
+  /// reads the count of refusals before waiting for anything, so it asks
+  /// again when a change is refused.
+  late final Resource<bool> starred = session.resource(() {
+    _starsRefused();
+    return api.fetchStarred(repo);
+  }, cache: 'starred.${repo.path}');
 
   /// Stars the repository, or takes the star away: at once here, on GitHub
   /// when possible. Does nothing until it is known whether it is starred.

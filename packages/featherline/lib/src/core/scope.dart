@@ -152,7 +152,18 @@ class Scope<K extends Object> {
     Object? Function(T value)? toJson,
     T Function(Object? json)? fromJson,
     bool Function(Object error)? rejectIf,
-  }) => own(queuedWrite<T>(name, send, shape: shape, toJson: toJson, fromJson: fromJson, rejectIf: rejectIf));
+    void Function(T value, Object error)? onRejected,
+  }) => own(
+    queuedWrite<T>(
+      name,
+      send,
+      shape: shape,
+      toJson: toJson,
+      fromJson: fromJson,
+      rejectIf: rejectIf,
+      onRejected: onRejected,
+    ),
+  );
 }
 
 /// Declares the time someone is signed in as a lifetime of its own.

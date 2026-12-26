@@ -29,6 +29,25 @@ void main() {
     },
     rejectIf: (error) => error is ArgumentError,
   );
+  final refused = <String>[];
+  final label = queued(
+    't.label',
+    (String text) async {
+      if (!online) {
+        throw StateError('no connection');
+      }
+      if (text.startsWith('bad')) {
+        throw const Rejected('not allowed');
+      }
+      sent.add('label $text');
+    },
+    onRejected: (String text, Object error) {
+      refused.add('$text: $error');
+      if (text == 'bad and faulty') {
+        throw StateError('a fault while putting things back');
+      }
+    },
+  );
 
   setUp(() async {
     await openStore(MemoryStore());
@@ -36,6 +55,7 @@ void main() {
     outbox.reset();
     online = true;
     sent.clear();
+    refused.clear();
     await settle();
   });
 
@@ -110,6 +130,33 @@ void main() {
       // Still refused, so it is set aside again.
       expect(outbox.failed.single.value, 'forbidden');
       expect(outbox.waiting, 0);
+    });
+
+    test('a refused write tells the app, so it can put back what it showed', () async {
+      label('bad');
+      label('good');
+      await settle();
+      expect(refused, ['bad: Rejected: not allowed']);
+      expect(sent, ['label good']);
+      expect(outbox.failed.single.value, 'bad');
+    });
+
+    test('the app is told when the refusal comes later, not while the write waits', () async {
+      online = false;
+      label('bad');
+      await settle();
+      expect(refused, isEmpty);
+      online = true;
+      await outbox.flush();
+      expect(refused, ['bad: Rejected: not allowed']);
+    });
+
+    test('a fault while putting things back does not stop the other writes', () async {
+      label('bad and faulty');
+      label('good');
+      await settle();
+      expect(refused.length, 1);
+      expect(sent, ['label good']);
     });
 
     test('are tried again by themselves after a wait', () async {
