@@ -1,5 +1,6 @@
 import 'package:featherline/featherline.dart';
 
+import 'icons.dart';
 import 'inbox/inbox.dart';
 import 'inbox/inbox_screens.dart';
 import 'issues/issue_screens.dart';
@@ -15,9 +16,9 @@ import 'theme.dart';
 final Screen0 home = tabs(
   '/',
   [
-    tab(inboxScreen, label: inboxLabel),
-    tab(reposScreen, label: () => texts().repositories),
-    tab(profileScreen, label: () => texts().profile),
+    tab(inboxScreen, label: inboxLabel, icon: AppIcons.inbox),
+    tab(reposScreen, label: () => texts().repositories, icon: AppIcons.repositories),
+    tab(profileScreen, label: () => texts().profile, icon: AppIcons.profile),
   ],
   requires: signedIn,
   examples: [

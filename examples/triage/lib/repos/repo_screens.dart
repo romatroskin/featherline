@@ -1,6 +1,7 @@
 import 'package:featherline/featherline.dart';
 
 import '../github/models.dart';
+import '../icons.dart';
 import '../issues/issue_screens.dart';
 import '../issues/issues.dart';
 import '../samples.dart';
@@ -85,6 +86,12 @@ Widget repoView(RepoRef repo) {
 Widget issueRow(RepoRef repo, Issue issue) => Tile(
   issue.title,
   subtitle: '#${issue.number} · ${texts().openedBy(issue.author, ago(issue.createdAt))}',
-  trailing: issue.comments == 0 ? null : Text('${issue.comments}', kind: .caption),
+  leading: IssueIcon(issue),
+  trailing: issue.comments == 0
+      ? null
+      : Row(gap: .xs, [
+          Icon(AppIcons.comments, size: 14, color: tokens.muted),
+          Text('${issue.comments}', kind: .caption),
+        ]),
   onTap: issueScreen.go(IssueRef(repo, issue.number)),
 );

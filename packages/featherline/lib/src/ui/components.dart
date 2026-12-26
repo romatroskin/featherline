@@ -160,7 +160,17 @@ class Row extends StatelessWidget {
 /// }
 /// ```
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.onTap, required this.builder, this.label});
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.label,
+    this.selected,
+  });
+
+  /// With [label]: whether this is the chosen one of several, such as a tab.
+  /// Announced to screen readers. Leave it out for an ordinary button.
+  final bool? selected;
 
   /// What a tap does. Null disables the component.
   final VoidCallback? onTap;
@@ -198,6 +208,7 @@ class _PressableState extends State<Pressable> {
       return Semantics(
         button: true,
         enabled: enabled,
+        selected: widget.selected,
         label: label,
         onTap: onTap,
         excludeSemantics: true,
@@ -265,7 +276,12 @@ class Box extends StatelessWidget {
     this.gap = Gap.sm,
     this.style,
     this.press = const Press(),
+    this.center = false,
   });
+
+  /// Whether the children sit in the middle of the box, as a label does in
+  /// a button, instead of at its top leading corner.
+  final bool center;
 
   final List<Widget> children;
 
@@ -304,16 +320,17 @@ class Box extends StatelessWidget {
       padY: padding,
       gap: gap,
     ).merge(tokens.styles.box).merge(style);
+    final Widget content = fl.Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
+    );
     return styled(
       context: context,
       style: look,
       press: press,
       duration: _motion(context),
-      child: fl.Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
-      ),
+      child: center ? Center(child: content) : content,
     );
   }
 }
