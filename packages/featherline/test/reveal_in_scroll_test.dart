@@ -72,6 +72,8 @@ void main() {
     expect(find.text('Row 1'), findsNothing);
     jump(40);
     await settle(tester);
+    // ignore: avoid_print
+    print('DBG found=${find.text('Row 40').evaluate().length} rect=${find.text('Row 40').evaluate().isEmpty ? null : tester.getRect(find.text('Row 40'))}');
     expect(onScreen(tester, 'Row 40'), true);
   });
 

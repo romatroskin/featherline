@@ -2240,8 +2240,12 @@ Future<void> _scrollToRow(
       return;
     }
     final BuildContext? row = rows[index];
+    // ignore: avoid_print
+    print('DBG try=$tries index=$index rows=${rows.length} px=${controller.position.pixels} max=${controller.position.maxScrollExtent} has=${row != null}');
     if (row != null && row.mounted) {
       await Scrollable.ensureVisible(row, alignment: 0.15, duration: motion, curve: Curves.easeOut);
+      // ignore: avoid_print
+      print('DBG ensured px=${controller.position.pixels}');
       return;
     }
     final ScrollPosition position = controller.position;
