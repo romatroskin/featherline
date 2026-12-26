@@ -60,7 +60,8 @@ add:
   after several minutes;
 * the internet permission, which debug builds have and release builds lack;
 * each `permission(...)` the code asks for: the Android manifest line, the
-  iOS reason text, and the switch in the Podfile;
+  iOS reason text, and, for an app still on CocoaPods, the switch in the
+  Podfile;
 * what the notifications package needs on each platform.
 
 It changes nothing. The last line starts with `FEATHERLINE_DOCTOR` and

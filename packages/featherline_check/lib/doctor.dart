@@ -229,7 +229,9 @@ List<PlatformProblem> findPlatformProblems(String folder) {
           'ios',
           plistPath,
           'The app asks for $kind, and iOS closes an app that asks without saying why.',
-          '<key>${needs.plistKeys.first}</key>\n<string>Say here, for the user, why the app needs it.</string>',
+          '<key>${needs.plistKeys.first}</key>\n<string>Say here, for the user, why the app needs it.</string>'
+              '${podfile == null ? '\n<!-- With Swift packages the permission is switched on by this key. Clear Xcode\'s '
+                        'DerivedData once after adding it, or the build keeps the old answer. -->' : ''}',
         ),
       );
     }
@@ -239,7 +241,9 @@ List<PlatformProblem> findPlatformProblems(String folder) {
           'permission-switch',
           'ios',
           podfilePath,
-          'The app asks for $kind, which iOS reports as blocked until the permissions plugin is told to include it.',
+          'The app asks for $kind, which iOS reports as blocked until the permissions plugin is told to include '
+              'it. This is needed only while the app uses CocoaPods: with Swift packages, the reason text in '
+              'Info.plist switches it on.',
           "# inside post_install, for each target's build configurations:\n"
               "config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['\$(inherited)']\n"
               "config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << '${needs.podSwitch}'",
