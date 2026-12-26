@@ -1,5 +1,5 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show EditableText, Size;
+import 'package:flutter/widgets.dart' show AxisDirection, EditableText, Scrollable, Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:triage_example/github/client.dart' as api;
 import 'package:triage_example/github/sample_server.dart';
@@ -58,7 +58,13 @@ void main() {
     await settle(tester);
     expect(find.text('#128'), findsOneWidget);
     expect(find.text('bug'), findsOneWidget);
-    expect(find.textContaining('I can reproduce this'), findsOneWidget);
+    // The issue's own text is long; the comments are below it.
+    await tester.scrollUntilVisible(
+      find.textContaining('I can reproduce this', findRichText: true),
+      300,
+      scrollable: find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.down).first,
+    );
+    expect(find.textContaining('I can reproduce this', findRichText: true), findsOneWidget);
     expect(sample.calls, contains('PATCH /notifications/threads/t1'));
 
     // Write a comment.

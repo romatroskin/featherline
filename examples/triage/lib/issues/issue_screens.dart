@@ -1,6 +1,7 @@
 import 'package:featherline/featherline.dart';
 
 import '../github/models.dart';
+import '../open_link.dart';
 import '../samples.dart';
 import '../session/session.dart';
 import '../session/session_screens.dart';
@@ -57,7 +58,10 @@ Widget issueHeader(IssueThread thread) => Watch(() {
       Text(texts().openedBy(issue.author, ago(issue.createdAt)), kind: .caption),
     ]),
     if (issue.labels.isNotEmpty) Row([for (final Label label in issue.labels) LabelPill(label)]),
-    Text(issue.body == null || issue.body!.trim().isEmpty ? texts().noDescription : issue.body!),
+    if (issue.body == null || issue.body!.trim().isEmpty)
+      Text(texts().noDescription, color: tokens.muted)
+    else
+      Markdown(issue.body!, onLink: openLink),
     Text(texts().comments(issue.comments), kind: .caption),
   ]);
 });
@@ -68,5 +72,5 @@ Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
     Text(comment.author, kind: .caption),
     Text(comment.waiting ? texts().waitingToSend : ago(comment.createdAt), kind: .caption),
   ]),
-  Text(comment.body),
+  Markdown(comment.body, onLink: openLink),
 ]);

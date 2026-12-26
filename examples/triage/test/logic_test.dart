@@ -11,6 +11,7 @@ import '../lib/github/models.dart';
 import '../lib/github/sample_server.dart';
 import '../lib/inbox/inbox.dart';
 import '../lib/issues/issues.dart';
+import '../lib/links.dart';
 import '../lib/repos/repos.dart';
 import '../lib/session/session.dart';
 
@@ -220,6 +221,28 @@ void main() {
       await settle();
       expect(again.list.data!.map((i) => i.number), [128, 127, 126, 121]);
       again.dispose();
+    });
+  });
+
+  group('links', () {
+    test('a link to an issue or a pull request leads to it in the app', () {
+      expect(issueInLink('https://github.com/puffpuff/featherline/issues/119'), const IssueRef(RepoRef('puffpuff', 'featherline'), 119));
+      expect(issueInLink('https://github.com/a/b/pull/7#issuecomment-1'), const IssueRef(RepoRef('a', 'b'), 7));
+      expect(issueInLink('https://github.com/a/b/pull/7/files'), const IssueRef(RepoRef('a', 'b'), 7));
+    });
+
+    test('any other link does not', () {
+      expect(issueInLink('https://github.com/puffpuff/featherline'), null);
+      expect(issueInLink('https://featherline.puffpuff.dev/focus'), null);
+      expect(issueInLink('https://example.com/github.com/a/b/issues/1'), null);
+      expect(issueInLink('mailto:me@x.dev'), null);
+    });
+
+    test('the sample texts read as markdown', () {
+      final body = sampleIssuesJson.first['body']! as String;
+      final kinds = parseMarkdown(body).map((b) => b.runtimeType).toSet();
+      expect(kinds, containsAll(<Type>[MdHeading, MdParagraph, MdList, MdCode]));
+      expect(plainText(body), startsWith('What happens Switching the keyboard'));
     });
   });
 

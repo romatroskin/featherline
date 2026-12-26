@@ -332,6 +332,30 @@ glyphs it uses:
 const inbox = IconData(0xf871, fontFamily: 'CupertinoIcons', fontPackage: 'cupertino_icons');
 ```
 
+### Markdown
+
+```dart
+Markdown(issue.body, onLink: openLink)
+```
+
+Shows text written in markdown in the app's own type and colours:
+headings, bold, italic, strike-through, inline code, links, bare web
+addresses, bulleted, numbered and task lists (nested), quotes, code blocks,
+tables and images. Wide code and tables scroll sideways, so nothing
+overflows on a narrow phone or with large text. A link is announced as a
+link and calls `onLink` with its address; the app decides what opening
+means (another screen, or the browser).
+
+A line end inside a paragraph starts a new line, as in comments and chat.
+Pass `lineBreaks: false` for a document whose lines are wrapped by hand.
+
+For logic and one-line previews, without any UI:
+
+```dart
+plainText('**Fixed** in `api`')   // 'Fixed in api'
+parseMarkdown(text)               // the blocks, to show some other way
+```
+
 ### Styles: any look, in one value
 
 A `Style` says how a box looks and how that changes with what is going on:
@@ -840,6 +864,8 @@ looks the way it does.
 
 ## Known gaps in this version
 
+* `Markdown` does not select or copy text, highlight code by language,
+  or read HTML tags, footnotes and `@name` or `#123` references.
 * `Input` has no text selection handles or copy/paste menu. Those live in
   Material and Cupertino, which Featherline does not depend on.
 * No push notifications or background work.
