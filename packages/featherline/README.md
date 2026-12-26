@@ -30,7 +30,7 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
-`Switch`, `Choose`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
+`Switch`, `Choose`, `Select`, `DateInput`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
 `Adaptive`, `Box`, `Icon`, `Image`. Your own are made with `Component`,
 `Pressable`, `Box` and `Style`. Also `Watch` for a narrow
 rebuild and `App` as the root.
@@ -311,6 +311,26 @@ Choose(sort, label: 'Sort by', options: {
 several lines tall. `Switch` is for a setting that takes effect at once.
 `Choose` shows a few options with the chosen one marked, bound to state
 like `Input`.
+
+### Choosing from many, and choosing a date
+
+```dart
+final country = state('mx');
+final due = state<DateTime?>(null);
+
+Select(country, label: 'Country', options: {'mx': 'Mexico', 'us': 'United States'})
+DateInput(due, label: 'Due', hint: 'No date', first: DateTime.now(), clearable: true)
+```
+
+`Select` is a field that opens the list of options; use it when there are
+too many for `Choose` to keep on screen. `DateInput` opens a calendar. Its
+names and the day the week starts on follow the language in effect, each
+day is announced in full to a screen reader, and `first` and `last` limit
+what can be chosen. Both work with a form `field` and show its problem.
+
+For a calendar of your own, the logic is in the core:
+`calendarWeeks(month)`, `weekdayInitials()`, `firstDayOfWeek()`,
+`formatMonth(month)` and `sameDay(a, b)`.
 
 ### Pictures and icons
 
@@ -880,8 +900,7 @@ looks the way it does.
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who
   cannot perform it, except on an empty list.
-* Form fields are text and boolean. There are no pickers or multi-line
-  input yet.
+* No time picker and no range of dates.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.

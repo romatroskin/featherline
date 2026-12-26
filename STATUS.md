@@ -125,8 +125,8 @@ working folder.
   cannot reveal an optional field the shape leaves out.
 * Styles apply to `Box`, `Button` and `Input`. `Tile`, `Check`, `Switch`
   and `Page` follow the tokens but take no style yet.
-* No date picker and no drop-down select; `Choose` suits a few options
-  only. No icon set is included.
+* No time picker and no range of dates. `Select` has no search for very
+  long lists. No icon set is included.
 * Tabs have one navigation stack for the whole app: a screen opened from a
   tab covers the tabs, and there is no stack per tab.
 * Dialogs offer a question and a message; anything richer is a `sheet`.

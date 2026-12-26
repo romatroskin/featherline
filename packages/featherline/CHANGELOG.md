@@ -38,6 +38,8 @@
   `paged.list(header:, where:)`, `Image(radius:)`, `Disposable`.
 * `shape` reaches into nested JSON with dotted names; `present`.
 * `screenOf(fromPath:, toPath:)` for paths with several parameters.
+* `Select` (one of many, in a sheet) and `DateInput` (a calendar that
+  follows the language), with `calendarWeeks` and friends in the core.
 * `Input` has selection handles and a menu with Cut, Copy, Paste and
   Select all, drawn in the app's colours, on every platform.
 * `queued(onRejected:)` tells the app when the server refuses a write, so
