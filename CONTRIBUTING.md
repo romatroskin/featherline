@@ -87,3 +87,9 @@ with one are welcome on the same terms as any other:
 Add your name to [`AUTHORS`](AUTHORS) in your first pull request. By
 contributing you agree that your contribution is released under the
 BSD 3-Clause licence in [`LICENSE`](LICENSE).
+
+## Changelog notes
+
+Do not edit a package's `CHANGELOG.md` in a pull request. Add a small file
+to its `changes/` folder instead, with the lines the changelog should gain.
+They are gathered at release, and two pull requests never collide.
