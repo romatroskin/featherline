@@ -12,6 +12,8 @@ workspace:
   - packages/featherline_plume
   - examples/todo
   - examples/triage
+  - examples/compare/featherline
+  - examples/compare/classic
 
 dev_dependencies:
   melos: ^8.2.2
