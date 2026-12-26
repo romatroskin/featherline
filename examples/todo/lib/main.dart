@@ -28,6 +28,8 @@ class const Texts({
   required final String low,
   required final String normal,
   required final String high,
+  required final String tips,
+  required final List<String> tipList,
   required final String Function(String date) dueOn,
   required final String save,
   required final String giveItATitle,
@@ -82,6 +84,8 @@ Texts texts() => byLanguage<Texts>({
     low: 'Low',
     normal: 'Normal',
     high: 'High',
+    tips: 'Tips',
+    tipList: ['Saved state survives a restart.', 'A secret is kept in the keychain.', 'Writes made offline are sent later.'],
     dueOn: _dueOnEn,
     save: 'Save',
     giveItATitle: 'Give the todo a title',
@@ -133,6 +137,8 @@ Texts texts() => byLanguage<Texts>({
     low: 'Baja',
     normal: 'Normal',
     high: 'Alta',
+    tips: 'Consejos',
+    tipList: ['El estado guardado sobrevive a un reinicio.', 'Un secreto se guarda en el llavero.', 'Lo escrito sin conexión se envía después.'],
     dueOn: _dueOnEs,
     save: 'Guardar',
     giveItATitle: 'Ponle un título a la tarea',
@@ -391,7 +397,11 @@ final Screen0 device = screen(
   ],
 );
 
+Widget tipCard(String tip) => Box(style: const Style(fill: .surface, radius: 12, padX: .lg), center: true, [Text(tip)]);
+
 Widget deviceView() => Page(title: texts().device, [
+  Pager(texts().tipList, tipCard, label: texts().tips, height: 96, peek: 0.12),
+
   Text(texts().savedState, kind: .heading),
   Text(texts().savedCount(tapCount())),
   Button(texts().countUp, onTap: () => tapCount.update((n) => n + 1)),
