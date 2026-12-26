@@ -452,11 +452,25 @@ class Button extends StatelessWidget {
 /// A checkbox. [label] is what screen readers announce; it is required so a
 /// checkbox can never ship unlabelled.
 class Check extends StatelessWidget {
-  const Check(this.value, {super.key, required this.label, required this.onChanged});
+  const Check(this.value, {super.key, required this.label, required this.onChanged, this.style});
 
   final bool value;
   final String label;
   final ValueChanged<bool>? onChanged;
+
+  /// Changes this checkbox's look, on top of `Tokens.styles.check`. The
+  /// `selected` look is the ticked one; `ink` is the colour of the tick.
+  final Style? style;
+
+  static const Style _look = Style(
+    fill: Tint.background,
+    border: Tint.muted,
+    borderWidth: 2,
+    radius: 6,
+    ink: Tint.onPrimary,
+    selected: Style(fill: Tint.primary, border: Tint.primary),
+    focused: Style(border: Tint.text),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -472,21 +486,29 @@ class Check extends StatelessWidget {
           builder: (BuildContext context, Press press) => Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: AnimatedContainer(
-              duration: _motion(context),
-              decoration: BoxDecoration(
-                color: value ? tokens.primary : tokens.background,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(
-                  color: press.focused ? tokens.text : (value ? tokens.primary : tokens.muted),
-                  width: 2,
-                ),
-              ),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: value ? CustomPaint(painter: _TickPainter(tokens.onPrimary)) : null,
-              ),
+            child: Builder(
+              builder: (BuildContext context) {
+                final Style look = _look
+                    .merge(tokens.styles.check)
+                    .merge(style)
+                    .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
+                final Color? line = look.border?.of(tokens);
+                return AnimatedContainer(
+                  duration: _motion(context),
+                  decoration: BoxDecoration(
+                    color: look.fill?.of(tokens),
+                    borderRadius: BorderRadius.circular(look.radius ?? 6),
+                    border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 2),
+                  ),
+                  child: SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: value
+                        ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary))
+                        : null,
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -498,7 +520,21 @@ class Check extends StatelessWidget {
 /// An on/off switch. Use it for a setting that takes effect at once; use
 /// [Check] for something the user confirms later, such as a form.
 class Switch extends StatelessWidget {
-  const Switch(this.value, {super.key, required this.label, required this.onChanged});
+  const Switch(this.value, {super.key, required this.label, required this.onChanged, this.style});
+
+  /// Changes this switch's look, on top of `Tokens.styles.toggle`. The
+  /// `selected` look is the one when on; `ink` is the colour of the knob.
+  final Style? style;
+
+  static const Style _look = Style(
+    fill: Tint.surface,
+    border: Tint.muted,
+    borderWidth: 2,
+    radius: 16,
+    ink: Tint.muted,
+    selected: Style(fill: Tint.primary, border: Tint.primary, ink: Tint.onPrimary),
+    focused: Style(border: Tint.text),
+  );
 
   final bool value;
 
@@ -520,30 +556,40 @@ class Switch extends StatelessWidget {
           builder: (BuildContext context, Press press) => Center(
             widthFactor: 1,
             heightFactor: 1,
-            child: AnimatedContainer(
-              duration: _motion(context),
-              width: 52,
-              height: 32,
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                color: value ? tokens.primary : tokens.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: press.focused ? tokens.text : (value ? tokens.primary : tokens.muted),
-                  width: 2,
-                ),
-              ),
-              child: AnimatedAlign(
-                duration: _motion(context),
-                alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                child: DecoratedBox(
+            child: Builder(
+              builder: (BuildContext context) {
+                final Style look = _look
+                    .merge(tokens.styles.toggle)
+                    .merge(style)
+                    .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
+                final Color? line = look.border?.of(tokens);
+                final double edge = line == null ? 0 : (look.borderWidth ?? 2);
+                return AnimatedContainer(
+                  duration: _motion(context),
+                  width: 52,
+                  height: 32,
+                  // The knob keeps its place whatever the border's width.
+                  padding: EdgeInsets.all(5 - edge),
                   decoration: BoxDecoration(
-                    color: value ? tokens.onPrimary : tokens.muted,
-                    shape: BoxShape.circle,
+                    color: look.fill?.of(tokens),
+                    borderRadius: BorderRadius.circular(look.radius ?? 16),
+                    border: line == null ? null : Border.all(color: line, width: edge),
                   ),
-                  child: const SizedBox(width: 22, height: 22),
-                ),
-              ),
+                  child: AnimatedAlign(
+                    duration: _motion(context),
+                    alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                    child: AnimatedContainer(
+                      duration: _motion(context),
+                      width: 22,
+                      height: 22,
+                      decoration: BoxDecoration(
+                        color: look.ink?.of(tokens) ?? tokens.muted,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ),
@@ -790,7 +836,15 @@ class Tile extends StatelessWidget {
     this.trailing,
     this.onTap,
     this.selected = false,
+    this.style,
   });
+
+  /// Changes this row's look, on top of `Tokens.styles.tile`: its fill,
+  /// corners, padding and border, and its `selected`, `hovered` and
+  /// `pressed` looks.
+  final Style? style;
+
+  static const Style _look = Style(selected: Style(fill: Tint.surface));
 
   final String title;
   final String? subtitle;
@@ -848,19 +902,40 @@ class Tile extends StatelessWidget {
         if (trailing != null) ...<Widget>[SizedBox(width: tokens.size(.sm)), trailing],
       ],
     );
-    if (!selected) {
-      return row;
-    }
-    return Semantics(
-      selected: true,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: tokens.surface,
-          borderRadius: BorderRadius.circular(tokens.radius),
-        ),
-        child: row,
-      ),
-    );
+    final Style look = _look.merge(tokens.styles.tile).merge(style).at(Press(selected: selected));
+    final Color? fill = look.fill?.of(tokens);
+    final Color? line = look.border?.of(tokens);
+    final Gap? padX = look.padX;
+    final Gap? padY = look.padY;
+    final bool plain = fill == null && line == null && padX == null && padY == null && (look.shadow ?? 0) == 0;
+    // An unstyled row that is not selected is drawn as it is, with nothing
+    // around it.
+    final Widget dressed = plain
+        ? row
+        : DecoratedBox(
+            decoration: BoxDecoration(
+              color: fill,
+              borderRadius: BorderRadius.circular(look.radius ?? tokens.radius),
+              border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 1),
+              boxShadow: (look.shadow ?? 0) == 0
+                  ? null
+                  : <BoxShadow>[
+                      BoxShadow(
+                        color: const Color(0x26000000),
+                        blurRadius: look.shadow! * 2,
+                        offset: Offset(0, look.shadow! / 2),
+                      ),
+                    ],
+            ),
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: padX == null ? 0 : tokens.size(padX),
+                vertical: padY == null ? 0 : tokens.size(padY),
+              ),
+              child: row,
+            ),
+          );
+    return selected ? Semantics(selected: true, child: dressed) : dressed;
   }
 }
 
@@ -1781,8 +1856,10 @@ class Page extends StatelessWidget {
     final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
     final bool fills = children.any((Widget c) => c is Fills);
     final Widget content = Column(children, gap: gap);
+    final Style? look = tokens.styles.page;
+    final double side = tokens.size(look?.padX ?? Gap.md);
     return ColoredBox(
-      color: tokens.background,
+      color: look?.fill?.of(tokens) ?? tokens.background,
       child: SafeArea(
         // On a wide screen the content keeps a readable width and is centred.
         child: Align(
@@ -1794,8 +1871,8 @@ class Page extends StatelessWidget {
             child: Padding(
               // The bottom inset keeps content above the on-screen keyboard.
               padding: EdgeInsets.only(
-                left: tokens.size(.md),
-                right: tokens.size(.md),
+                left: side,
+                right: side,
                 bottom: MediaQuery.viewInsetsOf(context).bottom,
               ),
               child: fl.Column(

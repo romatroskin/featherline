@@ -127,8 +127,9 @@ working folder.
 * Secrets are text only. On iOS they outlive the app being deleted.
 * Shapes work with positional constructor arguments only, and a sample
   cannot reveal an optional field the shape leaves out.
-* Styles apply to `Box`, `Button` and `Input`. `Tile`, `Check`, `Switch`
-  and `Page` follow the tokens but take no style yet.
+* Styles apply to `Box`, `Button`, `Input`, `Tile`, `Check`, `Switch` and
+  `Page`. `Choose`, `Select`, `DateInput`, `Pager` and the built-in section
+  heading follow the tokens but take no style yet.
 * No time picker and no range of dates. `Select` has no search for very
   long lists. No icon set is included.
 * Tabs have one navigation stack for the whole app: a screen opened from a
