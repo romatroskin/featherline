@@ -202,6 +202,25 @@ void main() {
       expect(issues.list.data!.map((i) => i.number), [119]);
       issues.dispose();
     });
+
+    test('what was saved for one filter is not shown for another', () async {
+      await signIn();
+      final first = RepoIssues(const RepoRef('puffpuff', 'featherline'));
+      first.filter.set(IssueFilter.closed);
+      show(() => first.list());
+      await settle();
+      expect(first.list.data!.map((i) => i.number), [119]);
+      first.dispose();
+
+      // The screen is opened again: it starts on open issues, and before the
+      // answer arrives it must not show the closed ones saved a moment ago.
+      final again = RepoIssues(const RepoRef('puffpuff', 'featherline'));
+      show(() => again.list());
+      expect(again.list.peek().data ?? const <Issue>[], isEmpty);
+      await settle();
+      expect(again.list.data!.map((i) => i.number), [128, 127, 126, 121]);
+      again.dispose();
+    });
   });
 
   group('an issue', () {

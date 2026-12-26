@@ -19,19 +19,30 @@ class RepoIssues implements Disposable {
   RepoIssues(this.repo);
 
   @override
-  void dispose() => list.dispose();
+  void dispose() {
+    for (final Paged<Issue, String> list in _lists.values) {
+      list.dispose();
+    }
+  }
 
   final RepoRef repo;
 
   final Cell<IssueFilter> filter = Cell<IssueFilter>(IssueFilter.open);
 
-  /// The list. It reads the filter before waiting for anything, so it starts
-  /// over when the filter changes.
-  late final Paged<Issue, String> list = session.paged<Issue, String>(
-    (String? cursor) => api.fetchIssues(repo, cursor, state: filter().name),
-    cache: 'issues.${repo.path}',
-    shape: issueShape,
-  );
+  /// One list for each filter, each kept on the device under its own name, so
+  /// that what was saved for one is never shown for another. A list loads
+  /// when it is first shown.
+  late final Map<IssueFilter, Paged<Issue, String>> _lists = <IssueFilter, Paged<Issue, String>>{
+    for (final IssueFilter each in IssueFilter.values)
+      each: session.paged<Issue, String>(
+        (String? cursor) => api.fetchIssues(repo, cursor, state: each.name),
+        cache: 'issues.${repo.path}.${each.name}',
+        shape: issueShape,
+      ),
+  };
+
+  /// The list for the chosen filter.
+  Paged<Issue, String> get list => _lists[filter()]!;
 }
 
 /// One issue with its comments, for the screen that shows it.
