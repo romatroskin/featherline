@@ -16,6 +16,14 @@ This repository holds the framework, its tools and an example app.
 | [`DESIGN.md`](DESIGN.md) | Why the API looks the way it does. |
 | [`STATUS.md`](STATUS.md) | What is built, what has been run and what has not. |
 
+## For AI agents
+
+[`packages/featherline/AGENTS.md`](packages/featherline/AGENTS.md) is the
+guide an agent reads before building with Featherline: the loop, where code
+goes, the rules, and a recipe for each common task.
+[`examples/triage/AGENTS.md`](examples/triage/AGENTS.md) adds what is
+particular to the example app.
+
 ## Working in the repository
 
 The packages share one dependency resolution through
