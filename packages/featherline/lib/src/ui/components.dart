@@ -1122,7 +1122,21 @@ class ListOf<T> extends StatelessWidget implements Fills {
     this.header,
     this.footer,
     this.reveal,
+    this.section,
+    this.sectionHeader,
   });
+
+  /// Names the section an item belongs to. Items next to each other with
+  /// the same name form a section under a heading that stays at the top
+  /// while the section scrolls past. Sort the items by section first.
+  ///
+  /// ```dart
+  /// ListOf(contacts, contactRow, section: (c) => c.name[0])
+  /// ```
+  final String Function(T item)? section;
+
+  /// Draws a section's heading from its name, in place of the built-in one.
+  final Widget Function(String name)? sectionHeader;
 
   /// Brings an item, or the end, into view when asked: `jump(item)` or
   /// `jump.end()` on a `reveal<T>()`. It works for rows that are far off
@@ -1190,40 +1204,87 @@ class ListOf<T> extends StatelessWidget implements Fills {
     final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
     final VoidCallback? onEndReached = this.onEndReached;
-    Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) => ListView.separated(
-      controller: controller,
-      // Pulling past the top needs a list that can overscroll, on every
-      // platform and even when its content is shorter than the screen.
-      physics: onRefresh == null
-          ? null
-          : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-      itemCount: list.length + (footer == null ? 0 : 1) + (header == null ? 0 : 1),
-      padding: EdgeInsets.only(bottom: tokens.size(.lg)),
-      itemBuilder: (BuildContext context, int position) {
-        if (header != null && position == 0) {
-          return header;
+    final ScrollPhysics? physics = onRefresh == null
+        ? null
+        // Pulling past the top needs a list that can overscroll, on every
+        // platform and even when its content is shorter than the screen.
+        : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+    Widget rowAt(int index, Map<int, BuildContext>? rows) {
+      if (index == list.length - 1 && onEndReached != null) {
+        // Deferred: loading more changes state, which must not happen
+        // while the list is being built.
+        scheduleMicrotask(onEndReached);
+      }
+      // Rows are built later than the screen, as they scroll into view, so
+      // each one follows the state it reads on its own. Without this a row
+      // would not update when, say, the item shown beside the list changes.
+      final T value = list[index];
+      final Widget row = Watch(() => item(value));
+      return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
+    }
+
+    Widget line() => SizedBox(height: 1, child: ColoredBox(color: tokens.border));
+
+    final String Function(T item)? section = this.section;
+    // Where each section starts and ends in the list, in order.
+    final List<(String, int, int)> sections = <(String, int, int)>[];
+    if (section != null) {
+      int start = 0;
+      for (int i = 1; i <= list.length; i++) {
+        if (i == list.length || section(list[i]) != section(list[start])) {
+          sections.add((section(list[start]), start, i));
+          start = i;
         }
-        final int index = position - (header == null ? 0 : 1);
-        if (index == list.length) {
-          return footer!;
-        }
-        if (index == list.length - 1 && onEndReached != null) {
-          // Deferred: loading more changes state, which must not happen
-          // while the list is being built.
-          scheduleMicrotask(onEndReached);
-        }
-        // Rows are built later than the screen, as they scroll into view, so
-        // each one follows the state it reads on its own. Without this a row
-        // would not update when, say, the item shown beside the list changes.
-        final T value = list[index];
-        final Widget row = Watch(() => item(value));
-        return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
-      },
-      // No line between the header and the first item.
-      separatorBuilder: (_, int position) => header != null && position == 0
-          ? const SizedBox.shrink()
-          : SizedBox(height: 1, child: ColoredBox(color: tokens.border)),
-    );
+      }
+    }
+
+    Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) {
+      if (section != null) {
+        final Widget Function(String name)? sectionHeader = this.sectionHeader;
+        return CustomScrollView(
+          controller: controller,
+          physics: physics,
+          slivers: <Widget>[
+            if (header != null) SliverToBoxAdapter(child: header),
+            for (final (String name, int start, int end) in sections)
+              // The heading stays at the top only while its own section is
+              // on screen; the next one pushes it away.
+              SliverMainAxisGroup(
+                slivers: <Widget>[
+                  PinnedHeaderSliver(child: sectionHeader?.call(name) ?? _SectionHeading(name)),
+                  SliverList.separated(
+                    itemCount: end - start,
+                    itemBuilder: (BuildContext context, int index) => rowAt(start + index, rows),
+                    separatorBuilder: (_, _) => line(),
+                  ),
+                ],
+              ),
+            if (footer != null) SliverToBoxAdapter(child: footer),
+            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+          ],
+        );
+      }
+      return ListView.separated(
+        controller: controller,
+        physics: physics,
+        itemCount: list.length + (footer == null ? 0 : 1) + (header == null ? 0 : 1),
+        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+        itemBuilder: (BuildContext context, int position) {
+          if (header != null && position == 0) {
+            return header;
+          }
+          final int index = position - (header == null ? 0 : 1);
+          if (index == list.length) {
+            return footer!;
+          }
+          return rowAt(index, rows);
+        },
+        // No line between the header and the first item.
+        separatorBuilder: (_, int position) => header != null && position == 0 ? const SizedBox.shrink() : line(),
+      );
+    }
+
     final Reveal<T>? reveal = this.reveal;
     final Widget scroller = reveal == null
         ? scrollerWith(null)
@@ -1302,7 +1363,10 @@ class _PullToRefreshState extends State<_PullToRefresh> {
 }
 
 class _PagedList<T, C> extends StatelessWidget implements Fills {
-  const _PagedList(this.source, this.item, this.empty, this.header, this.where);
+  const _PagedList(this.source, this.item, this.empty, this.header, this.where, this.section, this.sectionHeader);
+
+  final String Function(T item)? section;
+  final Widget Function(String name)? sectionHeader;
 
   final Paged<T, C> source;
   final Widget Function(T item) item;
@@ -1371,6 +1435,8 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
         header: header,
         onRefresh: source.reload,
         reveal: source.revealing,
+        section: section,
+        sectionHeader: sectionHeader,
         // After a failure the user retries with the button; scrolling does
         // not hammer a failing request.
         onEndReached: () {
@@ -1395,6 +1461,9 @@ extension PagedList<T, C> on Paged<T, C> {
   /// feed.list((post) => Tile(post.title))
   /// ```
   ///
+  /// [section] names the section of each item, for headings that stay at
+  /// the top while their section scrolls; see [ListOf.section].
+  ///
   /// [where] shows only the loaded items it accepts; it is tracked, so the
   /// list follows a filter kept in state. [header] is shown above the first
   /// item and scrolls with the list.
@@ -1403,7 +1472,9 @@ extension PagedList<T, C> on Paged<T, C> {
     String? empty,
     Widget? header,
     bool Function(T item)? where,
-  }) => _PagedList<T, C>(this, item, empty, header, where);
+    String Function(T item)? section,
+    Widget Function(String name)? sectionHeader,
+  }) => _PagedList<T, C>(this, item, empty, header, where, section, sectionHeader);
 }
 
 /// A centred message for empty and error states, with an optional action.
@@ -1929,4 +2000,36 @@ class _RowPlaceState extends State<_RowPlace> {
 
   @override
   Widget build(BuildContext context) => widget.child;
+}
+
+
+/// The built-in heading of a list's section: its name on the page's
+/// background, so the rows scrolling under it do not show through.
+class _SectionHeading extends StatelessWidget {
+  const _SectionHeading(this.name);
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: tokens.background,
+        border: Border(bottom: BorderSide(color: tokens.border)),
+      ),
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: tokens.size(.sm)),
+        child: Semantics(
+          header: true,
+          child: fl.Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: tokens.textStyle(.caption).copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ),
+    );
+  }
 }

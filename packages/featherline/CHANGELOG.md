@@ -38,6 +38,8 @@
   `paged.list(header:, where:)`, `Image(radius:)`, `Disposable`.
 * `shape` reaches into nested JSON with dotted names; `present`.
 * `screenOf(fromPath:, toPath:)` for paths with several parameters.
+* Lists in sections: `section:` names each item's section, under a
+  heading that stays at the top while the section scrolls.
 * `Pager`: items swiped through sideways that snap into place, for a
   carousel or a strip of cards, with dots, a peek of the next item, and
   arrows where there is a mouse.

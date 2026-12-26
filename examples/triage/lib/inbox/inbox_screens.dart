@@ -33,6 +33,8 @@ Widget inboxView() => Page(title: texts().inbox, [
     threadRow,
     where: (Thread thread) => !unreadOnly() || thread.unread,
     empty: unreadOnly() ? texts().nothingUnread : texts().inboxEmpty,
+    // Newest first, so each day's notifications are together.
+    section: (Thread thread) => dayOf(thread.updatedAt),
   ),
 ]);
 
