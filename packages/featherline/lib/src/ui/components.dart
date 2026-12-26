@@ -9,6 +9,7 @@ import '../core/form.dart';
 import '../core/paged.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import '../core/reveal.dart';
 import 'marks.dart';
 import 'strings.dart';
 import 'style.dart';
@@ -1120,12 +1121,13 @@ class ListOf<T> extends StatelessWidget implements Fills {
     this.onEndReached,
     this.header,
     this.footer,
-    this.revealEnd,
+    this.reveal,
   });
 
-  /// A count that, each time it grows, scrolls the list to its end. A paged
-  /// list sets it from `showEnd()`.
-  final int? revealEnd;
+  /// Brings an item, or the end, into view when asked: `jump(item)` or
+  /// `jump.end()` on a `reveal<T>()`. It works for rows that are far off
+  /// and not built yet.
+  final Reveal<T>? reveal;
 
   /// Shown above the first item, scrolling away with the list. Use it for
   /// what the list is about, such as the post above its comments.
@@ -1188,7 +1190,7 @@ class ListOf<T> extends StatelessWidget implements Fills {
     final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
     final VoidCallback? onEndReached = this.onEndReached;
-    Widget scrollerWith(ScrollController? controller) => ListView.separated(
+    Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) => ListView.separated(
       controller: controller,
       // Pulling past the top needs a list that can overscroll, on every
       // platform and even when its content is shorter than the screen.
@@ -1214,17 +1216,18 @@ class ListOf<T> extends StatelessWidget implements Fills {
         // each one follows the state it reads on its own. Without this a row
         // would not update when, say, the item shown beside the list changes.
         final T value = list[index];
-        return Watch(() => item(value));
+        final Widget row = Watch(() => item(value));
+        return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
       },
       // No line between the header and the first item.
       separatorBuilder: (_, int position) => header != null && position == 0
           ? const SizedBox.shrink()
           : SizedBox(height: 1, child: ColoredBox(color: tokens.border)),
     );
-    final int? revealEnd = this.revealEnd;
-    final Widget scroller = revealEnd == null
+    final Reveal<T>? reveal = this.reveal;
+    final Widget scroller = reveal == null
         ? scrollerWith(null)
-        : _EndFollower(count: revealEnd, motion: _motion(context), builder: scrollerWith);
+        : _Revealer<T>(reveal: reveal, items: list, motion: _motion(context), builder: scrollerWith);
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
 }
@@ -1367,7 +1370,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
         empty: empty,
         header: header,
         onRefresh: source.reload,
-        revealEnd: source.endAsked,
+        reveal: source.revealing,
         // After a failure the user retries with the button; scrolling does
         // not hammer a failing request.
         onEndReached: () {
@@ -1759,28 +1762,62 @@ extension ResourceView<T> on Resource<T> {
 }
 
 
-/// Scrolls a list to its end each time [count] grows.
-class _EndFollower extends StatefulWidget {
-  const _EndFollower({required this.count, required this.motion, required this.builder});
+/// Scrolls a list to an item, or to its end, when its [reveal] is asked.
+class _Revealer<T> extends StatefulWidget {
+  const _Revealer({required this.reveal, required this.items, required this.motion, required this.builder});
 
-  final int count;
+  final Reveal<T> reveal;
+  final List<T> items;
   final Duration motion;
-  final Widget Function(ScrollController controller) builder;
+  final Widget Function(ScrollController controller, Map<int, BuildContext> rows) builder;
 
   @override
-  State<_EndFollower> createState() => _EndFollowerState();
+  State<_Revealer<T>> createState() => _RevealerState<T>();
 }
 
-class _EndFollowerState extends State<_EndFollower> {
+class _RevealerState<T> extends State<_Revealer<T>> {
   final ScrollController _controller = ScrollController();
 
+  /// The rows that are built now, by their place in the list.
+  final Map<int, BuildContext> _rows = <int, BuildContext>{};
+
+  Effect? _watch;
+  int _answered = 0;
+
   @override
-  void didUpdateWidget(_EndFollower old) {
+  void initState() {
+    super.initState();
+    // A request made before the list was on screen is not answered: it was
+    // for whatever showed the list then.
+    _answered = widget.reveal.request?.id ?? 0;
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(_Revealer<T> old) {
     super.didUpdateWidget(old);
-    if (widget.count > old.count) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(3));
+    if (!identical(old.reveal, widget.reveal)) {
+      _answered = widget.reveal.request?.id ?? 0;
+      _listen();
     }
   }
+
+  void _listen() {
+    _watch?.dispose();
+    _watch = effect(() {
+      final RevealRequest<T>? asked = widget.reveal.request;
+      if (asked == null || asked.id <= _answered) {
+        return;
+      }
+      _answered = asked.id;
+      // After the frame, so that an item added together with the request
+      // is already in the list.
+      WidgetsBinding.instance.addPostFrameCallback((_) => asked.end ? _toEnd(3) : _toItem(asked.item as T));
+      WidgetsBinding.instance.scheduleFrame();
+    });
+  }
+
+  Future<void> _settle() => WidgetsBinding.instance.endOfFrame;
 
   /// A list builds its rows as they come into view, so its length is a
   /// guess until the end is on screen: go, then look again.
@@ -1799,12 +1836,97 @@ class _EndFollowerState extends State<_EndFollower> {
     }
   }
 
+  /// Rows that are far away are not built, so nobody knows where they are.
+  /// Jump towards the item by a guess from the rows that are built, look
+  /// again, and once its row exists, bring that row into view.
+  Future<void> _toItem(T item) async {
+    for (int tries = 0; tries < 40; tries++) {
+      if (!mounted || !_controller.hasClients) {
+        return;
+      }
+      final int index = widget.items.indexOf(item);
+      if (index < 0) {
+        return;
+      }
+      final BuildContext? row = _rows[index];
+      if (row != null && row.mounted) {
+        await Scrollable.ensureVisible(
+          row,
+          alignment: 0.15,
+          duration: widget.motion,
+          curve: Curves.easeOut,
+        );
+        return;
+      }
+      if (_rows.isEmpty) {
+        return;
+      }
+      final ScrollPosition position = _controller.position;
+      final int first = _rows.keys.reduce(math.min);
+      final int last = _rows.keys.reduce(math.max);
+      // What one row takes on average, from those built.
+      final double each = math.max(8, position.viewportDimension / math.max(1, last - first + 1));
+      final double step = index > last
+          ? math.max((index - last) * each, position.viewportDimension * 0.5)
+          : -math.max((first - index) * each, position.viewportDimension * 0.5);
+      final double target = (position.pixels + step).clamp(position.minScrollExtent, position.maxScrollExtent);
+      if ((target - position.pixels).abs() < 1) {
+        return;
+      }
+      _controller.jumpTo(target);
+      await _settle();
+    }
+  }
+
   @override
   void dispose() {
+    _watch?.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) => widget.builder(_controller);
+  Widget build(BuildContext context) => widget.builder(_controller, _rows);
+}
+
+/// Tells its list where the row at [index] is, for as long as it is built.
+class _RowPlace extends StatefulWidget {
+  const _RowPlace({required this.index, required this.rows, required this.child});
+
+  final int index;
+  final Map<int, BuildContext> rows;
+  final Widget child;
+
+  @override
+  State<_RowPlace> createState() => _RowPlaceState();
+}
+
+class _RowPlaceState extends State<_RowPlace> {
+  @override
+  void initState() {
+    super.initState();
+    widget.rows[widget.index] = context;
+  }
+
+  @override
+  void didUpdateWidget(_RowPlace old) {
+    super.didUpdateWidget(old);
+    if (old.index != widget.index) {
+      if (identical(old.rows[old.index], context)) {
+        old.rows.remove(old.index);
+      }
+      widget.rows[widget.index] = context;
+    }
+  }
+
+  @override
+  void dispose() {
+    if (identical(widget.rows[widget.index], context)) {
+      widget.rows.remove(widget.index);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
