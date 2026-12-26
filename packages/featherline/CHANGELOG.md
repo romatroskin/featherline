@@ -41,8 +41,6 @@
 * `Pager`: items swiped through sideways that snap into place, for a
   carousel or a strip of cards, with dots, a peek of the next item, and
   arrows where there is a mouse.
-* A page's Back is an arrow beside the title. `paged.showEnd()` scrolls
-  a list to its end, for something the user has just added there.
 * A page's Back is an arrow beside the title. `reveal<T>()` asks a list to scroll
   to any of its items or its end, also rows not built yet; a paged list
   has `show(item)` and `showEnd()`.
