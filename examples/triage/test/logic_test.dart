@@ -224,6 +224,156 @@ void main() {
     });
   });
 
+  group('a star', () {
+    const featherline = RepoRef('puffpuff', 'featherline');
+    const plume = RepoRef('puffpuff', 'plume');
+
+    int starsOf(RepoRef ref) => repos.data!.firstWhere((r) => r.ref == ref).stars;
+
+    test('a repository knows whether the user starred it', () async {
+      await signIn();
+      final not = RepoStar(featherline);
+      final yes = RepoStar(plume);
+      show(() {
+        not.starred();
+        yes.starred();
+      });
+      // Not known yet, so there is nothing to change.
+      not.toggle();
+      expect(not.starred.peek().hasData, false);
+      await settle();
+      expect(not.starred.data, false);
+      expect(yes.starred.data, true);
+      expect(outbox.waiting, 0);
+      not.dispose();
+      yes.dispose();
+    });
+
+    test('starring shows at once, in the list too, and is sent', () async {
+      show(() => repos());
+      await signIn();
+      final star = RepoStar(featherline);
+      show(() => star.starred());
+      await settle();
+      expect(starsOf(featherline), 1280);
+
+      star.toggle();
+      expect(star.starred.data, true);
+      expect(starsOf(featherline), 1281);
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(sample.calls, contains('PUT /user/starred/puffpuff/featherline'));
+      // Asked again after sending, GitHub agrees.
+      expect(sample.calls.where((c) => c == 'GET /user/starred/puffpuff/featherline').length, 2);
+      expect(star.starred.data, true);
+      expect(starsOf(featherline), 1281);
+
+      star.toggle();
+      expect(star.starred.data, false);
+      expect(starsOf(featherline), 1280);
+      await settle();
+      expect(sample.calls, contains('DELETE /user/starred/puffpuff/featherline'));
+      expect(star.starred.data, false);
+      expect(starsOf(featherline), 1280);
+      star.dispose();
+    });
+
+    test('a star given without a connection waits, is still shown on coming back, then reaches GitHub', () async {
+      show(() => repos());
+      await signIn();
+      final star = RepoStar(featherline);
+      show(() => star.starred());
+      await settle();
+      sample.reachable = false;
+      star.toggle();
+      await settle();
+      expect(star.starred.data, true);
+      expect(starsOf(featherline), 1281);
+      expect(outbox.waiting, 1);
+      expect(sample.calls.where((c) => c.startsWith('PUT')), isEmpty);
+      star.dispose();
+
+      // The screen is opened again, still without a connection.
+      final again = RepoStar(featherline);
+      show(() => again.starred());
+      await settle();
+      expect(again.starred.data, true);
+
+      sample.reachable = true;
+      await outbox.flush();
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(sample.calls, contains('PUT /user/starred/puffpuff/featherline'));
+      expect(again.starred.data, true);
+      expect(starsOf(featherline), 1281);
+      again.dispose();
+    });
+
+    test('changes of mind made without a connection are sent in order, so the last one stands', () async {
+      await signIn();
+      final star = RepoStar(plume);
+      show(() => star.starred());
+      await settle();
+      sample.reachable = false;
+      star.toggle();
+      star.toggle();
+      star.toggle();
+      await settle();
+      expect(star.starred.data, false);
+      expect(outbox.waiting, 3);
+
+      sample.reachable = true;
+      await outbox.flush();
+      await settle();
+      expect(sample.calls.where((c) => c.contains('/user/starred/') && !c.startsWith('GET')), [
+        'DELETE /user/starred/puffpuff/plume',
+        'PUT /user/starred/puffpuff/plume',
+        'DELETE /user/starred/puffpuff/plume',
+      ]);
+      expect(star.starred.data, false);
+      star.dispose();
+    });
+
+    test('a star GitHub refuses is set aside, and what is shown goes back', () async {
+      await signIn();
+      // Not among the samples: the stand-in answers 404, as GitHub does for a
+      // repository that is not there.
+      final star = RepoStar(const RepoRef('nobody', 'nothing'));
+      show(() => star.starred());
+      await settle();
+      expect(star.starred.data, false);
+      star.toggle();
+      expect(star.starred.data, true);
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(outbox.failed.single.error, 'Not Found');
+      expect(star.starred.data, false);
+      star.dispose();
+    });
+
+    test('a star waiting when the user signs out is never sent', () async {
+      await signIn();
+      final star = RepoStar(featherline);
+      show(() => star.starred());
+      await settle();
+      sample.reachable = false;
+      star.toggle();
+      await settle();
+      signOut();
+      await settle();
+      sample.reachable = true;
+      await outbox.flush();
+      expect(sample.calls.where((c) => c.startsWith('PUT')), isEmpty);
+      star.dispose();
+    });
+
+    test('a change of star is saved and read back as it was', () {
+      const change = StarChange('puffpuff', 'featherline', true);
+      expect(starChangeShape.problemWith(change), null);
+      expect(starChangeShape.fromJson(starChangeShape.toJson(change)).ref, featherline);
+    });
+  });
+
   group('links', () {
     test('a link to an issue or a pull request leads to it in the app', () {
       expect(issueInLink('https://github.com/puffpuff/featherline/issues/119'), const IssueRef(RepoRef('puffpuff', 'featherline'), 119));

@@ -66,14 +66,27 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
       .see('Text in a row overflows in Spanish'),
       .gone('Add a date picker'),
     ]),
+    example('star it', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+      .tap('Star'),
+      .see('Unstar'),
+    ]),
+    // The sample user has starred this one already.
+    example('starred', signedInOnSamples(), const RepoRef('puffpuff', 'plume')),
+    example('take the star away', signedInOnSamples(), const RepoRef('puffpuff', 'plume')).then([
+      .tap('Unstar'),
+      .see('Star'),
+      .gone('Unstar'),
+    ]),
   ],
 );
 
 Widget repoView(RepoRef repo) {
   // The list belongs to this visit of the screen.
   final RepoIssues issues = keep('issues', () => RepoIssues(repo));
+  final RepoStar star = keep('star', () => RepoStar(repo));
   return Page(title: repo.name, [
     Text(repo.owner, kind: .caption),
+    starButton(star),
     Segments(issues.filter, label: texts().show, options: {
       IssueFilter.open: texts().open,
       IssueFilter.closed: texts().closed,
@@ -81,6 +94,17 @@ Widget repoView(RepoRef repo) {
     }),
     issues.list.list((Issue issue) => issueRow(repo, issue), empty: texts().noIssues),
   ]);
+}
+
+/// Stars the repository or takes the star away. It cannot be pressed until
+/// it is known which of the two applies.
+Widget starButton(RepoStar star) {
+  final bool? starred = star.starred.data;
+  return Button(
+    starred ?? false ? texts().unstar : texts().star,
+    kind: .secondary,
+    onTap: starred == null ? null : star.toggle,
+  );
 }
 
 Widget issueRow(RepoRef repo, Issue issue) => Tile(

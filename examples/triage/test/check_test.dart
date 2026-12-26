@@ -18,5 +18,7 @@ void main() => checkScreens(
     for (final json in sampleIssuesJson) issueShape.sample(issueShape.fromJson(json)),
     for (final json in sampleCommentsJson) commentShape.sample(commentShape.fromJson(json)),
     for (final json in sampleThreadsJson) threadShape.sample(threadShape.fromJson(json)),
+    starChangeShape.sample(const StarChange('puffpuff', 'featherline', true)),
+    starChangeShape.sample(const StarChange('puffpuff', 'plume', false)),
   ],
 );

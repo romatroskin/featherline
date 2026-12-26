@@ -146,6 +146,34 @@ const String sampleToken = 'sample-token';
 
 final Set<String> _read = <String>{};
 
+/// The repositories the sample user has starred before doing anything.
+const Set<String> _starredAtFirst = <String>{'puffpuff/plume'};
+
+final Set<String> _starred = <String>{..._starredAtFirst};
+
+/// The repositories, each counting the sample user's star as it is now.
+List<Object?> _repos() => <Object?>[
+  for (final Map<String, Object?> repo in sampleReposJson)
+    <String, Object?>{
+      ...repo,
+      'stargazers_count':
+          (repo['stargazers_count']! as int) +
+          (_starred.contains(repo['full_name']) ? 1 : 0) -
+          (_starredAtFirst.contains(repo['full_name']) ? 1 : 0),
+    },
+];
+
+const Reply _notFound = Reply(404, <String, Object?>{'message': 'Not Found'});
+
+/// Answers about a star as GitHub does: nothing with 204, or 404 for a
+/// repository that is not there.
+Object? Function(StubCall call) _star(Reply Function(String fullName) answer) => _signedIn((StubCall call) {
+  final String fullName = '${call.path['owner']}/${call.path['repo']}';
+  return sampleReposJson.any((Map<String, Object?> repo) => repo['full_name'] == fullName)
+      ? answer(fullName)
+      : _notFound;
+});
+
 List<Object?> _threads(int from, [int? to]) => <Object?>[
   for (final Map<String, Object?> thread in sampleThreadsJson.sublist(from, to))
     _read.contains(thread['id']) ? <String, Object?>{...thread, 'unread': false} : thread,
@@ -170,7 +198,18 @@ final Stub sample = stub({
     _read.add(call.path['id']!);
     return null;
   }),
-  'GET /user/repos': _signedIn((call) => sampleReposJson),
+  'GET /user/repos': _signedIn((call) => _repos()),
+  'GET /user/starred/:owner/:repo': _star(
+    (String fullName) => _starred.contains(fullName) ? const Reply(204) : _notFound,
+  ),
+  'PUT /user/starred/:owner/:repo': _star((String fullName) {
+    _starred.add(fullName);
+    return const Reply(204);
+  }),
+  'DELETE /user/starred/:owner/:repo': _star((String fullName) {
+    _starred.remove(fullName);
+    return const Reply(204);
+  }),
   'GET /repos/:owner/:repo/issues': _signedIn(
     (call) => <Object?>[
       for (final Map<String, Object?> issue in sampleIssuesJson)
@@ -189,8 +228,11 @@ final Stub sample = stub({
 });
 
 /// Forgets what the stand-in was told, such as which notifications were
-/// marked as read. For tests.
+/// marked as read and which repositories were starred. For tests.
 void resetSampleServer() {
   _read.clear();
+  _starred
+    ..clear()
+    ..addAll(_starredAtFirst);
   sample.reset();
 }

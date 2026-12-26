@@ -15,7 +15,7 @@ void main() {
     }
   }
 
-  testWidgets('sign in, read the inbox, comment on an issue, browse repositories, sign out', (
+  testWidgets('sign in, read the inbox, comment on an issue, browse repositories, star one, sign out', (
     WidgetTester tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -87,6 +87,19 @@ void main() {
     await tester.tap(find.text('featherline'));
     await settle(tester);
     expect(find.text('Add a date picker'), findsOneWidget);
+
+    // Star it, and take the star away again.
+    expect(find.text('Unstar'), findsNothing);
+    await tester.tap(find.text('Star'));
+    await settle(tester);
+    expect(find.text('Unstar'), findsOneWidget);
+    expect(find.text('Star'), findsNothing);
+    expect(sample.calls, contains('PUT /user/starred/puffpuff/featherline'));
+    await tester.tap(find.text('Unstar'));
+    await settle(tester);
+    expect(find.text('Star'), findsOneWidget);
+    expect(sample.calls, contains('DELETE /user/starred/puffpuff/featherline'));
+
     await tester.tap(find.text('Closed'));
     await settle(tester);
     expect(find.text('Text in a row overflows in Spanish'), findsOneWidget);
