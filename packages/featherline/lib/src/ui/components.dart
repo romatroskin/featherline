@@ -1412,7 +1412,16 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
         ],
       );
     }
-    return SliverMainAxisGroup(slivers: _slivers(context, list, null));
+    final Reveal<T>? reveal = this.reveal;
+    if (reveal == null) {
+      return SliverMainAxisGroup(slivers: _slivers(context, list, null));
+    }
+    return _PartRevealer<T>(
+      reveal: reveal,
+      items: list,
+      motion: _motion(context),
+      builder: (Map<int, BuildContext> rows) => SliverMainAxisGroup(slivers: _slivers(context, list, rows)),
+    );
   }
 }
 
@@ -1569,7 +1578,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
       header: header,
       // Inside a larger scroll, that scroll is what gets pulled.
       onRefresh: part ? null : source.reload,
-      reveal: part ? null : source.revealing,
+      reveal: source.revealing,
       section: section,
       sectionHeader: sectionHeader,
       // After a failure the user retries with the button; scrolling does
@@ -2025,66 +2034,10 @@ class _RevealerState<T> extends State<_Revealer<T>> {
     });
   }
 
-  Future<void> _settle() => WidgetsBinding.instance.endOfFrame;
+  Future<void> _toEnd(int tries) => _scrollToEnd(() => mounted, _controller, widget.motion, tries);
 
-  /// A list builds its rows as they come into view, so its length is a
-  /// guess until the end is on screen: go, then look again.
-  Future<void> _toEnd(int tries) async {
-    if (!mounted || !_controller.hasClients || tries == 0) {
-      return;
-    }
-    final double end = _controller.position.maxScrollExtent;
-    if (widget.motion == Duration.zero) {
-      _controller.jumpTo(end);
-    } else {
-      await _controller.animateTo(end, duration: widget.motion, curve: Curves.easeOut);
-    }
-    if (mounted && _controller.hasClients && _controller.position.maxScrollExtent > end + 1) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(tries - 1));
-    }
-  }
-
-  /// Rows that are far away are not built, so nobody knows where they are.
-  /// Jump towards the item by a guess from the rows that are built, look
-  /// again, and once its row exists, bring that row into view.
-  Future<void> _toItem(T item) async {
-    for (int tries = 0; tries < 40; tries++) {
-      if (!mounted || !_controller.hasClients) {
-        return;
-      }
-      final int index = widget.items.indexOf(item);
-      if (index < 0) {
-        return;
-      }
-      final BuildContext? row = _rows[index];
-      if (row != null && row.mounted) {
-        await Scrollable.ensureVisible(
-          row,
-          alignment: 0.15,
-          duration: widget.motion,
-          curve: Curves.easeOut,
-        );
-        return;
-      }
-      if (_rows.isEmpty) {
-        return;
-      }
-      final ScrollPosition position = _controller.position;
-      final int first = _rows.keys.reduce(math.min);
-      final int last = _rows.keys.reduce(math.max);
-      // What one row takes on average, from those built.
-      final double each = math.max(8, position.viewportDimension / math.max(1, last - first + 1));
-      final double step = index > last
-          ? math.max((index - last) * each, position.viewportDimension * 0.5)
-          : -math.max((first - index) * each, position.viewportDimension * 0.5);
-      final double target = (position.pixels + step).clamp(position.minScrollExtent, position.maxScrollExtent);
-      if ((target - position.pixels).abs() < 1) {
-        return;
-      }
-      _controller.jumpTo(target);
-      await _settle();
-    }
-  }
+  Future<void> _toItem(T item) =>
+      _scrollToRow(() => mounted, _controller, _rows, () => widget.items.indexOf(item), widget.motion);
 
   @override
   void dispose() {
@@ -2189,7 +2142,7 @@ class _SectionHeading extends StatelessWidget {
 /// A list inside it still builds its rows only as they come into view,
 /// keeps its sections, and loads its next page near the end. [onRefresh]
 /// runs when the whole scroll is pulled down.
-class Scroll extends StatelessWidget implements Fills {
+class Scroll extends StatefulWidget implements Fills {
   const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh});
 
   final List<Widget> children;
@@ -2202,20 +2155,204 @@ class Scroll extends StatelessWidget implements Fills {
   final Future<void> Function()? onRefresh;
 
   @override
+  State<Scroll> createState() => _ScrollState();
+}
+
+class _ScrollState extends State<Scroll> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
-    final double space = tokens.size(gap);
-    final Future<void> Function()? onRefresh = this.onRefresh;
-    final Widget scroller = CustomScrollView(
-      physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-      slivers: <Widget>[
-        for (int i = 0; i < children.length; i++) ...<Widget>[
-          if (i > 0) SliverToBoxAdapter(child: SizedBox(height: space)),
-          if (children[i] case final ScrollPart part) part.asSliver(context) else SliverToBoxAdapter(child: children[i]),
-        ],
-        SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
-      ],
+    final double space = tokens.size(widget.gap);
+    final List<Widget> children = widget.children;
+    final Future<void> Function()? onRefresh = widget.onRefresh;
+    final Widget scroller = _ScrollHost(
+      controller: _controller,
+      child: Builder(
+        // Built under the host, so the lists inside can find the scroll.
+        builder: (BuildContext context) => CustomScrollView(
+          controller: _controller,
+          physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          slivers: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0) SliverToBoxAdapter(child: SizedBox(height: space)),
+              if (children[i] case final ScrollPart part)
+                part.asSliver(context)
+              else
+                SliverToBoxAdapter(child: children[i]),
+            ],
+            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+          ],
+        ),
+      ),
     );
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
+}
+
+/// A list builds its rows as they come into view, so its length is a guess
+/// until the end is on screen: go, then look again.
+Future<void> _scrollToEnd(bool Function() alive, ScrollController controller, Duration motion, int tries) async {
+  if (!alive() || !controller.hasClients || tries == 0) {
+    return;
+  }
+  final double end = controller.position.maxScrollExtent;
+  if (motion == Duration.zero) {
+    controller.jumpTo(end);
+  } else {
+    await controller.animateTo(end, duration: motion, curve: Curves.easeOut);
+  }
+  if (alive() && controller.hasClients && controller.position.maxScrollExtent > end + 1) {
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToEnd(alive, controller, motion, tries - 1));
+  }
+}
+
+/// Rows that are far away are not built, so nobody knows where they are.
+/// Jump towards the row by a guess from the rows that are built, look
+/// again, and once the row exists, bring it into view.
+///
+/// [rows] are the rows built now, by their place in the list; [indexOf]
+/// says where the wanted row is, or a negative number when it has gone.
+Future<void> _scrollToRow(
+  bool Function() alive,
+  ScrollController controller,
+  Map<int, BuildContext> rows,
+  int Function() indexOf,
+  Duration motion,
+) async {
+  bool wrapped = false;
+  for (int tries = 0; tries < 60; tries++) {
+    if (!alive() || !controller.hasClients) {
+      return;
+    }
+    final int index = indexOf();
+    if (index < 0) {
+      return;
+    }
+    final BuildContext? row = rows[index];
+    if (row != null && row.mounted) {
+      await Scrollable.ensureVisible(row, alignment: 0.15, duration: motion, curve: Curves.easeOut);
+      return;
+    }
+    final ScrollPosition position = controller.position;
+    final double step;
+    if (rows.isEmpty) {
+      // None of this list is on screen: it is somewhere else in a larger
+      // scroll. Look further down, and from the top once the end is reached.
+      if (position.pixels >= position.maxScrollExtent - 1) {
+        if (wrapped) {
+          return;
+        }
+        wrapped = true;
+        controller.jumpTo(position.minScrollExtent);
+        await WidgetsBinding.instance.endOfFrame;
+        continue;
+      }
+      step = position.viewportDimension * 0.9;
+    } else {
+      final int first = rows.keys.reduce(math.min);
+      final int last = rows.keys.reduce(math.max);
+      // What one row takes on average, from those built.
+      final double each = math.max(8, position.viewportDimension / math.max(1, last - first + 1));
+      step = index > last
+          ? math.max((index - last) * each, position.viewportDimension * 0.5)
+          : -math.max((first - index) * each, position.viewportDimension * 0.5);
+    }
+    final double target = (position.pixels + step).clamp(position.minScrollExtent, position.maxScrollExtent);
+    if ((target - position.pixels).abs() < 1) {
+      return;
+    }
+    controller.jumpTo(target);
+    await WidgetsBinding.instance.endOfFrame;
+  }
+}
+
+/// Lets the lists inside a [Scroll] reach the scroll they are part of.
+class _ScrollHost extends InheritedWidget {
+  const _ScrollHost({required this.controller, required super.child});
+
+  final ScrollController controller;
+
+  static ScrollController? of(BuildContext context) =>
+      context.getInheritedWidgetOfExactType<_ScrollHost>()?.controller;
+
+  @override
+  bool updateShouldNotify(_ScrollHost old) => old.controller != controller;
+}
+
+/// A list that is part of a larger scroll and answers its [reveal].
+class _PartRevealer<T> extends StatefulWidget {
+  const _PartRevealer({required this.reveal, required this.items, required this.motion, required this.builder});
+
+  final Reveal<T> reveal;
+  final List<T> items;
+  final Duration motion;
+  final Widget Function(Map<int, BuildContext> rows) builder;
+
+  @override
+  State<_PartRevealer<T>> createState() => _PartRevealerState<T>();
+}
+
+class _PartRevealerState<T> extends State<_PartRevealer<T>> {
+  final Map<int, BuildContext> _rows = <int, BuildContext>{};
+  Effect? _watch;
+  int _answered = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _answered = widget.reveal.request?.id ?? 0;
+    _listen();
+  }
+
+  @override
+  void didUpdateWidget(_PartRevealer<T> old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.reveal, widget.reveal)) {
+      _answered = widget.reveal.request?.id ?? 0;
+      _listen();
+    }
+  }
+
+  void _listen() {
+    _watch?.dispose();
+    _watch = effect(() {
+      final RevealRequest<T>? asked = widget.reveal.request;
+      if (asked == null || asked.id <= _answered) {
+        return;
+      }
+      _answered = asked.id;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _answer(asked));
+      WidgetsBinding.instance.scheduleFrame();
+    });
+  }
+
+  Future<void> _answer(RevealRequest<T> asked) async {
+    final ScrollController? controller = mounted ? _ScrollHost.of(context) : null;
+    if (controller == null) {
+      return;
+    }
+    // The end of this list, which is not the end of the scroll when
+    // something follows it.
+    final int Function() index = asked.end
+        ? () => widget.items.length - 1
+        : () => widget.items.indexOf(asked.item as T);
+    await _scrollToRow(() => mounted, controller, _rows, index, widget.motion);
+  }
+
+  @override
+  void dispose() {
+    _watch?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_rows);
 }
