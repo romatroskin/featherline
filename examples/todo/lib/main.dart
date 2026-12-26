@@ -24,6 +24,8 @@ class const Texts({
   required final String optional,
   required final String due,
   required final String noDate,
+  required final String atTime,
+  required final String anyTime,
   required final String priority,
   required final String low,
   required final String normal,
@@ -80,6 +82,8 @@ Texts texts() => byLanguage<Texts>({
     optional: 'Optional',
     due: 'Due',
     noDate: 'No date',
+    atTime: 'At',
+    anyTime: 'Any time',
     priority: 'Priority',
     low: 'Low',
     normal: 'Normal',
@@ -133,6 +137,8 @@ Texts texts() => byLanguage<Texts>({
     optional: 'Opcional',
     due: 'Fecha límite',
     noDate: 'Sin fecha',
+    atTime: 'Hora',
+    anyTime: 'A cualquier hora',
     priority: 'Prioridad',
     low: 'Baja',
     normal: 'Normal',
@@ -239,12 +245,16 @@ final newTitle = field('', [
 ]);
 final newNotes = field('');
 final newDue = field<DateTime?>(null);
+final newTime = field<Time?>(null);
 final newPriority = field('normal');
 
-final FormGroup newTodoForm = form([newTitle, newNotes, newDue, newPriority], submit: () async {
+/// The day a todo is due, at the time chosen if there is one.
+DateTime? dueAt(DateTime? day, Time? time) => day == null ? null : (time?.on(day) ?? day);
+
+final FormGroup newTodoForm = form([newTitle, newNotes, newDue, newTime, newPriority], submit: () async {
   todos.mutate((all) {
     final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
-    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim(), newDue(), newPriority())];
+    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim(), dueAt(newDue(), newTime()), newPriority())];
   });
   savedTodos.set(todos.data);
   newTodoForm.reset();
@@ -337,7 +347,7 @@ final Screen0 newTodo = screen(
     example('blank'),
     example('invalid', [newTitle.touchedWith('')]),
     example('filled', [newTitle.withValue('Water the plants'), newNotes.withValue('Sundays')]),
-    example('due and urgent', [newTitle.withValue('File the taxes'), newDue.withValue(DateTime(2027, 4, 15)), newPriority.withValue('high')]),
+    example('due and urgent', [newTitle.withValue('File the taxes'), newDue.withValue(DateTime(2027, 4, 15)), newTime.withValue(const Time(9, 30)), newPriority.withValue('high')]),
     example('choose a priority').then([
       .tap('Normal'),
       .tap('High'),
@@ -357,6 +367,7 @@ Widget newTodoView() => Page(title: texts().newTodo, [
   Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
   Input(newNotes, label: texts().notes, hint: texts().optional),
   DateInput(newDue, label: texts().due, hint: texts().noDate, clearable: true),
+  TimeInput(newTime, label: texts().atTime, hint: texts().anyTime, step: 15, clearable: true),
   Select(newPriority, label: texts().priority, options: {
     'low': texts().low,
     'normal': texts().normal,

@@ -28,7 +28,18 @@ class FeatherlineStrings {
     this.clear = 'Clear',
     this.previous = 'Previous',
     this.next = 'Next',
+    this.hour = 'Hour',
+    this.minute = 'Minute',
+    this.search = 'Search',
   });
+
+  /// The two parts of choosing a time.
+  final String hour;
+  final String minute;
+
+  /// The field that narrows a long list of options.
+  final String search;
+
 
   /// The arrows of a pager, for a screen reader.
   final String previous;
@@ -119,6 +130,9 @@ class FeatherlineStrings {
     clear: 'Borrar',
     previous: 'Anterior',
     next: 'Siguiente',
+    hour: 'Hora',
+    minute: 'Minuto',
+    search: 'Buscar',
   );
 
   /// The built-in languages.

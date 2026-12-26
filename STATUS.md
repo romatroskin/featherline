@@ -130,8 +130,8 @@ working folder.
 * Styles apply to `Box`, `Button`, `Input`, `Tile`, `Check`, `Switch` and
   `Page`. `Choose`, `Select`, `DateInput`, `Pager` and the built-in section
   heading follow the tokens but take no style yet.
-* No time picker and no range of dates. `Select` has no search for very
-  long lists. No icon set is included.
+* No range of dates, and no date with its time in one field. No icon set
+  is included.
 * Tabs have one navigation stack for the whole app: a screen opened from a
   tab covers the tabs, and there is no stack per tab.
 * Dialogs offer a question and a message; anything richer is a `sheet`.
