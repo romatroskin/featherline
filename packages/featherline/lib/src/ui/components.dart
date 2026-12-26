@@ -2240,12 +2240,8 @@ Future<void> _scrollToRow(
       return;
     }
     final BuildContext? row = rows[index];
-    // ignore: avoid_print
-    print('DBG try=$tries index=$index rows=${rows.length} px=${controller.position.pixels} max=${controller.position.maxScrollExtent} has=${row != null}');
     if (row != null && row.mounted) {
       await Scrollable.ensureVisible(row, alignment: 0.15, duration: motion, curve: Curves.easeOut);
-      // ignore: avoid_print
-      print('DBG ensured px=${controller.position.pixels}');
       return;
     }
     final ScrollPosition position = controller.position;
@@ -2278,13 +2274,20 @@ Future<void> _scrollToRow(
       }
       step = position.viewportDimension * 0.9;
     } else {
+      // Measure from the rows that exist: where the nearest one really is,
+      // and how tall rows are on average. A list keeps a row or two built
+      // even when it is off screen, so "how many fit the screen" would be a
+      // poor guess.
       final int first = rows.keys.reduce(math.min);
       final int last = rows.keys.reduce(math.max);
-      // What one row takes on average, from those built.
-      final double each = math.max(8, position.viewportDimension / math.max(1, last - first + 1));
-      step = index > last
-          ? math.max((index - last) * each, position.viewportDimension * 0.5)
-          : -math.max((first - index) * each, position.viewportDimension * 0.5);
+      final (double, double)? top = _placeOf(rows[first]!);
+      final (double, double)? bottom = _placeOf(rows[last]!);
+      if (top == null || bottom == null) {
+        return;
+      }
+      final double each = last > first ? math.max(8, (bottom.$1 - top.$1) / (last - first)) : math.max(8, top.$2);
+      final double wanted = index > last ? bottom.$1 + (index - last) * each : top.$1 - (first - index) * each;
+      step = wanted - position.pixels;
     }
     final double target = (position.pixels + step).clamp(position.minScrollExtent, position.maxScrollExtent);
     if ((target - position.pixels).abs() < 1) {
@@ -2293,6 +2296,19 @@ Future<void> _scrollToRow(
     controller.jumpTo(target);
     await WidgetsBinding.instance.endOfFrame;
   }
+}
+
+/// Where a built row starts in its scroll, and how tall it is. Null when it
+/// cannot be measured now.
+(double, double)? _placeOf(BuildContext row) {
+  if (!row.mounted) {
+    return null;
+  }
+  final RenderObject? box = row.findRenderObject();
+  if (box is! RenderBox || !box.attached || !box.hasSize) {
+    return null;
+  }
+  return (RenderAbstractViewport.of(box).getOffsetToReveal(box, 0).offset, box.size.height);
 }
 
 /// Lets the lists inside a [Scroll] reach the scroll they are part of.
