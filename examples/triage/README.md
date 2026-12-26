@@ -20,6 +20,7 @@ It is the larger example: a production-shaped app organised by feature.
 | A repository's issues, and an issue's comments and draft, exist while their screen is open | `keep` |
 | Three tabs, a rail on wide screens, a repository beside the list on tablets | `tabs`, `detail:` |
 | Paths with several parts, such as an issue's | `screenOf` with `fromPath` and `toPath` |
+| Issue text and comments as written: headings, lists, code, tables; a link to an issue opens in the app | `Markdown` |
 | Pills, avatars and a segmented control | `Component`, `Pressable`, `Box`, `Style` |
 | English and Spanish; light and dark | `byLanguage`, `Tokens` |
 | Every screen in every state, checked without a token | examples, the check tool, `stub` |

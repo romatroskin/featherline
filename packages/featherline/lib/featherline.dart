@@ -23,6 +23,7 @@ export 'core.dart';
 export 'src/ui/components.dart';
 export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
+export 'src/ui/markdown.dart';
 export 'src/ui/screen.dart';
 export 'src/ui/strings.dart';
 export 'src/ui/style.dart';

@@ -1,0 +1,785 @@
+/// Reading markdown: the text format of issue trackers, chats and notes.
+///
+/// [parseMarkdown] turns text into blocks, which the `Markdown` component
+/// shows. [plainText] gives the words alone, for a one-line preview.
+///
+/// What is understood is what GitHub, GitLab and most chat apps write:
+/// headings, paragraphs, bold, italic, strike-through, inline code, links,
+/// images, bare web addresses, bulleted, numbered and task lists (nested),
+/// quotes, fenced and indented code, rules and tables. HTML comments are
+/// left out; other HTML is shown as written.
+library;
+
+/// A run of text with one look.
+class MdSpan {
+  const MdSpan(
+    this.text, {
+    this.bold = false,
+    this.italic = false,
+    this.strike = false,
+    this.code = false,
+    this.link,
+    this.image,
+    this.lineBreak = false,
+  });
+
+  /// A line break inside a paragraph.
+  const MdSpan.lineBreak() : this('\n', lineBreak: true);
+
+  /// The words. For an image, its description.
+  final String text;
+  final bool bold;
+  final bool italic;
+  final bool strike;
+  final bool code;
+
+  /// Where a tap leads, if this run is a link.
+  final String? link;
+
+  /// The address of the picture, if this run is an image.
+  final String? image;
+
+  final bool lineBreak;
+
+  MdSpan _with({bool? bold, bool? italic, bool? strike, String? link}) => MdSpan(
+    text,
+    bold: bold ?? this.bold,
+    italic: italic ?? this.italic,
+    strike: strike ?? this.strike,
+    code: code,
+    link: link ?? this.link,
+    image: image,
+    lineBreak: lineBreak,
+  );
+
+  @override
+  String toString() {
+    final String marks = <String>[
+      if (bold) 'b',
+      if (italic) 'i',
+      if (strike) 's',
+      if (code) 'c',
+      if (link != null) 'link=$link',
+      if (image != null) 'image=$image',
+    ].join(',');
+    return lineBreak ? '<br>' : (marks.isEmpty ? '"$text"' : '"$text"[$marks]');
+  }
+}
+
+/// One block of a document.
+sealed class MdBlock {
+  const MdBlock();
+}
+
+class MdHeading extends MdBlock {
+  const MdHeading(this.level, this.spans);
+
+  /// 1 for the largest, down to 6.
+  final int level;
+  final List<MdSpan> spans;
+}
+
+class MdParagraph extends MdBlock {
+  const MdParagraph(this.spans);
+  final List<MdSpan> spans;
+}
+
+class MdCode extends MdBlock {
+  const MdCode(this.text, {this.language});
+  final String text;
+
+  /// The language named after the opening fence, if any.
+  final String? language;
+}
+
+class MdQuote extends MdBlock {
+  const MdQuote(this.blocks);
+  final List<MdBlock> blocks;
+}
+
+class MdList extends MdBlock {
+  const MdList(this.items, {this.ordered = false, this.start = 1});
+  final List<MdItem> items;
+  final bool ordered;
+
+  /// The number of the first item of a numbered list.
+  final int start;
+}
+
+class MdItem {
+  const MdItem(this.blocks, {this.checked});
+  final List<MdBlock> blocks;
+
+  /// For a task item, whether it is ticked; null for an ordinary item.
+  final bool? checked;
+}
+
+class MdRule extends MdBlock {
+  const MdRule();
+}
+
+class MdTable extends MdBlock {
+  const MdTable(this.header, this.rows);
+  final List<List<MdSpan>> header;
+  final List<List<List<MdSpan>>> rows;
+}
+
+/// Reads markdown into blocks.
+///
+/// With [lineBreaks], a line end inside a paragraph starts a new line, as in
+/// comments on GitHub and in chat apps; without it, lines of a paragraph run
+/// together, as in a document.
+List<MdBlock> parseMarkdown(String text, {bool lineBreaks = true}) {
+  final String cleaned = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll(_htmlComment, '');
+  return _Blocks(cleaned.split('\n'), lineBreaks).parse();
+}
+
+/// The words of markdown text without its marks, on one line: for a preview
+/// in a list or a notification.
+String plainText(String markdown) {
+  final StringBuffer out = StringBuffer();
+  void walk(List<MdBlock> blocks) {
+    for (final MdBlock block in blocks) {
+      switch (block) {
+        case MdHeading(:final List<MdSpan> spans) || MdParagraph(:final List<MdSpan> spans):
+          out
+            ..write(spans.map((MdSpan s) => s.lineBreak ? ' ' : s.text).join())
+            ..write(' ');
+        case MdCode(:final String text):
+          out
+            ..write(text)
+            ..write(' ');
+        case MdQuote(:final List<MdBlock> blocks):
+          walk(blocks);
+        case MdList(:final List<MdItem> items):
+          for (final MdItem item in items) {
+            walk(item.blocks);
+          }
+        case MdTable(:final List<List<MdSpan>> header, :final List<List<List<MdSpan>>> rows):
+          for (final List<List<MdSpan>> row in <List<List<MdSpan>>>[header, ...rows]) {
+            for (final List<MdSpan> cell in row) {
+              out
+                ..write(cell.map((MdSpan s) => s.text).join())
+                ..write(' ');
+            }
+          }
+        case MdRule():
+          break;
+      }
+    }
+  }
+
+  walk(parseMarkdown(markdown));
+  return out.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
+}
+
+final RegExp _htmlComment = RegExp(r'<!--.*?-->', dotAll: true);
+final RegExp _heading = RegExp(r'^ {0,3}(#{1,6})(?:[ \t]+(.*?))?(?:[ \t]+#+)?[ \t]*$');
+final RegExp _fence = RegExp(r'^( {0,3})(`{3,}|~{3,})[ \t]*([^`\s]*)[^`]*$');
+final RegExp _rule = RegExp(r'^ {0,3}([-*_])[ \t]*(?:\1[ \t]*){2,}$');
+final RegExp _quote = RegExp(r'^ {0,3}> ?');
+final RegExp _bullet = RegExp(r'^( *)([-*+])([ \t]+|$)');
+final RegExp _numbered = RegExp(r'^( *)(\d{1,9})([.)])([ \t]+|$)');
+final RegExp _task = RegExp(r'^\[([ xX])\][ \t]+');
+final RegExp _tableRule = RegExp(r'^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$');
+final RegExp _blank = RegExp(r'^[ \t]*$');
+
+class _Blocks {
+  _Blocks(this.lines, this.lineBreaks);
+
+  final List<String> lines;
+  final bool lineBreaks;
+  int at = 0;
+
+  List<MdBlock> parse() {
+    final List<MdBlock> out = <MdBlock>[];
+    while (at < lines.length) {
+      final String line = lines[at];
+      if (_blank.hasMatch(line)) {
+        at++;
+        continue;
+      }
+      final MdBlock? block =
+          _fenced(line) ?? _headingAt(line) ?? _ruleAt(line) ?? _quoteAt() ?? _listAt() ?? _tableAt() ?? _indented();
+      out.add(block ?? _paragraph());
+    }
+    return out;
+  }
+
+  MdBlock? _fenced(String line) {
+    final RegExpMatch? open = _fence.firstMatch(line);
+    if (open == null) {
+      return null;
+    }
+    final int indent = open[1]!.length;
+    final String marker = open[2]!;
+    final String language = open[3]!;
+    at++;
+    final List<String> body = <String>[];
+    while (at < lines.length) {
+      final String next = lines[at];
+      final String trimmed = next.trim();
+      if (trimmed.startsWith(marker) && trimmed.replaceAll(marker[0], '').isEmpty) {
+        at++;
+        break;
+      }
+      body.add(_dropIndent(next, indent));
+      at++;
+    }
+    return MdCode(body.join('\n'), language: language.isEmpty ? null : language);
+  }
+
+  MdBlock? _headingAt(String line) {
+    final RegExpMatch? match = _heading.firstMatch(line);
+    if (match == null) {
+      return null;
+    }
+    at++;
+    return MdHeading(match[1]!.length, _inline(match[2] ?? '', lineBreaks));
+  }
+
+  MdBlock? _ruleAt(String line) {
+    if (!_rule.hasMatch(line)) {
+      return null;
+    }
+    at++;
+    return const MdRule();
+  }
+
+  MdBlock? _quoteAt() {
+    if (!_quote.hasMatch(lines[at])) {
+      return null;
+    }
+    final List<String> inner = <String>[];
+    while (at < lines.length) {
+      final String line = lines[at];
+      if (_quote.hasMatch(line)) {
+        inner.add(line.replaceFirst(_quote, ''));
+      } else if (_blank.hasMatch(line) || _startsBlock(line)) {
+        break;
+      } else {
+        // A paragraph inside a quote may go on without the mark.
+        inner.add(line);
+      }
+      at++;
+    }
+    return MdQuote(_Blocks(inner, lineBreaks).parse());
+  }
+
+  /// Where an item's own text starts, and what kind of item it is.
+  ({int indent, int content, bool ordered, int number})? _marker(String line) {
+    final RegExpMatch? bullet = _bullet.firstMatch(line);
+    if (bullet != null) {
+      final int space = bullet[3]!.isEmpty || bullet[3]!.length > 4 ? 1 : bullet[3]!.length;
+      return (indent: bullet[1]!.length, content: bullet[1]!.length + 1 + space, ordered: false, number: 1);
+    }
+    final RegExpMatch? numbered = _numbered.firstMatch(line);
+    if (numbered != null) {
+      final int space = numbered[4]!.isEmpty || numbered[4]!.length > 4 ? 1 : numbered[4]!.length;
+      final int width = numbered[1]!.length + numbered[2]!.length + 1;
+      return (indent: numbered[1]!.length, content: width + space, ordered: true, number: int.parse(numbered[2]!));
+    }
+    return null;
+  }
+
+  MdBlock? _listAt() {
+    final first = _marker(lines[at]);
+    if (first == null || first.indent > 3 || _rule.hasMatch(lines[at])) {
+      return null;
+    }
+    final List<MdItem> items = <MdItem>[];
+    while (at < lines.length) {
+      final String line = lines[at];
+      final marker = _marker(line);
+      if (marker == null ||
+          marker.ordered != first.ordered ||
+          marker.indent > first.indent + 1 ||
+          _rule.hasMatch(line)) {
+        break;
+      }
+      final List<String> inner = <String>[line.length <= marker.content ? '' : line.substring(marker.content)];
+      at++;
+      while (at < lines.length) {
+        final String next = lines[at];
+        if (_blank.hasMatch(next)) {
+          // A blank line stays in the item only if what follows is indented
+          // under it.
+          int after = at + 1;
+          while (after < lines.length && _blank.hasMatch(lines[after])) {
+            after++;
+          }
+          if (after < lines.length && _indentOf(lines[after]) >= marker.content.clamp(2, 4)) {
+            inner.add('');
+            at++;
+            continue;
+          }
+          break;
+        }
+        final int indent = _indentOf(next);
+        if (indent >= 2 && indent >= (marker.indent + 2)) {
+          inner.add(_dropIndent(next, marker.content));
+          at++;
+        } else if (_marker(next) != null || _startsBlock(next)) {
+          break;
+        } else {
+          // A paragraph inside an item may go on without the indent.
+          inner.add(next.trimLeft());
+          at++;
+        }
+      }
+      bool? checked;
+      final RegExpMatch? task = _task.firstMatch(inner.first);
+      if (task != null) {
+        checked = task[1] != ' ';
+        inner[0] = inner.first.substring(task.end);
+      }
+      items.add(MdItem(_Blocks(inner, lineBreaks).parse(), checked: checked));
+      // Blank lines between items do not end the list.
+      int after = at;
+      while (after < lines.length && _blank.hasMatch(lines[after])) {
+        after++;
+      }
+      if (after < lines.length && after != at) {
+        final next = _marker(lines[after]);
+        if (next != null && next.ordered == first.ordered && next.indent <= first.indent + 1) {
+          at = after;
+        }
+      }
+    }
+    return MdList(items, ordered: first.ordered, start: first.number);
+  }
+
+  MdBlock? _tableAt() {
+    if (at + 1 >= lines.length || !lines[at].contains('|') || !_tableRule.hasMatch(lines[at + 1])) {
+      return null;
+    }
+    final List<String> head = _cells(lines[at]);
+    if (head.length != _cells(lines[at + 1]).length) {
+      return null;
+    }
+    at += 2;
+    final List<List<List<MdSpan>>> rows = <List<List<MdSpan>>>[];
+    while (at < lines.length && lines[at].contains('|') && !_blank.hasMatch(lines[at])) {
+      final List<String> cells = _cells(lines[at]);
+      rows.add(<List<MdSpan>>[for (int i = 0; i < head.length; i++) _inline(i < cells.length ? cells[i] : '', false)]);
+      at++;
+    }
+    return MdTable(<List<MdSpan>>[for (final String cell in head) _inline(cell, false)], rows);
+  }
+
+  static List<String> _cells(String line) {
+    String row = line.trim();
+    if (row.startsWith('|')) {
+      row = row.substring(1);
+    }
+    if (row.endsWith('|') && !row.endsWith(r'\|')) {
+      row = row.substring(0, row.length - 1);
+    }
+    final List<String> cells = <String>[];
+    final StringBuffer cell = StringBuffer();
+    bool inCode = false;
+    for (int i = 0; i < row.length; i++) {
+      final String c = row[i];
+      if (c == r'\' && i + 1 < row.length && row[i + 1] == '|') {
+        cell.write('|');
+        i++;
+      } else if (c == '`') {
+        inCode = !inCode;
+        cell.write(c);
+      } else if (c == '|' && !inCode) {
+        cells.add(cell.toString().trim());
+        cell.clear();
+      } else {
+        cell.write(c);
+      }
+    }
+    cells.add(cell.toString().trim());
+    return cells;
+  }
+
+  MdBlock? _indented() {
+    if (_indentOf(lines[at]) < 4) {
+      return null;
+    }
+    final List<String> body = <String>[];
+    while (at < lines.length && (_indentOf(lines[at]) >= 4 || _blank.hasMatch(lines[at]))) {
+      body.add(_dropIndent(lines[at], 4));
+      at++;
+    }
+    while (body.isNotEmpty && body.last.trim().isEmpty) {
+      body.removeLast();
+    }
+    return MdCode(body.join('\n'));
+  }
+
+  MdBlock _paragraph() {
+    final List<String> body = <String>[lines[at]];
+    at++;
+    while (at < lines.length) {
+      final String line = lines[at];
+      if (_blank.hasMatch(line) || _startsBlock(line)) {
+        break;
+      }
+      // A line of = or - under the text makes it a heading.
+      final String trimmed = line.trim();
+      if (body.isNotEmpty && RegExp(r'^=+$').hasMatch(trimmed)) {
+        at++;
+        return MdHeading(1, _inline(body.join('\n').trim(), lineBreaks));
+      }
+      body.add(line);
+      at++;
+    }
+    return MdParagraph(_inline(body.map((String l) => l.trimLeft()).join('\n').trimRight(), lineBreaks));
+  }
+
+  /// Whether this line ends the paragraph before it.
+  bool _startsBlock(String line) {
+    if (_heading.hasMatch(line) || _fence.hasMatch(line) || _rule.hasMatch(line) || _quote.hasMatch(line)) {
+      return true;
+    }
+    final marker = _marker(line);
+    // A numbered list interrupts a paragraph only when it starts at 1, so a
+    // line that happens to begin with a year and a full stop does not.
+    return marker != null && marker.indent <= 3 && (!marker.ordered || marker.number == 1) && line.trim().length > 2;
+  }
+
+  static int _indentOf(String line) {
+    int n = 0;
+    for (int i = 0; i < line.length; i++) {
+      if (line[i] == ' ') {
+        n++;
+      } else if (line[i] == '\t') {
+        n += 4;
+      } else {
+        break;
+      }
+    }
+    return n;
+  }
+
+  static String _dropIndent(String line, int count) {
+    int i = 0;
+    int dropped = 0;
+    while (i < line.length && dropped < count) {
+      if (line[i] == ' ') {
+        dropped++;
+      } else if (line[i] == '\t') {
+        dropped += 4;
+      } else {
+        break;
+      }
+      i++;
+    }
+    return line.substring(i);
+  }
+}
+
+const String _punctuation = r'''!"#$%&'()*+,-./:;<=>?@[\]^_`{|}~''';
+final RegExp _bareLink = RegExp(r'^(https?://|www\.)[^\s<]+');
+final RegExp _angleLink = RegExp(r'^<((?:https?://|mailto:)[^\s<>]+)>');
+final RegExp _angleMail = RegExp(r'^<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>');
+
+/// Reads the marks inside one line or paragraph.
+List<MdSpan> _inline(String text, bool lineBreaks) {
+  final List<MdSpan> out = <MdSpan>[];
+  final StringBuffer plain = StringBuffer();
+
+  void flush() {
+    if (plain.isNotEmpty) {
+      out.add(MdSpan(plain.toString()));
+      plain.clear();
+    }
+  }
+
+  bool isWord(int i) => i >= 0 && i < text.length && RegExp(r'[\p{L}\p{N}]', unicode: true).hasMatch(text[i]);
+  bool isSpace(int i) => i < 0 || i >= text.length || text[i].trim().isEmpty;
+
+  int i = 0;
+  while (i < text.length) {
+    final String c = text[i];
+
+    // An escaped mark is itself.
+    if (c == r'\' && i + 1 < text.length) {
+      final String next = text[i + 1];
+      if (next == '\n') {
+        flush();
+        out.add(const MdSpan.lineBreak());
+        i += 2;
+        continue;
+      }
+      if (_punctuation.contains(next)) {
+        plain.write(next);
+        i += 2;
+        continue;
+      }
+    }
+
+    if (c == '\n') {
+      final String before = plain.toString();
+      final bool hard = lineBreaks || before.endsWith('  ');
+      final String kept = before.trimRight();
+      plain
+        ..clear()
+        ..write(kept);
+      if (hard) {
+        flush();
+        out.add(const MdSpan.lineBreak());
+      } else {
+        plain.write(' ');
+      }
+      i++;
+      continue;
+    }
+
+    // Code: everything up to the same number of backticks, as written.
+    if (c == '`') {
+      int run = 1;
+      while (i + run < text.length && text[i + run] == '`') {
+        run++;
+      }
+      final String fence = '`' * run;
+      int close = text.indexOf(fence, i + run);
+      while (close != -1 && close + run < text.length && text[close + run] == '`') {
+        // A longer run is not the end.
+        int skip = close;
+        while (skip < text.length && text[skip] == '`') {
+          skip++;
+        }
+        close = text.indexOf(fence, skip);
+      }
+      if (close != -1) {
+        String code = text.substring(i + run, close).replaceAll('\n', ' ');
+        if (code.length > 1 && code.startsWith(' ') && code.endsWith(' ') && code.trim().isNotEmpty) {
+          code = code.substring(1, code.length - 1);
+        }
+        flush();
+        out.add(MdSpan(code, code: true));
+        i = close + run;
+        continue;
+      }
+      plain.write(fence);
+      i += run;
+      continue;
+    }
+
+    // An image or a link.
+    if (c == '[' || (c == '!' && i + 1 < text.length && text[i + 1] == '[')) {
+      final bool image = c == '!';
+      final int open = image ? i + 1 : i;
+      final int close = _closingBracket(text, open);
+      if (close != -1 && close + 1 < text.length && text[close + 1] == '(') {
+        final ({String address, int end})? target = _target(text, close + 1);
+        if (target != null) {
+          final String label = text.substring(open + 1, close);
+          flush();
+          if (image) {
+            out.add(MdSpan(_inline(label, false).map((MdSpan s) => s.text).join(), image: target.address));
+          } else {
+            for (final MdSpan span in _inline(label, false)) {
+              out.add(span._with(link: target.address));
+            }
+          }
+          i = target.end;
+          continue;
+        }
+      }
+    }
+
+    // A web or mail address in angle brackets.
+    if (c == '<') {
+      final String rest = text.substring(i);
+      final RegExpMatch? web = _angleLink.firstMatch(rest);
+      if (web != null) {
+        flush();
+        out.add(MdSpan(web[1]!, link: web[1]));
+        i += web.end;
+        continue;
+      }
+      final RegExpMatch? mail = _angleMail.firstMatch(rest);
+      if (mail != null) {
+        flush();
+        out.add(MdSpan(mail[1]!, link: 'mailto:${mail[1]}'));
+        i += mail.end;
+        continue;
+      }
+    }
+
+    // A bare web address.
+    if ((c == 'h' || c == 'w') && !isWord(i - 1)) {
+      final RegExpMatch? bare = _bareLink.firstMatch(text.substring(i));
+      if (bare != null) {
+        String address = bare[0]!;
+        // Closing punctuation belongs to the sentence, not the address.
+        while (address.isNotEmpty && '.,;:!?\'"*_~'.contains(address[address.length - 1])) {
+          address = address.substring(0, address.length - 1);
+        }
+        while (address.endsWith(')') && '('.allMatches(address).length < ')'.allMatches(address).length) {
+          address = address.substring(0, address.length - 1);
+        }
+        if (address.length > (address.startsWith('www.') ? 4 : 8)) {
+          flush();
+          out.add(MdSpan(address, link: address.startsWith('www.') ? 'https://$address' : address));
+          i += address.length;
+          continue;
+        }
+      }
+    }
+
+    // Bold, italic and strike-through.
+    if (c == '*' || c == '_' || c == '~') {
+      int run = 1;
+      while (i + run < text.length && text[i + run] == c) {
+        run++;
+      }
+      final bool opens =
+          !isSpace(i + run) && (c != '_' || !isWord(i - 1)) && (c != '~' || run == 2 || run == 1) && run <= 3;
+      if (opens) {
+        final int close = _closingRun(text, i + run, c, run, isWord, isSpace);
+        if (close != -1) {
+          final List<MdSpan> inner = _inline(text.substring(i + run, close), lineBreaks);
+          flush();
+          for (final MdSpan span in inner) {
+            out.add(switch ((c, run)) {
+              ('~', _) => span._with(strike: true),
+              (_, 1) => span._with(italic: true),
+              (_, 2) => span._with(bold: true),
+              _ => span._with(bold: true, italic: true),
+            });
+          }
+          i = close + run;
+          continue;
+        }
+      }
+      plain.write(c * run);
+      i += run;
+      continue;
+    }
+
+    plain.write(c);
+    i++;
+  }
+  flush();
+  return out;
+}
+
+/// The `]` that closes the `[` at [open], or -1.
+int _closingBracket(String text, int open) {
+  int depth = 0;
+  for (int i = open; i < text.length; i++) {
+    final String c = text[i];
+    if (c == r'\') {
+      i++;
+    } else if (c == '`') {
+      final int end = text.indexOf('`', i + 1);
+      if (end == -1) {
+        return -1;
+      }
+      i = end;
+    } else if (c == '[') {
+      depth++;
+    } else if (c == ']') {
+      depth--;
+      if (depth == 0) {
+        return i;
+      }
+    }
+  }
+  return -1;
+}
+
+/// The address in `(address "title")` starting at [open], and where it ends.
+({String address, int end})? _target(String text, int open) {
+  int i = open + 1;
+  while (i < text.length && text[i] == ' ') {
+    i++;
+  }
+  final StringBuffer address = StringBuffer();
+  if (i < text.length && text[i] == '<') {
+    final int end = text.indexOf('>', i);
+    if (end == -1) {
+      return null;
+    }
+    address.write(text.substring(i + 1, end));
+    i = end + 1;
+  } else {
+    int depth = 0;
+    while (i < text.length) {
+      final String c = text[i];
+      if (c == r'\' && i + 1 < text.length) {
+        address.write(text[i + 1]);
+        i += 2;
+        continue;
+      }
+      if (c == '(') {
+        depth++;
+      } else if (c == ')') {
+        if (depth == 0) {
+          break;
+        }
+        depth--;
+      } else if (c == ' ' || c == '\n') {
+        break;
+      }
+      address.write(c);
+      i++;
+    }
+  }
+  while (i < text.length && (text[i] == ' ' || text[i] == '\n')) {
+    i++;
+  }
+  // An optional title in quotes is read past.
+  if (i < text.length && (text[i] == '"' || text[i] == "'")) {
+    final int end = text.indexOf(text[i], i + 1);
+    if (end == -1) {
+      return null;
+    }
+    i = end + 1;
+    while (i < text.length && text[i] == ' ') {
+      i++;
+    }
+  }
+  if (i >= text.length || text[i] != ')') {
+    return null;
+  }
+  return (address: address.toString(), end: i + 1);
+}
+
+/// Where the run of [mark] that closes an opening run of [length] starts, or
+/// -1.
+int _closingRun(String text, int from, String mark, int length, bool Function(int) isWord, bool Function(int) isSpace) {
+  int i = from;
+  while (i < text.length) {
+    final String c = text[i];
+    if (c == r'\') {
+      i += 2;
+      continue;
+    }
+    if (c == '`') {
+      final int end = text.indexOf('`', i + 1);
+      i = end == -1 ? i + 1 : end + 1;
+      continue;
+    }
+    if (c == mark) {
+      int run = 1;
+      while (i + run < text.length && text[i + run] == mark) {
+        run++;
+      }
+      final bool closes = !isSpace(i - 1) && (mark != '_' || !isWord(i + run)) && i > from;
+      if (closes && run >= length) {
+        return i;
+      }
+      if (!closes && !isSpace(i + run)) {
+        // Marks that open something of their own: go past what they enclose.
+        final int nested = _closingRun(text, i + run, mark, run, isWord, isSpace);
+        if (nested != -1) {
+          i = nested + run;
+          continue;
+        }
+      }
+      i += run;
+      continue;
+    }
+    i++;
+  }
+  return -1;
+}

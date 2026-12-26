@@ -1,0 +1,328 @@
+import 'package:flutter/gestures.dart';
+import 'package:flutter/widgets.dart';
+
+import '../core/markdown.dart';
+import 'tokens.dart';
+
+/// Text written in markdown, shown in the app's own type and colours:
+/// headings, bold and italic, code, links, lists, task lists, quotes, tables
+/// and images.
+///
+/// ```dart
+/// Markdown(issue.body, onLink: openLink)
+/// ```
+///
+/// A link calls [onLink] with its address when tapped; without [onLink],
+/// links are coloured but do nothing. Wide code and tables scroll sideways,
+/// so the text never overflows its column.
+class Markdown extends StatefulWidget {
+  const Markdown(this.data, {super.key, this.onLink, this.lineBreaks = true});
+
+  /// The markdown text.
+  final String data;
+
+  /// Called with a link's address when it is tapped.
+  final ValueChanged<String>? onLink;
+
+  /// Whether a line end inside a paragraph starts a new line, as in comments
+  /// and chat. Pass false for a document whose lines are wrapped by hand.
+  final bool lineBreaks;
+
+  @override
+  State<Markdown> createState() => _MarkdownState();
+}
+
+class _MarkdownState extends State<Markdown> {
+  late List<MdBlock> _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+  final List<TapGestureRecognizer> _taps = <TapGestureRecognizer>[];
+
+  @override
+  void didUpdateWidget(Markdown old) {
+    super.didUpdateWidget(old);
+    if (old.data != widget.data || old.lineBreaks != widget.lineBreaks) {
+      _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+    }
+  }
+
+  @override
+  void reassemble() {
+    super.reassemble();
+    // A hot reload may have changed how markdown is read.
+    _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+  }
+
+  @override
+  void dispose() {
+    _dropTaps();
+    super.dispose();
+  }
+
+  void _dropTaps() {
+    for (final TapGestureRecognizer tap in _taps) {
+      tap.dispose();
+    }
+    _taps.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Each build makes its links anew; the ones before go with their text.
+    _dropTaps();
+    final Tokens tokens = TokenTheme.of(context);
+    return _column(context, tokens, _blocks, tokens.textStyle(TextKind.body), tokens.size(Gap.md));
+  }
+
+  Widget _column(BuildContext context, Tokens tokens, List<MdBlock> blocks, TextStyle base, double gap) {
+    final List<Widget> children = <Widget>[];
+    for (final MdBlock block in blocks) {
+      if (children.isNotEmpty) {
+        children.add(SizedBox(height: gap));
+      }
+      children.add(_block(context, tokens, block, base));
+    }
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: children);
+  }
+
+  Widget _block(BuildContext context, Tokens tokens, MdBlock block, TextStyle base) {
+    switch (block) {
+      case MdHeading(:final int level, :final List<MdSpan> spans):
+        final double scale = switch (level) {
+          1 => 1.5,
+          2 => 1.3,
+          3 => 1.15,
+          _ => 1.0,
+        };
+        final TextStyle style = base.copyWith(
+          fontSize: base.fontSize! * scale,
+          fontWeight: level <= 2 ? FontWeight.w700 : FontWeight.w600,
+        );
+        return Semantics(header: true, child: _text(tokens, spans, style));
+      case MdParagraph(:final List<MdSpan> spans):
+        if (spans.isNotEmpty && spans.every((MdSpan s) => s.image != null || s.lineBreak || s.text.trim().isEmpty)) {
+          final List<MdSpan> pictures = <MdSpan>[
+            for (final MdSpan span in spans)
+              if (span.image != null) span,
+          ];
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < pictures.length; i++) ...<Widget>[
+                if (i > 0) SizedBox(height: tokens.size(Gap.sm)),
+                _picture(tokens, pictures[i], base),
+              ],
+            ],
+          );
+        }
+        return _text(tokens, spans, base);
+      case MdCode(:final String text):
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            color: tokens.muted.withValues(alpha: 0.12),
+            borderRadius: BorderRadius.circular(tokens.radius),
+          ),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.all(tokens.size(Gap.md)),
+            child: Text(text, style: _mono(base), softWrap: false),
+          ),
+        );
+      case MdQuote(:final List<MdBlock> blocks):
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            border: BorderDirectional(start: BorderSide(color: tokens.border, width: 3)),
+          ),
+          child: Padding(
+            padding: EdgeInsetsDirectional.only(start: tokens.size(Gap.md)),
+            child: _column(context, tokens, blocks, base.copyWith(color: tokens.muted), tokens.size(Gap.sm)),
+          ),
+        );
+      case MdList(:final List<MdItem> items, :final bool ordered, :final int start):
+        final double gap = tokens.size(Gap.sm);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            for (int i = 0; i < items.length; i++) ...<Widget>[
+              if (i > 0) SizedBox(height: gap),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  if (items[i].checked != null)
+                    _Tick(items[i].checked!, tokens, base)
+                  else
+                    ExcludeSemantics(
+                      excluding: !ordered,
+                      child: Text(ordered ? '${start + i}.' : '\u2022', style: base),
+                    ),
+                  SizedBox(width: tokens.size(Gap.sm)),
+                  Expanded(child: _column(context, tokens, items[i].blocks, base, gap)),
+                ],
+              ),
+            ],
+          ],
+        );
+      case MdRule():
+        return SizedBox(height: 1, child: ColoredBox(color: tokens.border));
+      case MdTable(:final List<List<MdSpan>> header, :final List<List<List<MdSpan>>> rows):
+        Widget cell(List<MdSpan> spans, TextStyle style) => ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: tokens.size(Gap.md), vertical: tokens.size(Gap.sm)),
+            child: _text(tokens, spans, style),
+          ),
+        );
+        return SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Table(
+            defaultColumnWidth: const IntrinsicColumnWidth(),
+            border: TableBorder.all(color: tokens.border),
+            children: <TableRow>[
+              TableRow(
+                children: <Widget>[
+                  for (final List<MdSpan> spans in header) cell(spans, base.copyWith(fontWeight: FontWeight.w600)),
+                ],
+              ),
+              for (final List<List<MdSpan>> row in rows)
+                TableRow(children: <Widget>[for (final List<MdSpan> spans in row) cell(spans, base)]),
+            ],
+          ),
+        );
+    }
+  }
+
+  Widget _text(Tokens tokens, List<MdSpan> spans, TextStyle base) => Text.rich(
+    TextSpan(style: base, children: <InlineSpan>[for (final MdSpan span in spans) _span(tokens, span, base)]),
+  );
+
+  InlineSpan _span(Tokens tokens, MdSpan span, TextStyle base) {
+    if (span.lineBreak) {
+      return const TextSpan(text: '\n');
+    }
+    // A picture among words is shown as a link to it, by its description.
+    final String? link = span.link ?? span.image;
+    final String text = span.image != null && span.text.isEmpty ? span.image! : span.text;
+    TextStyle style = span.code ? _mono(base).copyWith(backgroundColor: tokens.muted.withValues(alpha: 0.14)) : base;
+    if (span.bold) {
+      style = style.copyWith(fontWeight: FontWeight.w700);
+    }
+    if (span.italic) {
+      style = style.copyWith(fontStyle: FontStyle.italic);
+    }
+    final ValueChanged<String>? onLink = widget.onLink;
+    final bool tappable = link != null && onLink != null;
+    if (link != null) {
+      style = style.copyWith(color: tokens.primary);
+    }
+    final List<TextDecoration> lines = <TextDecoration>[
+      if (span.strike) TextDecoration.lineThrough,
+      if (tappable) TextDecoration.underline,
+    ];
+    if (lines.isNotEmpty) {
+      style = style.copyWith(decoration: TextDecoration.combine(lines), decorationColor: style.color);
+    }
+    TapGestureRecognizer? tap;
+    if (tappable) {
+      tap = TapGestureRecognizer()..onTap = () => onLink(link);
+      _taps.add(tap);
+    }
+    return TextSpan(text: text, style: style, recognizer: tap);
+  }
+
+  Widget _picture(Tokens tokens, MdSpan span, TextStyle base) {
+    final Widget described = _text(tokens, <MdSpan>[span], base);
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 360),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(tokens.radius),
+          child: Image.network(
+            span.image!,
+            fit: BoxFit.contain,
+            semanticLabel: span.text.isEmpty ? null : span.text,
+            excludeFromSemantics: span.text.isEmpty,
+            // A picture that cannot be shown is named instead.
+            errorBuilder: (BuildContext context, Object error, StackTrace? stack) => described,
+          ),
+        ),
+      ),
+    );
+  }
+
+  static TextStyle _mono(TextStyle base) => base.copyWith(
+    fontFamily: 'Menlo',
+    fontFamilyFallback: const <String>['SF Mono', 'Roboto Mono', 'Consolas', 'Courier New', 'monospace'],
+    fontSize: base.fontSize! * 0.9,
+  );
+}
+
+/// The box of a task item, ticked or not.
+class _Tick extends StatelessWidget {
+  const _Tick(this.checked, this.tokens, this.base);
+
+  final bool checked;
+  final Tokens tokens;
+  final TextStyle base;
+
+  @override
+  Widget build(BuildContext context) {
+    final double line = MediaQuery.textScalerOf(context).scale(base.fontSize!) * (base.height ?? 1.3);
+    final double side = line * 0.62;
+    return Semantics(
+      checked: checked,
+      child: SizedBox(
+        width: side,
+        height: line,
+        child: Center(
+          child: CustomPaint(
+            size: Size.square(side),
+            painter: _TickPainter(checked, tokens.primary, tokens.muted, tokens.onPrimary),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TickPainter extends CustomPainter {
+  const _TickPainter(this.checked, this.fill, this.outline, this.mark);
+
+  final bool checked;
+  final Color fill;
+  final Color outline;
+  final Color mark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final RRect box = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(size.width * 0.2));
+    if (!checked) {
+      canvas.drawRRect(
+        box.deflate(0.75),
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.5
+          ..color = outline,
+      );
+      return;
+    }
+    canvas.drawRRect(box, Paint()..color = fill);
+    final Path tick = Path()
+      ..moveTo(size.width * 0.24, size.height * 0.52)
+      ..lineTo(size.width * 0.43, size.height * 0.70)
+      ..lineTo(size.width * 0.77, size.height * 0.32);
+    canvas.drawPath(
+      tick,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = size.width * 0.13
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = mark,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_TickPainter old) =>
+      old.checked != checked || old.fill != fill || old.outline != outline || old.mark != mark;
+}

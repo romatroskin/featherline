@@ -80,20 +80,57 @@ final List<Map<String, Object?>> sampleReposJson = <Map<String, Object?>>[
   _repo(5, 'puffpuff', 'website', 'featherline.puffpuff.dev', 58, 'TypeScript', 6, pushedDaysAgo: 12),
 ];
 
+/// Sample texts in markdown, as people write them on GitHub.
+const String _focusIssueBody = '''
+## What happens
+
+Switching the keyboard from English to Spanish while typing **closes the keyboard**, and the field has to be tapped again.
+
+## Steps
+
+1. Open the example app and tap *Search*
+2. Type a few letters
+3. Switch the keyboard language
+
+## Where
+
+- [x] iOS 26.4, simulator
+- [x] iOS 26.4, iPhone 16 Pro
+- [ ] Android
+
+```dart
+final query = state('');
+Input(query, label: 'Search')
+```
+
+More in [the notes on focus](https://featherline.puffpuff.dev/focus).
+''';
+
+const String _stylesPullBody = '''
+Draws `Tile` and `Check` from `Style`, like `Button` and `Input`.
+
+| Component | Before | After |
+|---|---|---|
+| `Tile` | fixed | `Styles.tile` |
+| `Check` | fixed | `Styles.check` |
+
+Closes https://github.com/puffpuff/featherline/issues/127.
+''';
+
 final List<Map<String, Object?>> sampleIssuesJson = <Map<String, Object?>>[
   _issue(128, 'Input loses focus when the keyboard language changes', 'leo', comments: 4, labels: [('bug', 'd73a4a'), ('input', 'c5def5')], hoursAgo: 3,
-      body: 'Switching the keyboard from English to Spanish while typing closes the keyboard and the field has to be tapped again.\n\nSeen on iOS 26.4 with the example app.'),
+      body: _focusIssueBody),
   _issue(127, 'Add a date picker', 'mika', comments: 11, labels: [('enhancement', 'a2eeef')], hoursAgo: 30,
       body: 'Forms with a date need one. A sheet with a calendar would fit the rest of the components.'),
   _issue(126, 'feat: styles for Tile and Check', 'ana-dev', comments: 2, labels: [('components', 'bfd4f2')], hoursAgo: 52, pull: true,
-      body: 'Draws `Tile` and `Check` from `Style`, like `Button` and `Input`.'),
+      body: _stylesPullBody),
   _issue(121, 'Document how the outbox orders writes', 'sam', labels: [('documentation', '0075ca'), ('good first issue', '7057ff')], hoursAgo: 190),
   _issue(119, 'Text in a row overflows in Spanish', 'leo', state: 'closed', comments: 3, labels: [('bug', 'd73a4a')], hoursAgo: 400),
 ];
 
 final List<Map<String, Object?>> sampleCommentsJson = <Map<String, Object?>>[
   _comment(9001, 'mika', 'I can reproduce this on the simulator. It does not happen with a hardware keyboard.', 2),
-  _comment(9002, 'ana-dev', 'Thanks. Looks like the field is rebuilt when the locale of the keyboard changes. I will look at it today.', 1),
+  _comment(9002, 'ana-dev', 'Thanks. Looks like the field is **rebuilt** when the locale of the keyboard changes, the same cause as in https://github.com/puffpuff/featherline/issues/119.\n\n> It does not happen with a hardware keyboard.\n\nThat fits: `didChangeLocales` only fires for the software one. I will look at it today.', 1),
 ];
 
 final List<Map<String, Object?>> sampleThreadsJson = <Map<String, Object?>>[
