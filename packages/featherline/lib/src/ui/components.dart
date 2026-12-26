@@ -11,6 +11,7 @@ import '../core/reactive.dart';
 import '../core/resource.dart';
 import 'strings.dart';
 import 'style.dart';
+import 'text_selection.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -912,6 +913,23 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
   bool get selectionEnabled => true;
   Effect? _sync;
 
+  // Whether the handles at the ends of the selection show. They follow a
+  // selection made by touch, not one made from the keyboard.
+  bool _handles = false;
+
+  void _selectionChanged(TextSelection selection, SelectionChangedCause? cause) {
+    final bool show =
+        showsSelectionHandles &&
+        _gestures.shouldShowSelectionToolbar &&
+        cause != SelectionChangedCause.keyboard &&
+        (cause == SelectionChangedCause.longPress ||
+            cause == SelectionChangedCause.stylusHandwriting ||
+            _controller.text.isNotEmpty);
+    if (show != _handles) {
+      setState(() => _handles = show);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
@@ -965,6 +983,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
 
   Widget _field(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
     final TextStyle style = tokens.textStyle(.body);
     final String? hint = widget.hint;
     final Cell<String> value = widget.value;
@@ -1013,10 +1032,15 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           rendererIgnoresPointer: true,
                           // Copy, paste and friends use the system's own menu
                           // where the platform offers one (iOS).
-                          contextMenuBuilder: (BuildContext context, EditableTextState field) =>
+                          contextMenuBuilder: (BuildContext _, EditableTextState field) =>
                               SystemContextMenu.isSupportedByField(field)
                               ? SystemContextMenu.editableText(editableTextState: field)
-                              : const SizedBox.shrink(),
+                              : SelectionMenu(field: field, tokens: tokens, strings: strings),
+                          // Handles at the ends of a selection, where text is
+                          // selected by touch.
+                          selectionControls: SelectionHandles(tokens.primary),
+                          showSelectionHandles: _handles,
+                          onSelectionChanged: _selectionChanged,
                           controller: _controller,
                           focusNode: _focus,
                           style: style,
