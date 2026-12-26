@@ -438,13 +438,9 @@ class _TabBar extends StatelessWidget {
     final String label = item.label();
     final Color ink = selected ? tokens.primary : tokens.muted;
     final IconData? icon = item.icon;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      onTap: () => tabSet.index.set(i),
-      excludeSemantics: true,
-      child: fc.Pressable(
+    return fc.Pressable(
+        label: label,
+        selected: selected,
         onTap: () => tabSet.index.set(i),
         builder: (BuildContext context, Press press) => DecoratedBox(
           decoration: BoxDecoration(
@@ -474,7 +470,6 @@ class _TabBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
     );
   }
 }

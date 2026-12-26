@@ -27,10 +27,10 @@ Map<String, Object?> _repo(int id, String owner, String name, String? descriptio
   'pushed_at': _at(pushedDaysAgo * 24),
 };
 
-/// A fixed moment, so examples look the same every time they are checked.
-final DateTime sampleNow = DateTime.utc(2027, 1, 15, 12);
-
-String _at(int hoursAgo) => sampleNow.subtract(Duration(hours: hoursAgo)).toIso8601String();
+// Times are counted back from now, so "3h" and "2d" read true whenever the
+// samples are shown.
+String _at(int hoursAgo) =>
+    DateTime.now().toUtc().subtract(Duration(hours: hoursAgo, minutes: 7)).toIso8601String();
 
 Map<String, Object?> _issue(int number, String title, String author, {String state = 'open', int comments = 0, List<(String, String)> labels = const [], int hoursAgo = 1, bool pull = false, String? body}) => <String, Object?>{
   'number': number,

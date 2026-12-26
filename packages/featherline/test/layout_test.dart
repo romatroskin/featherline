@@ -79,4 +79,19 @@ void main() {
     expect(tester.getRect(find.text('Ana Torres')).left, greaterThan(tester.getRect(find.text('A')).right));
     expect(tester.getRect(find.text('@ana-dev')).right, lessThanOrEqualTo(360));
   });
+
+  testWidgets('a row works at the trailing end of a tile, where width is not limited', (
+    WidgetTester tester,
+  ) async {
+    final home = screen(
+      '/',
+      () => Page(title: 'Rows', [
+        ListOf([1, 2], (int n) => Tile('Item $n', trailing: Row(gap: .xs, [Text('★'), Text('$n comments')]))),
+      ]),
+    );
+    await pumpAt(tester, const Size(360, 640), home);
+    expect(tester.takeException(), isNull);
+    expect(tester.getRect(find.text('1 comments')).right, lessThanOrEqualTo(360));
+    expect(tester.getRect(find.text('Item 1')).right, lessThan(tester.getRect(find.text('1 comments')).left));
+  });
 }

@@ -41,7 +41,7 @@ Widget _fadeBetween(BuildContext context, String kind, Widget child) {
   );
 }
 
-List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
+List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded = true}) {
   final out = <Widget>[];
   for (final Widget child in children) {
     if (out.isNotEmpty && gap > 0) {
@@ -49,6 +49,10 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
     }
     if (child is Fills) {
       out.add(Expanded(child: child));
+    } else if (!bounded) {
+      // With no limit on its width, a row is as wide as its children, and
+      // nothing in it can be asked to take "the room that is left".
+      out.add(child);
     } else if (axis == Axis.horizontal && child is Text) {
       // Text in a row takes the room that is left and wraps, instead of
       // running off the edge when a translation is longer.
@@ -129,9 +133,19 @@ class Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return fl.Row(
-      crossAxisAlignment: align,
-      children: _layOut(children, TokenTheme.of(context).size(gap), Axis.horizontal),
+    final double space = TokenTheme.of(context).size(gap);
+    // A row may sit where its width is not limited, such as the trailing
+    // end of a tile. There it wraps its children instead of filling a width
+    // that does not exist.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool bounded = constraints.hasBoundedWidth;
+        return fl.Row(
+          mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: align,
+          children: _layOut(children, space, Axis.horizontal, bounded: bounded),
+        );
+      },
     );
   }
 }
@@ -160,7 +174,17 @@ class Row extends StatelessWidget {
 /// }
 /// ```
 class Pressable extends StatefulWidget {
-  const Pressable({super.key, required this.onTap, required this.builder, this.label});
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.label,
+    this.selected,
+  });
+
+  /// With [label]: whether this is the chosen one of several, such as a tab.
+  /// Announced to screen readers. Leave it out for an ordinary button.
+  final bool? selected;
 
   /// What a tap does. Null disables the component.
   final VoidCallback? onTap;
@@ -198,6 +222,7 @@ class _PressableState extends State<Pressable> {
       return Semantics(
         button: true,
         enabled: enabled,
+        selected: widget.selected,
         label: label,
         onTap: onTap,
         excludeSemantics: true,
@@ -265,7 +290,12 @@ class Box extends StatelessWidget {
     this.gap = Gap.sm,
     this.style,
     this.press = const Press(),
+    this.center = false,
   });
+
+  /// Whether the children sit in the middle of the box, as a label does in
+  /// a button, instead of at its top leading corner.
+  final bool center;
 
   final List<Widget> children;
 
@@ -304,16 +334,17 @@ class Box extends StatelessWidget {
       padY: padding,
       gap: gap,
     ).merge(tokens.styles.box).merge(style);
+    final Widget content = fl.Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
+    );
     return styled(
       context: context,
       style: look,
       press: press,
       duration: _motion(context),
-      child: fl.Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
-      ),
+      child: center ? Center(child: content) : content,
     );
   }
 }

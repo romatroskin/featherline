@@ -4,6 +4,7 @@ library;
 import 'package:featherline/featherline.dart';
 
 import 'github/models.dart';
+import 'icons.dart';
 import 'texts.dart';
 
 /// A round picture of a user.
@@ -37,9 +38,6 @@ class Pill extends Component {
   );
 }
 
-const Color _openGreen = Color(0xFF1A7F37);
-const Color _closedPurple = Color(0xFF8250DF);
-
 /// Whether an issue is open or closed.
 class StatePill extends Component {
   const StatePill(this.issue, {super.key});
@@ -59,6 +57,23 @@ class LabelPill extends Component {
 
   @override
   Widget build() => Pill(label.name, Color(0xFF000000 | (int.tryParse(label.color, radix: 16) ?? 0x808080)));
+}
+
+const Color _openGreen = Color(0xFF1A7F37);
+const Color _closedPurple = Color(0xFF8250DF);
+
+/// The icon of an issue or pull request, in the colour of its state.
+class IssueIcon extends Component {
+  const IssueIcon(this.issue, {super.key});
+
+  final Issue issue;
+
+  @override
+  Widget build() => Icon(
+    issue.isPull ? AppIcons.pullRequest : AppIcons.issue,
+    size: 20,
+    color: issue.isOpen ? _openGreen : _closedPurple,
+  );
 }
 
 /// The dot that marks something unread. Takes the same room when it is not
@@ -109,6 +124,7 @@ class Segments<T> extends Component {
                 padY: .sm,
                 selected: Style(fill: .primary, ink: .onPrimary),
               ),
+              center: true,
               [Text(option.value, maxLines: 1)],
             ),
           ),
