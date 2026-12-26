@@ -37,7 +37,13 @@ particular to this app.
 Run from `examples/triage`:
 
 ```sh
-flutter test test/logic_test.dart    # logic only, fast
+dart test/logic_test.dart            # logic only: needs no Flutter, see below
+flutter test test/logic_test.dart    # the same, through Flutter
 flutter test                         # logic, the app end to end, and the check
 dart analyze .
 ```
+
+The logic imports nothing from Flutter, so its tests can run on a machine
+with only Dart, given a stand-in for `package:flutter_test` that provides
+`test`, `group` and `expect`. The widget tests and the check need Flutter;
+if you cannot run them, say so in your report.

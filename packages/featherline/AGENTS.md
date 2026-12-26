@@ -121,18 +121,49 @@ their content, without code from you.
 ### A write that works offline
 
 ```dart
-final _star = session.queued<int>('star', api.starRepo);
+// What is sent must say everything the server needs. Here: which todo, and
+// whether it is done. A type of your own passes its shape.
+class const DoneChange(final int id, final bool done);
+final doneChangeShape = shape<DoneChange>(DoneChange.new, {'id': (c) => c.id, 'done': (c) => c.done});
 
-void star(Repo repo) {
-  repos.mutate((all) => [for (final r in all) r.id == repo.id ? r.starred() : r]);  // shown now
-  _star(repo.id);                                                                   // sent now or later
+final _setDone = session.queued<DoneChange>('setDone', api.setDone, shape: doneChangeShape);
+
+void setDone(Todo todo, bool done) {
+  todos.mutate((all) => [for (final t in all) t.id == todo.id ? t.withDone(done) : t]);  // shown now
+  _setDone(DoneChange(todo.id, done));                                                    // sent now or later
 }
 ```
 
-The argument of a queued write is saved until it is sent. Text, numbers
-and booleans need nothing more; any other type passes its `shape:`. The name
-(`'star'`) must be unique in the app and must not change. A write may be
-sent twice if its answer was lost, so it must be harmless to repeat.
+* The argument is saved until it is sent. Text, numbers and booleans need
+  nothing more; any other type passes its `shape:`.
+* The name (`'setDone'`) must be unique in the app and must not change.
+* Declare it at the top level of a logic file, not inside a screen, so a
+  write left waiting by an earlier run is sent whichever screen is open.
+* Writes go out in the order they were made. One may be sent twice if its
+  answer was lost, so it must be harmless to repeat.
+* While writes are waiting, a cached resource or list keeps what the user
+  sees. When the last one is sent, cached resources and lists load again.
+* If the server refuses a write for good (400, 403, 404, 409, 410, 422) it
+  is not retried: it moves to `outbox.failed`, and what you showed ahead of
+  the answer is now wrong. Watch `outbox.failed` and reload what the write
+  touched.
+
+### A question the server answers with yes or no
+
+Some servers answer a question by status alone: 204 for yes, 404 for no.
+A GET that fails throws `ServerError` carrying the status:
+
+```dart
+Future<bool> fetchStarred(RepoRef repo) async {
+  try {
+    await server.send('GET', '/user/starred/${repo.path}');
+    return true;
+  } on ServerError catch (error) {
+    if (error.status == 404) return false;
+    rethrow;
+  }
+}
+```
 
 ### A screen with an argument, its examples and a walk-through
 
@@ -143,9 +174,9 @@ final repoScreen = screenOf<RepoRef>('/repos/:owner/:repo', repoView,
   toPath: (r) => {'owner': r.owner, 'repo': r.name},
   examples: [
     example('open issues', signedInOnSamples(), sampleRepo),
-    example('star it', signedInOnSamples(), sampleRepo).then([
-      .tap('Star'),
-      .see('Starred'),
+    example('show closed', signedInOnSamples(), sampleRepo).then([
+      .tap('Closed'),
+      .see('Text in a row overflows'),
     ]),
   ]);
 
@@ -154,6 +185,12 @@ Widget repoView(RepoRef repo) => Page(title: repo.name, [...]);
 
 Open it with `onTap: repoScreen.go(ref)` or `repoScreen.open(ref)`.
 Steps: `.tap(text)`, `.enter(label, text)`, `.see(text)`, `.gone(text)`.
+`tap` needs the control's whole text; `see` and `gone` match part of a
+text, with capitals as written. Steps are written in the app's first
+language and run in that language only.
+
+State a screen makes for itself with `keep` cannot be overridden by an
+example. Its examples get their data through the stand-in server.
 
 ### State for one visit of a screen
 
@@ -189,20 +226,32 @@ Texts texts() => byLanguage({'en': const Texts(star: 'Star', starred: 'Starred')
 
 ```dart
 final sample = stub({
-  'PUT /user/starred/:owner/:repo': (call) => const Reply(204, null),
+  'PUT /todos/:id/done': (call) => const Reply(204),
 });
 
-test('starring shows at once and is sent', () async {
+test('ticking a todo shows at once and is sent', () async {
   await signIn();
-  star(repos.data!.first);
-  expect(repos.data!.first.starred, true);
+  setDone(todos.data!.first, true);
+  expect(todos.data!.first.done, true);
   await settle();
-  expect(sample.calls, contains('PUT /user/starred/ana/app'));
+  expect(sample.calls, contains('PUT /todos/1/done'));
+});
+
+test('a tick made offline waits and is sent later', () async {
+  await signIn();
+  sample.reachable = false;
+  setDone(todos.data!.first, true);
+  await settle();                 // let the failed try finish first
+  sample.reachable = true;
+  await outbox.flush();
+  expect(sample.calls, contains('PUT /todos/1/done'));
 });
 ```
 
-`sample.reachable = false` acts as a lost connection, to test that a write
-waits and goes out later.
+`sample.reachable = false` acts as a lost connection. `outbox.flush()`
+does nothing while an earlier try is still running, so settle before it.
+If the stand-in should agree with what was written to it (a count, a
+flag), make it remember, and clear that between tests.
 
 ## Components at a glance
 
