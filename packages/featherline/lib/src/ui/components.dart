@@ -1268,6 +1268,11 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
         }
         return _fadeBetween(context, 'loading', const Center(child: Spinner()));
       }
+      // Starting over with nothing to show yet, as after a change of filter:
+      // nothing has been found out, so it is loading, not empty.
+      if (current is Loading<List<T>> && current.data!.isEmpty && header == null) {
+        return _fadeBetween(context, 'loading', const Center(child: Spinner()));
+      }
       final Tokens tokens = TokenTheme.of(context);
       final bool moreFailed = source.moreError != null;
       final Widget? footer = moreFailed

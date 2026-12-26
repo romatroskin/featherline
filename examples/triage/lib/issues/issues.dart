@@ -28,7 +28,7 @@ class RepoIssues implements Disposable {
   /// The list. It reads the filter before waiting for anything, so it starts
   /// over when the filter changes.
   late final Paged<Issue, String> list = session.paged<Issue, String>(
-    (String? cursor) => api.fetchIssues(session.key, repo, cursor, state: filter().name),
+    (String? cursor) => api.fetchIssues(repo, cursor, state: filter().name),
     cache: 'issues.${repo.path}',
     shape: issueShape,
   );
@@ -47,13 +47,13 @@ class IssueThread implements Disposable {
   final IssueRef ref;
 
   late final Resource<Issue> issue = session.resource(
-    () => api.fetchIssue(session.key, ref),
+    () => api.fetchIssue(ref),
     cache: 'issue.${ref.repo.path}.${ref.number}',
     shape: issueShape,
   );
 
   late final Paged<Comment, String> comments = session.paged<Comment, String>(
-    (String? cursor) => api.fetchComments(session.key, ref, cursor),
+    (String? cursor) => api.fetchComments(ref, cursor),
     cache: 'comments.${ref.repo.path}.${ref.number}',
     shape: commentShape,
   );
@@ -83,7 +83,7 @@ class IssueThread implements Disposable {
 /// waiting by an earlier run is sent whichever screen is open.
 final postComment = session.queued<NewComment>(
   'postComment',
-  (NewComment comment) => api.postComment(session.key, comment),
+  api.postComment,
   shape: newCommentShape,
 );
 

@@ -237,6 +237,23 @@ opened from a tab covers the tabs. A navigator per tab was left out; it
 doubles the rules for back, deep links and dialogs, and most apps do not
 need it.
 
+### The network is part of the framework
+
+Calling a server was first left to the app. A real client showed what that
+costs: a hundred lines of headers, JSON, timeouts and error handling that
+every app repeats, and a hand-built stand-in server without which no screen
+could be checked. `api` takes that over, and its errors are chosen for what
+the rest of the framework does with them: `Offline` makes a queued write
+wait, `Rejected` sets it aside, `Unauthorized` signs out.
+
+`stub` is part of the same piece on purpose. An app whose screens cannot be
+shown without a live server cannot be checked by a tool or built by an
+agent, so the stand-in is a first-class thing, answering in the server's
+own format through the same code path as the network.
+
+It depends on Dart's `http` package, which is pure Dart, works on the web,
+and adds nothing to an app that never calls it.
+
 ### The signed-in user is a lifetime
 
 State has four lifetimes: the app, the signed-in user, a screen, a

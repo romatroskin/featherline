@@ -9,7 +9,7 @@ import '../session/session.dart';
 
 /// Repositories, most recently pushed first, a page at a time.
 final repos = session.paged<Repo, String>(
-  (String? cursor) => api.fetchRepos(session.key, cursor),
+  api.fetchRepos,
   cache: 'repos',
   shape: repoShape,
 );

@@ -15,13 +15,14 @@ It is the larger example: a production-shaped app organised by feature.
 | Inbox, repositories, issues and comments load page by page | `paged` |
 | All of them open without a connection, with what they last had | `cache:` |
 | Marking as read and commenting work offline and are sent later, in order | `queued`, `outbox` |
+| The REST calls, with the token on each and failures that mean something | `api` |
 | GitHub's JSON is described once per type, for reading the API and for the cache | `shape` with dotted names |
 | A repository's issues, and an issue's comments and draft, exist while their screen is open | `keep` |
 | Three tabs, a rail on wide screens, a repository beside the list on tablets | `tabs`, `detail:` |
 | Paths with several parts, such as an issue's | `screenOf` with `fromPath` and `toPath` |
 | Pills, avatars and a segmented control | `Component`, `Pressable`, `Box`, `Style` |
 | English and Spanish; light and dark | `byLanguage`, `Tokens` |
-| Every screen in every state, checked without a token | examples, the check tool, a stand-in server |
+| Every screen in every state, checked without a token | examples, the check tool, `stub` |
 
 ## Layout
 
@@ -73,7 +74,7 @@ flutter run -t lib/plume.dart
   stand-in server.
 * The client was run against the live API for a repository's issues, one
   issue and its comments, including following GitHub's next-page links.
-* The notifications and "my repositories" calls follow GitHub's documented
-  format but have not been run against the live API; they need a user's own
-  token.
-* It has not been run on a device yet.
+* It was run on the iOS simulator with a real account: the inbox and the
+  repository list loaded live, a repository's closed pull requests listed,
+  and one opened with its description. Posting a comment to the real
+  GitHub has not been tried.
