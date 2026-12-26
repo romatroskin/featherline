@@ -6,7 +6,6 @@ library;
 
 import 'package:featherline/core.dart';
 
-import 'client.dart';
 
 Map<String, Object?> _user(String login, int id) => <String, Object?>{
   'login': login,
@@ -105,81 +104,56 @@ final List<Map<String, Object?>> sampleThreadsJson = <Map<String, Object?>>[
   _thread('t5', 'puffpuff/website', 'Docs: the quick start', 'PullRequest', 12, 'author', unread: false, hoursAgo: 120),
 ];
 
-/// Every call the stand-in has answered, as `METHOD /path`. Tests read it.
-final List<String> sampleCalls = <String>[];
-
-/// Whether the stand-in answers. Switched off, it acts as a lost connection.
-final sampleReachable = state(true);
+/// The token the stand-in accepts.
+const String sampleToken = 'sample-token';
 
 final Set<String> _read = <String>{};
-
-/// Forgets what the stand-in was told, such as which notifications were
-/// marked as read. For tests.
-void resetSampleServer() {
-  _read.clear();
-  sampleCalls.clear();
-  sampleReachable.set(true);
-}
 
 List<Object?> _threads(int from, [int? to]) => <Object?>[
   for (final Map<String, Object?> thread in sampleThreadsJson.sublist(from, to))
     _read.contains(thread['id']) ? <String, Object?>{...thread, 'unread': false} : thread,
 ];
 
-/// The token the stand-in accepts.
-const String sampleToken = 'sample-token';
+/// Lets a call through only with the sample token, as GitHub would.
+Object? Function(StubCall call) _signedIn(Object? Function(StubCall call) answer) =>
+    (StubCall call) => call.request.headers['authorization'] == 'Bearer $sampleToken'
+    ? answer(call)
+    : const Reply(401, <String, Object?>{'message': 'Bad credentials'});
 
-/// Answers [request] the way GitHub would, from the samples above.
-Future<Reply> sampleServer(Request request) async {
-  if (!sampleReachable.peek()) {
-    throw const NoConnection();
-  }
-  final String path = request.url.path;
-  sampleCalls.add('${request.method} $path');
-  if (request.token != sampleToken) {
-    return const Reply(401, <String, Object?>{'message': 'Bad credentials'});
-  }
-  final List<String> parts = path.split('/').where((String s) => s.isNotEmpty).toList();
-  if (request.method != 'GET') {
-    if (request.method == 'PATCH' && parts.length == 3 && parts[1] == 'threads') {
-      _read.add(parts[2]);
-    }
-    return const Reply(200, null);
-  }
-  if (path == '/user') {
-    return Reply(200, sampleAccountJson);
-  }
-  if (path == '/notifications') {
-    // Two pages, to show loading more.
-    final bool second = request.url.queryParameters['page'] == '2';
-    return second
-        ? Reply(200, _threads(3))
-        : Reply(200, _threads(0, 3), 'https://api.github.com/notifications?page=2');
-  }
-  if (path == '/user/repos') {
-    return Reply(200, sampleReposJson);
-  }
-  if (parts.length == 3 && parts[0] == 'repos') {
-    return Reply(200, sampleReposJson.firstWhere((r) => r['full_name'] == '${parts[1]}/${parts[2]}', orElse: () => sampleReposJson.first));
-  }
-  if (parts.length == 4 && parts[3] == 'issues') {
-    final String wanted = request.url.queryParameters['state'] ?? 'open';
-    return Reply(200, <Object?>[
+/// The stand-in server: GitHub's routes, answered from the samples above.
+final Stub sample = stub({
+  'GET /user': _signedIn((call) => sampleAccountJson),
+  // Two pages, to show loading more.
+  'GET /notifications': _signedIn(
+    (call) => call.query('page') == '2'
+        ? _threads(3)
+        : Reply(200, _threads(0, 3), const {'link': '<https://api.github.com/notifications?page=2>; rel="next"'}),
+  ),
+  'PATCH /notifications/threads/:id': _signedIn((call) {
+    _read.add(call.path['id']!);
+    return null;
+  }),
+  'GET /user/repos': _signedIn((call) => sampleReposJson),
+  'GET /repos/:owner/:repo/issues': _signedIn(
+    (call) => <Object?>[
       for (final Map<String, Object?> issue in sampleIssuesJson)
-        if (wanted == 'all' || issue['state'] == wanted) issue,
-    ]);
-  }
-  if (parts.length == 5 && parts[3] == 'issues') {
-    final int? number = int.tryParse(parts[4]);
-    for (final Map<String, Object?> issue in sampleIssuesJson) {
-      if (issue['number'] == number) {
-        return Reply(200, issue);
-      }
-    }
-    return const Reply(404, <String, Object?>{'message': 'Not Found'});
-  }
-  if (parts.length == 6 && parts[5] == 'comments') {
-    return Reply(200, parts[4] == '128' ? sampleCommentsJson : const <Object?>[]);
-  }
-  return const Reply(404, <String, Object?>{'message': 'Not Found'});
+        if (call.query('state') == 'all' || issue['state'] == (call.query('state') ?? 'open')) issue,
+    ],
+  ),
+  'GET /repos/:owner/:repo/issues/:number': _signedIn(
+    (call) =>
+        sampleIssuesJson.where((issue) => '${issue['number']}' == call.path['number']).firstOrNull ??
+        const Reply(404, <String, Object?>{'message': 'Not Found'}),
+  ),
+  'GET /repos/:owner/:repo/issues/:number/comments': _signedIn(
+    (call) => call.path['number'] == '128' ? sampleCommentsJson : const <Object?>[],
+  ),
+  'POST /repos/:owner/:repo/issues/:number/comments': _signedIn((call) => Reply(201, call.body)),
+});
+
+/// Forgets what the stand-in was told, such as which notifications were
+/// marked as read. For tests.
+void resetSampleServer() {
+  _read.clear();
+  sample.reset();
 }

@@ -32,7 +32,7 @@ void main() {
   void show(void Function() things) => shown.add(effect(things));
 
   setUp(() async {
-    api.transport = sampleServer;
+    api.github.use(sample.answer);
     resetSampleServer();
     await openStore(MemoryStore());
     await openSecretStore(MemoryStore());
@@ -91,7 +91,7 @@ void main() {
     });
 
     test('without a connection the reason is different', () async {
-      sampleReachable.set(false);
+      sample.reachable = false;
       tokenField.set(sampleToken);
       expect(await signInForm.submit(), false);
       expect(signInProblem(), 'No connection. Try again in a moment.');
@@ -104,10 +104,10 @@ void main() {
         account();
       });
       await settle();
-      expect(sampleCalls, isEmpty);
+      expect(sample.calls, isEmpty);
       await signIn();
       expect(account.data!.login, 'ana-dev');
-      expect(sampleCalls, containsAll(['GET /user', 'GET /notifications', 'GET /user/repos']));
+      expect(sample.calls, containsAll(['GET /user', 'GET /notifications', 'GET /user/repos']));
     });
 
     test('signing out forgets the user, on screen and on the device', () async {
@@ -163,19 +163,19 @@ void main() {
     test('marking as read without a connection waits, then reaches GitHub', () async {
       show(() => threads());
       await signIn();
-      sampleReachable.set(false);
+      sample.reachable = false;
       markRead(threads.data!.first);
       await settle();
       expect(threads.data!.first.unread, false);
       expect(unreadCount(), 1);
       expect(outbox.waiting, 1);
-      expect(sampleCalls.where((c) => c.startsWith('PATCH')), isEmpty);
+      expect(sample.calls.where((c) => c.startsWith('PATCH')), isEmpty);
 
-      sampleReachable.set(true);
+      sample.reachable = true;
       await outbox.flush();
       await settle();
       expect(outbox.waiting, 0);
-      expect(sampleCalls, contains('PATCH /notifications/threads/t1'));
+      expect(sample.calls, contains('PATCH /notifications/threads/t1'));
     });
   });
 
@@ -227,7 +227,7 @@ void main() {
       final thread = IssueThread(ref);
       show(() => thread.comments());
       await settle();
-      sampleReachable.set(false);
+      sample.reachable = false;
       thread.draft.set('  Fixed in the next release.  ');
       thread.send(account.data!);
       await settle();
@@ -238,11 +238,11 @@ void main() {
       expect(thread.draft(), '');
       expect(waitingComments(), 1);
 
-      sampleReachable.set(true);
+      sample.reachable = true;
       await outbox.flush();
       await settle();
       expect(waitingComments(), 0);
-      expect(sampleCalls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
+      expect(sample.calls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
       thread.dispose();
     });
 
@@ -265,15 +265,15 @@ void main() {
       final thread = IssueThread(ref);
       show(() => thread.comments());
       await settle();
-      sampleReachable.set(false);
+      sample.reachable = false;
       thread.draft.set('Written by the first user');
       thread.send(account.data!);
       await settle();
       signOut();
       await settle();
-      sampleReachable.set(true);
+      sample.reachable = true;
       await outbox.flush();
-      expect(sampleCalls.where((c) => c.startsWith('POST')), isEmpty);
+      expect(sample.calls.where((c) => c.startsWith('POST')), isEmpty);
       thread.dispose();
     });
   });

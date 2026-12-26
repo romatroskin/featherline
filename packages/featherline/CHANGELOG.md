@@ -38,6 +38,9 @@
   `paged.list(header:, where:)`, `Image(radius:)`, `Disposable`.
 * `shape` reaches into nested JSON with dotted names; `present`.
 * `screenOf(fromPath:, toPath:)` for paths with several parameters.
+* `api` declares a server: typed calls through shapes, errors that the
+  outbox and resources understand, paging, and `stub`, a stand-in server
+  for examples and tests.
 * `ListOf` rows follow the state they read.
 * Text in a `Row` wraps instead of overflowing.
 

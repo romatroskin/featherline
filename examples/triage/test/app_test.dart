@@ -21,7 +21,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);
-    api.transport = sampleServer;
+    api.github.use(sample.answer);
     resetSampleServer();
     outbox.retryDelay = null;
 
@@ -43,7 +43,7 @@ void main() {
     // nothing has been asked of GitHub.
     expect(find.text('Sign in'), findsOneWidget);
     expect(find.text('Repositories'), findsNothing);
-    expect(sampleCalls, isEmpty);
+    expect(sample.calls, isEmpty);
 
     await tester.enterText(find.byType(EditableText), sampleToken);
     await tester.tap(find.text('Sign in'));
@@ -59,7 +59,7 @@ void main() {
     expect(find.text('#128'), findsOneWidget);
     expect(find.text('bug'), findsOneWidget);
     expect(find.textContaining('I can reproduce this'), findsOneWidget);
-    expect(sampleCalls, contains('PATCH /notifications/threads/t1'));
+    expect(sample.calls, contains('PATCH /notifications/threads/t1'));
 
     // Write a comment.
     await tester.enterText(find.byType(EditableText), 'Fixed in the next release.');
@@ -67,7 +67,7 @@ void main() {
     await tester.tap(find.text('Comment'));
     await settle(tester);
     // It is on its way to GitHub, and the field is empty again.
-    expect(sampleCalls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
+    expect(sample.calls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '');
 
     await tester.tap(find.text('Back'));

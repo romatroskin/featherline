@@ -10,7 +10,7 @@ import '../session/session.dart';
 /// Notifications, newest first, a page at a time. The pages loaded so far
 /// are kept on the device, so the inbox opens without a connection.
 final threads = session.paged<Thread, String>(
-  (String? cursor) => api.fetchThreads(session.key, cursor),
+  api.fetchThreads,
   cache: 'threads',
   shape: threadShape,
 );
@@ -27,7 +27,7 @@ final shownThreads = computed<List<Thread>>(() {
 /// How many of the loaded notifications are unread.
 final unreadCount = computed<int>(() => (threads.data ?? const <Thread>[]).where((Thread t) => t.unread).length);
 
-final _markRead = session.queued<String>('markRead', (String id) => api.markThreadRead(session.key, id));
+final _markRead = session.queued<String>('markRead', api.markThreadRead);
 
 /// Marks [thread] as read: at once here, on GitHub when possible.
 void markRead(Thread thread) {

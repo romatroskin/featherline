@@ -36,8 +36,8 @@ final FormGroup signInForm = form([tokenField], submit: () async {
 /// What went wrong with the last attempt, in words for the user, or null.
 String? signInProblem() => switch (signInForm.submitError) {
   null => null,
-  api.BadToken() => texts().tokenNotAccepted,
-  api.NoConnection() => texts().noConnection,
+  Unauthorized() => texts().tokenNotAccepted,
+  Offline() => texts().noConnection,
   final Object other => '$other',
 };
 

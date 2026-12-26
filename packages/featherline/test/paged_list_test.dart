@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/widgets.dart' show Scrollable;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:featherline/featherline.dart';
@@ -42,5 +44,33 @@ void main() {
     expect(find.text('Item 2-0'), findsNothing);
 
     feed.dispose();
+  });
+
+  testWidgets('a list that starts over with nothing to show is loading, not empty', (
+    WidgetTester tester,
+  ) async {
+    final filter = state('open');
+    final closed = Completer<Chunk<String>>();
+    final issues = paged<String, int>((int? cursor) {
+      // Nothing is open; the closed ones take a while to arrive.
+      return filter() == 'open' ? Future.value(const Chunk<String>([])) : closed.future;
+    });
+    final home = screen('/', () => Page(title: 'Issues', [issues.list((String s) => Tile(s), empty: 'Nothing here')]));
+    await tester.pumpWidget(App(home: home));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing here'), findsOneWidget);
+
+    filter.set('closed');
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Nothing here'), findsNothing);
+    expect(find.byType(Spinner), findsOneWidget);
+
+    closed.complete(const Chunk<String>(['Fixed a bug']));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Fixed a bug'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
   });
 }
