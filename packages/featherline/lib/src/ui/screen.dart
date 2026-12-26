@@ -1115,6 +1115,7 @@ class _AppState extends State<App> {
         child: LanguageScope(
           strings: strings,
           child: TokenSurface(
+            systemBars: true,
             tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
             child: child!,
           ),
@@ -1209,7 +1210,7 @@ class _PreviewState extends State<Preview> {
             data: media,
             child: LanguageScope(
               strings: widget.strings,
-              child: TokenSurface(tokens: tokens, systemBars: true, child: navigator!),
+              child: TokenSurface(tokens: tokens, child: navigator!),
             ),
           );
         },
