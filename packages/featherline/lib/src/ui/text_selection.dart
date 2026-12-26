@@ -223,8 +223,11 @@ class _MenuButtonState extends State<_MenuButton> {
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
             child: Padding(
               padding: EdgeInsets.symmetric(horizontal: tokens.size(Gap.md)),
+              // As small as its text in both directions: without a height
+              // factor it would stretch the menu down the whole screen.
               child: Center(
                 widthFactor: 1,
+                heightFactor: 1,
                 child: Text(widget.label, style: tokens.textStyle(TextKind.body).copyWith(fontWeight: FontWeight.w600)),
               ),
             ),

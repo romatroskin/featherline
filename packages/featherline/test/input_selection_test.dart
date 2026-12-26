@@ -1,7 +1,8 @@
 import 'package:featherline/featherline.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter/widgets.dart' show EditableText, EditableTextState, Offset, TextSelection;
+import 'package:flutter/widgets.dart' show EditableText, EditableTextState, Offset, Rect, Size, TextSelection;
+import 'package:flutter/widgets.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -56,6 +57,19 @@ void main() {
     expect(find.text('Select all'), findsOneWidget);
     // Nothing to paste yet.
     expect(find.text('Paste'), findsNothing);
+  });
+
+  testWidgets('the menu is one row high and sits by the field, not down the screen', (WidgetTester tester) async {
+    await open(tester);
+    await pressFirstWord(tester);
+    final Rect copy = tester.getRect(find.text('Copy'));
+    final Rect input = tester.getRect(find.byType(EditableText));
+    // The whole menu, found from one of its buttons.
+    final Size menu = tester.getSize(
+      find.ancestor(of: find.text('Copy'), matching: find.byType(fl.DecoratedBox)).first,
+    );
+    expect(menu.height, lessThan(64));
+    expect((copy.center.dy - input.center.dy).abs(), lessThan(120));
   });
 
   testWidgets('Copy puts the selected text on the clipboard', (WidgetTester tester) async {
