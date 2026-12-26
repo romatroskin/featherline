@@ -83,6 +83,7 @@ void main() {
 
   testWidgets('with a mouse, arrows at the sides move it, and the ends have none', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
     final SemanticsHandle semantics = tester.ensureSemantics();
     final shown = state(0);
     await open(tester, () => Pager<String>(photos, card, label: 'Photos', height: 200, page: shown));
@@ -94,6 +95,19 @@ void main() {
     shown.set(3);
     await settle(tester);
     expect(find.bySemanticsLabel('Next'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+    semantics.dispose();
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('with a mouse, the pager and its arrows are separate things to a screen reader', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    final SemanticsHandle semantics = tester.ensureSemantics();
+    await open(tester, () => Pager<String>(photos, card, label: 'Photos', height: 200));
+    expect(find.semantics.byPredicate((node) => node.label == 'Photos' && node.value == '1 / 4'), findsOne);
+    expect(find.semantics.byLabel('Next'), findsOne);
     await tester.pumpWidget(const SizedBox.shrink());
     semantics.dispose();
     debugDefaultTargetPlatformOverride = null;

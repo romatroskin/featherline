@@ -167,6 +167,9 @@ class _PagerState<T> extends State<Pager<T>> {
     final bool whole = widget.width == null && widget.peek == 0;
     return Semantics(
       container: true,
+      // The arrows stay controls of their own; without this their names
+      // and taps would be folded into the pager's.
+      explicitChildNodes: true,
       label: widget.label,
       value: '${_current + 1} / $count',
       child: Column(gap: Gap.sm, [

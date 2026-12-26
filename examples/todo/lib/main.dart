@@ -397,10 +397,13 @@ final Screen0 device = screen(
   ],
 );
 
-Widget tipCard(String tip) => Box(style: const Style(fill: .surface, radius: 12, padX: .lg), center: true, [Text(tip)]);
+// Tall enough for three lines, which the longest tip takes in Spanish or
+// with large text.
+Widget tipCard(String tip) =>
+    Box(style: const Style(fill: .surface, radius: 12, padX: .lg), center: true, [Text(tip, maxLines: 4)]);
 
 Widget deviceView() => Page(title: texts().device, [
-  Pager(texts().tipList, tipCard, label: texts().tips, height: 96, peek: 0.12),
+  Pager(texts().tipList, tipCard, label: texts().tips, height: 140, peek: 0.12),
 
   Text(texts().savedState, kind: .heading),
   Text(texts().savedCount(tapCount())),
