@@ -874,8 +874,7 @@ looks the way it does.
 
 * `Markdown` does not select or copy text, highlight code by language,
   or read HTML tags, footnotes and `@name` or `#123` references.
-* `Input` has no text selection handles or copy/paste menu. Those live in
-  Material and Cupertino, which Featherline does not depend on.
+* `Input` has no magnifier while dragging a handle or the caret.
 * No push notifications or background work.
 * `formatMoney` writes the currency symbol only, so US and Mexican dollars
   both show as `$`.

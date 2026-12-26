@@ -19,7 +19,18 @@ class FeatherlineStrings {
     required this.cancel,
     required this.ok,
     required this.close,
+    this.cut = 'Cut',
+    this.copy = 'Copy',
+    this.paste = 'Paste',
+    this.selectAll = 'Select all',
   });
+
+  /// The actions in the menu over selected text.
+  final String cut;
+  final String copy;
+  final String paste;
+  final String selectAll;
+
 
   /// The button that declines a question.
   final String cancel;
@@ -81,6 +92,10 @@ class FeatherlineStrings {
     cancel: 'Cancelar',
     ok: 'Aceptar',
     close: 'Cerrar',
+    cut: 'Cortar',
+    copy: 'Copiar',
+    paste: 'Pegar',
+    selectAll: 'Seleccionar todo',
   );
 
   /// The built-in languages.

@@ -103,8 +103,8 @@ working folder.
 * `Markdown` does not select or copy text, highlight code by language, or
   read HTML tags, footnotes and `@name` or `#123` references. Opening a
   link is the app's own code (Triage uses `url_launcher`).
-* `Input` has no selection handles. Copy and paste use the system menu on
-  iOS only.
+* `Input` has no magnifier while dragging a handle or the caret. Its
+  handles and menu have not been used on a device yet.
 * Saved state is not encrypted and has no versioning: a value saved in a
   shape the app can no longer read falls back to the starting value.
 * No push notifications and no background work. Local notifications are
