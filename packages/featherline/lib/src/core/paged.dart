@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'outbox.dart';
 import 'reactive.dart';
+import 'reveal.dart';
 import 'resource.dart';
 import 'shape.dart';
 import 'storage.dart';
@@ -102,15 +103,17 @@ class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
   final Cell<bool> _loadingMore = Cell<bool>(false);
   final Cell<Object?> _moreError = Cell<Object?>(null);
   final Cell<int> _reloadTick = Cell<int>(0);
-  final Cell<int> _endAsked = Cell<int>(0);
+  /// Asks whatever shows this list to bring an item, or the end, into
+  /// view. The list component watches it.
+  final Reveal<T> revealing = Reveal<T>();
+
+  /// Asks whatever shows this list to scroll to [item], for example one a
+  /// link points at.
+  void show(T item) => revealing(item);
 
   /// Asks whatever shows this list to scroll to its end, for example after
   /// adding an item there that the user has just written.
-  void showEnd() => _endAsked.update((int n) => n + 1);
-
-  /// How many times [showEnd] has been called. The list component watches
-  /// it.
-  int get endAsked => _endAsked();
+  void showEnd() => revealing.end();
 
   Effect? _effect;
   int _generation = 0;
