@@ -102,7 +102,7 @@ void main() {
     github.unreachablePath = '/user/repos';
     await container.read(authProvider.notifier).signIn(sampleToken);
     await expectLater(container.read(reposProvider.future), throwsA(predicate(isOffline)));
-    expect(container.read(reposProvider).value, null);
+    expect(container.read(reposProvider).hasError, true);
     github.unreachablePath = null;
     container.invalidate(reposProvider);
     await container.read(reposProvider.future);

@@ -42,11 +42,14 @@ class _ReposScreenState extends ConsumerState<ReposScreen> {
     final repos = ref.watch(reposProvider);
     final shown = ref.watch(shownReposProvider);
     final state = repos.value;
+    // After an error or during a reload the provider still holds what it
+    // had before, so "nothing loaded" has to be told from the items.
+    final nothingLoaded = state == null || state.items.isEmpty;
 
     final Widget body;
-    if (state == null && repos.isLoading) {
+    if (nothingLoaded && repos.isLoading) {
       body = const Center(child: CircularProgressIndicator());
-    } else if (state == null && repos.hasError) {
+    } else if (nothingLoaded && repos.hasError) {
       body = _Message(text: describe(repos.error!), action: 'Try again', onAction: () => ref.invalidate(reposProvider));
     } else if (shown.isEmpty) {
       body = _Message(

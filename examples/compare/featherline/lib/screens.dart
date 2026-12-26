@@ -14,7 +14,7 @@ final Screen0 signInScreen = screen(
   ],
 );
 
-Widget signInView() => Page(title: 'Sign in', [
+Widget signInView() => Page(title: 'Sign in to GitHub', [
   Input(tokenField, label: 'Token', kind: .password),
   if (signInProblem() case final String problem) Text(problem, color: tokens.danger),
   Button('Sign in', onTap: signInForm.action),
