@@ -22,7 +22,23 @@ import 'watch.dart';
 /// Select(country, label: 'Country', options: {'mx': 'Mexico', 'us': 'United States'})
 /// ```
 class Select<T> extends StatelessWidget {
-  const Select(this.value, {super.key, required this.label, required this.options, this.hint, this.enabled = true});
+  const Select(
+    this.value, {
+    super.key,
+    required this.label,
+    required this.options,
+    this.hint,
+    this.enabled = true,
+    this.search,
+    this.style,
+  });
+
+  /// Whether the list has a field to narrow it by typing. By default it
+  /// does when there are more than eight options.
+  final bool? search;
+
+  /// Changes this field's look, on top of `Tokens.styles.input`.
+  final Style? style;
 
   /// The state holding the chosen option.
   final Cell<T> value;
@@ -47,21 +63,34 @@ class Select<T> extends StatelessWidget {
 
   Widget _list() {
     final T chosen = value();
+    final bool searching = search ?? options.length > 8;
+    final FeatherlineStrings strings = FeatherlineStrings.of(buildContext);
+    // What is typed lasts as long as the list is open.
+    final Cell<String> typed = keep('typed', () => state(''));
+    final String wanted = typed().trim().toLowerCase();
+    final List<MapEntry<T, String>> shown = <MapEntry<T, String>>[
+      for (final MapEntry<T, String> option in options.entries)
+        if (wanted.isEmpty || option.value.toLowerCase().contains(wanted)) option,
+    ];
     return Column([
       Text(label, kind: .heading),
-      fl.Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          for (final MapEntry<T, String> option in options.entries)
-            Tile(
-              option.value,
-              selected: option.key == chosen,
-              trailing: option.key == chosen ? const Mark(MarkKind.tick) : null,
-              onTap: () => close(_Picked<T>(option.key)),
-            ),
-        ],
-      ),
+      if (searching) Input(typed, label: strings.search),
+      if (shown.isEmpty)
+        Text(strings.nothingHere, color: tokens.muted)
+      else
+        fl.Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (final MapEntry<T, String> option in shown)
+              Tile(
+                option.value,
+                selected: option.key == chosen,
+                trailing: option.key == chosen ? const Mark(MarkKind.tick) : null,
+                onTap: () => close(_Picked<T>(option.key)),
+              ),
+          ],
+        ),
     ]);
   }
 
@@ -74,6 +103,7 @@ class Select<T> extends StatelessWidget {
       hint: hint,
       error: cell is Field<T> ? cell.error : null,
       onTap: enabled ? _open : null,
+      style: style,
     );
   });
 }
@@ -106,7 +136,11 @@ class DateInput extends StatelessWidget {
     this.last,
     this.clearable = false,
     this.enabled = true,
+    this.style,
   });
+
+  /// Changes this field's look, on top of `Tokens.styles.input`.
+  final Style? style;
 
   /// The state holding the chosen date.
   final Cell<DateTime?> value;
@@ -145,6 +179,7 @@ class DateInput extends StatelessWidget {
       hint: hint,
       error: cell is Field<DateTime?> ? cell.error : null,
       onTap: enabled ? _open : null,
+      style: style,
     );
   });
 }
@@ -260,6 +295,231 @@ class _CalendarState extends State<_Calendar> {
   }
 }
 
+/// A time of day, shown as a field that opens a choice of hour and minute.
+/// Bound to a piece of state that holds a [Time], or null while none is
+/// chosen.
+///
+/// ```dart
+/// final opens = state<Time?>(const Time(9, 0));
+///
+/// TimeInput(opens, label: 'Opens at', step: 15)
+/// ```
+///
+/// Hours are counted to 12 with AM and PM, or to 24, as the language in
+/// effect does. [step] is how many minutes apart the minutes offered are.
+class TimeInput extends StatelessWidget {
+  const TimeInput(
+    this.value, {
+    super.key,
+    required this.label,
+    this.hint,
+    this.step = 5,
+    this.clearable = false,
+    this.enabled = true,
+    this.style,
+  }) : assert(step > 0 && step <= 30 && 60 % step == 0, 'step must divide an hour evenly: 1, 5, 10, 15, 20 or 30');
+
+  /// The state holding the chosen time.
+  final Cell<Time?> value;
+
+  final String label;
+
+  /// Shown in the field while no time is chosen.
+  final String? hint;
+
+  /// How many minutes apart the minutes offered are.
+  final int step;
+
+  /// Whether the choice offers to clear the time. The state must then be
+  /// able to hold null.
+  final bool clearable;
+
+  final bool enabled;
+
+  /// Changes this field's look, on top of `Tokens.styles.input`.
+  final Style? style;
+
+  Future<void> _open() async {
+    final _Picked<Time?>? picked = await sheet<_Picked<Time?>>(
+      () => _Clock(label: label, chosen: value.peek(), step: step, clearable: clearable),
+    );
+    if (picked != null) {
+      value.set(picked.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Watch(() {
+    final Cell<Time?> cell = value;
+    final Time? time = cell();
+    return _PickerField(
+      label: label,
+      text: time == null ? null : formatTimeOfDay(time),
+      hint: hint,
+      error: cell is Field<Time?> ? cell.error : null,
+      onTap: enabled ? _open : null,
+      style: style,
+    );
+  });
+}
+
+class _Clock extends StatefulWidget {
+  const _Clock({required this.label, required this.chosen, required this.step, required this.clearable});
+
+  final String label;
+  final Time? chosen;
+  final int step;
+  final bool clearable;
+
+  @override
+  State<_Clock> createState() => _ClockState();
+}
+
+class _ClockState extends State<_Clock> {
+  late int _hour = widget.chosen?.hour ?? 9;
+  // The nearest minute on offer, at or before the one chosen.
+  late int _minute = ((widget.chosen?.minute ?? 0) ~/ widget.step) * widget.step;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
+    final bool twelve = usesTwelveHours();
+    final bool afternoon = _hour >= 12;
+    final List<String> halves = dayHalves();
+    final Time now = Time(_hour, _minute);
+
+    Widget grid(List<Widget> cells) => fl.Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        for (int i = 0; i < cells.length; i += 6)
+          fl.Row(
+            children: <Widget>[
+              for (int j = i; j < i + 6; j++) Expanded(child: j < cells.length ? cells[j] : const SizedBox.shrink()),
+            ],
+          ),
+      ],
+    );
+
+    return fl.Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Text(widget.label, kind: .caption),
+        Semantics(
+          liveRegion: true,
+          child: fl.Text(formatTimeOfDay(now), textAlign: TextAlign.center, style: tokens.textStyle(.title)),
+        ),
+        SizedBox(height: tokens.size(.sm)),
+        Text(strings.hour, kind: .caption),
+        grid(<Widget>[
+          if (twelve)
+            for (final int hour in <int>[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
+              _Choice(
+                text: '$hour',
+                label: '$hour ${halves[afternoon ? 1 : 0]}',
+                chosen: hourFromTwelve(hour, afternoon: afternoon) == _hour,
+                onTap: () => setState(() => _hour = hourFromTwelve(hour, afternoon: afternoon)),
+              )
+          else
+            for (int hour = 0; hour < 24; hour++)
+              _Choice(
+                text: hour.toString().padLeft(2, '0'),
+                label: '${strings.hour} $hour',
+                chosen: hour == _hour,
+                onTap: () => setState(() => _hour = hour),
+              ),
+        ]),
+        if (twelve)
+          Padding(
+            padding: EdgeInsets.only(top: tokens.size(.sm)),
+            child: fl.Row(
+              children: <Widget>[
+                for (int half = 0; half < 2; half++)
+                  Expanded(
+                    child: _Choice(
+                      text: halves[half],
+                      label: halves[half],
+                      chosen: afternoon == (half == 1),
+                      onTap: () => setState(() => _hour = (_hour % 12) + half * 12),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        SizedBox(height: tokens.size(.sm)),
+        Text(strings.minute, kind: .caption),
+        grid(<Widget>[
+          for (int minute = 0; minute < 60; minute += widget.step)
+            _Choice(
+              text: minute.toString().padLeft(2, '0'),
+              label: '${strings.minute} $minute',
+              chosen: minute == _minute,
+              onTap: () => setState(() => _minute = minute),
+            ),
+        ]),
+        SizedBox(height: tokens.size(.md)),
+        Button(strings.ok, onTap: () => close(_Picked<Time?>(now))),
+        if (widget.clearable && widget.chosen != null)
+          Padding(
+            padding: EdgeInsets.only(top: tokens.size(.sm)),
+            child: Button(strings.clear, kind: .secondary, onTap: () => close(const _Picked<Time?>(null))),
+          ),
+      ],
+    );
+  }
+}
+
+/// One hour, minute or half of the day to pick.
+class _Choice extends StatelessWidget {
+  const _Choice({required this.text, required this.label, required this.chosen, required this.onTap});
+
+  final String text;
+  final String label;
+  final bool chosen;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    return Pressable(
+      label: label,
+      selected: chosen,
+      onTap: onTap,
+      builder: (BuildContext context, Press press) => SizedBox(
+        height: 48,
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: chosen ? tokens.primary : null,
+              borderRadius: BorderRadius.circular(20),
+              border: press.focused ? Border.all(color: tokens.primary, width: 2) : null,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: fl.Text(
+                    text,
+                    maxLines: 1,
+                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+                    style: tokens
+                        .textStyle(.body)
+                        .copyWith(color: chosen ? tokens.onPrimary : null, fontWeight: chosen ? FontWeight.w700 : null),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _DayButton extends StatelessWidget {
   const _DayButton({required this.day, required this.chosen, required this.today, required this.onTap});
 
@@ -335,7 +595,10 @@ class _PickerField extends StatelessWidget {
     required this.hint,
     required this.error,
     required this.onTap,
+    this.style,
   });
+
+  final Style? style;
 
   final String label;
   final String? text;
@@ -364,7 +627,7 @@ class _PickerField extends StatelessWidget {
               border: Tint.border,
               focused: Style(border: Tint.primary, borderWidth: 2),
               invalid: Style(border: Tint.danger, borderWidth: 2),
-            ).merge(tokens.styles.input),
+            ).merge(tokens.styles.input).merge(style),
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
               child: Padding(

@@ -154,3 +154,71 @@ String formatMonth(DateTime month) => DateFormat.yMMMM(_dateLocale()).format(mon
 /// Whether two moments fall on the same day.
 bool sameDay(DateTime? a, DateTime? b) =>
     a != null && b != null && a.year == b.year && a.month == b.month && a.day == b.day;
+
+/// A time of day: an hour from 0 to 23 and a minute from 0 to 59, with no
+/// date and no time zone. What a time field holds.
+///
+/// ```dart
+/// const opens = Time(9, 30);
+/// opens.on(DateTime(2026, 12, 25))   // 25 December 2026 at 09:30
+/// Time.of(DateTime.now())
+/// formatTime(opens.on(today))        // 9:30 AM  ·  9:30
+/// ```
+class Time implements Comparable<Time> {
+  const Time(this.hour, this.minute)
+    : assert(hour >= 0 && hour < 24, 'An hour is from 0 to 23'),
+      assert(minute >= 0 && minute < 60, 'A minute is from 0 to 59');
+
+  /// The time of day of [moment].
+  Time.of(DateTime moment) : hour = moment.hour, minute = moment.minute;
+
+  /// Reads what [toString] writes: `09:30`. Null when [text] is not a time.
+  static Time? tryParse(String text) {
+    final RegExpMatch? match = RegExp(r'^(\d{1,2}):(\d{2})$').firstMatch(text.trim());
+    if (match == null) {
+      return null;
+    }
+    final int hour = int.parse(match[1]!);
+    final int minute = int.parse(match[2]!);
+    return hour < 24 && minute < 60 ? Time(hour, minute) : null;
+  }
+
+  final int hour;
+  final int minute;
+
+  /// Minutes since midnight.
+  int get minutes => hour * 60 + minute;
+
+  /// This time of day on the day of [date].
+  DateTime on(DateTime date) => DateTime(date.year, date.month, date.day, hour, minute);
+
+  @override
+  int compareTo(Time other) => minutes.compareTo(other.minutes);
+
+  bool operator <(Time other) => minutes < other.minutes;
+  bool operator >(Time other) => minutes > other.minutes;
+
+  @override
+  bool operator ==(Object other) => other is Time && other.minutes == minutes;
+
+  @override
+  int get hashCode => minutes;
+
+  /// `09:30`, the same in every language: for saving and sending.
+  @override
+  String toString() => '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
+}
+
+/// A time of day as the language in effect writes it: `9:30 AM` or `9:30`.
+String formatTimeOfDay(Time time) => formatTime(time.on(DateTime(2000)));
+
+/// Whether the language in effect counts hours to 12 with AM and PM.
+bool usesTwelveHours() => DateFormat.jm(_dateLocale()).pattern?.contains('a') ?? false;
+
+/// The words for the two halves of the day in the language in effect:
+/// AM and PM.
+List<String> dayHalves() => DateFormat.jm(_dateLocale()).dateSymbols.AMPMS;
+
+/// The hour, from 0 to 23, for an hour on a 12-hour clock in the morning
+/// ([afternoon] false) or after noon. Twelve in the morning is midnight.
+int hourFromTwelve(int hour, {required bool afternoon}) => (hour % 12) + (afternoon ? 12 : 0);
