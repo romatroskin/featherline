@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
@@ -2225,9 +2226,11 @@ Future<void> _scrollToRow(
   ScrollController controller,
   Map<int, BuildContext> rows,
   int Function() indexOf,
-  Duration motion,
-) async {
+  Duration motion, {
+  RenderObject? Function()? listItself,
+}) async {
   bool wrapped = false;
+  bool wentToList = false;
   for (int tries = 0; tries < 60; tries++) {
     if (!alive() || !controller.hasClients) {
       return;
@@ -2245,7 +2248,21 @@ Future<void> _scrollToRow(
     final double step;
     if (rows.isEmpty) {
       // None of this list is on screen: it is somewhere else in a larger
-      // scroll. Look further down, and from the top once the end is reached.
+      // scroll. Go to where the list itself starts.
+      final RenderObject? list = listItself?.call();
+      if (list != null && list.attached && !wentToList) {
+        wentToList = true;
+        try {
+          final double start = RenderAbstractViewport.of(list).getOffsetToReveal(list, 0).offset;
+          controller.jumpTo(start.clamp(position.minScrollExtent, position.maxScrollExtent));
+          await WidgetsBinding.instance.endOfFrame;
+          continue;
+        } on Object {
+          // Not laid out yet: look for it step by step instead.
+        }
+      }
+      // Otherwise look further down, and from the top once the end is
+      // reached.
       if (position.pixels >= position.maxScrollExtent - 1) {
         if (wrapped) {
           return;
@@ -2344,7 +2361,14 @@ class _PartRevealerState<T> extends State<_PartRevealer<T>> {
     final int Function() index = asked.end
         ? () => widget.items.length - 1
         : () => widget.items.indexOf(asked.item as T);
-    await _scrollToRow(() => mounted, controller, _rows, index, widget.motion);
+    await _scrollToRow(
+      () => mounted,
+      controller,
+      _rows,
+      index,
+      widget.motion,
+      listItself: () => mounted ? context.findRenderObject() : null,
+    );
   }
 
   @override
