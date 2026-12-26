@@ -44,3 +44,26 @@ first language only.
 ## Licence
 
 BSD 3-Clause. See [LICENSE](LICENSE).
+
+## Checking the platform files
+
+```sh
+dart run featherline_check:doctor
+```
+
+Run it from an app's folder before the first build for a device. It reads
+the app's code and its Android and iOS files, and prints what the code
+uses that the files do not declare, with the file and the exact lines to
+add:
+
+* the Android version to compile against, which otherwise fails the build
+  after several minutes;
+* the internet permission, which debug builds have and release builds lack;
+* each `permission(...)` the code asks for: the Android manifest line, the
+  iOS reason text, and the switch in the Podfile;
+* what the notifications package needs on each platform.
+
+It changes nothing. The last line starts with `FEATHERLINE_DOCTOR` and
+holds the same as JSON, and the exit code is 1 when something is missing.
+The function behind it is `findPlatformProblems(folder)` in
+`package:featherline_check/doctor.dart`, for a test of your own.
