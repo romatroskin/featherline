@@ -41,7 +41,7 @@ Widget _fadeBetween(BuildContext context, String kind, Widget child) {
   );
 }
 
-List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
+List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded = true}) {
   final out = <Widget>[];
   for (final Widget child in children) {
     if (out.isNotEmpty && gap > 0) {
@@ -49,6 +49,10 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
     }
     if (child is Fills) {
       out.add(Expanded(child: child));
+    } else if (!bounded) {
+      // With no limit on its width, a row is as wide as its children, and
+      // nothing in it can be asked to take "the room that is left".
+      out.add(child);
     } else if (axis == Axis.horizontal && child is Text) {
       // Text in a row takes the room that is left and wraps, instead of
       // running off the edge when a translation is longer.
@@ -129,9 +133,19 @@ class Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return fl.Row(
-      crossAxisAlignment: align,
-      children: _layOut(children, TokenTheme.of(context).size(gap), Axis.horizontal),
+    final double space = TokenTheme.of(context).size(gap);
+    // A row may sit where its width is not limited, such as the trailing
+    // end of a tile. There it wraps its children instead of filling a width
+    // that does not exist.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool bounded = constraints.hasBoundedWidth;
+        return fl.Row(
+          mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
+          crossAxisAlignment: align,
+          children: _layOut(children, space, Axis.horizontal, bounded: bounded),
+        );
+      },
     );
   }
 }
