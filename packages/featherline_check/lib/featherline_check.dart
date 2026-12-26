@@ -186,6 +186,17 @@ void checkScreens(
                 'step': ?during,
               });
 
+              /// Lets what is moving come to rest, so that a control is
+              /// not judged halfway through a fade: one that has just
+              /// become enabled is still as faint as a disabled one for a
+              /// moment. Gives up after half a second, because a spinner
+              /// never rests.
+              Future<void> rest() async {
+                for (var i = 0; i < 5 && tester.binding.transientCallbackCount > 0; i++) {
+                  await tester.pump(const Duration(milliseconds: 100));
+                }
+              }
+
               /// Everything the tool checks about what is on screen now.
               Future<void> inspect() async {
                 final Object? thrown = tester.takeException();
@@ -247,6 +258,7 @@ void checkScreens(
                 }
                 await tester.pump();
                 await tester.pump(const Duration(milliseconds: 500));
+                await rest();
                 return true;
               }
 
@@ -275,6 +287,7 @@ void checkScreens(
                 }
                 await tester.pumpWidget(Preview(tokens: tokens, child: content));
                 await tester.pump(const Duration(milliseconds: 300));
+                await rest();
                 await inspect();
 
                 for (var i = 0; i < steps.length; i++) {

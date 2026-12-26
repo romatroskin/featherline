@@ -125,15 +125,32 @@ class Row extends StatelessWidget {
     super.key,
     this.gap = Gap.sm,
     this.align = CrossAxisAlignment.center,
+    this.wrap = false,
   });
 
   final List<Widget> children;
   final Gap gap;
   final CrossAxisAlignment align;
 
+  /// Whether children that do not fit go on to further lines, for a row of
+  /// things whose number or width is not known ahead: labels, chips, tags.
+  final bool wrap;
+
   @override
   Widget build(BuildContext context) {
     final double space = TokenTheme.of(context).size(gap);
+    if (wrap) {
+      return fl.Wrap(
+        spacing: space,
+        runSpacing: space,
+        crossAxisAlignment: switch (align) {
+          CrossAxisAlignment.start => WrapCrossAlignment.start,
+          CrossAxisAlignment.end => WrapCrossAlignment.end,
+          _ => WrapCrossAlignment.center,
+        },
+        children: children,
+      );
+    }
     // A row may sit where its width is not limited, such as the trailing
     // end of a tile. There it wraps its children instead of filling a width
     // that does not exist.
