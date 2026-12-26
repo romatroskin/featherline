@@ -43,6 +43,9 @@
   arrows where there is a mouse.
 * A page's Back is an arrow beside the title. `paged.showEnd()` scrolls
   a list to its end, for something the user has just added there.
+* A page's Back is an arrow beside the title. `reveal<T>()` asks a list to scroll
+  to any of its items or its end, also rows not built yet; a paged list
+  has `show(item)` and `showEnd()`.
 * The device's status bar and Android's navigation bar follow the theme,
   so the clock and battery show on a light background.
 * `Select` (one of many, in a sheet) and `DateInput` (a calendar that
