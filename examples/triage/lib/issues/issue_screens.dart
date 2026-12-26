@@ -57,7 +57,7 @@ Widget issueHeader(IssueThread thread) => Watch(() {
       Avatar(issue.authorAvatar, size: 20),
       Text(texts().openedBy(issue.author, ago(issue.createdAt)), kind: .caption),
     ]),
-    if (issue.labels.isNotEmpty) Row([for (final Label label in issue.labels) LabelPill(label)]),
+    if (issue.labels.isNotEmpty) Row(wrap: true, [for (final Label label in issue.labels) LabelPill(label)]),
     if (issue.body == null || issue.body!.trim().isEmpty)
       Text(texts().noDescription, color: tokens.muted)
     else

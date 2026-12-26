@@ -38,6 +38,7 @@
   `paged.list(header:, where:)`, `Image(radius:)`, `Disposable`.
 * `shape` reaches into nested JSON with dotted names; `present`.
 * `screenOf(fromPath:, toPath:)` for paths with several parameters.
+* `Row(wrap: true)` puts children that do not fit on further lines.
 * `Markdown` shows markdown text in the app's type and colours;
   `parseMarkdown` and `plainText` read it without any UI.
 * `api` declares a server: typed calls through shapes, errors that the

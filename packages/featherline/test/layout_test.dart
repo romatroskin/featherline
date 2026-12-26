@@ -94,4 +94,16 @@ void main() {
     expect(tester.getRect(find.text('1 comments')).right, lessThanOrEqualTo(360));
     expect(tester.getRect(find.text('Item 1')).right, lessThan(tester.getRect(find.text('1 comments')).left));
   });
+
+  testWidgets('a wrapping row puts what does not fit on the next line', (WidgetTester tester) async {
+    final home = screen(
+      '/',
+      () => Page(title: 'Labels', [
+        Row(wrap: true, [for (final String label in <String>['documentation', 'good first issue', 'help wanted', 'bug']) Button(label, onTap: () {})]),
+      ]),
+    );
+    await pumpAt(tester, const Size(320, 700), home);
+    expect(tester.takeException(), isNull);
+    expect(tester.getTopLeft(find.text('bug')).dy, greaterThan(tester.getTopLeft(find.text('documentation')).dy));
+  });
 }
