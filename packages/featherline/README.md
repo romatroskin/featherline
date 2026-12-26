@@ -30,7 +30,7 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
-`Switch`, `Choose`, `Select`, `DateInput`, `Pager`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
+`Switch`, `Choose`, `Select`, `DateInput`, `Pager`, `Scroll`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
 `Adaptive`, `Box`, `Icon`, `Image`. Your own are made with `Component`,
 `Pressable`, `Box` and `Style`. Also `Watch` for a narrow
 rebuild and `App` as the root.
@@ -94,6 +94,24 @@ the same name sit under one heading, which stays at the top of the list
 while its section scrolls past and is pushed away by the next. Sort the
 items by section first. `sectionHeader: (name) => ...` draws the heading
 your own way.
+
+### Different content in one scroll
+
+```dart
+Page(title: 'Home', [
+  Scroll([
+    Pager(offers, offerView, label: 'Offers', height: 160),
+    Text('Recent', kind: .heading),
+    orders.list(orderRow),
+  ]),
+])
+```
+
+Everything in a `Scroll` moves together. A list inside it still builds its
+rows only as they come into view, keeps its sections, and loads its next
+page near the end. `onRefresh` runs when the whole scroll is pulled down.
+Scrolling to an item (`reveal`) works for a list on its own, not yet for
+one inside a `Scroll`.
 
 ### Scrolling a list to an item
 

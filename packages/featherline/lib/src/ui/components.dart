@@ -21,6 +21,13 @@ import 'watch.dart';
 /// [Column], such as a list.
 abstract interface class Fills {}
 
+/// A component that can be one part of a [Scroll] and still build its rows
+/// only as they come into view, such as a list.
+abstract interface class ScrollPart {
+  /// This component as a part of a scroll.
+  Widget asSliver(BuildContext context);
+}
+
 /// The smallest comfortable touch target, in logical pixels.
 const double _minTarget = 48;
 
@@ -1111,7 +1118,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
 ///
 /// For a list that loads page by page, use `paged(...).list(...)`, which
 /// sets [onRefresh], [onEndReached] and [footer] for you.
-class ListOf<T> extends StatelessWidget implements Fills {
+class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
   const ListOf(
     this.items,
     this.item, {
@@ -1203,64 +1210,19 @@ class ListOf<T> extends StatelessWidget implements Fills {
     }
     final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
-    final VoidCallback? onEndReached = this.onEndReached;
     final ScrollPhysics? physics = onRefresh == null
         ? null
         // Pulling past the top needs a list that can overscroll, on every
         // platform and even when its content is shorter than the screen.
         : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
-    Widget rowAt(int index, Map<int, BuildContext>? rows) {
-      if (index == list.length - 1 && onEndReached != null) {
-        // Deferred: loading more changes state, which must not happen
-        // while the list is being built.
-        scheduleMicrotask(onEndReached);
-      }
-      // Rows are built later than the screen, as they scroll into view, so
-      // each one follows the state it reads on its own. Without this a row
-      // would not update when, say, the item shown beside the list changes.
-      final T value = list[index];
-      final Widget row = Watch(() => item(value));
-      return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
-    }
-
-    Widget line() => SizedBox(height: 1, child: ColoredBox(color: tokens.border));
-
-    final String Function(T item)? section = this.section;
-    // Where each section starts and ends in the list, in order.
-    final List<(String, int, int)> sections = <(String, int, int)>[];
-    if (section != null) {
-      int start = 0;
-      for (int i = 1; i <= list.length; i++) {
-        if (i == list.length || section(list[i]) != section(list[start])) {
-          sections.add((section(list[start]), start, i));
-          start = i;
-        }
-      }
-    }
-
     Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) {
       if (section != null) {
-        final Widget Function(String name)? sectionHeader = this.sectionHeader;
         return CustomScrollView(
           controller: controller,
           physics: physics,
           slivers: <Widget>[
-            if (header != null) SliverToBoxAdapter(child: header),
-            for (final (String name, int start, int end) in sections)
-              // The heading stays at the top only while its own section is
-              // on screen; the next one pushes it away.
-              SliverMainAxisGroup(
-                slivers: <Widget>[
-                  PinnedHeaderSliver(child: sectionHeader?.call(name) ?? _SectionHeading(name)),
-                  SliverList.separated(
-                    itemCount: end - start,
-                    itemBuilder: (BuildContext context, int index) => rowAt(start + index, rows),
-                    separatorBuilder: (_, _) => line(),
-                  ),
-                ],
-              ),
-            if (footer != null) SliverToBoxAdapter(child: footer),
+            ..._slivers(context, list, rows),
             SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
           ],
         );
@@ -1278,10 +1240,11 @@ class ListOf<T> extends StatelessWidget implements Fills {
           if (index == list.length) {
             return footer!;
           }
-          return rowAt(index, rows);
+          return _rowAt(list, index, rows);
         },
         // No line between the header and the first item.
-        separatorBuilder: (_, int position) => header != null && position == 0 ? const SizedBox.shrink() : line(),
+        separatorBuilder: (_, int position) =>
+            header != null && position == 0 ? const SizedBox.shrink() : _line(tokens),
       );
     }
 
@@ -1290,6 +1253,91 @@ class ListOf<T> extends StatelessWidget implements Fills {
         ? scrollerWith(null)
         : _Revealer<T>(reveal: reveal, items: list, motion: _motion(context), builder: scrollerWith);
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
+  }
+
+  Widget _rowAt(List<T> list, int index, Map<int, BuildContext>? rows) {
+    final VoidCallback? onEndReached = this.onEndReached;
+    if (index == list.length - 1 && onEndReached != null) {
+      // Deferred: loading more changes state, which must not happen while
+      // the list is being built.
+      scheduleMicrotask(onEndReached);
+    }
+    // Rows are built later than the screen, as they scroll into view, so
+    // each one follows the state it reads on its own. Without this a row
+    // would not update when, say, the item shown beside the list changes.
+    final T value = list[index];
+    final Widget row = Watch(() => item(value));
+    return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
+  }
+
+  static Widget _line(Tokens tokens) => SizedBox(height: 1, child: ColoredBox(color: tokens.border));
+
+  /// The header, the rows (in sections, if any) and the footer, as parts of
+  /// a scroll.
+  List<Widget> _slivers(BuildContext context, List<T> list, Map<int, BuildContext>? rows) {
+    final Tokens tokens = TokenTheme.of(context);
+    final Widget? header = this.header;
+    final Widget? footer = this.footer;
+    final String Function(T item)? section = this.section;
+    final Widget Function(String name)? sectionHeader = this.sectionHeader;
+    // Where each section starts and ends in the list, in order.
+    final List<(String, int, int)> sections = <(String, int, int)>[];
+    if (section != null) {
+      int start = 0;
+      for (int i = 1; i <= list.length; i++) {
+        if (i == list.length || section(list[i]) != section(list[start])) {
+          sections.add((section(list[start]), start, i));
+          start = i;
+        }
+      }
+    }
+    return <Widget>[
+      if (header != null) SliverToBoxAdapter(child: header),
+      if (section == null)
+        SliverList.separated(
+          itemCount: list.length,
+          itemBuilder: (BuildContext context, int index) => _rowAt(list, index, rows),
+          separatorBuilder: (_, _) => _line(tokens),
+        )
+      else
+        for (final (String name, int start, int end) in sections)
+          // The heading stays at the top only while its own section is on
+          // screen; the next one pushes it away.
+          SliverMainAxisGroup(
+            slivers: <Widget>[
+              PinnedHeaderSliver(child: sectionHeader?.call(name) ?? _SectionHeading(name)),
+              SliverList.separated(
+                itemCount: end - start,
+                itemBuilder: (BuildContext context, int index) => _rowAt(list, start + index, rows),
+                separatorBuilder: (_, _) => _line(tokens),
+              ),
+            ],
+          ),
+      if (footer != null) SliverToBoxAdapter(child: footer),
+    ];
+  }
+
+  @override
+  Widget asSliver(BuildContext context) {
+    final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
+    if (list.isEmpty) {
+      final Tokens tokens = TokenTheme.of(context);
+      final Widget? header = this.header;
+      return SliverMainAxisGroup(
+        slivers: <Widget>[
+          if (header != null) SliverToBoxAdapter(child: header),
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
+              child: Center(
+                child: Text(empty ?? FeatherlineStrings.of(context).nothingHere, color: tokens.muted),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    return SliverMainAxisGroup(slivers: _slivers(context, list, null));
   }
 }
 
@@ -1362,7 +1410,7 @@ class _PullToRefreshState extends State<_PullToRefresh> {
   }
 }
 
-class _PagedList<T, C> extends StatelessWidget implements Fills {
+class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
   const _PagedList(this.source, this.item, this.empty, this.header, this.where, this.section, this.sectionHeader);
 
   final String Function(T item)? section;
@@ -1375,78 +1423,90 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
   final bool Function(T item)? where;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Watch(() => _show(context, part: false));
+
+  @override
+  Widget asSliver(BuildContext context) => Watch(() => _show(context, part: true));
+
+  /// What the list shows now. As a [part] of a larger scroll, each state is
+  /// a part of that scroll; on its own, it fills the space it has.
+  Widget _show(BuildContext context, {required bool part}) {
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
-    return Watch(() {
-      final Async<List<T>> current = source();
-      if (!current.hasData) {
-        if (current case Failed<List<T>>(error: final Object problem)) {
-          return _fadeBetween(
-            context,
-            'failed',
-            Message(
-              strings.somethingWentWrong,
-              detail: '$problem',
-              action: strings.tryAgain,
-              onAction: () {
-                source.reload();
-              },
+    final Tokens tokens = TokenTheme.of(context);
+    Widget state(String name, Widget child) => part
+        ? SliverToBoxAdapter(
+            child: Padding(padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)), child: child),
+          )
+        : _fadeBetween(context, name, child);
+
+    final Async<List<T>> current = source();
+    if (!current.hasData) {
+      if (current case Failed<List<T>>(error: final Object problem)) {
+        return state(
+          'failed',
+          Message(
+            strings.somethingWentWrong,
+            detail: '$problem',
+            action: strings.tryAgain,
+            onAction: () {
+              source.reload();
+            },
+          ),
+        );
+      }
+      return state('loading', const Center(child: Spinner()));
+    }
+    // Starting over with nothing to show yet, as after a change of filter:
+    // nothing has been found out, so it is loading, not empty.
+    if (current is Loading<List<T>> && current.data!.isEmpty && header == null) {
+      return state('loading', const Center(child: Spinner()));
+    }
+    final bool moreFailed = source.moreError != null;
+    final Widget? footer = moreFailed
+        ? Padding(
+            padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
+            child: fl.Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Text(strings.couldNotLoadMore, kind: .caption),
+                SizedBox(height: tokens.size(.sm)),
+                Button(
+                  strings.tryAgain,
+                  kind: .secondary,
+                  onTap: () {
+                    source.loadMore();
+                  },
+                ),
+              ],
             ),
-          );
+          )
+        : source.isLoadingMore
+        ? Padding(
+            padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
+            child: const Center(child: Spinner()),
+          )
+        : null;
+    final bool Function(T item)? where = this.where;
+    final ListOf<T> list = ListOf<T>(
+      where == null ? current.data! : current.data!.where(where).toList(growable: false),
+      item,
+      empty: empty,
+      header: header,
+      // Inside a larger scroll, that scroll is what gets pulled.
+      onRefresh: part ? null : source.reload,
+      reveal: part ? null : source.revealing,
+      section: section,
+      sectionHeader: sectionHeader,
+      // After a failure the user retries with the button; scrolling does
+      // not hammer a failing request.
+      onEndReached: () {
+        if (source.hasMore && source.moreError == null) {
+          source.loadMore();
         }
-        return _fadeBetween(context, 'loading', const Center(child: Spinner()));
-      }
-      // Starting over with nothing to show yet, as after a change of filter:
-      // nothing has been found out, so it is loading, not empty.
-      if (current is Loading<List<T>> && current.data!.isEmpty && header == null) {
-        return _fadeBetween(context, 'loading', const Center(child: Spinner()));
-      }
-      final Tokens tokens = TokenTheme.of(context);
-      final bool moreFailed = source.moreError != null;
-      final Widget? footer = moreFailed
-          ? Padding(
-              padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
-              child: fl.Column(
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  Text(strings.couldNotLoadMore, kind: .caption),
-                  SizedBox(height: tokens.size(.sm)),
-                  Button(
-                    strings.tryAgain,
-                    kind: .secondary,
-                    onTap: () {
-                      source.loadMore();
-                    },
-                  ),
-                ],
-              ),
-            )
-          : source.isLoadingMore
-          ? Padding(
-              padding: EdgeInsets.symmetric(vertical: tokens.size(.md)),
-              child: const Center(child: Spinner()),
-            )
-          : null;
-      final bool Function(T item)? where = this.where;
-      return _fadeBetween(context, 'data', ListOf<T>(
-        where == null ? current.data! : current.data!.where(where).toList(growable: false),
-        item,
-        empty: empty,
-        header: header,
-        onRefresh: source.reload,
-        reveal: source.revealing,
-        section: section,
-        sectionHeader: sectionHeader,
-        // After a failure the user retries with the button; scrolling does
-        // not hammer a failing request.
-        onEndReached: () {
-          if (source.hasMore && source.moreError == null) {
-            source.loadMore();
-          }
-        },
-        footer: footer,
-      ));
-    });
+      },
+      footer: footer,
+    );
+    return part ? list.asSliver(context) : _fadeBetween(context, 'data', list);
   }
 }
 
@@ -2031,5 +2091,54 @@ class _SectionHeading extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+
+/// Different kinds of content that scroll together as one: a carousel, a
+/// heading, a grid and a list, say. Takes up the remaining space of its
+/// [Page], like a list.
+///
+/// ```dart
+/// Page(title: 'Home', [
+///   Scroll([
+///     Pager(offers, offerView, label: 'Offers', height: 160),
+///     Text('Recent', kind: .heading),
+///     orders.list(orderRow),
+///   ]),
+/// ])
+/// ```
+///
+/// A list inside it still builds its rows only as they come into view,
+/// keeps its sections, and loads its next page near the end. [onRefresh]
+/// runs when the whole scroll is pulled down.
+class Scroll extends StatelessWidget implements Fills {
+  const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh});
+
+  final List<Widget> children;
+
+  /// The space between the children.
+  final Gap gap;
+
+  /// When set, pulling down past the top runs this, and a spinner shows
+  /// until it completes.
+  final Future<void> Function()? onRefresh;
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final double space = tokens.size(gap);
+    final Future<void> Function()? onRefresh = this.onRefresh;
+    final Widget scroller = CustomScrollView(
+      physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+      slivers: <Widget>[
+        for (int i = 0; i < children.length; i++) ...<Widget>[
+          if (i > 0) SliverToBoxAdapter(child: SizedBox(height: space)),
+          if (children[i] case final ScrollPart part) part.asSliver(context) else SliverToBoxAdapter(child: children[i]),
+        ],
+        SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+      ],
+    );
+    return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
 }
