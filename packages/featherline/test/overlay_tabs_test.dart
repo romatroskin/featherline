@@ -226,7 +226,7 @@ void main() {
       await settle(tester);
       expect(find.text('Options'), findsOneWidget);
       expect(settingsBuilds, greaterThan(0));
-      expect(find.text('Back'), findsNothing);
+      expect(find.byType(BackButton), findsNothing);
 
       // A screen opened from a tab covers the tabs.
       await tester.tap(find.text('Inbox').last);
@@ -251,7 +251,7 @@ void main() {
       noticeTapped('/settings');
       await settle(tester);
       expect(find.text('Options'), findsOneWidget);
-      expect(find.text('Back'), findsNothing);
+      expect(find.byType(BackButton), findsNothing);
       // The bar is still there: nothing was put on top.
       expect(find.text('Search'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());

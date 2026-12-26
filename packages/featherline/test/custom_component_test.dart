@@ -160,7 +160,7 @@ void main() {
     expect(find.text('Query: milk'), findsOneWidget);
     expect(effectsRunning, 1);
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     await open();

@@ -229,6 +229,13 @@ void checkScreens(
                       );
                     }
                     if (control.evaluate().isEmpty) {
+                      // A control without text of its own, such as the Back
+                      // arrow, is found by the name a screen reader says.
+                      control = find.byWidgetPredicate(
+                        (Widget w) => w is Pressable && w.label == target,
+                      );
+                    }
+                    if (control.evaluate().isEmpty) {
                       report('step', 'Nothing on screen shows "$target" to tap.');
                       return false;
                     }

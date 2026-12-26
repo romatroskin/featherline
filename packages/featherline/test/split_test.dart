@@ -35,7 +35,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Body of 2'), findsOneWidget);
     expect(find.text('Row 1'), findsOneWidget);
-    expect(find.text('Back'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
     expect(item.shown(), 2);
     // The list is on the left, the detail on the right.
     expect(
@@ -65,11 +65,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Body of 1'), findsOneWidget);
-    expect(find.text('Back'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
     expect(find.text('Row 2'), findsNothing);
     expect(item.shown(), isNull);
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Row 2'), findsOneWidget);

@@ -85,6 +85,8 @@ class IssueThread implements Disposable {
         Comment(-DateTime.now().microsecondsSinceEpoch, author.login, author.avatarUrl, body, DateTime.now(), true),
       ],
     );
+    // Bring what the user just wrote into view.
+    comments.showEnd();
     postComment(NewComment(ref.repo.owner, ref.repo.name, ref.number, body));
     draft.reset();
   }

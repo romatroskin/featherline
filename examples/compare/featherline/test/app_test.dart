@@ -56,7 +56,7 @@ void main() {
     expect(find.text('A gallery of every screen in every state.'), findsOneWidget);
     expect(sample.calls, contains('GET /repos/puffpuff/plume'));
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await settle(tester);
     await tester.tap(find.text('Sign out'));
     await settle(tester);

@@ -21,7 +21,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Body 2'), findsOneWidget);
-    expect(find.text('Back'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -36,7 +36,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Body 5'), findsOneWidget);
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Welcome'), findsOneWidget);
