@@ -803,9 +803,15 @@ user's answer with `App(permissions: MemoryPermissions(answers: {...}))`.
 
 The platforms still need their own declarations, which Featherline cannot
 write for you: a usage text in `ios/Runner/Info.plist` (for the camera,
-`NSCameraUsageDescription`), the matching `PERMISSION_CAMERA=1` line in the
-`Podfile`, and a `<uses-permission>` entry in the Android manifest. Without
-them iOS reports the permission as blocked. The
+`NSCameraUsageDescription`) and a `<uses-permission>` entry in the Android
+manifest. `dart run featherline_check:doctor` says which are missing and
+prints the lines.
+
+On iOS, an app built with Swift packages (Flutter's default now) needs
+nothing more: the usage text switches the permission on. Clear Xcode's
+DerivedData once after adding one. An app still on CocoaPods also needs
+the matching `PERMISSION_CAMERA=1` line in its `Podfile`, or iOS reports
+the permission as blocked. The
 [permission_handler setup notes](https://pub.dev/packages/permission_handler#setup)
 list every key.
 

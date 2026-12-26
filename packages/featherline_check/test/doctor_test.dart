@@ -126,6 +126,20 @@ android {
     ]);
   });
 
+  test('an app on Swift packages has no Podfile and needs no switch, only the reason text', () {
+    create("final camera = permission(.camera);");
+    File('${app.path}/ios/Podfile').deleteSync();
+    final List<PlatformProblem> ios =
+        findPlatformProblems(app.path).where((PlatformProblem p) => p.platform == 'ios').toList();
+    expect(ios.map((PlatformProblem p) => p.kind), ['usage-text']);
+    expect(ios.single.fix, contains('DerivedData'));
+    write(
+      'ios/Runner/Info.plist',
+      '<plist><dict><key>NSCameraUsageDescription</key><string>x</string></dict></plist>',
+    );
+    expect(kinds().where((String k) => k.startsWith('ios:')), isEmpty);
+  });
+
   test('a platform without its folder is skipped', () {
     write('pubspec.yaml', 'name: app\ndependencies:\n  featherline: ^0.3.0\n');
     write('lib/main.dart', "final camera = permission(.camera);\nfinal server = api('https://x.dev');");

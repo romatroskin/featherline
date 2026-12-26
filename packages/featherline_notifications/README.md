@@ -43,8 +43,9 @@ examples and Plume rely on.
 
 These are the plugin's requirements and cannot be done from Dart.
 
-**iOS.** In `ios/Podfile`, inside the `post_install` block, turn on the
-notification permission for `permission_handler`:
+**iOS.** With Swift packages (Flutter's default now) the notification
+permission is on already. Only an app still on CocoaPods turns it on in
+`ios/Podfile`, inside the `post_install` block:
 
 ```ruby
 config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)', 'PERMISSION_NOTIFICATIONS=1']
