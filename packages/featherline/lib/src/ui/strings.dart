@@ -23,7 +23,18 @@ class FeatherlineStrings {
     this.copy = 'Copy',
     this.paste = 'Paste',
     this.selectAll = 'Select all',
+    this.previousMonth = 'Previous month',
+    this.nextMonth = 'Next month',
+    this.clear = 'Clear',
   });
+
+  /// The buttons of a calendar.
+  final String previousMonth;
+  final String nextMonth;
+
+  /// The button that empties a field that holds a choice.
+  final String clear;
+
 
   /// The actions in the menu over selected text.
   final String cut;
@@ -96,6 +107,9 @@ class FeatherlineStrings {
     copy: 'Copiar',
     paste: 'Pegar',
     selectAll: 'Seleccionar todo',
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+    clear: 'Borrar',
   );
 
   /// The built-in languages.

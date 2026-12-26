@@ -99,3 +99,58 @@ String formatPercent(num fraction) => NumberFormat.percentPattern(_numberLocale(
 
 /// A large number shortened, such as 1.2K or 3.4M.
 String formatCompact(num value) => NumberFormat.compact(locale: _numberLocale()).format(value);
+
+/// The days of [month] laid out in weeks, for a calendar. Each week has
+/// seven places, starting on [firstWeekday] (1 for Monday to 7 for Sunday,
+/// as in [DateTime.weekday]); a place outside the month is null.
+///
+/// ```dart
+/// calendarWeeks(DateTime(2026, 12), firstWeekday: DateTime.sunday)
+/// // [[null, null, Dec 1, Dec 2, Dec 3, Dec 4, Dec 5], [Dec 6, ...], ...]
+/// ```
+List<List<DateTime?>> calendarWeeks(DateTime month, {int? firstWeekday}) {
+  final int startOn = firstWeekday ?? firstDayOfWeek();
+  final DateTime first = DateTime(month.year, month.month);
+  final int days = DateTime(month.year, month.month + 1, 0).day;
+  final int lead = (first.weekday - startOn) % 7;
+  final List<DateTime?> places = <DateTime?>[
+    for (int i = 0; i < lead; i++) null,
+    for (int day = 1; day <= days; day++) DateTime(month.year, month.month, day),
+  ];
+  while (places.length % 7 != 0) {
+    places.add(null);
+  }
+  return <List<DateTime?>>[for (int i = 0; i < places.length; i += 7) places.sublist(i, i + 7)];
+}
+
+/// The day a week starts on in the language and region in effect: 1 for
+/// Monday to 7 for Sunday.
+int firstDayOfWeek() {
+  // intl counts from Monday as 0.
+  final int index = DateFormat.E(_dateLocale()).dateSymbols.FIRSTDAYOFWEEK;
+  return index + 1;
+}
+
+/// The seven weekdays in a letter or two each, in the order a week runs
+/// starting on [firstWeekday], for the top of a calendar.
+List<String> weekdayInitials({int? firstWeekday}) {
+  final int startOn = firstWeekday ?? firstDayOfWeek();
+  // intl lists them from Sunday.
+  final List<String> names = DateFormat.E(_dateLocale()).dateSymbols.STANDALONENARROWWEEKDAYS;
+  return <String>[for (int i = 0; i < 7; i++) names[(startOn + i) % 7]];
+}
+
+/// The seven weekdays by their full names, in the same order as
+/// [weekdayInitials].
+List<String> weekdayNames({int? firstWeekday}) {
+  final int startOn = firstWeekday ?? firstDayOfWeek();
+  final List<String> names = DateFormat.E(_dateLocale()).dateSymbols.STANDALONEWEEKDAYS;
+  return <String>[for (int i = 0; i < 7; i++) names[(startOn + i) % 7]];
+}
+
+/// A month with its year: December 2026.
+String formatMonth(DateTime month) => DateFormat.yMMMM(_dateLocale()).format(month);
+
+/// Whether two moments fall on the same day.
+bool sameDay(DateTime? a, DateTime? b) =>
+    a != null && b != null && a.year == b.year && a.month == b.month && a.day == b.day;

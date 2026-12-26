@@ -22,6 +22,13 @@ class const Texts({
   required final String whatNeedsDoing,
   required final String notes,
   required final String optional,
+  required final String due,
+  required final String noDate,
+  required final String priority,
+  required final String low,
+  required final String normal,
+  required final String high,
+  required final String Function(String date) dueOn,
   required final String save,
   required final String giveItATitle,
   required final String device,
@@ -69,6 +76,13 @@ Texts texts() => byLanguage<Texts>({
     whatNeedsDoing: 'What needs doing?',
     notes: 'Notes',
     optional: 'Optional',
+    due: 'Due',
+    noDate: 'No date',
+    priority: 'Priority',
+    low: 'Low',
+    normal: 'Normal',
+    high: 'High',
+    dueOn: _dueOnEn,
     save: 'Save',
     giveItATitle: 'Give the todo a title',
     device: 'Device',
@@ -113,6 +127,13 @@ Texts texts() => byLanguage<Texts>({
     whatNeedsDoing: '¿Qué hay que hacer?',
     notes: 'Notas',
     optional: 'Opcional',
+    due: 'Fecha límite',
+    noDate: 'Sin fecha',
+    priority: 'Prioridad',
+    low: 'Baja',
+    normal: 'Normal',
+    high: 'Alta',
+    dueOn: _dueOnEs,
     save: 'Guardar',
     giveItATitle: 'Ponle un título a la tarea',
     device: 'Equipo',
@@ -147,9 +168,19 @@ const List<String> appLocales = <String>['en', 'es'];
 
 // --- Data -----------------------------------------------------------------
 
-class const Todo(final int id, final String title, final bool done, [final String notes = '']) {
-  Todo toggled() => Todo(id, title, !done, notes);
+class const Todo(
+  final int id,
+  final String title,
+  final bool done, [
+  final String notes = '',
+  final DateTime? due,
+  final String priority = 'normal',
+]) {
+  Todo toggled() => Todo(id, title, !done, notes, due, priority);
 }
+
+String _dueOnEn(String date) => 'Due $date';
+String _dueOnEs(String date) => 'Para el $date';
 
 /// How a todo is written as JSON and read back.
 final todoShape = shape<Todo>(Todo.new, {
@@ -157,7 +188,9 @@ final todoShape = shape<Todo>(Todo.new, {
   'title': (t) => t.title,
   'done': (t) => t.done,
   'notes': (t) => t.notes,
-});
+  'due': (t) => t.due,
+  'priority': (t) => t.priority,
+}, using: {'due': date.orNull});
 
 const List<Todo> sampleTodos = <Todo>[
   Todo(1, 'Buy milk', false, 'Oat, two cartons.'),
@@ -199,11 +232,13 @@ final newTitle = field('', [
   maxLength(80),
 ]);
 final newNotes = field('');
+final newDue = field<DateTime?>(null);
+final newPriority = field('normal');
 
-final FormGroup newTodoForm = form([newTitle, newNotes], submit: () async {
+final FormGroup newTodoForm = form([newTitle, newNotes, newDue, newPriority], submit: () async {
   todos.mutate((all) {
     final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
-    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim())];
+    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim(), newDue(), newPriority())];
   });
   savedTodos.set(todos.data);
   newTodoForm.reset();
@@ -280,6 +315,7 @@ Widget todoDetailView(int id) => Page(title: texts().todo, [
     return Column([
       Text(todo.title, kind: .heading),
       if (todo.notes.isNotEmpty) Text(todo.notes),
+      if (todo.due case final DateTime due) Text(texts().dueOn(formatDate(due)), kind: .caption),
       Row([
         Check(todo.done, label: texts().done, onChanged: (_) => toggle(todo)),
         Text(todo.done ? texts().done : texts().notDoneYet),
@@ -295,6 +331,13 @@ final Screen0 newTodo = screen(
     example('blank'),
     example('invalid', [newTitle.touchedWith('')]),
     example('filled', [newTitle.withValue('Water the plants'), newNotes.withValue('Sundays')]),
+    example('due and urgent', [newTitle.withValue('File the taxes'), newDue.withValue(DateTime(2027, 4, 15)), newPriority.withValue('high')]),
+    example('choose a priority').then([
+      .tap('Normal'),
+      .tap('High'),
+      .see('High'),
+      .gone('Low'),
+    ]),
     example('save empty').then([
       .tap('Save'),
       .see('Give the todo a title'),
@@ -307,6 +350,12 @@ final Screen0 newTodo = screen(
 Widget newTodoView() => Page(title: texts().newTodo, [
   Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
   Input(newNotes, label: texts().notes, hint: texts().optional),
+  DateInput(newDue, label: texts().due, hint: texts().noDate, clearable: true),
+  Select(newPriority, label: texts().priority, options: {
+    'low': texts().low,
+    'normal': texts().normal,
+    'high': texts().high,
+  }),
   Button(texts().save, onTap: newTodoForm.action),
 ]);
 
