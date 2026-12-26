@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
@@ -1114,6 +1115,7 @@ class _AppState extends State<App> {
         child: LanguageScope(
           strings: strings,
           child: TokenSurface(
+            systemBars: true,
             tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
             child: child!,
           ),
@@ -1219,19 +1221,42 @@ class _PreviewState extends State<Preview> {
 
 /// Applies [tokens] to everything below: theme, default text and background.
 class TokenSurface extends StatelessWidget {
-  const TokenSurface({super.key, required this.tokens, required this.child});
+  const TokenSurface({super.key, required this.tokens, required this.child, this.systemBars = false});
 
   final Tokens tokens;
   final Widget child;
 
+  /// Whether the device's own bars follow these tokens: the clock and
+  /// battery at the top, and the navigation bar at the bottom on Android.
+  /// The app root turns this on; a preview of one screen leaves it off.
+  final bool systemBars;
+
   @override
   Widget build(BuildContext context) {
-    return TokenTheme(
+    final Widget surface = TokenTheme(
       tokens: tokens,
       child: DefaultTextStyle(
         style: tokens.textStyle(.body),
         child: ColoredBox(color: tokens.background, child: child),
       ),
+    );
+    if (!systemBars) {
+      return surface;
+    }
+    // Dark marks on a light background and light marks on a dark one, or
+    // the clock and battery cannot be seen.
+    final bool light = tokens.background.computeLuminance() > 0.5;
+    final Brightness marks = light ? Brightness.dark : Brightness.light;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: const Color(0x00000000),
+        statusBarIconBrightness: marks,
+        // iOS names the bar's own brightness, not that of its marks.
+        statusBarBrightness: light ? Brightness.light : Brightness.dark,
+        systemNavigationBarColor: tokens.background,
+        systemNavigationBarIconBrightness: marks,
+      ),
+      child: surface,
     );
   }
 }
