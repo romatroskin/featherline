@@ -56,7 +56,27 @@ class Styles {
     this.dangerButton,
     this.input,
     this.box,
+    this.tile,
+    this.check,
+    this.toggle,
+    this.page,
   });
+
+  /// Every `Tile`: the row's fill, corners, padding and border, and how it
+  /// looks while `selected`, `hovered` or `pressed`.
+  final Style? tile;
+
+  /// Every `Check`: the box. Its `selected` look is the ticked one, and
+  /// `ink` is the colour of the tick.
+  final Style? check;
+
+  /// Every `Switch`: the track. Its `selected` look is the one when on, and
+  /// `ink` is the colour of the knob.
+  final Style? toggle;
+
+  /// Every `Page`: its background (`fill`) and the space at its sides
+  /// (`padX`).
+  final Style? page;
 
   /// Every button, whatever its kind.
   final Style? button;

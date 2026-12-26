@@ -488,6 +488,22 @@ final brand = Tokens.light.copyWith(
 Button('Delete', onTap: remove, style: const Style(fill: .danger));
 ```
 
+The rows, checkboxes, switches and pages of an app are restyled the same
+way:
+
+```dart
+Tokens.light.copyWith(styles: const Styles(
+  tile: Style(fill: .surface, radius: 14, padX: .md, selected: Style(fill: .primary)),   // rows as cards
+  check: Style(radius: 12, selected: Style(fill: .danger, border: .danger)),             // ticked look
+  toggle: Style(selected: Style(fill: .text)),                                           // switch when on
+  page: Style(fill: .surface, padX: .lg),                                                // background, side space
+))
+```
+
+For a `Check` and a `Switch`, `selected` is the look when ticked or on,
+and `ink` is the colour of the tick or the knob. One `Tile`, `Check` or
+`Switch` takes `style:` too.
+
 ### Your own components
 
 A component is a class with one method:
