@@ -55,6 +55,8 @@ only. It cannot reach a widget, and its tests run without one.
 
 ```sh
 flutter create . --platforms=ios,android   # once, to add the platform folders
+rm test/widget_test.dart analysis_options.yaml   # two files it adds that this app does not use
+dart run featherline_check:doctor           # says what the new platform files still need
 flutter run
 ```
 

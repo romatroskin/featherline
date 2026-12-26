@@ -93,9 +93,10 @@ working folder.
 * **The device screen.** The example has a Device screen with one of each
   device feature. Its logic passes in tests; on a phone it is the way to
   confirm saved state, the keychain, a permission question, a notification
-  and a queued write. The iOS and Android setup files for it (Podfile,
-  Info.plist, AppDelegate, Gradle, manifest) were written without being
-  built.
+  and a queued write. Its iOS files (Info.plist, AppDelegate) were built and run on the
+  simulator; since then the project has moved from CocoaPods to Swift
+  packages. Its Android files (Gradle, manifest) were written without
+  being built.
 * **Android beyond a first run.** Triage has run on an emulator (see
   above). The Todo example, notifications, permissions and the offline
   paths have not been tried there, and no real Android phone has been used.
