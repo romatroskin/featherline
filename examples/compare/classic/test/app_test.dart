@@ -14,7 +14,7 @@ import 'fake_github.dart';
 /// does its work outside the test's own clock, so each round first gives it
 /// real time.
 Future<void> settle(WidgetTester tester) async {
-  for (var i = 0; i < 5; i++) {
+  for (var i = 0; i < 8; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -57,7 +57,7 @@ void main() {
     expect(find.text('featherline'), findsOneWidget);
     expect(find.text('★ 1284'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'plu');
+    await tester.enterText(find.widgetWithText(TextField, 'Filter'), 'plu');
     await settle(tester);
     expect(find.text('plume'), findsOneWidget);
     expect(find.text('featherline'), findsNothing);
