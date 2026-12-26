@@ -20,6 +20,15 @@ void main() {
       expect(para('**see `x` now**'), '"see "[b] "x"[b,c] " now"[b]');
     });
 
+    test('marks inside a link\'s address do not disturb the marks around it', () {
+      expect(
+        para('_Requested by **Ana** · [project thread](https://x.dev/a_b/c_d?e_f=1)_'),
+        '"Requested by "[i] "Ana"[b,i] " · "[i] "project thread"[i,link=https://x.dev/a_b/c_d?e_f=1]',
+      );
+      expect(para('*see [it](https://x.dev/a*b) now*'), '"see "[i] "it"[i,link=https://x.dev/a*b] " now"[i]');
+      expect(para('_a snake_case word inside_'), '"a snake_case word inside"[i]');
+    });
+
     test('marks that are not marks stay as written', () {
       expect(para('snake_case_name and 2 * 3 * 4'), '"snake_case_name and 2 * 3 * 4"');
       expect(para(r'\*not italic\*'), '"*not italic*"');

@@ -252,7 +252,10 @@ class _MarkdownState extends State<Markdown> {
 
   static TextStyle _mono(TextStyle base) => base.copyWith(
     fontFamily: 'Menlo',
-    fontFamilyFallback: const <String>['SF Mono', 'Roboto Mono', 'Consolas', 'Courier New', 'monospace'],
+    // Menlo on Apple devices, Consolas on Windows, and the system's own
+    // monospace elsewhere. On Android "Courier New" names a serif face, so
+    // it comes last.
+    fontFamilyFallback: const <String>['SF Mono', 'Consolas', 'monospace', 'Roboto Mono', 'Courier New'],
     fontSize: base.fontSize! * 0.9,
   );
 }

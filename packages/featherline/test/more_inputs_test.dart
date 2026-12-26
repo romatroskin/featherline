@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 enum Sort { newest, oldest }
 
 void main() {
+  multiLinePaddingTests();
   Future<void> show(WidgetTester tester, Widget Function() content) async {
     final home = screen('/', () => Page(title: 'Inputs', [content()]));
     await tester.pumpWidget(App(home: home));
@@ -158,5 +159,28 @@ void main() {
     expect(tester.getSize(find.byType(Icon)), const Size(24, 24));
     await tester.pumpWidget(const SizedBox.shrink());
     handle.dispose();
+  });
+}
+
+// Appended: the first line of a tall field sits where a one-line field's
+// text does, not against the top edge.
+void multiLinePaddingTests() {
+  testWidgets('text in a field of several lines is as far from the top edge as in a one-line field', (
+    WidgetTester tester,
+  ) async {
+    final one = state('one');
+    final many = state('many');
+    final home = screen(
+      '/',
+      () => Page(title: 'Fields', [Input(one, label: 'One'), Input(many, label: 'Many', lines: 3)]),
+    );
+    await tester.pumpWidget(App(home: home));
+    await tester.pump(const Duration(milliseconds: 400));
+    final double first =
+        tester.getTopLeft(find.byType(EditableText).first).dy - tester.getTopLeft(find.byType(Input).first).dy;
+    final double second =
+        tester.getTopLeft(find.byType(EditableText).last).dy - tester.getTopLeft(find.byType(Input).last).dy;
+    expect((second - first).abs(), lessThan(1.5));
+    expect(tester.takeException(), isNull);
   });
 }
