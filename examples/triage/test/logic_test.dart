@@ -14,6 +14,7 @@ import '../lib/issues/issues.dart';
 import '../lib/links.dart';
 import '../lib/repos/repos.dart';
 import '../lib/session/session.dart';
+import '../lib/texts.dart';
 
 Future<void> settle() async {
   for (var i = 0; i < 10; i++) {
@@ -372,6 +373,16 @@ void main() {
       expect(starChangeShape.problemWith(change), null);
       expect(starChangeShape.fromJson(starChangeShape.toJson(change)).ref, featherline);
     });
+  });
+
+  test('a moment is today, yesterday or earlier, by the calendar and not by hours', () {
+    final now = DateTime(2026, 12, 25, 0, 30);
+    expect(dayOf(DateTime(2026, 12, 25, 0, 5), now: now), 'Today');
+    // Under an hour ago, but on the day before.
+    expect(dayOf(DateTime(2026, 12, 24, 23, 50), now: now), 'Yesterday');
+    expect(dayOf(DateTime(2026, 12, 23, 12), now: now), 'Earlier');
+    // A clock that is ahead does not make a section of its own.
+    expect(dayOf(DateTime(2026, 12, 26), now: now), 'Today');
   });
 
   group('links', () {

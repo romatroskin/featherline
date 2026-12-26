@@ -59,6 +59,9 @@ class const Texts({
   required final String signOutDetail,
   // Time
   required final String justNow,
+  required final String today,
+  required final String yesterday,
+  required final String earlier,
   required final String Function(int minutes) minutesAgo,
   required final String Function(int hours) hoursAgo,
   required final String Function(int days) daysAgo,
@@ -126,6 +129,9 @@ Texts texts() => byLanguage<Texts>({
     signOutQuestion: 'Sign out?',
     signOutDetail: 'What is kept on this device for your account is removed.',
     justNow: 'now',
+    today: 'Today',
+    yesterday: 'Yesterday',
+    earlier: 'Earlier',
     minutesAgo: (minutes) => '${minutes}m',
     hoursAgo: (hours) => '${hours}h',
     daysAgo: (days) => '${days}d',
@@ -190,6 +196,9 @@ Texts texts() => byLanguage<Texts>({
     signOutQuestion: '¿Salir?',
     signOutDetail: 'Se borra lo guardado en este dispositivo para tu cuenta.',
     justNow: 'ahora',
+    today: 'Hoy',
+    yesterday: 'Ayer',
+    earlier: 'Antes',
     minutesAgo: (minutes) => '$minutes min',
     hoursAgo: (hours) => '$hours h',
     daysAgo: (days) => '$days d',
@@ -212,4 +221,12 @@ String ago(DateTime moment, {DateTime? now}) {
     return texts().hoursAgo(passed.inHours);
   }
   return texts().daysAgo(passed.inDays);
+}
+
+/// The part of the past [moment] falls in, for a list in sections: today,
+/// yesterday or earlier.
+String dayOf(DateTime moment, {DateTime? now}) {
+  final DateTime at = now ?? DateTime.now();
+  final int days = DateTime(at.year, at.month, at.day).difference(DateTime(moment.year, moment.month, moment.day)).inDays;
+  return days <= 0 ? texts().today : (days == 1 ? texts().yesterday : texts().earlier);
 }
