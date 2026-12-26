@@ -16,6 +16,7 @@ The full reference is `README.md` beside this file; an app may add its own
 ```sh
 flutter test                         # everything in this package
 flutter test test/check_test.dart    # every example of every screen
+dart run featherline_check:doctor    # what the Android and iOS files lack
 ```
 
 The check prints one line starting with `FEATHERLINE_CHECK`, holding JSON:
@@ -35,6 +36,10 @@ The check prints one line starting with `FEATHERLINE_CHECK`, holding JSON:
 | `shape` | a shape cannot write and read back its sample | fix the shape |
 | `step` | a walk-through step failed | fix the screen or the step |
 | `exception` | something threw while showing the example | read the message |
+
+When you add a `permission(...)`, a server, or notifications, run the
+doctor: it prints the lines the Android and iOS files need. A missing one
+fails silently on a device, or fails the build after minutes.
 
 ## Where code goes
 

@@ -122,7 +122,8 @@ working folder.
   items, not its place: after a restart it loads again from the first page.
 * Permissions cover eight kinds, and location is while-in-use only. The
   platform declarations (Info.plist, Podfile, Android manifest) are still
-  written by hand.
+  written by hand; `dart run featherline_check:doctor` says which are
+  missing and prints the lines.
 * Secrets are text only. On iOS they outlive the app being deleted.
 * Shapes work with positional constructor arguments only, and a sample
   cannot reveal an optional field the shape leaves out.

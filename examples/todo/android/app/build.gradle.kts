@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.example.todo_example"
-    compileSdk = flutter.compileSdkVersion
+    // The permissions plugin needs 37; Flutter's default can be lower.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
