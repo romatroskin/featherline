@@ -334,6 +334,16 @@ Problem kinds: `exception`, `overflow`, `tap-target`, `label`, `contrast`,
 `tokens`, `no-examples`, `step`. A problem found during a walk-through also
 carries a `step` field such as `2: see "Give the todo a title"`.
 
+State a screen makes for itself with `keep` does not exist until the
+screen opens, so an example names it and says what to override once it has
+been made:
+
+```dart
+example('still finding out', [
+  kept<RepoStar>('star', (star) => [star.starred.pending()]),
+])
+```
+
 ### Theming
 
 Components read `Tokens` (colours, spacing unit, radius, font) and nothing

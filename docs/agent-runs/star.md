@@ -76,7 +76,9 @@ About the framework:
 * An example cannot override state a screen makes with `keep`, so the
   button has no "loading" or "failed" example.
 
-The last two are open.
+Both fixed since: `queued(about:)` sends only the last of several waiting
+writes about the same thing, and `kept` lets an example set a screen's own
+state.
 
 ## What this does and does not show
 

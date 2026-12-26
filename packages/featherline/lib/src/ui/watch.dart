@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/reactive.dart';
+import '../core/resource.dart';
 import 'tokens.dart';
 
 /// Rebuilds whenever a reactive value read by [builder] changes.
@@ -122,7 +123,47 @@ T keep<T>(String name, T Function() create) {
   // Making it must not subscribe the build to what the maker reads.
   final T made = untracked(create);
   kept[name] = made;
+  // An example may want this one in a state of its choosing.
+  _keptOverrides[name]?.call(made);
   return made;
+}
+
+final Map<String, void Function(Object? made)> _keptOverrides = <String, void Function(Object? made)>{};
+
+/// For an example: puts something a screen makes for itself with [keep]
+/// into a state of the example's choosing.
+///
+/// A screen's own state does not exist until the screen is shown, so an
+/// example cannot reach it the way it reaches a top-level `final`. This
+/// names it instead, and says what to override once it has been made:
+///
+/// ```dart
+/// example('still finding out', [
+///   kept<RepoStar>('star', (star) => [star.starred.pending()]),
+/// ])
+/// ```
+///
+/// [name] is the name the screen gives to `keep`.
+Override kept<T>(String name, List<Override> Function(T made) overrides) {
+  final List<Override> applied = <Override>[];
+  return Override(
+    apply: () => _keptOverrides[name] = (Object? made) {
+      if (made is! T) {
+        return;
+      }
+      for (final Override override in overrides(made)) {
+        override.apply();
+        applied.add(override);
+      }
+    },
+    restore: () {
+      _keptOverrides.remove(name);
+      for (final Override override in applied.reversed) {
+        override.restore();
+      }
+      applied.clear();
+    },
+  );
 }
 
 void _letGo(Object? kept) {

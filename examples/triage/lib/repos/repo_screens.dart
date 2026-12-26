@@ -72,6 +72,18 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
     ]),
     // The sample user has starred this one already.
     example('starred', signedInOnSamples(), const RepoRef('puffpuff', 'plume')),
+    // The star is the screen's own state, made when it opens; `kept` reaches
+    // it by the name the screen keeps it under.
+    example(
+      'star not known yet',
+      signedInOnSamples([kept<RepoStar>('star', (star) => [star.starred.pending()])]),
+      const RepoRef('puffpuff', 'featherline'),
+    ),
+    example(
+      'issues failed',
+      signedInOnSamples([kept<RepoIssues>('issues', (issues) => [issues.list.failing(const Offline())])]),
+      const RepoRef('puffpuff', 'featherline'),
+    ),
     example('take the star away', signedInOnSamples(), const RepoRef('puffpuff', 'plume')).then([
       .tap('Unstar'),
       .see('Star'),
@@ -85,14 +97,18 @@ Widget repoView(RepoRef repo) {
   final RepoIssues issues = keep('issues', () => RepoIssues(repo));
   final RepoStar star = keep('star', () => RepoStar(repo));
   return Page(title: repo.name, [
-    Text(repo.owner, kind: .caption),
-    starButton(star),
-    Segments(issues.filter, label: texts().show, options: {
-      IssueFilter.open: texts().open,
-      IssueFilter.closed: texts().closed,
-      IssueFilter.all: texts().all,
-    }),
-    issues.list.list((Issue issue) => issueRow(repo, issue), empty: texts().noIssues),
+    // One scroll: the owner, the star and the filter move away with the
+    // issues, leaving the screen to the list.
+    Scroll(onRefresh: issues.list.reload, [
+      Text(repo.owner, kind: .caption),
+      starButton(star),
+      Segments(issues.filter, label: texts().show, options: {
+        IssueFilter.open: texts().open,
+        IssueFilter.closed: texts().closed,
+        IssueFilter.all: texts().all,
+      }),
+      issues.list.list((Issue issue) => issueRow(repo, issue), empty: texts().noIssues),
+    ]),
   ]);
 }
 

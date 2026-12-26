@@ -198,8 +198,9 @@ without text (`.tap('Back')`); `see` and `gone` match part of a
 text, with capitals as written. Steps are written in the app's first
 language and run in that language only.
 
-State a screen makes for itself with `keep` cannot be overridden by an
-example. Its examples get their data through the stand-in server.
+State a screen makes for itself with `keep` does not exist until the
+screen opens. An example reaches it by its name:
+`kept<RepoStar>('star', (star) => [star.starred.pending()])`.
 
 ### State for one visit of a screen
 
