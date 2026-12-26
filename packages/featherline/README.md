@@ -891,6 +891,14 @@ final setDone = queued('setDone', api.setDone, shape: doneChangeShape,
   onRejected: (change, error) => todos.reload());
 ```
 
+When only the latest of several writes matters, say what a write is
+about, and a new one takes the place of one still waiting:
+
+```dart
+final setStar = queued('setStar', api.setStarred, shape: starChangeShape,
+  about: (change) => change.repo);   // star, unstar, star offline: one request
+```
+
 Two limits. The server should accept the same write twice without harm,
 because a write whose answer was lost is sent again. And a waiting write
 goes out only after the code that declares it has run, so declare `queued`
