@@ -9,3 +9,5 @@ First release.
 * Reports exceptions, overflow, small tap targets, missing labels and low contrast as JSON.
 * Runs every case in several languages with `locales`.
 * Undoes whatever a case changes before the next one.
+* Waits for fades to finish before judging a screen, so a control that has
+  just become enabled is not reported as faint.
