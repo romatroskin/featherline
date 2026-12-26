@@ -145,8 +145,8 @@ void setDone(Todo todo, bool done) {
   sees. When the last one is sent, cached resources and lists load again.
 * If the server refuses a write for good (400, 403, 404, 409, 410, 422) it
   is not retried: it moves to `outbox.failed`, and what you showed ahead of
-  the answer is now wrong. Watch `outbox.failed` and reload what the write
-  touched.
+  the answer is now wrong. Pass `onRejected: (value, error) => ...` to put
+  it right, usually by reloading what the write touched.
 
 ### A question the server answers with yes or no
 

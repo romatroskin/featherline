@@ -26,7 +26,7 @@ class const FailedWrite(final int id, final String name, final Object? value, fi
 /// A kind of write that is kept until it has been sent. Create one with
 /// [queued]; call it like a function.
 class Queued<T> {
-  Queued._(this.name, this._send, this._toJson, this._fromJson, this._rejectIf);
+  Queued._(this.name, this._send, this._toJson, this._fromJson, this._rejectIf, this._onRejected);
 
   /// The name the writes are saved under.
   final String name;
@@ -35,6 +35,7 @@ class Queued<T> {
   final Object? Function(T value) _toJson;
   final T Function(Object? json) _fromJson;
   final bool Function(Object error)? _rejectIf;
+  final void Function(T value, Object error)? _onRejected;
 
   /// Queues [value] and tries to send it at once. If sending fails, the
   /// write stays queued, also across restarts, and is tried again later.
@@ -196,6 +197,11 @@ class Outbox {
               ..._refused.peek(),
               <String, Object?>{...entry, 'error': '${error is Rejected ? error.reason ?? error : error}'},
             ]);
+            // What the app showed ahead of the answer is now wrong; let it
+            // put that right. A fault there must not stop the other writes.
+            try {
+              kind._onRejected?.call(entry['value'], error);
+            } catch (_) {}
             continue;
           }
           _failuresInARow++;
@@ -268,6 +274,15 @@ final Outbox outbox = Outbox._();
 /// [send], or answer true from [rejectIf], when the server refused the
 /// write and trying again cannot help; it then moves to [Outbox.failed].
 ///
+/// A refused write was usually shown to the user before the server
+/// answered. [onRejected] is called with it and the error when it is set
+/// aside, so the app can put back what it showed:
+///
+/// ```dart
+/// final setDone = queued('setDone', api.setDone, shape: doneChangeShape,
+///   onRejected: (change, error) => todos.reload());
+/// ```
+///
 /// Text, numbers, booleans and null need no [shape]. Other types pass
 /// their [shape], or [toJson] and [fromJson] written by hand.
 Queued<T> queued<T>(
@@ -277,7 +292,16 @@ Queued<T> queued<T>(
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
   bool Function(Object error)? rejectIf,
-}) => queuedWrite<T>(name, send, shape: shape, toJson: toJson, fromJson: fromJson, rejectIf: rejectIf);
+  void Function(T value, Object error)? onRejected,
+}) => queuedWrite<T>(
+  name,
+  send,
+  shape: shape,
+  toJson: toJson,
+  fromJson: fromJson,
+  rejectIf: rejectIf,
+  onRejected: onRejected,
+);
 
 /// The function behind [queued], for code where that name is taken.
 Queued<T> queuedWrite<T>(
@@ -287,6 +311,7 @@ Queued<T> queuedWrite<T>(
   Object? Function(T value)? toJson,
   T Function(Object? json)? fromJson,
   bool Function(Object error)? rejectIf,
+  void Function(T value, Object error)? onRejected,
 }) {
   toJson ??= shape?.toJson;
   fromJson ??= shape?.fromJson;
@@ -299,6 +324,7 @@ Queued<T> queuedWrite<T>(
     toJson ?? (T value) => value,
     fromJson ?? (Object? json) => json as T,
     rejectIf,
+    onRejected,
   );
   outbox._kinds[name] = Queued<Object?>._(
     name,
@@ -306,6 +332,7 @@ Queued<T> queuedWrite<T>(
     (Object? value) => value,
     (Object? json) => kind._fromJson(json),
     rejectIf,
+    onRejected == null ? null : (Object? json, Object error) => onRejected(kind._fromJson(json), error),
   );
   // Writes of this kind may be waiting from an earlier run.
   scheduleMicrotask(outbox.flush);

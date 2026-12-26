@@ -801,6 +801,14 @@ from the send function, or pass `rejectIf: (error) => ...`, and the write
 moves to `outbox.failed`, where the app can `retry` or `discard` it. Any
 other error counts as "no connection" and is retried.
 
+A refused write was usually shown to the user before the server answered.
+`onRejected` is called with it, so the app can put back what it showed:
+
+```dart
+final setDone = queued('setDone', api.setDone, shape: doneChangeShape,
+  onRejected: (change, error) => todos.reload());
+```
+
 Two limits. The server should accept the same write twice without harm,
 because a write whose answer was lost is sent again. And a waiting write
 goes out only after the code that declares it has run, so declare `queued`
