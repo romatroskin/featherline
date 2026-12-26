@@ -16,6 +16,13 @@ This repository holds the framework, its tools and an example app.
 | [`DESIGN.md`](DESIGN.md) | Why the API looks the way it does. |
 | [`STATUS.md`](STATUS.md) | What is built, what has been run and what has not. |
 
+## Compared with the usual stack
+
+[`examples/compare`](examples/compare) builds one feature twice, with
+Featherline and with Riverpod, dio, go_router and Material, against the
+same tests: 111 lines against 606. Its README says what that does and does
+not show.
+
 ## For AI agents
 
 [`packages/featherline/AGENTS.md`](packages/featherline/AGENTS.md) is the
