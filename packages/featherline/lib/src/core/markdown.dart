@@ -759,6 +759,14 @@ int _closingRun(String text, int from, String mark, int length, bool Function(in
       i = end == -1 ? i + 1 : end + 1;
       continue;
     }
+    // A link's address is not text: marks inside it mean nothing.
+    if (c == ']' && i + 1 < text.length && text[i + 1] == '(') {
+      final ({String address, int end})? target = _target(text, i + 1);
+      if (target != null) {
+        i = target.end;
+        continue;
+      }
+    }
     if (c == mark) {
       int run = 1;
       while (i + run < text.length && text[i + run] == mark) {
@@ -768,7 +776,8 @@ int _closingRun(String text, int from, String mark, int length, bool Function(in
       if (closes && run >= length) {
         return i;
       }
-      if (!closes && !isSpace(i + run)) {
+      // An underscore inside a word neither opens nor closes anything.
+      if (!closes && !isSpace(i + run) && (mark != '_' || !isWord(i - 1))) {
         // Marks that open something of their own: go past what they enclose.
         final int nested = _closingRun(text, i + run, mark, run, isWord, isSpace);
         if (nested != -1) {

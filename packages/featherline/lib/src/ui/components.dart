@@ -1012,7 +1012,15 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: _minTarget),
                 child: Padding(
-                  padding: EdgeInsets.symmetric(horizontal: tokens.size(.md)),
+                  // A field of several lines is taller than its text only by
+                  // this padding, so the first line sits as far from the top
+                  // edge as the text of a one-line field does.
+                  padding: EdgeInsets.symmetric(
+                    horizontal: tokens.size(.md),
+                    vertical: widget.lines > 1
+                        ? math.max(8, (_minTarget - style.fontSize! * (style.height ?? 1.3)) / 2)
+                        : 0,
+                  ),
                   child: Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: Stack(
