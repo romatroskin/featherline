@@ -1,8 +1,8 @@
 # Triage
 
 A GitHub client built with [Featherline](../../packages/featherline): the
-notifications inbox, your repositories, their issues and pull requests, and
-commenting. It talks to GitHub's real API.
+notifications inbox, your repositories, their issues and pull requests,
+commenting, and starring a repository. It talks to GitHub's real API.
 
 It is the larger example: a production-shaped app organised by feature.
 
@@ -14,7 +14,7 @@ It is the larger example: a production-shaped app organised by feature.
 | Nothing is fetched before signing in; signing out forgets the account, also on the device | `scope` |
 | Inbox, repositories, issues and comments load page by page | `paged` |
 | All of them open without a connection, with what they last had | `cache:` |
-| Marking as read and commenting work offline and are sent later, in order | `queued`, `outbox` |
+| Marking as read, commenting and starring work offline and are sent later, in order | `queued`, `outbox` |
 | The REST calls, with the token on each and failures that mean something | `api` |
 | GitHub's JSON is described once per type, for reading the API and for the cache | `shape` with dotted names |
 | A repository's issues, and an issue's comments and draft, exist while their screen is open | `keep` |
@@ -78,4 +78,4 @@ flutter run -t lib/plume.dart
 * It was run on the iOS simulator with a real account: the inbox and the
   repository list loaded live, a repository's closed pull requests listed,
   and one opened with its description. Posting a comment to the real
-  GitHub has not been tried.
+  GitHub has not been tried, nor has starring a repository there.

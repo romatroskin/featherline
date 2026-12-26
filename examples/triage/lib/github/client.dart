@@ -33,6 +33,26 @@ Future<void> markThreadRead(String id) => github.patch<Object?>('/notifications/
 Future<Chunk<Repo>> fetchRepos(String? cursor) =>
     github.page('/user/repos', cursor, shape: repoShape, query: const {'sort': 'pushed', 'per_page': 30});
 
+/// Whether the signed-in user has starred [repo]. GitHub answers 204 when
+/// they have and 404 when they have not.
+Future<bool> fetchStarred(RepoRef repo) async {
+  try {
+    await github.send('GET', '/user/starred/${repo.path}');
+    return true;
+  } on ServerError catch (error) {
+    if (error.status == 404) {
+      return false;
+    }
+    rethrow;
+  }
+}
+
+/// Stars a repository or takes the star away. Doing either twice leaves
+/// GitHub as doing it once does.
+Future<void> setStarred(StarChange change) => change.starred
+    ? github.put<Object?>('/user/starred/${change.ref.path}')
+    : github.delete<Object?>('/user/starred/${change.ref.path}');
+
 /// A page of a repository's issues and pull requests. [state] is `open`,
 /// `closed` or `all`.
 Future<Chunk<Issue>> fetchIssues(RepoRef repo, String? cursor, {String state = 'open'}) => github.page(

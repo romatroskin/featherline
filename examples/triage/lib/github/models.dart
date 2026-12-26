@@ -54,6 +54,10 @@ class const Repo(
   final DateTime? pushedAt,
 ) {
   RepoRef get ref => RepoRef(owner, name);
+
+  /// The same repository with [stars] changed by [by].
+  Repo withStars(int by) =>
+      Repo(id, owner, name, description, stars + by < 0 ? 0 : stars + by, language, openIssues, private, pushedAt);
 }
 
 final repoShape = shape<Repo>(
@@ -71,6 +75,18 @@ final repoShape = shape<Repo>(
   },
   using: {'pushed_at': date},
 );
+
+/// A star given to a repository on this device, or taken away, on its way
+/// to GitHub.
+class const StarChange(final String owner, final String repo, final bool starred) {
+  RepoRef get ref => RepoRef(owner, repo);
+}
+
+final starChangeShape = shape<StarChange>(StarChange.new, {
+  'owner': (c) => c.owner,
+  'repo': (c) => c.repo,
+  'starred': (c) => c.starred,
+});
 
 /// Names an issue or pull request: a repository and a number.
 class const IssueRef(final RepoRef repo, final int number) {
