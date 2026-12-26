@@ -310,7 +310,7 @@ void main() {
       again.dispose();
     });
 
-    test('changes of mind made without a connection are sent in order, so the last one stands', () async {
+    test('changes of mind made without a connection end as one request, for the last of them', () async {
       await signIn();
       final star = RepoStar(plume);
       show(() => star.starred());
@@ -321,14 +321,13 @@ void main() {
       star.toggle();
       await settle();
       expect(star.starred.data, false);
-      expect(outbox.waiting, 3);
+      // Each newer change took the place of the one waiting before it.
+      expect(outbox.waiting, 1);
 
       sample.reachable = true;
       await outbox.flush();
       await settle();
       expect(sample.calls.where((c) => c.contains('/user/starred/') && !c.startsWith('GET')), [
-        'DELETE /user/starred/puffpuff/plume',
-        'PUT /user/starred/puffpuff/plume',
         'DELETE /user/starred/puffpuff/plume',
       ]);
       expect(star.starred.data, false);

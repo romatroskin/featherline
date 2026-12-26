@@ -29,6 +29,17 @@ void main() {
     },
     rejectIf: (error) => error is ArgumentError,
   );
+  final volume = queued(
+    't.volume',
+    (String change) async {
+      if (!online) {
+        throw StateError('no connection');
+      }
+      sent.add('volume $change');
+    },
+    // "radio=7" is about the radio.
+    about: (String change) => change.split('=').first,
+  );
   final refused = <String>[];
   final label = queued(
     't.label',
@@ -130,6 +141,40 @@ void main() {
       // Still refused, so it is set aside again.
       expect(outbox.failed.single.value, 'forbidden');
       expect(outbox.waiting, 0);
+    });
+
+    test('of several waiting writes about the same thing, only the last is sent', () async {
+      online = false;
+      volume('radio=3');
+      volume('tv=1');
+      volume('radio=5');
+      volume('radio=7');
+      await settle();
+      expect(outbox.waiting, 2);
+      expect(volume.pending, ['tv=1', 'radio=7']);
+      online = true;
+      await outbox.flush();
+      expect(sent, ['volume tv=1', 'volume radio=7']);
+    });
+
+    test('writes that reach the server at once are all sent', () async {
+      volume('radio=3');
+      await settle();
+      volume('radio=5');
+      await settle();
+      expect(sent, ['volume radio=3', 'volume radio=5']);
+    });
+
+    test('a write of another kind about the same thing is left alone', () async {
+      online = false;
+      volume('radio=3');
+      rename('radio');
+      volume('radio=4');
+      await settle();
+      expect(outbox.waiting, 2);
+      online = true;
+      await outbox.flush();
+      expect(sent, ['radio', 'volume radio=4']);
     });
 
     test('a refused write tells the app, so it can put back what it showed', () async {

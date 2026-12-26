@@ -46,6 +46,8 @@ final _setStar = session.queued<StarChange>(
   api.setStarred,
   shape: starChangeShape,
   onRejected: starRefused,
+  // Star, unstar, star without a connection: only the last has to be sent.
+  about: (StarChange change) => change.ref.path,
 );
 
 void starRefused(StarChange change, Object error) {

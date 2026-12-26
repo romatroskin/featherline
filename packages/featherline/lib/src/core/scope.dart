@@ -153,6 +153,7 @@ class Scope<K extends Object> {
     T Function(Object? json)? fromJson,
     bool Function(Object error)? rejectIf,
     void Function(T value, Object error)? onRejected,
+    Object? Function(T value)? about,
   }) => own(
     queuedWrite<T>(
       name,
@@ -162,6 +163,7 @@ class Scope<K extends Object> {
       fromJson: fromJson,
       rejectIf: rejectIf,
       onRejected: onRejected,
+      about: about,
     ),
   );
 }

@@ -139,6 +139,9 @@ void setDone(Todo todo, bool done) {
 * The name (`'setDone'`) must be unique in the app and must not change.
 * Declare it at the top level of a logic file, not inside a screen, so a
   write left waiting by an earlier run is sent whichever screen is open.
+* When only the latest matters (a toggle, a setting), pass
+  `about: (value) => ...` naming what the write is about; a newer one then
+  replaces one still waiting.
 * Writes go out in the order they were made. One may be sent twice if its
   answer was lost, so it must be harmless to repeat.
 * While writes are waiting, a cached resource or list keeps what the user

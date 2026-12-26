@@ -26,7 +26,7 @@ class const FailedWrite(final int id, final String name, final Object? value, fi
 /// A kind of write that is kept until it has been sent. Create one with
 /// [queued]; call it like a function.
 class Queued<T> {
-  Queued._(this.name, this._send, this._toJson, this._fromJson, this._rejectIf, this._onRejected);
+  Queued._(this.name, this._send, this._toJson, this._fromJson, this._rejectIf, this._onRejected, this._about);
 
   /// The name the writes are saved under.
   final String name;
@@ -36,10 +36,11 @@ class Queued<T> {
   final T Function(Object? json) _fromJson;
   final bool Function(Object error)? _rejectIf;
   final void Function(T value, Object error)? _onRejected;
+  final Object? Function(T value)? _about;
 
   /// Queues [value] and tries to send it at once. If sending fails, the
   /// write stays queued, also across restarts, and is tried again later.
-  void call(T value) => outbox._add(name, _toJson(value));
+  void call(T value) => outbox._add(name, _toJson(value), about: _about == null ? null : '${_about(value)}');
 
   /// The values still waiting to be sent, oldest first.
   List<T> get pending => <T>[
@@ -137,14 +138,17 @@ class Outbox {
     return top + 1;
   }
 
-  void _add(String name, Object? value) {
+  void _add(String name, Object? value, {String? about}) {
     // An example or a check is running: nothing may leave the device.
     if (isJournaling) {
       return;
     }
     _queue.set(<Map<String, Object?>>[
-      ..._queue.peek(),
-      <String, Object?>{'id': _nextId(), 'name': name, 'value': value},
+      for (final Map<String, Object?> waiting in _queue.peek())
+        // A newer write about the same thing takes the place of one still
+        // waiting: only the last has to reach the server.
+        if (about == null || waiting['name'] != name || waiting['about'] != about) waiting,
+      <String, Object?>{'id': _nextId(), 'name': name, 'value': value, 'about': ?about},
     ]);
     flush();
   }
@@ -283,6 +287,15 @@ final Outbox outbox = Outbox._();
 ///   onRejected: (change, error) => todos.reload());
 /// ```
 ///
+/// When only the latest of several writes matters, [about] says what a
+/// write is about. A new write then takes the place of one of the same
+/// kind, about the same thing, that is still waiting:
+///
+/// ```dart
+/// final setStar = queued('setStar', api.setStarred, shape: starChangeShape,
+///   about: (change) => change.repo);   // star, unstar, star: one request
+/// ```
+///
 /// Text, numbers, booleans and null need no [shape]. Other types pass
 /// their [shape], or [toJson] and [fromJson] written by hand.
 Queued<T> queued<T>(
@@ -293,6 +306,7 @@ Queued<T> queued<T>(
   T Function(Object? json)? fromJson,
   bool Function(Object error)? rejectIf,
   void Function(T value, Object error)? onRejected,
+  Object? Function(T value)? about,
 }) => queuedWrite<T>(
   name,
   send,
@@ -301,6 +315,7 @@ Queued<T> queued<T>(
   fromJson: fromJson,
   rejectIf: rejectIf,
   onRejected: onRejected,
+  about: about,
 );
 
 /// The function behind [queued], for code where that name is taken.
@@ -312,6 +327,7 @@ Queued<T> queuedWrite<T>(
   T Function(Object? json)? fromJson,
   bool Function(Object error)? rejectIf,
   void Function(T value, Object error)? onRejected,
+  Object? Function(T value)? about,
 }) {
   toJson ??= shape?.toJson;
   fromJson ??= shape?.fromJson;
@@ -325,6 +341,7 @@ Queued<T> queuedWrite<T>(
     fromJson ?? (Object? json) => json as T,
     rejectIf,
     onRejected,
+    about,
   );
   outbox._kinds[name] = Queued<Object?>._(
     name,
@@ -333,6 +350,7 @@ Queued<T> queuedWrite<T>(
     (Object? json) => kind._fromJson(json),
     rejectIf,
     onRejected == null ? null : (Object? json, Object error) => onRejected(kind._fromJson(json), error),
+    null,
   );
   // Writes of this kind may be waiting from an earlier run.
   scheduleMicrotask(outbox.flush);
