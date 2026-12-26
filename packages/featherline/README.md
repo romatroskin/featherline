@@ -110,8 +110,8 @@ Page(title: 'Home', [
 Everything in a `Scroll` moves together. A list inside it still builds its
 rows only as they come into view, keeps its sections, and loads its next
 page near the end. `onRefresh` runs when the whole scroll is pulled down.
-Scrolling to an item (`reveal`) works for a list on its own, not yet for
-one inside a `Scroll`.
+Scrolling to an item (`reveal`, `show`, `showEnd`) works for a list inside
+it as it does for one on its own.
 
 ### Scrolling a list to an item
 
