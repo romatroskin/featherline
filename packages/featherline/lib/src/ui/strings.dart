@@ -26,7 +26,14 @@ class FeatherlineStrings {
     this.previousMonth = 'Previous month',
     this.nextMonth = 'Next month',
     this.clear = 'Clear',
+    this.previous = 'Previous',
+    this.next = 'Next',
   });
+
+  /// The arrows of a pager, for a screen reader.
+  final String previous;
+  final String next;
+
 
   /// The buttons of a calendar.
   final String previousMonth;
@@ -110,6 +117,8 @@ class FeatherlineStrings {
     previousMonth: 'Mes anterior',
     nextMonth: 'Mes siguiente',
     clear: 'Borrar',
+    previous: 'Anterior',
+    next: 'Siguiente',
   );
 
   /// The built-in languages.

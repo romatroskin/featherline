@@ -30,7 +30,7 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
-`Switch`, `Choose`, `Select`, `DateInput`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
+`Switch`, `Choose`, `Select`, `DateInput`, `Pager`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
 `Adaptive`, `Box`, `Icon`, `Image`. Your own are made with `Component`,
 `Pressable`, `Box` and `Style`. Also `Watch` for a narrow
 rebuild and `App` as the root.
@@ -360,6 +360,21 @@ what can be chosen. Both work with a form `field` and show its problem.
 For a calendar of your own, the logic is in the core:
 `calendarWeeks(month)`, `weekdayInitials()`, `firstDayOfWeek()`,
 `formatMonth(month)` and `sameDay(a, b)`.
+
+### Carousels and strips of cards
+
+```dart
+final shown = state(0);
+
+Pager(photos, photoView, label: 'Photos', height: 240, page: shown)   // one at a time
+Pager(photos, photoView, label: 'Photos', height: 240, peek: 0.15)    // the next one shows at the edge
+Pager(cards, cardView, label: 'Offers', height: 120, width: 160)      // a strip that snaps card by card
+```
+
+The user swipes sideways and each item snaps into place. `page` follows
+the item in view and moves the pager when set. Dots under it show the
+place; with a mouse, arrows appear at the sides and work from the
+keyboard. A screen reader hears the label and "2 / 5".
 
 ### Pictures and icons
 
