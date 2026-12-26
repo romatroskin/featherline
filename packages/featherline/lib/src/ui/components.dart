@@ -9,6 +9,7 @@ import '../core/form.dart';
 import '../core/paged.dart';
 import '../core/reactive.dart';
 import '../core/resource.dart';
+import 'marks.dart';
 import 'strings.dart';
 import 'style.dart';
 import 'text_selection.dart';
@@ -713,7 +714,8 @@ class Image extends StatelessWidget {
     Widget placeholder() => SizedBox(
       width: width,
       height: height,
-      child: ColoredBox(color: tokens.surface),
+      // Seen against both the background and a surface, in light and dark.
+      child: ColoredBox(color: tokens.muted.withValues(alpha: 0.18)),
     );
     final Widget picture = source.startsWith('http')
         ? fl.Image.network(
@@ -1118,7 +1120,12 @@ class ListOf<T> extends StatelessWidget implements Fills {
     this.onEndReached,
     this.header,
     this.footer,
+    this.revealEnd,
   });
+
+  /// A count that, each time it grows, scrolls the list to its end. A paged
+  /// list sets it from `showEnd()`.
+  final int? revealEnd;
 
   /// Shown above the first item, scrolling away with the list. Use it for
   /// what the list is about, such as the post above its comments.
@@ -1181,7 +1188,8 @@ class ListOf<T> extends StatelessWidget implements Fills {
     final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
     final VoidCallback? onEndReached = this.onEndReached;
-    final Widget scroller = ListView.separated(
+    Widget scrollerWith(ScrollController? controller) => ListView.separated(
+      controller: controller,
       // Pulling past the top needs a list that can overscroll, on every
       // platform and even when its content is shorter than the screen.
       physics: onRefresh == null
@@ -1213,6 +1221,10 @@ class ListOf<T> extends StatelessWidget implements Fills {
           ? const SizedBox.shrink()
           : SizedBox(height: 1, child: ColoredBox(color: tokens.border)),
     );
+    final int? revealEnd = this.revealEnd;
+    final Widget scroller = revealEnd == null
+        ? scrollerWith(null)
+        : _EndFollower(count: revealEnd, motion: _motion(context), builder: scrollerWith);
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
 }
@@ -1355,6 +1367,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills {
         empty: empty,
         header: header,
         onRefresh: source.reload,
+        revealEnd: source.endAsked,
         // After a failure the user retries with the button; scrolling does
         // not hammer a failing request.
         onEndReached: () {
@@ -1569,6 +1582,32 @@ class Grid extends StatelessWidget {
   }
 }
 
+/// The arrow at the start of a page's header that returns to the screen
+/// before. [Page] shows it by itself whenever there is one to return to.
+class BackButton extends StatelessWidget {
+  const BackButton({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    return Pressable(
+      label: FeatherlineStrings.of(context).back,
+      onTap: () => Navigator.of(context).maybePop(),
+      builder: (BuildContext context, Press press) => DecoratedBox(
+        decoration: BoxDecoration(shape: BoxShape.circle, border: tokens.focusRing(press.focused)),
+        child: SizedBox.square(
+          dimension: _minTarget,
+          // Starts at the page's edge, like the text under it.
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: Mark(MarkKind.back, size: 22, color: tokens.text),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The frame of a screen: a title, a back button when there is somewhere to
 /// go back to, optional actions, and the content.
 ///
@@ -1629,17 +1668,12 @@ class Page extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   SizedBox(height: tokens.size(.sm)),
-                  if (canGoBack)
-                    Align(
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Button(
-                        FeatherlineStrings.of(context).back,
-                        kind: .secondary,
-                        onTap: () => Navigator.of(context).maybePop(),
-                      ),
-                    ),
                   fl.Row(
                     children: <Widget>[
+                      if (canGoBack) ...<Widget>[
+                        const BackButton(),
+                        SizedBox(width: tokens.size(.xs)),
+                      ],
                       Expanded(
                         child: Semantics(
                           header: true,
@@ -1722,4 +1756,55 @@ extension ResourceView<T> on Resource<T> {
     Widget? loading,
     Widget Function(Object error)? error,
   }) => _ResourceView<T>(this, builder, loading, error);
+}
+
+
+/// Scrolls a list to its end each time [count] grows.
+class _EndFollower extends StatefulWidget {
+  const _EndFollower({required this.count, required this.motion, required this.builder});
+
+  final int count;
+  final Duration motion;
+  final Widget Function(ScrollController controller) builder;
+
+  @override
+  State<_EndFollower> createState() => _EndFollowerState();
+}
+
+class _EndFollowerState extends State<_EndFollower> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void didUpdateWidget(_EndFollower old) {
+    super.didUpdateWidget(old);
+    if (widget.count > old.count) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(3));
+    }
+  }
+
+  /// A list builds its rows as they come into view, so its length is a
+  /// guess until the end is on screen: go, then look again.
+  Future<void> _toEnd(int tries) async {
+    if (!mounted || !_controller.hasClients || tries == 0) {
+      return;
+    }
+    final double end = _controller.position.maxScrollExtent;
+    if (widget.motion == Duration.zero) {
+      _controller.jumpTo(end);
+    } else {
+      await _controller.animateTo(end, duration: widget.motion, curve: Curves.easeOut);
+    }
+    if (mounted && _controller.hasClients && _controller.position.maxScrollExtent > end + 1) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd(tries - 1));
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_controller);
 }

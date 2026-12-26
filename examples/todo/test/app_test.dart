@@ -43,10 +43,10 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Oat, two cartons.'), findsOneWidget);
-    expect(find.text('Back'), findsOneWidget);
+    expect(find.byType(BackButton), findsOneWidget);
 
     // Back returns to the list.
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Oat, two cartons.'), findsNothing);
@@ -116,7 +116,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Oat, two cartons.'), findsOneWidget);
     expect(find.text('Call the dentist'), findsOneWidget);
-    expect(find.text('Back'), findsNothing);
+    expect(find.byType(BackButton), findsNothing);
     expect(find.text('Nothing selected'), findsNothing);
     expect(todoDetail.shown(), 1);
 

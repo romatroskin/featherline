@@ -5,6 +5,7 @@ import '../core/form.dart';
 import '../core/format.dart';
 import '../core/reactive.dart';
 import 'components.dart';
+import 'marks.dart';
 import 'screen.dart';
 import 'strings.dart';
 import 'style.dart';
@@ -56,7 +57,7 @@ class Select<T> extends StatelessWidget {
             Tile(
               option.value,
               selected: option.key == chosen,
-              trailing: option.key == chosen ? const _Mark(_MarkKind.tick) : null,
+              trailing: option.key == chosen ? const Mark(MarkKind.tick) : null,
               onTap: () => close(_Picked<T>(option.key)),
             ),
         ],
@@ -209,7 +210,7 @@ class _CalendarState extends State<_Calendar> {
         Text(widget.label, kind: .caption),
         fl.Row(
           children: <Widget>[
-            _MonthButton(strings.previousMonth, _MarkKind.back, _monthAllowed(before) ? () => _move(-1) : null),
+            _MonthButton(strings.previousMonth, MarkKind.back, _monthAllowed(before) ? () => _move(-1) : null),
             Expanded(
               child: Semantics(
                 header: true,
@@ -217,7 +218,7 @@ class _CalendarState extends State<_Calendar> {
                 child: fl.Text(formatMonth(_month), textAlign: TextAlign.center, style: tokens.textStyle(.heading)),
               ),
             ),
-            _MonthButton(strings.nextMonth, _MarkKind.forward, _monthAllowed(after) ? () => _move(1) : null),
+            _MonthButton(strings.nextMonth, MarkKind.forward, _monthAllowed(after) ? () => _move(1) : null),
           ],
         ),
         ExcludeSemantics(
@@ -312,7 +313,7 @@ class _MonthButton extends StatelessWidget {
   const _MonthButton(this.label, this.kind, this.onTap);
 
   final String label;
-  final _MarkKind kind;
+  final MarkKind kind;
   final VoidCallback? onTap;
 
   @override
@@ -321,7 +322,7 @@ class _MonthButton extends StatelessWidget {
     onTap: onTap,
     builder: (BuildContext context, Press press) => DecoratedBox(
       decoration: BoxDecoration(shape: BoxShape.circle, border: TokenTheme.of(context).focusRing(press.focused)),
-      child: SizedBox.square(dimension: 48, child: Center(child: _Mark(kind))),
+      child: SizedBox.square(dimension: 48, child: Center(child: Mark(kind))),
     ),
   );
 }
@@ -376,7 +377,7 @@ class _PickerField extends StatelessWidget {
                           : Text(shown, color: text == null ? tokens.muted : null, maxLines: 1),
                     ),
                     SizedBox(width: tokens.size(.sm)),
-                    const _Mark(_MarkKind.down),
+                    const Mark(MarkKind.down),
                   ],
                 ),
               ),
@@ -394,77 +395,4 @@ class _PickerField extends StatelessWidget {
       ],
     );
   }
-}
-
-enum _MarkKind { down, back, forward, tick }
-
-/// A small drawn mark: an arrow or a tick. Featherline ships no icon font.
-class _Mark extends StatelessWidget {
-  const _Mark(this.kind);
-
-  final _MarkKind kind;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final bool rtl = Directionality.of(context) == TextDirection.rtl;
-    return ExcludeSemantics(
-      child: CustomPaint(
-        size: const Size.square(14),
-        painter: _MarkPainter(switch (kind) {
-          _MarkKind.back => rtl ? _MarkKind.forward : _MarkKind.back,
-          _MarkKind.forward => rtl ? _MarkKind.back : _MarkKind.forward,
-          final _MarkKind other => other,
-        }, kind == _MarkKind.tick ? tokens.primary : tokens.muted),
-      ),
-    );
-  }
-}
-
-class _MarkPainter extends CustomPainter {
-  const _MarkPainter(this.kind, this.color);
-
-  final _MarkKind kind;
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final double w = size.width;
-    final double h = size.height;
-    final Path path = Path();
-    switch (kind) {
-      case _MarkKind.down:
-        path
-          ..moveTo(w * 0.15, h * 0.35)
-          ..lineTo(w * 0.5, h * 0.7)
-          ..lineTo(w * 0.85, h * 0.35);
-      case _MarkKind.back:
-        path
-          ..moveTo(w * 0.65, h * 0.15)
-          ..lineTo(w * 0.3, h * 0.5)
-          ..lineTo(w * 0.65, h * 0.85);
-      case _MarkKind.forward:
-        path
-          ..moveTo(w * 0.35, h * 0.15)
-          ..lineTo(w * 0.7, h * 0.5)
-          ..lineTo(w * 0.35, h * 0.85);
-      case _MarkKind.tick:
-        path
-          ..moveTo(w * 0.12, h * 0.55)
-          ..lineTo(w * 0.4, h * 0.82)
-          ..lineTo(w * 0.9, h * 0.22);
-    }
-    canvas.drawPath(
-      path,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..color = color,
-    );
-  }
-
-  @override
-  bool shouldRepaint(_MarkPainter old) => old.kind != kind || old.color != color;
 }

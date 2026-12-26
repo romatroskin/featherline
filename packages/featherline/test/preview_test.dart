@@ -50,7 +50,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Second body'), findsOneWidget);
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Open second'), findsOneWidget);

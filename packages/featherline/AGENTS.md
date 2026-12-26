@@ -185,7 +185,8 @@ Widget repoView(RepoRef repo) => Page(title: repo.name, [...]);
 
 Open it with `onTap: repoScreen.go(ref)` or `repoScreen.open(ref)`.
 Steps: `.tap(text)`, `.enter(label, text)`, `.see(text)`, `.gone(text)`.
-`tap` needs the control's whole text; `see` and `gone` match part of a
+`tap` needs the control's whole text, or the spoken name of a control
+without text (`.tap('Back')`); `see` and `gone` match part of a
 text, with capitals as written. Steps are written in the app's first
 language and run in that language only.
 

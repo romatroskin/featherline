@@ -76,7 +76,7 @@ void main() {
     expect(sample.calls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
     expect(tester.widget<EditableText>(find.byType(EditableText)).controller.text, '');
 
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await settle(tester);
     expect(find.text('Inbox (1)'), findsOneWidget);
 
@@ -104,7 +104,7 @@ void main() {
     await settle(tester);
     expect(find.text('Text in a row overflows in Spanish'), findsOneWidget);
     expect(find.text('Add a date picker'), findsNothing);
-    await tester.tap(find.text('Back'));
+    await tester.tap(find.byType(BackButton));
     await settle(tester);
 
     // The profile, and signing out.
