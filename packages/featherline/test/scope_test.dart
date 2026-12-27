@@ -176,7 +176,7 @@ void main() {
     test('uses the item shape, keeps local changes, and keeps no more than its limit', () async {
       final store = MemoryStore();
       await openStore(store);
-      final dates = Paged<DateTime, int>(
+      final dates = paged<DateTime, int>(
         (cursor) async => Chunk([for (var day = 1; day <= 5; day++) DateTime.utc(2027, 1, day)]),
         cache: 'p.dates',
         shape: date,

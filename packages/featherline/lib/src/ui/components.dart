@@ -957,11 +957,18 @@ class Input extends StatefulWidget {
     this.hint,
     this.kind = InputKind.text,
     this.lines = 1,
+    this.onSubmit,
     this.style,
   }) : assert(lines >= 1, 'A field has at least one line.');
 
   /// Changes to the look of this field only.
   final Style? style;
+
+  /// Called when the user presses Return, or the keyboard's Done key, in a
+  /// field of one line: `Input(tokenField, label: ..., onSubmit:
+  /// signInForm.action)`. Null does nothing, so a form that is busy or
+  /// not ready is not sent twice.
+  final VoidCallback? onSubmit;
 
   final Cell<String> value;
   final String label;
@@ -1159,6 +1166,8 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           inputFormatters: <TextInputFormatter>[
                             if (widget.lines == 1) FilteringTextInputFormatter.singleLineFormatter,
                           ],
+                          textInputAction: widget.lines > 1 ? TextInputAction.newline : TextInputAction.done,
+                          onSubmitted: widget.lines > 1 ? null : (_) => widget.onSubmit?.call(),
                           onChanged: widget.value.set,
                         ),
                       ],
