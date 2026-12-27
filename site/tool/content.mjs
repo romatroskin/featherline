@@ -39,6 +39,7 @@ const order = {
     'inputs',
     'choosing-from-many-a-date-or-a-time',
     'sliders-and-steppers',
+    'tables',
     'carousels-and-strips-of-cards',
     'pictures-and-icons',
     'markdown',

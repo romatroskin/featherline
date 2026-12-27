@@ -33,7 +33,15 @@ class FeatherlineStrings {
     this.hour = 'Hour',
     this.minute = 'Minute',
     this.search = 'Search',
+    this.ascending = 'Ascending',
+    this.descending = 'Descending',
   });
+
+  /// Said for a table column that is sorted from low to high.
+  final String ascending;
+
+  /// Said for a table column that is sorted from high to low.
+  final String descending;
 
   /// The two parts of choosing a time.
   final String hour;
@@ -145,6 +153,8 @@ class FeatherlineStrings {
     hour: 'Hora',
     minute: 'Minuto',
     search: 'Buscar',
+    ascending: 'Ascendente',
+    descending: 'Descendente',
   );
 
   /// The built-in languages.
