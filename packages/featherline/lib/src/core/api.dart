@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 import 'outbox.dart';
 import 'paged.dart';
@@ -16,7 +17,25 @@ import 'shape.dart';
 /// One call to a server.
 class Request {
   /// A request with its [method], [url], [headers] and [body].
-  const Request(this.method, this.url, {this.headers = const <String, String>{}, this.body});
+  const Request(
+    this.method,
+    this.url, {
+    this.headers = const <String, String>{},
+    this.body,
+    this.upload,
+    this.cancel,
+    this.onProgress,
+  });
+
+  /// A file sent with the request as a form, when there is one. [body] is
+  /// then left out.
+  final Upload? upload;
+
+  /// What stops the request early, when the caller gave one.
+  final Cancel? cancel;
+
+  /// Told how much of an [upload] has been sent, from 0 to 1.
+  final void Function(double sent)? onProgress;
 
   /// `GET`, `POST` and so on.
   final String method;
@@ -107,19 +126,96 @@ class ServerError implements Exception {
   String toString() => message;
 }
 
+/// Stops a request that is no longer wanted: a search the user typed past,
+/// an upload they gave up on.
+///
+/// ```dart
+/// final cancel = Cancel();
+/// final found = server.get('/search', query: {'q': text}, cancel: cancel);
+/// ...
+/// cancel();   // the request stops, and `found` fails with Cancelled
+/// ```
+///
+/// One can be given to several requests, and stops them all.
+class Cancel {
+  final Completer<void> _done = Completer<void>();
+
+  /// Whether [call] has been made.
+  bool get isCancelled => _done.isCompleted;
+
+  /// Stops every request this was given to. Doing it twice is harmless.
+  void call() {
+    if (!_done.isCompleted) {
+      _done.complete();
+    }
+  }
+}
+
+/// A request was stopped by its [Cancel] before the answer arrived.
+class Cancelled implements Exception {
+  /// A request that was stopped.
+  const Cancelled();
+
+  @override
+  String toString() => 'Cancelled';
+}
+
+/// A file sent to a server as part of a form. See [Api.upload].
+class Upload {
+  /// A file of [bytes] called [filename], sent as the form field [field]
+  /// along with the other [fields].
+  const Upload(
+    this.bytes, {
+    required this.filename,
+    this.field = 'file',
+    this.contentType,
+    this.fields = const <String, String>{},
+  });
+
+  /// The contents of the file.
+  final List<int> bytes;
+
+  /// The name the server is told the file has, such as `photo.jpg`.
+  final String filename;
+
+  /// The name of the form field that carries the file.
+  final String field;
+
+  /// The kind of file, such as `image/jpeg`. Without it the server is told
+  /// `application/octet-stream`.
+  final String? contentType;
+
+  /// Other fields of the form, sent beside the file.
+  final Map<String, String> fields;
+}
+
 final http.Client _client = http.Client();
 
 /// Sends [request] over the network.
 Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(seconds: 30)}) async {
-  final call = http.Request(request.method, request.url)..headers.addAll(request.headers);
-  final Object? body = request.body;
-  if (body != null) {
-    call.headers.putIfAbsent('content-type', () => 'application/json; charset=utf-8');
-    call.body = body is String ? body : jsonEncode(body);
+  final Future<void>? stop = request.cancel?._done.future;
+  final Upload? upload = request.upload;
+  final http.BaseRequest call;
+  if (upload != null) {
+    call = _uploadOf(request, upload, stop);
+  } else {
+    final http.AbortableRequest plain = http.AbortableRequest(request.method, request.url, abortTrigger: stop)
+      ..headers.addAll(request.headers);
+    final Object? body = request.body;
+    if (body != null) {
+      plain.headers.putIfAbsent('content-type', () => 'application/json; charset=utf-8');
+      plain.body = body is String ? body : jsonEncode(body);
+    }
+    call = plain;
   }
   final http.Response response;
   try {
-    response = await http.Response.fromStream(await _client.send(call)).timeout(timeout);
+    // An upload takes as long as the file is large; only the wait for the
+    // answer after it is held to the timeout.
+    final Future<http.Response> answer = http.Response.fromStream(await _client.send(call));
+    response = upload == null ? await answer.timeout(timeout) : await answer;
+  } on http.RequestAbortedException {
+    throw const Cancelled();
   } on http.ClientException catch (error) {
     throw Offline(error);
   } on TimeoutException catch (error) {
@@ -135,6 +231,41 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
     }
   }
   return Reply(response.statusCode, decoded, response.headers);
+}
+
+/// The form request for [upload], which reports to `onProgress` as its
+/// bytes are handed to the connection.
+http.BaseRequest _uploadOf(Request request, Upload upload, Future<void>? stop) {
+  final String? kind = upload.contentType;
+  final http.MultipartRequest form = http.MultipartRequest(request.method, request.url)
+    ..fields.addAll(upload.fields)
+    ..files.add(
+      http.MultipartFile.fromBytes(
+        upload.field,
+        upload.bytes,
+        filename: upload.filename,
+        contentType: kind == null ? null : MediaType.parse(kind),
+      ),
+    );
+  final int total = form.contentLength;
+  final http.ByteStream parts = form.finalize();
+  final http.AbortableStreamedRequest call =
+      http.AbortableStreamedRequest(request.method, request.url, abortTrigger: stop)
+        ..headers.addAll(request.headers)
+        ..headers.addAll(form.headers)
+        ..contentLength = total;
+  int sent = 0;
+  parts.listen(
+    (List<int> chunk) {
+      call.sink.add(chunk);
+      sent += chunk.length;
+      request.onProgress?.call(total == 0 ? 1 : sent / total);
+    },
+    onError: call.sink.addError,
+    onDone: call.sink.close,
+    cancelOnError: true,
+  );
+  return call;
 }
 
 /// A server the app talks to. Create one with [api].
@@ -203,13 +334,22 @@ class Api {
   /// and [ServerError] for any other error.
   ///
   /// [headers] are added to this one request, over the api's own.
+  ///
+  /// With [cancel], calling it stops the request and this fails with
+  /// [Cancelled].
   Future<Reply> send(
     String method,
     String path, {
     Map<String, Object?>? query,
     Object? body,
     Map<String, String>? headers,
+    Cancel? cancel,
+    Upload? upload,
+    void Function(double sent)? onProgress,
   }) async {
+    if (cancel != null && cancel.isCancelled) {
+      throw const Cancelled();
+    }
     final request = Request(
       method,
       _url(path, query),
@@ -224,13 +364,23 @@ class Api {
           header.key.toLowerCase(): header.value,
       },
       body: body,
+      upload: upload,
+      cancel: cancel,
+      onProgress: onProgress,
     );
     final Transport? transport = _transport;
     final Reply reply;
     try {
-      reply = transport == null ? await overNetwork(request, timeout: timeout) : await transport(request);
+      final Future<Reply> answer = transport == null ? overNetwork(request, timeout: timeout) : transport(request);
+      // A stand-in does not know about cancelling, so the wait is ended here
+      // too; over the network the connection itself is closed as well.
+      reply = cancel == null ? await answer : await _unlessCancelled(answer, cancel);
     } on TimeoutException catch (error) {
       throw Offline(error);
+    }
+    if (upload != null && transport != null) {
+      // A stand-in takes the file at once.
+      onProgress?.call(1);
     }
     if (reply.status < 300) {
       return reply;
@@ -247,12 +397,69 @@ class Api {
     throw ServerError(reply.status, message, reply.body);
   }
 
+  /// The answer, or [Cancelled] if [cancel] is called first. Whichever comes
+  /// second is dropped without a trace.
+  static Future<Reply> _unlessCancelled(Future<Reply> answer, Cancel cancel) {
+    final Completer<Reply> first = Completer<Reply>();
+    answer.then(
+      (Reply reply) {
+        if (!first.isCompleted) {
+          first.complete(reply);
+        }
+      },
+      onError: (Object error, StackTrace stack) {
+        if (!first.isCompleted) {
+          first.completeError(error, stack);
+        }
+      },
+    );
+    cancel._done.future.then((_) {
+      if (!first.isCompleted) {
+        first.completeError(const Cancelled());
+      }
+    });
+    return first.future;
+  }
+
   T _read<T>(Reply reply, Shape<T>? shape) => shape == null ? reply.body as T : shape.fromJson(reply.body);
 
   /// Fetches [path] and reads the answer with [shape], or as plain JSON
   /// without one.
-  Future<T> get<T>(String path, {Map<String, Object?>? query, Shape<T>? shape, Map<String, String>? headers}) async =>
-      _read(await send('GET', path, query: query, headers: headers), shape);
+  Future<T> get<T>(
+    String path, {
+    Map<String, Object?>? query,
+    Shape<T>? shape,
+    Map<String, String>? headers,
+    Cancel? cancel,
+  }) async => _read(await send('GET', path, query: query, headers: headers, cancel: cancel), shape);
+
+  /// Sends a file to [path] as a form, and reads the answer with [shape].
+  ///
+  /// ```dart
+  /// final sent = state(0.0);
+  ///
+  /// final Photo photo = await server.upload(
+  ///   '/photos',
+  ///   Upload(bytes, filename: 'cat.jpg', contentType: 'image/jpeg', fields: {'album': 'pets'}),
+  ///   onProgress: sent.set,
+  ///   shape: photoShape,
+  /// );
+  /// ```
+  ///
+  /// [onProgress] is told how much has been sent, from 0 to 1, which a
+  /// screen can show by reading the state it sets. [cancel] stops the
+  /// upload. The api's timeout covers the wait for the answer, not the
+  /// sending, which takes as long as the file is large.
+  Future<T> upload<T>(
+    String path,
+    Upload file, {
+    String method = 'POST',
+    Map<String, Object?>? query,
+    Shape<T>? shape,
+    void Function(double sent)? onProgress,
+    Cancel? cancel,
+  }) async =>
+      _read(await send(method, path, query: query, upload: file, onProgress: onProgress, cancel: cancel), shape);
 
   /// Fetches one page of a list, for [paged].
   ///
@@ -292,23 +499,28 @@ class Api {
 
   /// Sends [body] with POST. Gives the answer read with [shape], or as
   /// plain JSON without one.
-  Future<T> post<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
-      _read(await send('POST', path, query: query, body: body), shape);
+  Future<T> post<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape, Cancel? cancel}) async =>
+      _read(await send('POST', path, query: query, body: body, cancel: cancel), shape);
 
   /// Sends a PUT to [path] with [body] as JSON, and reads the answer through
   /// [shape] when one is given.
-  Future<T> put<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
-      _read(await send('PUT', path, query: query, body: body), shape);
+  Future<T> put<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape, Cancel? cancel}) async =>
+      _read(await send('PUT', path, query: query, body: body, cancel: cancel), shape);
 
   /// Sends a PATCH to [path] with [body] as JSON, and reads the answer through
   /// [shape] when one is given.
-  Future<T> patch<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
-      _read(await send('PATCH', path, query: query, body: body), shape);
+  Future<T> patch<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape, Cancel? cancel}) async =>
+      _read(await send('PATCH', path, query: query, body: body, cancel: cancel), shape);
 
   /// Sends a DELETE to [path], and reads the answer through [shape] when one is
   /// given.
-  Future<T> delete<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
-      _read(await send('DELETE', path, query: query, body: body), shape);
+  Future<T> delete<T>(
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+    Shape<T>? shape,
+    Cancel? cancel,
+  }) async => _read(await send('DELETE', path, query: query, body: body, cancel: cancel), shape);
 }
 
 /// Declares a server the app talks to.
