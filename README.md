@@ -23,6 +23,13 @@ Featherline and with Riverpod, dio, go_router and Material, against the
 same tests: 111 lines against 606. Its README says what that does and does
 not show.
 
+## Moving an existing app
+
+[`MIGRATING.md`](MIGRATING.md) says how to move an app built with
+Riverpod, Bloc, dio, go_router and Material, one feature at a time, logic
+first. `dart run featherline_check:survey` sizes the work before you
+start.
+
 ## For AI agents
 
 [`packages/featherline/AGENTS.md`](packages/featherline/AGENTS.md) is the

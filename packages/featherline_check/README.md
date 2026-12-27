@@ -68,3 +68,15 @@ It changes nothing. The last line starts with `FEATHERLINE_DOCTOR` and
 holds the same as JSON, and the exit code is 1 when something is missing.
 The function behind it is `findPlatformProblems(folder)` in
 `package:featherline_check/doctor.dart`, for a test of your own.
+
+## Sizing a move from another stack
+
+```sh
+dart run featherline_check:survey
+```
+
+Run it in an existing Flutter app. It prints which of its packages
+Featherline replaces, how many providers, server calls and routes there
+are to move, and which Material widgets have no Featherline component
+yet. The counts come from the text of the code: a guide to the size of the
+work, not a proof. See `MIGRATING.md` at the root of the repository.
