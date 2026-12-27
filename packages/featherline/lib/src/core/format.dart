@@ -91,8 +91,59 @@ String formatNumber(num value, {int? decimals}) {
 
 /// An amount of money in [currency], a three-letter code such as `USD`,
 /// `MXN` or `EUR`, written as the language in effect writes it.
-String formatMoney(num amount, String currency) =>
-    NumberFormat.simpleCurrency(locale: _numberLocale(), name: currency).format(amount);
+///
+/// Several currencies share a symbol: US, Canadian and Mexican dollars are
+/// all written `$`. Where more than one of them can appear, pass
+/// `code: true` to add the code, as in `$1,234.50 MXN`.
+String formatMoney(num amount, String currency, {bool code = false}) {
+  final String written = NumberFormat.simpleCurrency(locale: _numberLocale(), name: currency).format(amount);
+  return code && !written.contains(currency) ? '$written $currency' : written;
+}
+
+/// A run of days from [start] to [end], both included. What a
+/// `DateRangeInput` holds.
+class DateRange {
+  /// The days from [start] to [end]. Times of day are dropped, and the two
+  /// are put in order.
+  DateRange(DateTime start, DateTime end)
+    : start = _dayOf(start.isAfter(end) ? end : start),
+      end = _dayOf(start.isAfter(end) ? start : end);
+
+  static DateTime _dayOf(DateTime moment) => DateTime(moment.year, moment.month, moment.day);
+
+  /// The first day.
+  final DateTime start;
+
+  /// The last day.
+  final DateTime end;
+
+  /// How many days the range covers: one when it starts and ends on the
+  /// same day.
+  int get days =>
+      DateTime.utc(end.year, end.month, end.day).difference(DateTime.utc(start.year, start.month, start.day)).inDays +
+      1;
+
+  /// Whether [moment] falls on one of the days.
+  bool contains(DateTime moment) {
+    final DateTime day = _dayOf(moment);
+    return !day.isBefore(start) && !day.isAfter(end);
+  }
+
+  @override
+  bool operator ==(Object other) => other is DateRange && other.start == start && other.end == end;
+
+  @override
+  int get hashCode => Object.hash(start, end);
+
+  @override
+  String toString() => '${start.toIso8601String().substring(0, 10)}/${end.toIso8601String().substring(0, 10)}';
+}
+
+/// A range of days as the language in effect writes dates, such as
+/// `Dec 24, 2026 – Dec 29, 2026`.
+String formatDateRange(DateRange range, {DateStyle style = DateStyle.medium}) => sameDay(range.start, range.end)
+    ? formatDate(range.start, style: style)
+    : '${formatDate(range.start, style: style)} \u2013 ${formatDate(range.end, style: style)}';
 
 /// A fraction as a percentage: 0.25 becomes 25%.
 String formatPercent(num fraction) => NumberFormat.percentPattern(_numberLocale()).format(fraction);

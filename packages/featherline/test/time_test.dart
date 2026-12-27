@@ -46,4 +46,39 @@ void main() {
     expect(hourFromTwelve(1, afternoon: true), 13);
     expect(hourFromTwelve(11, afternoon: true), 23);
   });
+
+  test('a range of days counts both ends and puts them in order', () {
+    final stay = DateRange(DateTime(2026, 12, 29, 15), DateTime(2026, 12, 24, 9));
+    expect(stay.start, DateTime(2026, 12, 24));
+    expect(stay.end, DateTime(2026, 12, 29));
+    expect(stay.days, 6);
+    expect(stay.contains(DateTime(2026, 12, 24)), true);
+    expect(stay.contains(DateTime(2026, 12, 29, 23, 59)), true);
+    expect(stay.contains(DateTime(2026, 12, 30)), false);
+    expect(DateRange(DateTime(2026, 3, 1), DateTime(2026, 3, 1)).days, 1);
+    expect(stay, DateRange(DateTime(2026, 12, 24), DateTime(2026, 12, 29)));
+    expect('$stay', '2026-12-24/2026-12-29');
+  });
+
+  test('a range crossing the day the clocks change still counts whole days', () {
+    expect(DateRange(DateTime(2026, 3, 7), DateTime(2026, 3, 9)).days, 3);
+    expect(DateRange(DateTime(2026, 10, 31), DateTime(2026, 11, 2)).days, 3);
+  });
+
+  test('a range is written as two dates, or one when it is a single day', () {
+    setLocale('en');
+    expect(
+      formatDateRange(DateRange(DateTime(2026, 12, 24), DateTime(2026, 12, 29))),
+      'Dec 24, 2026 \u2013 Dec 29, 2026',
+    );
+    expect(formatDateRange(DateRange(DateTime(2026, 12, 24), DateTime(2026, 12, 24))), 'Dec 24, 2026');
+  });
+
+  test('money can carry its currency code where a symbol is shared', () {
+    setLocale('en');
+    expect(formatMoney(1234.5, 'MXN'), r'$1,234.50');
+    expect(formatMoney(1234.5, 'MXN', code: true), r'$1,234.50 MXN');
+    expect(formatMoney(1234.5, 'USD', code: true), r'$1,234.50 USD');
+    expect(formatMoney(1234.5, 'EUR', code: true), '\u20ac1,234.50 EUR');
+  });
 }
