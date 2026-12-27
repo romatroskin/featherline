@@ -48,6 +48,30 @@ Choose(sort, label: texts().sortBy, options: {
 done or chosen. `Choose` shows a few options side by side with the
 chosen one marked, bound to state like `Input`.
 
+## A few choices side by side
+
+```dart
+final filter = state(IssueFilter.open);
+
+Segments(filter, label: texts().show, options: {
+  IssueFilter.open: texts().open,
+  IssueFilter.closed: texts().closed,
+  IssueFilter.all: texts().all,
+})
+```
+
+`Segments` puts the options in one row with the chosen one filled. The
+label is not shown; it is what a screen reader says before each option.
+It is the control for a filter over a list, and for tabs inside a page:
+
+```dart
+Segments(part, label: texts().section, options: {Part.about: texts().about, Part.reviews: texts().reviews}),
+switch (part()) { Part.about => aboutPart(), Part.reviews => reviewsPart() },
+```
+
+The options share the width equally. For more than four or five, or for
+long texts, use `Choose` or `Select`.
+
 For many options, a date or a time, see
 [Choosing from many, a date, or a time](choosing-from-many-a-date-or-a-time.md).
 For rules and sending, see [Forms](../state/forms.md).

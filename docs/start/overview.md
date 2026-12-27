@@ -21,7 +21,7 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 `validEmail`, `pattern`, `rule`.
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
-`Switch`, `Choose`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Scroll`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
+`Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Scroll`, `Tile`, `ListOf`, `Message`, `Spinner`, `Grid`,
 `Adaptive`, `Box`, `Icon`, `Image`. Your own are made with `Component`,
 `Pressable`, `Box` and `Style`. Also `Watch` for a narrow
 rebuild and `App` as the root.

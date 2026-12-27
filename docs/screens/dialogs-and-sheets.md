@@ -1,8 +1,6 @@
 # Dialogs and sheets
 
-Three functions that open something over the screen and answer when it
-closes. They are called from a control's `onTap`, or from logic; none
-needs a context.
+Functions that put something over the screen. They are called from a control's `onTap`; none needs a context.
 
 ## A question
 
@@ -26,6 +24,22 @@ await alert(texts().saved, detail: texts().youCanCloseThis);
 
 One button, OK. Use it sparingly: most things worth saying fit on the
 screen itself.
+
+## A toast
+
+```dart
+toast(texts().archived, action: texts().undo, onAction: () => restore(todo));
+```
+
+A line at the bottom of the screen that goes away by itself after a few
+seconds and does not stop the user. It is for something that already
+happened: saved, copied, archived. The optional button is usually Undo.
+A new toast replaces the one on screen, and a screen reader announces it
+when it appears.
+
+Something that went wrong and stays wrong does not belong in a toast,
+because it disappears: show that on the screen, where the user can act
+on it.
 
 ## A sheet
 

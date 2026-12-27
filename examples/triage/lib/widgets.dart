@@ -15,7 +15,8 @@ class Avatar extends Component {
   final double size;
 
   @override
-  Widget build() => Image(url, label: null, width: size, height: size, radius: size / 2);
+  Widget build() =>
+      Image(url, label: null, width: size, height: size, radius: size / 2);
 }
 
 /// A small rounded label in a fixed colour, with text that stays readable on
@@ -27,13 +28,20 @@ class Pill extends Component {
   final Color color;
 
   /// The text colour that reads best on [color].
-  static Color inkOn(Color color) =>
-      color.computeLuminance() > 0.45 ? const Color(0xFF1F2328) : const Color(0xFFFFFFFF);
+  static Color inkOn(Color color) => color.computeLuminance() > 0.45
+      ? const Color(0xFF1F2328)
+      : const Color(0xFFFFFFFF);
 
   @override
   Widget build() => Box(
     padding: .none,
-    style: Style(fill: Tint.color(color), ink: Tint.color(inkOn(color)), radius: 999, padX: .sm, padY: .xs),
+    style: Style(
+      fill: Tint.color(color),
+      ink: Tint.color(inkOn(color)),
+      radius: 999,
+      padX: .sm,
+      padY: .xs,
+    ),
     [Text(text, kind: .caption)],
   );
 }
@@ -45,8 +53,10 @@ class StatePill extends Component {
   final Issue issue;
 
   @override
-  Widget build() =>
-      Pill(issue.isOpen ? texts().open : texts().closed, issue.isOpen ? _openGreen : _closedPurple);
+  Widget build() => Pill(
+    issue.isOpen ? texts().open : texts().closed,
+    issue.isOpen ? _openGreen : _closedPurple,
+  );
 }
 
 /// A GitHub label in its own colour.
@@ -56,7 +66,10 @@ class LabelPill extends Component {
   final Label label;
 
   @override
-  Widget build() => Pill(label.name, Color(0xFF000000 | (int.tryParse(label.color, radix: 16) ?? 0x808080)));
+  Widget build() => Pill(
+    label.name,
+    Color(0xFF000000 | (int.tryParse(label.color, radix: 16) ?? 0x808080)),
+  );
 }
 
 const Color _openGreen = Color(0xFF1A7F37);
@@ -89,46 +102,4 @@ class UnreadDot extends Component {
     style: Style(fill: unread ? .primary : .none, radius: 999),
     const [SizedBox(width: 10, height: 10)],
   );
-}
-
-/// A row of choices where one is picked, like a segmented control. Bound to
-/// a piece of state.
-class Segments<T> extends Component {
-  const Segments(this.value, {super.key, required this.label, required this.options});
-
-  final Cell<T> value;
-
-  /// What screen readers announce for the group.
-  final String label;
-
-  /// Every option with the text to show for it.
-  final Map<T, String> options;
-
-  @override
-  Widget build() {
-    final T chosen = value();
-    return Row([
-      // Equal shares of the width, so a longer language still fits.
-      for (final MapEntry<T, String> option in options.entries)
-        Expanded(
-          child: Pressable(
-            label: '$label: ${option.value}',
-            onTap: () => value.set(option.key),
-            builder: (context, press) => Box(
-              padding: .none,
-              press: press.copyWith(selected: option.key == chosen),
-              style: const Style(
-                fill: .surface,
-                radius: 999,
-                padX: .sm,
-                padY: .sm,
-                selected: Style(fill: .primary, ink: .onPrimary),
-              ),
-              center: true,
-              [Text(option.value, maxLines: 1)],
-            ),
-          ),
-        ),
-    ]);
-  }
 }

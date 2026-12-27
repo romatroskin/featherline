@@ -437,9 +437,9 @@ flag), make it remember, and clear that between tests.
 
 `Page(title:, [...])`, `Column`, `Row`, `Grid`, `Box`, `Text(kind:)`,
 `Markdown`, `Input(field, label:)`, `Button(text, onTap:)`,
-`Check`, `Switch`, `Choose`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
+`Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
-`confirm`, `alert`, `sheet`. A disabled control is `onTap: null`.
+`confirm`, `alert`, `sheet`, `toast`. A disabled control is `onTap: null`.
 
 Arguments used most: `Page(title:, actions: [...], [children])`,
 `Input(field, label:, hint:, kind: .password)`, `Button(text, onTap:,
