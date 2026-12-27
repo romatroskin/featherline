@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A security problem
+    url: https://github.com/romatroskin/featherline/security/advisories/new
+    about: Report it privately, not in an issue. See SECURITY.md.
+  - name: The documentation
+    url: https://featherline.puffpuff.dev
+    about: The manual, the tutorial and the known gaps.

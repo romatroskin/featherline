@@ -1,0 +1,30 @@
+name: Something is missing
+description: A component, an option or a tool you needed and did not find.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What you were building
+      description: The screen or the behaviour, not the API you would like. A sketch or a picture helps.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What you did instead
+      description: The workaround, if you found one. If it meant reaching for raw Flutter, paste it.
+      render: dart
+  - type: textarea
+    id: shape
+    attributes:
+      label: How you would like to write it
+      description: Optional. The line of code you wished had worked.
+      render: dart
+  - type: checkboxes
+    id: read
+    attributes:
+      label: Before sending
+      options:
+        - label: I looked at the known gaps (https://featherline.puffpuff.dev/project/known-gaps/).
+          required: true

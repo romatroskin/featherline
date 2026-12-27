@@ -1,0 +1,31 @@
+name: The docs or the agent guide sent me wrong
+description: A page was wrong, unclear or silent, for a person or for an AI agent.
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page
+      placeholder: https://featherline.puffpuff.dev/state/forms/ or AGENTS.md, "Signing in"
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What it says, or does not say
+    validations:
+      required: true
+  - type: textarea
+    id: found
+    attributes:
+      label: What turned out to be true
+      description: What you, or the agent, had to read or try instead.
+  - type: dropdown
+    id: who
+    attributes:
+      label: Who was reading
+      options:
+        - A person
+        - An AI agent
+    validations:
+      required: true
