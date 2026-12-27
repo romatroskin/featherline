@@ -13,6 +13,7 @@ This repository holds the framework, its tools and an example app.
 | [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications: connects `notify` to the device. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: browse every screen and example at any device size, theme and text size. |
 | [`examples/todo`](examples/todo) | A todo app built with Featherline. |
+| [`site`](site) | The documentation site, built from the Markdown in this repository. |
 | [`DESIGN.md`](DESIGN.md) | Why the API looks the way it does. |
 | [`STATUS.md`](STATUS.md) | What is built, what has been run and what has not. |
 

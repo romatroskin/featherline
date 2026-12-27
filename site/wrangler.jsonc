@@ -1,0 +1,13 @@
+// Cloudflare Workers, serving the built site as static files. There is no
+// Worker code: Cloudflare serves ./dist directly.
+{
+  "name": "featherline-site",
+  "compatibility_date": "2026-12-01",
+  // The address the site is served at. Cloudflare creates the DNS record
+  // and the certificate when the zone puffpuff.dev is in the same account.
+  "routes": [{ "pattern": "featherline.puffpuff.dev", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

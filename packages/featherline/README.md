@@ -1013,7 +1013,7 @@ looks the way it does.
   both show as `$`.
 * Pull-to-refresh is a gesture only; there is no button for people who
   cannot perform it, except on an empty list.
-* No time picker and no range of dates.
+* No range of dates, and no field for a date and a time together.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.

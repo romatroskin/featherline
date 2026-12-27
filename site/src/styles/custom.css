@@ -1,0 +1,23 @@
+/* Featherline's colours over Starlight's defaults. */
+:root {
+  --sl-color-accent-low: #1b2550;
+  --sl-color-accent: #4f6bff;
+  --sl-color-accent-high: #c3ccff;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dfe4ff;
+  --sl-color-accent: #2f4de0;
+  --sl-color-accent-high: #1a2a80;
+}
+
+/* Tables of "before and after" are wide; let them scroll, not squeeze. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* The home page has no picture beside its title, so it needs less air. */
+.hero {
+  padding-block: clamp(1.5rem, 5vw, 3.5rem);
+}

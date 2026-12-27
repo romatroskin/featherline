@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.astro/
+.wrangler/
+# Generated from the repository's Markdown by tool/content.mjs.
+src/content/docs/
+# Written by tool/content.mjs from the agent guide.
+public/agents.md
+public/llms.txt
