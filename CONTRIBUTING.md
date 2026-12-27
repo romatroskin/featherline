@@ -99,3 +99,28 @@ They are gathered at release, and two pull requests never collide.
 The packages are formatted with `dart format packages`, at the width set in
 each package's `analysis_options.yaml`, and CI fails when they are not.
 pub.dev scores the published packages the same way.
+
+## Releasing
+
+A release is a version in a `pubspec.yaml`, its notes in the
+`CHANGELOG.md`, and a tag. Pushing the tag publishes the package.
+
+1. In a pull request: raise `version:` in the package's `pubspec.yaml`,
+   run `python3 tool/gather_changes.py` to move the waiting notes into
+   the changelogs, and put the new version's heading above them.
+2. Merge it, and wait for CI on `main`.
+3. Tag `main` and push the tag:
+
+   ```sh
+   git tag featherline-v0.3.2
+   git push origin featherline-v0.3.2
+   ```
+
+The tag is `<package>-v<version>`, and the `Publish` workflow refuses a
+tag whose version is not the one in the `pubspec.yaml`. Publish the
+framework first when another package needs its new version, and give
+pub.dev a few minutes before tagging the next.
+
+A package's first version cannot be published this way; that one is
+`dart pub publish` from a computer.
+

@@ -1,0 +1,61 @@
+name: Publish
+
+# Publishes one package to pub.dev when a tag named <package>-v<version>
+# is pushed, for example featherline-v0.3.2. No secret is stored: pub.dev
+# trusts a short-lived token that GitHub signs for this repository and
+# tag. Each package has to allow this once, in its Admin tab on pub.dev:
+#   Repository:  romatroskin/featherline
+#   Tag pattern: <package>-v{{version}}
+on:
+  push:
+    tags:
+      - 'featherline-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_check-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_notifications-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_plume-v[0-9]+.[0-9]+.[0-9]+'
+
+jobs:
+  publish:
+    name: Publish to pub.dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      id-token: write # lets GitHub sign the token pub.dev checks
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Find the package and check its version
+        id: package
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          name="${tag%-v*}"
+          version="${tag##*-v}"
+          declared="$(grep -m1 '^version:' "packages/$name/pubspec.yaml" | awk '{print $2}')"
+          if [ "$declared" != "$version" ]; then
+            echo "::error::The tag says $version but packages/$name/pubspec.yaml says $declared."
+            exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      # Sets up the signed token for pub.dev.
+      - uses: dart-lang/setup-dart@v1
+
+      # The packages need Flutter to resolve; its Dart is used from here on.
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+
+      - name: Get dependencies
+        run: flutter pub get
+
+      - name: Check the package is formatted and analyzes
+        working-directory: packages/${{ steps.package.outputs.name }}
+        run: |
+          dart format --output=none --set-exit-if-changed .
+          flutter analyze
+
+      - name: Publish
+        working-directory: packages/${{ steps.package.outputs.name }}
+        run: dart pub publish --force
