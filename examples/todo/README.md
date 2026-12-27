@@ -22,7 +22,9 @@ phone, to try by hand:
 | Notifications | Notify in 5 seconds, then leave the app | A notification appears; tapping it opens "Buy milk" |
 | Offline writes | Untick Server reachable, Send a change, tick it again | The change waits, then goes |
 
-The platform files this needs are in the repository: the permission lines
-in `ios/Podfile`, the camera text in `ios/Runner/Info.plist`, the
-notification delegate in `ios/Runner/AppDelegate.swift`, and desugaring and
-the receivers in the Android build and manifest.
+The platform files this needs are in the repository: the camera text in
+`ios/Runner/Info.plist`, the notification delegate in
+`ios/Runner/AppDelegate.swift`, and desugaring and the receivers in the
+Android build and manifest. The iOS project uses Swift packages, where the
+camera text is also what switches the camera permission on, so there is no
+`Podfile`.

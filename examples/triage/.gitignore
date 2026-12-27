@@ -1,2 +1,9 @@
 .fvm/
 .flutter-plugins-dependencies
+
+# Added by "flutter create ."; see the README.
+/ios/
+/android/
+.metadata
+/analysis_options.yaml
+/test/widget_test.dart
