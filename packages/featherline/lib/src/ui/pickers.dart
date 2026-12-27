@@ -198,7 +198,15 @@ class _Calendar extends StatefulWidget {
     required this.first,
     required this.last,
     required this.clearable,
+    this.range = false,
+    this.chosenEnd,
   });
+
+  /// Whether two days are picked, the ends of a range, instead of one.
+  final bool range;
+
+  /// The last day of the range chosen so far, when [range].
+  final DateTime? chosenEnd;
 
   final String label;
   final DateTime? chosen;
@@ -212,6 +220,34 @@ class _Calendar extends StatefulWidget {
 
 class _CalendarState extends State<_Calendar> {
   late DateTime _month = _startMonth();
+  late DateTime? _start = widget.chosen;
+  late DateTime? _end = widget.range ? widget.chosenEnd : null;
+
+  /// One day closes a calendar for a single date. For a range, the first
+  /// tap starts it and the second ends it, in whichever order they come.
+  void _pick(DateTime day) {
+    if (!widget.range) {
+      close(_Picked<DateTime?>(day));
+      return;
+    }
+    final DateTime? start = _start;
+    if (start == null || _end != null) {
+      setState(() {
+        _start = day;
+        _end = null;
+      });
+      return;
+    }
+    close(_Picked<DateRange?>(DateRange(start, day)));
+  }
+
+  bool _isEnd(DateTime day) => widget.range ? sameDay(day, _start) || sameDay(day, _end) : sameDay(day, widget.chosen);
+
+  bool _isBetween(DateTime day) {
+    final DateTime? start = _start;
+    final DateTime? end = _end;
+    return widget.range && start != null && end != null && day.isAfter(start) && day.isBefore(end);
+  }
 
   DateTime _startMonth() {
     DateTime show = widget.chosen ?? DateTime.now();
@@ -285,9 +321,10 @@ class _CalendarState extends State<_Calendar> {
                       ? const SizedBox(height: 48)
                       : _DayButton(
                           day: day,
-                          chosen: sameDay(day, widget.chosen),
+                          chosen: _isEnd(day),
+                          between: _isBetween(day),
                           today: sameDay(day, today),
-                          onTap: _allowed(day) ? () => close(_Picked<DateTime?>(day)) : null,
+                          onTap: _allowed(day) ? () => _pick(day) : null,
                         ),
                 ),
             ],
@@ -295,11 +332,191 @@ class _CalendarState extends State<_Calendar> {
         if (widget.clearable && widget.chosen != null)
           Padding(
             padding: EdgeInsets.only(top: tokens.size(.sm)),
-            child: Button(strings.clear, kind: .secondary, onTap: () => close(const _Picked<DateTime?>(null))),
+            child: Button(
+              strings.clear,
+              kind: .secondary,
+              onTap: () =>
+                  widget.range ? close(const _Picked<DateRange?>(null)) : close(const _Picked<DateTime?>(null)),
+            ),
           ),
       ],
     );
   }
+}
+
+/// A range of days, shown as a field that opens a calendar where the first
+/// tap starts the range and the second ends it. Bound to a piece of state
+/// that holds a [DateRange], or null while none is chosen.
+///
+/// ```dart
+/// final stay = state<DateRange?>(null);
+///
+/// DateRangeInput(stay, label: 'Stay', hint: 'Check-in to check-out')
+/// ```
+///
+/// The two taps can come in either order, and the same day twice gives a
+/// range of one day.
+class DateRangeInput extends StatelessWidget {
+  /// A field that opens a calendar and holds the range chosen.
+  const DateRangeInput(
+    this.value, {
+    super.key,
+    required this.label,
+    this.hint,
+    this.first,
+    this.last,
+    this.clearable = false,
+    this.enabled = true,
+    this.style,
+  });
+
+  /// The state holding the chosen range.
+  final Cell<DateRange?> value;
+
+  /// Shown above the field, and what a screen reader says.
+  final String label;
+
+  /// Shown in the field while no range is chosen.
+  final String? hint;
+
+  /// The earliest day that can be chosen.
+  final DateTime? first;
+
+  /// The latest day that can be chosen.
+  final DateTime? last;
+
+  /// Whether the calendar offers to clear the range.
+  final bool clearable;
+
+  /// Whether the field can be opened.
+  final bool enabled;
+
+  /// Changes to the look of this field only.
+  final Style? style;
+
+  Future<void> _open() async {
+    final DateRange? now = value.peek();
+    final _Picked<DateRange?>? picked = await sheet<_Picked<DateRange?>>(
+      () => _Calendar(
+        label: label,
+        chosen: now?.start,
+        chosenEnd: now?.end,
+        range: true,
+        first: first,
+        last: last,
+        clearable: clearable,
+      ),
+    );
+    if (picked != null) {
+      value.set(picked.value);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Watch(() {
+    final Cell<DateRange?> cell = value;
+    final DateRange? range = cell();
+    return _PickerField(
+      label: label,
+      text: range == null ? null : formatDateRange(range),
+      hint: hint,
+      error: cell is Field<DateRange?> ? cell.error : null,
+      onTap: enabled ? _open : null,
+      style: style,
+    );
+  });
+}
+
+/// A date and a time together, shown as one field that opens a calendar
+/// and then the time wheels. Bound to a piece of state that holds the
+/// moment, or null while none is chosen.
+///
+/// ```dart
+/// final starts = state<DateTime?>(null);
+///
+/// DateTimeInput(starts, label: 'Starts', step: 15)
+/// ```
+///
+/// Closing the calendar without a day, or the wheels without OK, leaves
+/// the value as it was.
+class DateTimeInput extends StatelessWidget {
+  /// A field that opens a calendar, then time wheels, and holds the moment
+  /// chosen.
+  const DateTimeInput(
+    this.value, {
+    super.key,
+    required this.label,
+    this.hint,
+    this.first,
+    this.last,
+    this.step = 5,
+    this.clearable = false,
+    this.enabled = true,
+    this.style,
+  }) : assert(step > 0 && step <= 30 && 60 % step == 0, 'step must divide an hour evenly: 1, 5, 10, 15, 20 or 30');
+
+  /// The state holding the chosen moment.
+  final Cell<DateTime?> value;
+
+  /// Shown above the field, and what a screen reader says.
+  final String label;
+
+  /// Shown in the field while nothing is chosen.
+  final String? hint;
+
+  /// The earliest day that can be chosen.
+  final DateTime? first;
+
+  /// The latest day that can be chosen.
+  final DateTime? last;
+
+  /// The minutes between the times on offer.
+  final int step;
+
+  /// Whether the calendar offers to clear the value.
+  final bool clearable;
+
+  /// Whether the field can be opened.
+  final bool enabled;
+
+  /// Changes to the look of this field only.
+  final Style? style;
+
+  Future<void> _open() async {
+    final DateTime? now = value.peek();
+    final _Picked<DateTime?>? day = await sheet<_Picked<DateTime?>>(
+      () => _Calendar(label: label, chosen: now, first: first, last: last, clearable: clearable),
+    );
+    if (day == null) {
+      return;
+    }
+    final DateTime? date = day.value;
+    if (date == null) {
+      value.set(null);
+      return;
+    }
+    final _Picked<Time?>? time = await sheet<_Picked<Time?>>(
+      () => _Clock(label: label, chosen: now == null ? null : Time.of(now), step: step, clearable: false),
+    );
+    final Time? picked = time?.value;
+    if (picked != null) {
+      value.set(picked.on(date));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Watch(() {
+    final Cell<DateTime?> cell = value;
+    final DateTime? moment = cell();
+    return _PickerField(
+      label: label,
+      text: moment == null ? null : formatDateTime(moment),
+      hint: hint,
+      error: cell is Field<DateTime?> ? cell.error : null,
+      onTap: enabled ? _open : null,
+      style: style,
+    );
+  });
 }
 
 /// A time of day, shown as a field that opens a choice of hour and minute.
@@ -615,7 +832,16 @@ class _WheelState extends State<_Wheel> {
 }
 
 class _DayButton extends StatelessWidget {
-  const _DayButton({required this.day, required this.chosen, required this.today, required this.onTap});
+  const _DayButton({
+    required this.day,
+    required this.chosen,
+    required this.today,
+    required this.onTap,
+    this.between = false,
+  });
+
+  /// Whether the day lies inside the chosen range, between its two ends.
+  final bool between;
 
   final DateTime day;
   final bool chosen;
@@ -635,7 +861,7 @@ class _DayButton extends StatelessWidget {
           child: DecoratedBox(
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: chosen ? tokens.primary : null,
+              color: chosen ? tokens.primary : (between ? tokens.primary.withValues(alpha: 0.16) : null),
               border: press.focused
                   ? Border.all(color: tokens.primary, width: 2)
                   : (today && !chosen ? Border.all(color: tokens.muted) : null),

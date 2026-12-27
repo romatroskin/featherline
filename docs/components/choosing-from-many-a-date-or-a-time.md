@@ -23,7 +23,25 @@ PM or to 24 as the language does. It holds a `Time`: an hour and a minute
 with no date. `opens.on(day)` puts it on a day, and `formatTimeOfDay`
 writes it for people.
 
-All three work with a form `field` and show its problem, and take
+## A range of days, and a day with a time
+
+```dart
+final stay = state<DateRange?>(null);
+final starts = state<DateTime?>(null);
+
+DateRangeInput(stay, label: 'Stay', hint: 'Check-in to check-out')
+DateTimeInput(starts, label: 'Starts', step: 15)
+```
+
+`DateRangeInput` opens the same calendar, where the first tap starts the
+range and the second ends it, in either order; the days between are
+tinted. It holds a `DateRange`, with `start`, `end`, `days` and
+`contains(moment)`, written for people by `formatDateRange`.
+
+`DateTimeInput` opens the calendar and then the time wheels, and holds
+one `DateTime`. Leaving either without choosing keeps what was there.
+
+All of these work with a form `field` and show its problem, and take
 `style:` on top of the app's input style.
 
 For a calendar of your own, the logic is in the core:

@@ -13,6 +13,7 @@ formatNumber(3.14159, decimals: 2) // 3.14
 formatMoney(1234.5, 'EUR')         // €1,234.50              ·  1.234,50 €
 formatPercent(0.25)                // 25%
 formatCompact(1234567)             // 1.23M
+formatDateRange(stay)              // Dec 24, 2026 – Dec 29, 2026
 ```
 
 They follow the language in effect, including regional differences
@@ -36,10 +37,14 @@ formatting data falls back to English.
 holds. `formatTimeOfDay(time)` writes it, and `time.on(day)` puts it on
 a date.
 
-## Limits
+## Currencies that share a symbol
 
-`formatMoney` writes the currency's symbol only, so US and Mexican
-dollars both show as `$`. Where the two can meet, write the code beside
-the amount yourself.
+US, Canadian and Mexican dollars are all written `$`. Where more than
+one can appear, add the code:
+
+```dart
+formatMoney(1234.5, 'MXN')               // $1,234.50
+formatMoney(1234.5, 'MXN', code: true)   // $1,234.50 MXN
+```
 
 Texts in several languages are covered in [Languages](languages.md).
