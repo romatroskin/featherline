@@ -16,7 +16,7 @@ body:
     validations:
       required: true
   - type: textarea
-    id: true
+    id: found
     attributes:
       label: What turned out to be true
       description: What you, or the agent, had to read or try instead.
