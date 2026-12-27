@@ -19,7 +19,7 @@ export default defineConfig({
       lastUpdated: false,
       pagefind: true,
       sidebar: [
-        { label: 'Start', items: ['start', 'tutorial', 'overview', 'project-structure'] },
+        { label: 'Start', items: ['start', 'tutorial', 'gallery', 'overview', 'project-structure'] },
         group('State and data', 'state'),
         group('Screens', 'screens'),
         group('Components', 'components'),

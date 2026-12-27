@@ -41,6 +41,14 @@ shows its loading, empty and failed states, is kept on the device for
 the next start, is fetched only while someone is signed in, and is
 forgotten at sign-out.
 
+<div align="center">
+<img src="site/public/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client" width="200">
+<img src="site/public/gallery/triage-issue.webp" alt="An issue written in Markdown" width="200">
+<img src="site/public/gallery/todo-invalid.webp" alt="A form with an error under its field" width="200">
+<br>
+<sub>The example apps, drawn from their screens' examples by one line of test code.</sub>
+</div>
+
 ## Why
 
 Featherline sits on Flutter's `widgets` layer and replaces what apps
