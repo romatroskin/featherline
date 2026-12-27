@@ -28,7 +28,7 @@ void main() {
     opened.clear();
     setLocale('en');
     addTearDown(() => setLocale(null));
-    final home = screen('/', () => Page(title: 'Orders', fullWidth: true, [body()]));
+    final home = screen('/', () => Page(title: 'Shop', fullWidth: true, [body()]));
     await tester.pumpWidget(App(home: home));
     await tester.pump(const Duration(milliseconds: 400));
   }
