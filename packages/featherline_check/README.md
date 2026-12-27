@@ -80,3 +80,24 @@ Featherline replaces, how many providers, server calls and routes there
 are to move, and which Material widgets have no Featherline component
 yet. The counts come from the text of the code: a guide to the size of the
 work, not a proof. See `MIGRATING.md` at the root of the repository.
+
+## Pictures of every screen
+
+```dart
+// test/pictures_test.dart
+import 'package:featherline_check/pictures.dart';
+import 'package:my_app/main.dart';
+
+void main() => pictureScreens(allScreens);
+```
+
+`flutter test test/pictures_test.dart` saves a picture of every example of
+every screen to `build/pictures`, with an `index.html` that shows them
+all. A reviewer, or an agent that has just built a screen, can then look
+at it without a device. Pass `dark:`, `sizes:` or `locales:` for more
+pictures of each example.
+
+The pictures are drawn by the test engine: the type is Roboto from the
+Flutter SDK unless the tokens name a family, pictures from the web are
+missing, and there is no status bar. Layout, colours and wrapping are as
+on a device.
