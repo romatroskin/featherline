@@ -55,7 +55,7 @@ Tokens.light.copyWith(
     button: Style(radius: 999, uppercase: true),           // every button
     secondaryButton: Style(fill: .none, border: .border),  // one kind
     input: Style(radius: 4),
-    tile: Style(padY: 16),
+    tile: Style(padY: .lg),
   ),
 )
 ```

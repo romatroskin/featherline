@@ -46,7 +46,7 @@ final home = screen('/', homeView, examples: [
   example('no books', [books.withValue(const [])]),
 ]);
 
-Widget homeView() => Page(title: 'Reading list', actions: [Button('Add', onTap: addBook.go())], [
+Widget homeView() => Page(title: 'Reading list', actions: [Button('Add', onTap: addBookScreen.go())], [
   Text('${unread()} to read', kind: .caption),
   ListOf(
     books(),
@@ -67,21 +67,30 @@ in place; the list has two.
 
 ## 3. A form
 
+The logic gains a field with its rules and a function that adds a book:
+
 ```dart
 // lib/books/books.dart
 final newTitle = field('', [required(), maxLength(120)]);
 
-final addForm = form([newTitle], submit: () async {
+void addBook(String title) {
   final int id = books().fold(0, (max, b) => b.id > max ? b.id : max) + 1;
-  books.set([...books(), Book(id, newTitle().trim(), false)]);
-  addForm.reset();
-  back();
-});
+  books.set([...books(), Book(id, title.trim(), false)]);
+}
 ```
+
+The form itself goes with the screen, because sending it ends by going
+back, and going somewhere is the screen's business:
 
 ```dart
 // lib/books/books_screens.dart
-final addBook = screen('/add', addBookView, examples: [
+final FormGroup addForm = form([newTitle], submit: () async {
+  addBook(newTitle());
+  addForm.reset();
+  back();
+});
+
+final addBookScreen = screen('/add', addBookView, examples: [
   example('blank', []),
   example('save empty', []).then([.tap('Save'), .see('Required')]),
 ]);
@@ -147,9 +156,9 @@ import 'package:featherline/featherline.dart';
 
 import 'books/books_screens.dart';
 
-final List<Screen> allScreens = [home, addBook, bookDetail];
+final List<Screen> allScreens = [home, addBookScreen, bookDetail];
 
-void main() => runApp(App(title: 'Reading list', home: home, screens: [addBook, bookDetail]));
+void main() => runApp(App(title: 'Reading list', home: home, screens: [addBookScreen, bookDetail]));
 ```
 
 ```dart
