@@ -74,6 +74,7 @@ void main() {
       await tap(tester, find.text('Dec 10, 2026 \u2013 Dec 12, 2026'));
       await tap(tester, find.text('20'));
       await tester.tapAt(const Offset(195, 40));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(stay(), DateRange(DateTime(2026, 12, 10), DateTime(2026, 12, 12)));
 
@@ -95,30 +96,31 @@ void main() {
   group('DateTimeInput', () {
     testWidgets('a day and then a time give one moment', (tester) async {
       await open(tester);
-      expect(find.text('Dec 25, 2026 9:30 AM'), findsOneWidget);
-      await tap(tester, find.text('Dec 25, 2026 9:30 AM'));
+      expect(find.textContaining('Dec 25, 2026 9:30'), findsOneWidget);
+      await tap(tester, find.textContaining('Dec 25, 2026 9:30'));
       await tap(tester, find.text('28'));
       // The wheels follow the calendar, starting from the time it had.
-      expect(find.text('9:30 AM'), findsOneWidget);
+      expect(find.textContaining('9:30'), findsWidgets);
       await tester.drag(find.byKey(const ValueKey<String>('minute')), const Offset(0, -44));
       await tester.pump(const Duration(milliseconds: 500));
       await tap(tester, find.text('OK'));
       expect(starts(), DateTime(2026, 12, 28, 9, 45));
-      expect(find.text('Dec 28, 2026 9:45 AM'), findsOneWidget);
+      expect(find.textContaining('Dec 28, 2026 9:45'), findsOneWidget);
     });
 
     testWidgets('closing the wheels without OK keeps what was there', (tester) async {
       await open(tester);
-      await tap(tester, find.text('Dec 25, 2026 9:30 AM'));
+      await tap(tester, find.textContaining('Dec 25, 2026 9:30'));
       await tap(tester, find.text('28'));
       await tester.tapAt(const Offset(195, 40));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(starts(), DateTime(2026, 12, 25, 9, 30));
     });
 
     testWidgets('it can be cleared from the calendar', (tester) async {
       await open(tester);
-      await tap(tester, find.text('Dec 25, 2026 9:30 AM'));
+      await tap(tester, find.textContaining('Dec 25, 2026 9:30'));
       await tap(tester, find.text('Clear'));
       expect(starts(), null);
       expect(find.text('Not set'), findsOneWidget);

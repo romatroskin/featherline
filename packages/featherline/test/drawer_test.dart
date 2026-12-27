@@ -57,6 +57,7 @@ void main() {
 
     await tap(tester, find.text('Menu'));
     await tester.tapAt(const Offset(380, 400));
+    await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('Places'), findsNothing);
     expect(picked, null);
