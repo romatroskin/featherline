@@ -85,6 +85,30 @@ or answer 401 to everything without a wrapper; a form's submit error
 cannot be set from an example; there is no documented way to submit a
 form from the keyboard.
 
+## A second run, on the fixed guides
+
+To test the fixes, a second fresh agent did the same task with the
+example apps off limits. It could open the framework's README and source
+only when stuck, and had to log each time.
+
+| | First run | Second run |
+|---|---|---|
+| Could read the example apps | yes, and leaned on them | no |
+| Time | 6 min 17 s | 3 min 35 s |
+| Tool calls | 28 | 13 |
+| App code after | 388 lines | 328 lines |
+| Lookups beyond the guides | an example for nearly every file | one: 40 lines of source |
+| Logic tests | 12 of 12, first run | 12 of 12, after one fix |
+| CI | passed first time | passed first time (3 screens, 68 cases, 17 pictures) |
+
+Its one lookup was how a stand-in route reads its request. Its one fix
+was a header name: names reach a stand-in in lower case, which the guide
+did not say. It also found two lines in the new sign-in recipe that did
+not compile cleanly. All three are now in the guide.
+
+Its verdict on whether the guides alone were enough: "No, but nearly."
+Its result is not kept in the repository; the first run's is.
+
 ## What this run does not show
 
 One small app, one run. The app had been written for the comparison, so
