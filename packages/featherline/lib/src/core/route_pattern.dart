@@ -10,8 +10,7 @@ class RoutePattern {
   final String pattern;
   final List<String> _segments;
 
-  static List<String> _split(String path) =>
-      path.split('/').where((String s) => s.isNotEmpty).toList(growable: false);
+  static List<String> _split(String path) => path.split('/').where((String s) => s.isNotEmpty).toList(growable: false);
 
   /// Names of the parameters, in order.
   List<String> get parameters => <String>[
@@ -73,9 +72,7 @@ T parseArgument<T>(String text) {
       'false' => false,
       _ => null,
     },
-    _ => throw ArgumentError(
-      'No built-in parser for $T. Pass parse: to the screen so links can open it.',
-    ),
+    _ => throw ArgumentError('No built-in parser for $T. Pass parse: to the screen so links can open it.'),
   };
   if (value == null) {
     throw FormatException('"$text" is not a valid $T.');

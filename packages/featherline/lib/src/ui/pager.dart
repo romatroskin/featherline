@@ -272,7 +272,10 @@ class _Arrow extends StatelessWidget {
             color: tokens.background.withValues(alpha: 0.9),
             border: press.focused ? Border.all(color: tokens.primary, width: 2) : Border.all(color: tokens.border),
           ),
-          child: SizedBox.square(dimension: 40, child: Center(child: Mark(kind, color: tokens.text))),
+          child: SizedBox.square(
+            dimension: 40,
+            child: Center(child: Mark(kind, color: tokens.text)),
+          ),
         ),
       ),
     );

@@ -125,8 +125,7 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
 
 /// A server the app talks to. Create one with [api].
 class Api {
-  Api._(this.base, this._headers, this.timeout, this._onUnauthorized, Transport? transport)
-    : _transport = transport;
+  Api._(this.base, this._headers, this.timeout, this._onUnauthorized, Transport? transport) : _transport = transport;
 
   /// The address every path is added to.
   final String base;
@@ -238,12 +237,8 @@ class Api {
 
   /// Fetches [path] and reads the answer with [shape], or as plain JSON
   /// without one.
-  Future<T> get<T>(
-    String path, {
-    Map<String, Object?>? query,
-    Shape<T>? shape,
-    Map<String, String>? headers,
-  }) async => _read(await send('GET', path, query: query, headers: headers), shape);
+  Future<T> get<T>(String path, {Map<String, Object?>? query, Shape<T>? shape, Map<String, String>? headers}) async =>
+      _read(await send('GET', path, query: query, headers: headers), shape);
 
   /// Fetches one page of a list, for [paged].
   ///
@@ -319,13 +314,8 @@ Api api(
   Duration timeout = const Duration(seconds: 30),
   void Function()? onUnauthorized,
   Transport? transport,
-}) => Api._(
-  base.endsWith('/') ? base.substring(0, base.length - 1) : base,
-  headers,
-  timeout,
-  onUnauthorized,
-  transport,
-);
+}) =>
+    Api._(base.endsWith('/') ? base.substring(0, base.length - 1) : base, headers, timeout, onUnauthorized, transport);
 
 /// What a stand-in route is given: the request, and the values of the
 /// `:name` parts of its path.

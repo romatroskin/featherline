@@ -265,9 +265,7 @@ class Resource<T> implements Readable<Async<T>>, Disposable {
       _inFlight = null;
       final Async<T> current = _state.peek();
       _state.set(
-        current.hasData
-            ? Failed<T>.keeping(error, stackTrace, current.data as T)
-            : Failed<T>(error, stackTrace),
+        current.hasData ? Failed<T>.keeping(error, stackTrace, current.data as T) : Failed<T>(error, stackTrace),
       );
       return;
     }

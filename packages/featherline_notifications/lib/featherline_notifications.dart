@@ -57,13 +57,8 @@ class DeviceNotifier implements Notifier {
       requestBadgePermission: false,
     );
     await _plugin.initialize(
-      settings: InitializationSettings(
-        android: AndroidInitializationSettings(androidIcon),
-        iOS: darwin,
-        macOS: darwin,
-      ),
-      onDidReceiveNotificationResponse: (NotificationResponse response) =>
-          noticeTapped(response.payload),
+      settings: InitializationSettings(android: AndroidInitializationSettings(androidIcon), iOS: darwin, macOS: darwin),
+      onDidReceiveNotificationResponse: (NotificationResponse response) => noticeTapped(response.payload),
     );
     final NotificationAppLaunchDetails? launch = await _plugin.getNotificationAppLaunchDetails();
     if (launch?.didNotificationLaunchApp ?? false) {
@@ -121,11 +116,7 @@ Future<bool> useDeviceNotifications({
   String channelName = 'Notifications',
 }) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final notifier = DeviceNotifier(
-    androidIcon: androidIcon,
-    channelId: channelId,
-    channelName: channelName,
-  );
+  final notifier = DeviceNotifier(androidIcon: androidIcon, channelId: channelId, channelName: channelName);
   try {
     await notifier.start();
   } catch (_) {

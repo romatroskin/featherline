@@ -9,10 +9,7 @@ void main() {
   final visits = stored('w.visits', 0);
   final home = screen(
     '/',
-    () => Page(title: 'Home', [
-      Text('Visits: ${visits()}'),
-      Button('Count', onTap: () => visits.update((n) => n + 1)),
-    ]),
+    () => Page(title: 'Home', [Text('Visits: ${visits()}'), Button('Count', onTap: () => visits.update((n) => n + 1))]),
   );
 
   tearDown(() {
@@ -20,12 +17,8 @@ void main() {
     useSecretStore(MemoryStore());
   });
 
-  testWidgets('the app restores saved state from the device and saves changes', (
-    WidgetTester tester,
-  ) async {
-    final device = InMemorySharedPreferencesAsync.withData(<String, Object>{
-      'featherline.w.visits': '41',
-    });
+  testWidgets('the app restores saved state from the device and saves changes', (WidgetTester tester) async {
+    final device = InMemorySharedPreferencesAsync.withData(<String, Object>{'featherline.w.visits': '41'});
     SharedPreferencesAsyncPlatform.instance = device;
 
     await tester.pumpWidget(App(home: home, store: DeviceStore()));
@@ -38,10 +31,7 @@ void main() {
     await tester.tap(find.text('Count'));
     await tester.pump();
     expect(find.text('Visits: 42'), findsOneWidget);
-    expect(
-      await device.getString('featherline.w.visits', const SharedPreferencesOptions()),
-      '42',
-    );
+    expect(await device.getString('featherline.w.visits', const SharedPreferencesOptions()), '42');
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
@@ -69,9 +59,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('under test the app keeps saved state in memory and shows at once', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('under test the app keeps saved state in memory and shows at once', (WidgetTester tester) async {
     await tester.pumpWidget(App(home: home));
     expect(find.text('Visits: 0'), findsOneWidget);
     await tester.tap(find.text('Count'));
@@ -81,17 +69,13 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a store given to the app supplies the starting values', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a store given to the app supplies the starting values', (WidgetTester tester) async {
     await tester.pumpWidget(App(home: home, store: MemoryStore({'w.visits': '7'})));
     expect(find.text('Visits: 7'), findsOneWidget);
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a secret is restored from protected storage, and clearing it signs out', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a secret is restored from protected storage, and clearing it signs out', (WidgetTester tester) async {
     FlutterSecureStorage.setMockInitialValues(<String, String>{'featherline.w.token': '"abc"'});
     final token = secret('w.token');
     final account = screen(

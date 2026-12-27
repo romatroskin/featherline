@@ -288,11 +288,7 @@ void main() {
     test('goes stale and refreshes in the background', () async {
       var now = DateTime(2026);
       var calls = 0;
-      final r = resource(
-        () async => ++calls,
-        staleAfter: const Duration(minutes: 5),
-        now: () => now,
-      );
+      final r = resource(() async => ++calls, staleAfter: const Duration(minutes: 5), now: () => now);
       r();
       await tick();
       expect(r.data, 1);
@@ -423,10 +419,13 @@ void main() {
     test('submit cannot run twice at once and disables its action', () async {
       final gate = Completer<void>();
       var runs = 0;
-      final f = form([field('x')], submit: () {
-        runs++;
-        return gate.future;
-      });
+      final f = form(
+        [field('x')],
+        submit: () {
+          runs++;
+          return gate.future;
+        },
+      );
       expect(f.action, isNotNull);
       final first = f.submit();
       expect(f.isSubmitting, true);
@@ -441,9 +440,12 @@ void main() {
 
     test('a failed submit is reported and can be retried', () async {
       var fail = true;
-      final f = form([field('x')], submit: () async {
-        if (fail) throw 'server said no';
-      });
+      final f = form(
+        [field('x')],
+        submit: () async {
+          if (fail) throw 'server said no';
+        },
+      );
       expect(await f.submit(), false);
       expect(f.submitError, 'server said no');
       expect(f.isSubmitting, false);

@@ -126,9 +126,7 @@ Shape<T> shape<T>(
       // Arguments missing at the end are left out so defaults apply, unless
       // their shape gives a value to a missing field.
       var count = names.length;
-      while (count > 0 &&
-          !_has(json, paths[count - 1]) &&
-          !(using[names[count - 1]]?.readsMissing ?? false)) {
+      while (count > 0 && !_has(json, paths[count - 1]) && !(using[names[count - 1]]?.readsMissing ?? false)) {
         count--;
       }
       final arguments = <Object?>[
@@ -213,7 +211,12 @@ Shape<List<T>> listOf<T>([Shape<T>? item]) => Shape<List<T>>(
     }
     return <T>[
       for (final Object? value in json)
-        if (item != null) item.fromJson(value) else if (value is T) value else throw FormatException('Expected $T in the list, got ${value.runtimeType}.'),
+        if (item != null)
+          item.fromJson(value)
+        else if (value is T)
+          value
+        else
+          throw FormatException('Expected $T in the list, got ${value.runtimeType}.'),
     ];
   },
 );

@@ -11,14 +11,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('page content is kept to the content width and centred on a wide screen', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('page content is kept to the content width and centred on a wide screen', (WidgetTester tester) async {
     final name = state('');
-    final home = screen(
-      '/',
-      () => Page(title: 'Form', [Input(name, label: 'Name'), Button('Save', onTap: () {})]),
-    );
+    final home = screen('/', () => Page(title: 'Form', [Input(name, label: 'Name'), Button('Save', onTap: () {})]));
 
     await pumpAt(tester, const Size(1200, 800), home);
     final Rect button = tester.getRect(find.text('Save'));
@@ -36,10 +31,7 @@ void main() {
   });
 
   testWidgets('fullWidth lets a page use the whole screen', (WidgetTester tester) async {
-    final home = screen(
-      '/',
-      () => Page(title: 'Wide', fullWidth: true, [Button('Save', onTap: () {})]),
-    );
+    final home = screen('/', () => Page(title: 'Wide', fullWidth: true, [Button('Save', onTap: () {})]));
     await pumpAt(tester, const Size(1200, 800), home);
     expect(tester.getSize(find.byType(Button)).width, closeTo(1200 - 32, 1));
   });
@@ -80,9 +72,7 @@ void main() {
     expect(tester.getRect(find.text('@ana-dev')).right, lessThanOrEqualTo(360));
   });
 
-  testWidgets('a row works at the trailing end of a tile, where width is not limited', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a row works at the trailing end of a tile, where width is not limited', (WidgetTester tester) async {
     final home = screen(
       '/',
       () => Page(title: 'Rows', [
@@ -99,7 +89,10 @@ void main() {
     final home = screen(
       '/',
       () => Page(title: 'Labels', [
-        Row(wrap: true, [for (final String label in <String>['documentation', 'good first issue', 'help wanted', 'bug']) Button(label, onTap: () {})]),
+        Row(wrap: true, [
+          for (final String label in <String>['documentation', 'good first issue', 'help wanted', 'bug'])
+            Button(label, onTap: () {}),
+        ]),
       ]),
     );
     await pumpAt(tester, const Size(320, 700), home);

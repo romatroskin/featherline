@@ -3,14 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:featherline/featherline.dart';
 
 void main() {
-  testWidgets('tapping the field opens the keyboard; typing and state stay in step', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('tapping the field opens the keyboard; typing and state stay in step', (WidgetTester tester) async {
     final query = state('');
-    final home = screen(
-      '/',
-      () => Page(title: 'Search', [Input(query, label: 'Search', hint: 'Find a todo')]),
-    );
+    final home = screen('/', () => Page(title: 'Search', [Input(query, label: 'Search', hint: 'Find a todo')]));
 
     await tester.pumpWidget(App(home: home));
     await tester.pump(const Duration(milliseconds: 400));

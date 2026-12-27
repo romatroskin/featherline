@@ -11,12 +11,7 @@ typedef Rule<T> = String? Function(T value);
 
 /// The default messages of the built-in rules, in one language.
 class RuleTexts {
-  const RuleTexts({
-    required this.required,
-    required this.atLeast,
-    required this.atMost,
-    required this.email,
-  });
+  const RuleTexts({required this.required, required this.atLeast, required this.atMost, required this.email});
 
   final String required;
   final String Function(int length) atLeast;
@@ -59,9 +54,7 @@ Rule<String> required([String? message]) =>
 /// Fails when the text is shorter than [length]. Empty text passes, so
 /// combine with [required] when the field must be filled in.
 Rule<String> minLength(int length, [String? message]) =>
-    (String value) => value.isNotEmpty && value.length < length
-    ? message ?? _texts().atLeast(length)
-    : null;
+    (String value) => value.isNotEmpty && value.length < length ? message ?? _texts().atLeast(length) : null;
 
 /// Fails when the text is longer than [length].
 Rule<String> maxLength(int length, [String? message]) =>
@@ -72,8 +65,7 @@ final RegExp _emailShape = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
 /// Fails when the text does not look like an email address. Empty text
 /// passes, so combine with [required] when the field must be filled in.
 Rule<String> validEmail([String? message]) =>
-    (String value) =>
-        value.isEmpty || _emailShape.hasMatch(value.trim()) ? null : message ?? _texts().email;
+    (String value) => value.isEmpty || _emailShape.hasMatch(value.trim()) ? null : message ?? _texts().email;
 
 /// Fails when the text does not match [shape]. Empty text passes.
 Rule<String> pattern(RegExp shape, String message) =>

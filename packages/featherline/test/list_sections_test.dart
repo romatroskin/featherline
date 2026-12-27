@@ -107,10 +107,7 @@ void main() {
   });
 
   testWidgets('items that are not sorted make a section each time the name changes', (WidgetTester tester) async {
-    await open(
-      tester,
-      () => ListOf<String>(const ['A one', 'B one', 'A two'], row, section: (String name) => name[0]),
-    );
+    await open(tester, () => ListOf<String>(const ['A one', 'B one', 'A two'], row, section: (String name) => name[0]));
     expect(find.text('A'), findsNWidgets(2));
     expect(find.text('B'), findsOneWidget);
   });

@@ -5,17 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:featherline/featherline.dart';
 
 void main() {
-  testWidgets('a paged list loads more near its end and starts over when pulled', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a paged list loads more near its end and starts over when pulled', (WidgetTester tester) async {
     final calls = <int>[];
     final feed = paged((int? cursor) async {
       final page = cursor ?? 1;
       calls.add(page);
-      return Chunk(
-        [for (var i = 0; i < 20; i++) 'Item $page-$i'],
-        next: page < 3 ? page + 1 : null,
-      );
+      return Chunk([for (var i = 0; i < 20; i++) 'Item $page-$i'], next: page < 3 ? page + 1 : null);
     });
     final home = screen('/', () => Page(title: 'Feed', [feed.list((String s) => Tile(s))]));
 
@@ -46,9 +41,7 @@ void main() {
     feed.dispose();
   });
 
-  testWidgets('a list that starts over with nothing to show is loading, not empty', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a list that starts over with nothing to show is loading, not empty', (WidgetTester tester) async {
     final filter = state('open');
     final closed = Completer<Chunk<String>>();
     final issues = paged<String, int>((int? cursor) {

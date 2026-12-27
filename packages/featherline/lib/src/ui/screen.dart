@@ -16,9 +16,7 @@ import 'style.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
-final GlobalKey<NavigatorState> _appNavigator = GlobalKey<NavigatorState>(
-  debugLabel: 'featherline',
-);
+final GlobalKey<NavigatorState> _appNavigator = GlobalKey<NavigatorState>(debugLabel: 'featherline');
 
 /// The navigator of the [Preview] on screen, when there is one. It takes
 /// over from the app's own navigator, so navigation started inside a preview
@@ -103,12 +101,7 @@ final class GoneStep extends Step {
 /// ones, and optionally a walk-through of [steps]. The check tool renders
 /// every example of every screen.
 class Example {
-  const Example(
-    this.name, {
-    this.overrides = const <Override>[],
-    this.arg,
-    this.steps = const <Step>[],
-  });
+  const Example(this.name, {this.overrides = const <Override>[], this.arg, this.steps = const <Step>[]});
 
   final String name;
   final List<Override> overrides;
@@ -254,8 +247,7 @@ final class Screen0 extends Screen {
   VoidCallback go() => open;
 
   @override
-  List<Example> get effectiveExamples =>
-      examples.isEmpty ? const <Example>[Example('default')] : examples;
+  List<Example> get effectiveExamples => examples.isEmpty ? const <Example>[Example('default')] : examples;
 
   @override
   Widget? _resolve(String location) => pattern.match(location) == null ? null : _view();
@@ -329,12 +321,7 @@ Widget _noBody() => const SizedBox.shrink();
 /// With [requires], the whole tabbed screen, bar included, is replaced by
 /// the guard's fallback while the condition does not hold: the usual way to
 /// put an app behind a sign-in.
-Screen0 tabs(
-  String path,
-  List<TabItem> items, {
-  List<Example> examples = const <Example>[],
-  Guard? requires,
-}) {
+Screen0 tabs(String path, List<TabItem> items, {List<Example> examples = const <Example>[], Guard? requires}) {
   assert(items.length >= 2, 'A tabbed screen needs at least two tabs.');
   final Screen0 host = Screen0._(path, _noBody, examples, requires, null);
   host._tabSet = _TabSet(List<TabItem>.unmodifiable(items));
@@ -381,7 +368,9 @@ class _TabsViewState extends State<_TabsView> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 bar,
-                Expanded(child: MediaQuery.removePadding(context: context, removeLeft: true, child: body)),
+                Expanded(
+                  child: MediaQuery.removePadding(context: context, removeLeft: true, child: body),
+                ),
               ],
             );
           }
@@ -389,7 +378,9 @@ class _TabsViewState extends State<_TabsView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               // The bar takes the bottom safe area, so the tab must not.
-              Expanded(child: MediaQuery.removePadding(context: context, removeBottom: true, child: body)),
+              Expanded(
+                child: MediaQuery.removePadding(context: context, removeBottom: true, child: body),
+              ),
               bar,
             ],
           );
@@ -440,37 +431,37 @@ class _TabBar extends StatelessWidget {
     final Color ink = selected ? tokens.primary : tokens.muted;
     final IconData? icon = item.icon;
     return fc.Pressable(
-        label: label,
-        selected: selected,
-        onTap: () => tabSet.index.set(i),
-        builder: (BuildContext context, Press press) => DecoratedBox(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(tokens.radius),
-            border: tokens.focusRing(press.focused),
-          ),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 56),
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: tokens.size(.xs), vertical: tokens.size(.xs)),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  if (icon != null) Icon(icon, size: 24, color: ink),
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: tokens
-                        .textStyle(.caption)
-                        .copyWith(color: ink, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
-                  ),
-                ],
-              ),
+      label: label,
+      selected: selected,
+      onTap: () => tabSet.index.set(i),
+      builder: (BuildContext context, Press press) => DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(tokens.radius),
+          border: tokens.focusRing(press.focused),
+        ),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: tokens.size(.xs), vertical: tokens.size(.xs)),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                if (icon != null) Icon(icon, size: 24, color: ink),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: tokens
+                      .textStyle(.caption)
+                      .copyWith(color: ink, fontWeight: selected ? FontWeight.w700 : FontWeight.w500),
+                ),
+              ],
             ),
           ),
         ),
+      ),
     );
   }
 }
@@ -651,10 +642,7 @@ final class Screen1<A> extends Screen {
     this._fromPath,
     this._toPath,
   ) : super._() {
-    assert(
-      (_fromPath == null) == (_toPath == null),
-      'Give both fromPath and toPath, or neither: $path',
-    );
+    assert((_fromPath == null) == (_toPath == null), 'Give both fromPath and toPath, or neither: $path');
     assert(
       pattern.parameters.length == 1 || _fromPath != null,
       'A path with several parameters, like "$path", needs fromPath and toPath to turn them '
@@ -698,17 +686,13 @@ final class Screen1<A> extends Screen {
 
   Widget? _besideView() {
     final List<A> current = _beside();
-    return current.isEmpty
-        ? null
-        : KeyedSubtree(key: ValueKey<A>(current.first), child: _view(current.first));
+    return current.isEmpty ? null : KeyedSubtree(key: ValueKey<A>(current.first), child: _view(current.first));
   }
 
   String _location(A arg) {
     final Map<String, String> Function(A arg)? toPath = _toPath;
     return pattern.fill(
-      toPath != null
-          ? toPath(arg)
-          : <String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'},
+      toPath != null ? toPath(arg) : <String, String>{pattern.parameters.single: _format?.call(arg) ?? '$arg'},
     );
   }
 
@@ -905,10 +889,7 @@ class _SplitState extends State<_Split> {
                     ColoredBox(
                       color: tokens.background,
                       child: Center(
-                        child: Text(
-                          FeatherlineStrings.of(context).nothingSelected,
-                          style: tokens.textStyle(.caption),
-                        ),
+                        child: Text(FeatherlineStrings.of(context).nothingSelected, style: tokens.textStyle(.caption)),
                       ),
                     ),
               ),
@@ -1004,8 +985,7 @@ class _AppState extends State<App> {
   void initState() {
     super.initState();
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
-    final PermissionGate? permissions =
-        widget.permissions ?? (onDevice ? const DevicePermissions() : null);
+    final PermissionGate? permissions = widget.permissions ?? (onDevice ? const DevicePermissions() : null);
     if (permissions != null) {
       usePermissions(permissions);
     }
@@ -1036,9 +1016,7 @@ class _AppState extends State<App> {
     }
     Future.wait(opening).then((List<bool> opened) {
       if (opened.contains(false)) {
-        debugPrint(
-          'Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}',
-        );
+        debugPrint('Featherline: could not open storage; saved state stays in memory. ${storeError.peek()}');
       }
       // Writes left waiting by the last run can go out now.
       outbox.flush();
@@ -1200,11 +1178,7 @@ class _PreviewState extends State<Preview> {
             media = media.copyWith(textScaler: TextScaler.linear(textScale));
           }
           if (widget.framed) {
-            media = media.copyWith(
-              padding: EdgeInsets.zero,
-              viewPadding: EdgeInsets.zero,
-              viewInsets: EdgeInsets.zero,
-            );
+            media = media.copyWith(padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero, viewInsets: EdgeInsets.zero);
           }
           return MediaQuery(
             data: media,

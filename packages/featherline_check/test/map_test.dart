@@ -39,11 +39,14 @@ Widget detailView(int id) {
 
   test('screens with their paths, views, examples and guards', () {
     final AppMap map = mapApp(app.path);
-    expect(map.screens.map((MappedScreen s) => '${s.name} ${s.path} ${s.view} ${s.examples} ${s.guard} ${s.line}'), <String>[
-      'home / homeView [loaded, empty] null 1',
-      'detail /todos/:id detailView [open] signedIn 2',
-      'bare /bare null [] null 4',
-    ]);
+    expect(
+      map.screens.map((MappedScreen s) => '${s.name} ${s.path} ${s.view} ${s.examples} ${s.guard} ${s.line}'),
+      <String>[
+        'home / homeView [loaded, empty] null 1',
+        'detail /todos/:id detailView [open] signedIn 2',
+        'bare /bare null [] null 4',
+      ],
+    );
   });
 
   test('state with how long each piece lives', () {

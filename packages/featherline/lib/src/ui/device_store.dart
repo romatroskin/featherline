@@ -20,9 +20,7 @@ class DeviceStore implements Store {
 
   @override
   Future<void> load() async {
-    _preferences = await SharedPreferencesWithCache.create(
-      cacheOptions: const SharedPreferencesWithCacheOptions(),
-    );
+    _preferences = await SharedPreferencesWithCache.create(cacheOptions: const SharedPreferencesWithCacheOptions());
   }
 
   @override
@@ -36,8 +34,7 @@ class DeviceStore implements Store {
   }
 
   @override
-  Future<void> write(String key, String value) async =>
-      _preferences?.setString('$prefix$key', value);
+  Future<void> write(String key, String value) async => _preferences?.setString('$prefix$key', value);
 
   @override
   Future<void> delete(String key) async => _preferences?.remove('$prefix$key');

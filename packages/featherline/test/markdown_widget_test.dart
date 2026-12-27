@@ -36,7 +36,9 @@ Future<void> show(WidgetTester tester, Widget child, {double width = 390}) async
   await tester.pumpWidget(
     Preview(
       tokens: Tokens.light,
-      child: fl.SingleChildScrollView(child: fl.Padding(padding: const fl.EdgeInsets.all(16), child: child)),
+      child: fl.SingleChildScrollView(
+        child: fl.Padding(padding: const fl.EdgeInsets.all(16), child: child),
+      ),
     ),
   );
   await tester.pump(const Duration(milliseconds: 400));
@@ -80,14 +82,8 @@ void main() {
     await show(tester, Markdown(sample, onLink: (_) {}));
     expect(tester.getSemantics(find.textContaining('What changed', findRichText: true)), isSemantics(isHeader: true));
     expect(find.semantics.byPredicate((node) => node.flagsCollection.isLink), findsOne);
-    expect(
-      find.semantics.byPredicate((node) => node.flagsCollection.isChecked == CheckedState.isTrue),
-      findsOne,
-    );
-    expect(
-      find.semantics.byPredicate((node) => node.flagsCollection.isChecked == CheckedState.isFalse),
-      findsOne,
-    );
+    expect(find.semantics.byPredicate((node) => node.flagsCollection.isChecked == CheckedState.isTrue), findsOne);
+    expect(find.semantics.byPredicate((node) => node.flagsCollection.isChecked == CheckedState.isFalse), findsOne);
     await tester.pumpWidget(const SizedBox.shrink());
     semantics.dispose();
   });

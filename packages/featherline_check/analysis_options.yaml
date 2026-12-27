@@ -1,0 +1,9 @@
+# Kept in the package, not only at the repository root, because pub.dev
+# formats and scores the published package by this file.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+
+formatter:
+  page_width: 120

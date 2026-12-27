@@ -1,5 +1,6 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show AnimatedContainer, BoxDecoration, BorderRadius, ColoredBox, DecoratedBox, Size;
+import 'package:flutter/widgets.dart'
+    show AnimatedContainer, BoxDecoration, BorderRadius, ColoredBox, DecoratedBox, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -8,20 +9,27 @@ void main() {
     tester.view.physicalSize = const Size(390, 700);
     addTearDown(tester.view.reset);
     final home = screen('/', () => Page(title: 'Styles', [body()]));
-    await tester.pumpWidget(App(home: home, light: styles == null ? Tokens.light : Tokens.light.copyWith(styles: styles)));
+    await tester.pumpWidget(
+      App(
+        home: home,
+        light: styles == null ? Tokens.light : Tokens.light.copyWith(styles: styles),
+      ),
+    );
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  BoxDecoration boxOf(WidgetTester tester, Finder inside) => tester
-      .widget<AnimatedContainer>(find.descendant(of: inside, matching: find.byType(AnimatedContainer)).first)
-      .decoration! as BoxDecoration;
+  BoxDecoration boxOf(WidgetTester tester, Finder inside) =>
+      tester
+              .widget<AnimatedContainer>(find.descendant(of: inside, matching: find.byType(AnimatedContainer)).first)
+              .decoration!
+          as BoxDecoration;
 
   group('Check', () {
     testWidgets('looks as before when nothing is said', (WidgetTester tester) async {
-      await open(tester, () => Column([
-        Check(true, label: 'On', onChanged: (_) {}),
-        Check(false, label: 'Off', onChanged: (_) {}),
-      ]));
+      await open(
+        tester,
+        () => Column([Check(true, label: 'On', onChanged: (_) {}), Check(false, label: 'Off', onChanged: (_) {})]),
+      );
       expect(boxOf(tester, find.byType(Check).first).color, Tokens.light.primary);
       expect(boxOf(tester, find.byType(Check).last).color, Tokens.light.background);
       expect(boxOf(tester, find.byType(Check).first).borderRadius, BorderRadius.circular(6));
@@ -32,9 +40,19 @@ void main() {
         tester,
         () => Column([
           Check(true, label: 'App', onChanged: (_) {}),
-          Check(true, label: 'Own', onChanged: (_) {}, style: const Style(selected: Style(fill: .text))),
+          Check(
+            true,
+            label: 'Own',
+            onChanged: (_) {},
+            style: const Style(selected: Style(fill: .text)),
+          ),
         ]),
-        styles: const Styles(check: Style(radius: 12, selected: Style(fill: .danger, border: .danger))),
+        styles: const Styles(
+          check: Style(
+            radius: 12,
+            selected: Style(fill: .danger, border: .danger),
+          ),
+        ),
       );
       expect(boxOf(tester, find.byType(Check).first).color, Tokens.light.danger);
       expect(boxOf(tester, find.byType(Check).first).borderRadius, BorderRadius.circular(12));
@@ -46,11 +64,19 @@ void main() {
 
   group('Switch', () {
     testWidgets('looks as before when nothing is said, and takes a style', (WidgetTester tester) async {
-      await open(tester, () => Column([
-        Switch(true, label: 'On', onChanged: (_) {}),
-        Switch(false, label: 'Off', onChanged: (_) {}),
-        Switch(true, label: 'Own', onChanged: (_) {}, style: const Style(selected: Style(fill: .danger))),
-      ]));
+      await open(
+        tester,
+        () => Column([
+          Switch(true, label: 'On', onChanged: (_) {}),
+          Switch(false, label: 'Off', onChanged: (_) {}),
+          Switch(
+            true,
+            label: 'Own',
+            onChanged: (_) {},
+            style: const Style(selected: Style(fill: .danger)),
+          ),
+        ]),
+      );
       expect(boxOf(tester, find.byType(Switch).at(0)).color, Tokens.light.primary);
       expect(boxOf(tester, find.byType(Switch).at(1)).color, Tokens.light.surface);
       expect(boxOf(tester, find.byType(Switch).at(2)).color, Tokens.light.danger);
@@ -59,8 +85,7 @@ void main() {
   });
 
   group('Tile', () {
-    Finder dressing(String title) =>
-        find.ancestor(of: find.text(title), matching: find.byType(DecoratedBox)).first;
+    Finder dressing(String title) => find.ancestor(of: find.text(title), matching: find.byType(DecoratedBox)).first;
 
     testWidgets('a plain row has nothing around it, a selected one is highlighted as before', (
       WidgetTester tester,
@@ -80,7 +105,13 @@ void main() {
         tester,
         () => Column([const Tile('Card'), const Tile('Chosen card', selected: true)]),
         styles: const Styles(
-          tile: Style(fill: .surface, border: .border, radius: 14, padX: .md, selected: Style(fill: .primary)),
+          tile: Style(
+            fill: .surface,
+            border: .border,
+            radius: 14,
+            padX: .md,
+            selected: Style(fill: .primary),
+          ),
         ),
       );
       final BoxDecoration card = tester.widget<DecoratedBox>(dressing('Card')).decoration as BoxDecoration;
@@ -97,10 +128,18 @@ void main() {
     testWidgets('takes a background and the space at its sides from the app\'s style', (WidgetTester tester) async {
       await open(tester, () => const Text('Hello'));
       final double before = tester.getTopLeft(find.text('Hello')).dx;
-      await open(tester, () => const Text('Hello'), styles: const Styles(page: Style(fill: .surface, padX: .xl)));
+      await open(
+        tester,
+        () => const Text('Hello'),
+        styles: const Styles(
+          page: Style(fill: .surface, padX: .xl),
+        ),
+      );
       expect(tester.getTopLeft(find.text('Hello')).dx, greaterThan(before));
       expect(
-        tester.widget<ColoredBox>(find.descendant(of: find.byType(Page), matching: find.byType(ColoredBox)).first).color,
+        tester
+            .widget<ColoredBox>(find.descendant(of: find.byType(Page), matching: find.byType(ColoredBox)).first)
+            .color,
         Tokens.light.surface,
       );
     });

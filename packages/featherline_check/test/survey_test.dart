@@ -112,7 +112,8 @@ void later() => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Tex
     final String report = surveyReport(survey);
     expect(report, startsWith('FEATHERLINE_SURVEY {'));
     expect(report.contains('\n'), false);
-    final Map<String, Object?> json = jsonDecode(report.substring('FEATHERLINE_SURVEY '.length)) as Map<String, Object?>;
+    final Map<String, Object?> json =
+        jsonDecode(report.substring('FEATHERLINE_SURVEY '.length)) as Map<String, Object?>;
     expect(json['missing'], <String, Object?>{'Stepper': 1});
     final String text = describeSurvey(survey);
     expect(text, contains('Packages that go'));

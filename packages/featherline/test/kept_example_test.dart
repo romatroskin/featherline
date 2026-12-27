@@ -22,8 +22,12 @@ void main() {
     '/',
     weatherView,
     examples: [
-      example('sunny', [kept<Weather>('weather', (w) => [w.now.withData('Sunny, 24 degrees')])]),
-      example('failed', [kept<Weather>('weather', (w) => [w.now.failing('No connection')])]),
+      example('sunny', [
+        kept<Weather>('weather', (w) => [w.now.withData('Sunny, 24 degrees')]),
+      ]),
+      example('failed', [
+        kept<Weather>('weather', (w) => [w.now.failing('No connection')]),
+      ]),
       example('untouched'),
     ],
   );
@@ -43,9 +47,7 @@ void main() {
     }
   }
 
-  testWidgets('an example puts state the screen makes for itself into the state it names', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('an example puts state the screen makes for itself into the state it names', (WidgetTester tester) async {
     final Example sunny = home.examples[0];
     await show(tester, sunny);
     expect(find.text('Sunny, 24 degrees'), findsOneWidget);

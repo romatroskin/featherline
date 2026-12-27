@@ -224,13 +224,7 @@ Stored<T> storedState<T>(
     }
     return existing;
   }
-  final cell = Stored<T>._(
-    _plain,
-    key,
-    initial,
-    toJson ?? (T value) => value,
-    fromJson ?? (Object? json) => json as T,
-  );
+  final cell = Stored<T>._(_plain, key, initial, toJson ?? (T value) => value, fromJson ?? (Object? json) => json as T);
   _plain.cells[key] = cell;
   return cell;
 }

@@ -40,11 +40,9 @@ class FeatherlineStrings {
   /// The field that narrows a long list of options.
   final String search;
 
-
   /// The arrows of a pager, for a screen reader.
   final String previous;
   final String next;
-
 
   /// The buttons of a calendar.
   final String previousMonth;
@@ -53,13 +51,11 @@ class FeatherlineStrings {
   /// The button that empties a field that holds a choice.
   final String clear;
 
-
   /// The actions in the menu over selected text.
   final String cut;
   final String copy;
   final String paste;
   final String selectAll;
-
 
   /// The button that declines a question.
   final String cancel;
@@ -136,10 +132,7 @@ class FeatherlineStrings {
   );
 
   /// The built-in languages.
-  static const Map<String, FeatherlineStrings> builtIn = <String, FeatherlineStrings>{
-    'en': en,
-    'es': es,
-  };
+  static const Map<String, FeatherlineStrings> builtIn = <String, FeatherlineStrings>{'en': en, 'es': es};
 
   /// The component texts for the language in effect at [context].
   static FeatherlineStrings of(BuildContext context) =>
@@ -156,8 +149,7 @@ class LocaleScope extends InheritedWidget {
   final FeatherlineStrings strings;
 
   @override
-  bool updateShouldNotify(LocaleScope oldWidget) =>
-      locale != oldWidget.locale || strings != oldWidget.strings;
+  bool updateShouldNotify(LocaleScope oldWidget) => locale != oldWidget.locale || strings != oldWidget.strings;
 }
 
 /// Follows the language in effect: provides the component texts for it and
@@ -202,8 +194,7 @@ class SystemLocaleSync extends StatefulWidget {
 }
 
 class _SystemLocaleSyncState extends State<SystemLocaleSync> with WidgetsBindingObserver {
-  void _read() =>
-      setSystemLocale(WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag());
+  void _read() => setSystemLocale(WidgetsBinding.instance.platformDispatcher.locale.toLanguageTag());
 
   @override
   void initState() {

@@ -30,9 +30,7 @@ void main() {
     useStore(MemoryStore());
   });
 
-  testWidgets('a write made without a connection goes out when the app returns', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a write made without a connection goes out when the app returns', (WidgetTester tester) async {
     await tester.pumpWidget(App(home: notes, store: MemoryStore()));
     await tester.pump();
     expect(find.text('All saved'), findsOneWidget);
@@ -62,9 +60,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a write left waiting by the last run goes out at the next start', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a write left waiting by the last run goes out at the next start', (WidgetTester tester) async {
     online = true;
     final store = MemoryStore({'_outbox': '[{"id":1,"name":"w.save","value":"from last time"}]'});
     await tester.pumpWidget(App(home: notes, store: store));

@@ -101,8 +101,7 @@ class Localized<T> implements Readable<T> {
 /// A function is evaluated each time it is read, so editing a text shows on
 /// hot reload. The same map kept in a `final` (see [localized]) is built
 /// once and needs a restart to change.
-T byLanguage<T>(Map<String, T> byLocale, {String fallback = 'en'}) =>
-    Localized<T>(byLocale, fallback: fallback)();
+T byLanguage<T>(Map<String, T> byLocale, {String fallback = 'en'}) => Localized<T>(byLocale, fallback: fallback)();
 
 /// Declares a value per language. Usually the value is a class holding the
 /// app's texts, so a missing translation is a compile error and every use

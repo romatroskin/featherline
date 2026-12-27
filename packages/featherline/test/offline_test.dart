@@ -19,16 +19,12 @@ void main() {
     }
     sent.add(name);
   });
-  final count = queued(
-    't.count',
-    (int n) async {
-      if (n < 0) {
-        throw ArgumentError('negative');
-      }
-      sent.add('count $n');
-    },
-    rejectIf: (error) => error is ArgumentError,
-  );
+  final count = queued('t.count', (int n) async {
+    if (n < 0) {
+      throw ArgumentError('negative');
+    }
+    sent.add('count $n');
+  }, rejectIf: (error) => error is ArgumentError);
   final volume = queued(
     't.volume',
     (String change) async {
@@ -234,7 +230,11 @@ void main() {
     test('show the last value at the next start, also when loading fails', () async {
       final store = MemoryStore();
       await openStore(store);
-      final first = resource(() async => ['a', 'b'], cache: 't.list', fromJson: (json) => (json! as List<Object?>).cast<String>());
+      final first = resource(
+        () async => ['a', 'b'],
+        cache: 't.list',
+        fromJson: (json) => (json! as List<Object?>).cast<String>(),
+      );
       first();
       await settle();
       expect(first.data, ['a', 'b']);
@@ -269,7 +269,11 @@ void main() {
 
     test('keep local changes while writes wait, then load again', () async {
       var server = ['a'];
-      final list = resource(() async => server, cache: 't.sync', fromJson: (json) => (json! as List<Object?>).cast<String>());
+      final list = resource(
+        () async => server,
+        cache: 't.sync',
+        fromJson: (json) => (json! as List<Object?>).cast<String>(),
+      );
       list();
       await settle();
 

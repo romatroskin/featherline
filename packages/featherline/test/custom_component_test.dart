@@ -1,7 +1,6 @@
 import 'package:featherline/featherline.dart';
 import 'package:flutter/rendering.dart' show RenderParagraph;
-import 'package:flutter/widgets.dart'
-    show AnimatedContainer, Border, BorderRadius, BoxDecoration, LinearGradient, Size;
+import 'package:flutter/widgets.dart' show AnimatedContainer, Border, BorderRadius, BoxDecoration, LinearGradient, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A component written the way an app would write one.
@@ -17,7 +16,10 @@ class Chip extends Component {
     onTap: onTap,
     builder: (context, press) => Box(
       press: press,
-      style: const Style(radius: 999, hovered: Style(fill: .primary, ink: .onPrimary)),
+      style: const Style(
+        radius: 999,
+        hovered: Style(fill: .primary, ink: .onPrimary),
+      ),
       [Text(label, kind: .caption)],
     ),
   );
@@ -39,16 +41,14 @@ class Counter extends Component {
   }
 }
 
-BoxDecoration decorationIn(WidgetTester tester, Finder within) => tester
-    .widget<AnimatedContainer>(
-      find.descendant(of: within, matching: find.byType(AnimatedContainer)).first,
-    )
-    .decoration! as BoxDecoration;
+BoxDecoration decorationIn(WidgetTester tester, Finder within) =>
+    tester
+            .widget<AnimatedContainer>(find.descendant(of: within, matching: find.byType(AnimatedContainer)).first)
+            .decoration!
+        as BoxDecoration;
 
 void main() {
-  testWidgets('a component built on Pressable is tappable, large enough and announced', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a component built on Pressable is tappable, large enough and announced', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
     var taps = 0;
     final home = screen(
@@ -91,10 +91,7 @@ void main() {
     var screenBuilds = 0;
     final home = screen('/', () {
       screenBuilds++;
-      return Page(title: 'Counters ${other()}', [
-        const Counter('A'),
-        if (shown()) const Counter('B'),
-      ]);
+      return Page(title: 'Counters ${other()}', [const Counter('A'), if (shown()) const Counter('B')]);
     });
     await tester.pumpWidget(App(home: home));
     await tester.pump(const Duration(milliseconds: 400));
@@ -129,9 +126,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('state kept by a screen starts fresh each time the screen opens', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('state kept by a screen starts fresh each time the screen opens', (WidgetTester tester) async {
     var effectsRunning = 0;
     final search = screen('/search', () {
       final query = keep('query', () => state(''));
@@ -139,10 +134,7 @@ void main() {
         effectsRunning++;
         return effect(() => query());
       });
-      return Page(title: 'Search', [
-        Text('Query: ${query()}'),
-        Button('Type', onTap: () => query.set('milk')),
-      ]);
+      return Page(title: 'Search', [Text('Query: ${query()}'), Button('Type', onTap: () => query.set('milk'))]);
     });
     final home = screen('/', () => Page(title: 'Home', [Button('Search', onTap: search.go())]));
     await tester.pumpWidget(App(home: home, screens: [search]));
@@ -187,7 +179,11 @@ void main() {
 
   test('styles layer, and a state changes only what it names', () {
     const base = Style(fill: .surface, radius: 8, padX: .md, pressed: Style(opacity: 0.8));
-    const brand = Style(radius: 999, pressed: Style(shadow: 0), hovered: Style(fill: .primary));
+    const brand = Style(
+      radius: 999,
+      pressed: Style(shadow: 0),
+      hovered: Style(fill: .primary),
+    );
     final Style look = base.merge(brand);
     expect(look.fill, Tint.surface);
     expect(look.radius, 999);
@@ -207,17 +203,12 @@ void main() {
     expect(const Tint.color(Color(0xFF112233)).of(Tokens.dark), const Color(0xFF112233));
   });
 
-  testWidgets('a box on the brand colour draws its text in the colour made for it', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a box on the brand colour draws its text in the colour made for it', (WidgetTester tester) async {
     final home = screen(
       '/',
       () => Page(title: 'Card', [
         Box(fill: .primary, [Text('On brand')]),
-        Box(
-          style: const Style(gradient: [Tint.primary, Tint.danger], shadow: 6, ink: .onPrimary),
-          [Text('Gradient')],
-        ),
+        Box(style: const Style(gradient: [Tint.primary, Tint.danger], shadow: 6, ink: .onPrimary), [Text('Gradient')]),
       ]),
     );
     await tester.pumpWidget(App(home: home));
@@ -232,9 +223,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the app restyles every button and field, and one button can differ', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the app restyles every button and field, and one button can differ', (WidgetTester tester) async {
     final name = state('');
     final Tokens brand = Tokens.light.copyWith(
       styles: const Styles(
@@ -249,7 +238,11 @@ void main() {
         Input(name, label: 'Name'),
         Button('Save', onTap: () {}),
         Button('Cancel', kind: .secondary, onTap: () {}),
-        Button('Delete', onTap: () {}, style: const Style(fill: .danger, radius: 0, uppercase: false)),
+        Button(
+          'Delete',
+          onTap: () {},
+          style: const Style(fill: .danger, radius: 0, uppercase: false),
+        ),
       ]),
     );
     await tester.pumpWidget(App(home: home, light: brand, dark: brand));
@@ -283,7 +276,11 @@ void main() {
     final home = screen(
       '/',
       () => Page(title: 'Press', [
-        Button('Hold', onTap: () {}, style: const Style(pressed: Style(fill: .danger))),
+        Button(
+          'Hold',
+          onTap: () {},
+          style: const Style(pressed: Style(fill: .danger)),
+        ),
       ]),
     );
     await tester.pumpWidget(App(home: home));

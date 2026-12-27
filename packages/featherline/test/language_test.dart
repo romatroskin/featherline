@@ -3,9 +3,7 @@ import 'package:flutter/widgets.dart' show Directionality, SizedBox, TextDirecti
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('app texts and component texts follow the language; right-to-left mirrors', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('app texts and component texts follow the language; right-to-left mirrors', (WidgetTester tester) async {
     // Undo the language changes afterwards so other tests start clean.
     final Journal journal = openJournal();
     final hello = localized({'en': 'Hello', 'es': 'Hola'});
@@ -13,10 +11,7 @@ void main() {
     final items = resource(() async => <String>[]);
     final home = screen(
       '/',
-      () => Page(title: hello(), [
-        Input(name, label: 'Name'),
-        items.view((all) => ListOf(all, (String s) => Tile(s))),
-      ]),
+      () => Page(title: hello(), [Input(name, label: 'Name'), items.view((all) => ListOf(all, (String s) => Tile(s)))]),
     );
 
     await tester.pumpWidget(App(home: home));

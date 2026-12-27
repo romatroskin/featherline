@@ -118,7 +118,9 @@ void main() {
         'owner': {'login': 'puffpuff', 'id': 7},
         'stargazers_count': 12,
         'parent': {'name': 'upstream'},
-        'license': {'spdx': {'id': 'BSD-3-Clause'}},
+        'license': {
+          'spdx': {'id': 'BSD-3-Clause'},
+        },
       });
       expect(read.owner, 'puffpuff');
       expect(read.stars, 12);
@@ -129,10 +131,16 @@ void main() {
         'owner': {'login': 'puffpuff'},
         'stargazers_count': 12,
         'parent': <String, Object?>{},
-        'license': {'spdx': {'id': 'BSD-3-Clause'}},
+        'license': {
+          'spdx': {'id': 'BSD-3-Clause'},
+        },
       });
       // Missing branches read as null, and an absent marker as false.
-      final Repo bare = repo.fromJson({'name': 'x', 'owner': {'login': 'y'}, 'stargazers_count': 0});
+      final Repo bare = repo.fromJson({
+        'name': 'x',
+        'owner': {'login': 'y'},
+        'stargazers_count': 0,
+      });
       expect(bare.isFork, false);
       expect(bare.license, null);
       expect(repo.problemWith(read), null);
@@ -151,14 +159,32 @@ void main() {
         return 'no error';
       }
 
-      expect(message({'id': 1, 'title': 'T', 'done': false, 'notes': '', 'weight': 1, 'due': 'soon'}), contains('Task.due'));
       expect(
-        message({'id': 1, 'title': 'T', 'done': false, 'notes': '', 'weight': 1, 'due': null, 'tags': [1]}),
+        message({'id': 1, 'title': 'T', 'done': false, 'notes': '', 'weight': 1, 'due': 'soon'}),
+        contains('Task.due'),
+      );
+      expect(
+        message({
+          'id': 1,
+          'title': 'T',
+          'done': false,
+          'notes': '',
+          'weight': 1,
+          'due': null,
+          'tags': [1],
+        }),
         contains('Task.tags'),
       );
       expect(
         message({
-          'id': 1, 'title': 'T', 'done': false, 'notes': '', 'weight': 1, 'due': null, 'tags': <Object?>[], 'owner': null,
+          'id': 1,
+          'title': 'T',
+          'done': false,
+          'notes': '',
+          'weight': 1,
+          'due': null,
+          'tags': <Object?>[],
+          'owner': null,
           'priority': 'urgent',
         }),
         contains('low, high'),

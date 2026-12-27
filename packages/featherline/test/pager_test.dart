@@ -114,10 +114,13 @@ void main() {
   });
 
   testWidgets('one item has no dots, and none takes its height without failing', (WidgetTester tester) async {
-    await open(tester, () => Column([
-      Pager<String>(const ['Only'], card, label: 'One', height: 100),
-      Pager<String>(const [], card, label: 'None', height: 100),
-    ]));
+    await open(
+      tester,
+      () => Column([
+        Pager<String>(const ['Only'], card, label: 'One', height: 100),
+        Pager<String>(const [], card, label: 'None', height: 100),
+      ]),
+    );
     expect(find.text('Only'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

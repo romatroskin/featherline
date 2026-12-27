@@ -58,7 +58,13 @@ class MappedState {
   final String file;
   final int line;
 
-  Map<String, Object?> toJson() => <String, Object?>{'name': name, 'kind': kind, 'lives': lives, 'file': file, 'line': line};
+  Map<String, Object?> toJson() => <String, Object?>{
+    'name': name,
+    'kind': kind,
+    'lives': lives,
+    'file': file,
+    'line': line,
+  };
 }
 
 /// One call to the server.
@@ -96,24 +102,27 @@ class AppMap {
   };
 }
 
-String _withoutComments(String text) => text.split('\n').map((String line) {
-  String? quote;
-  for (int i = 0; i < line.length; i++) {
-    final String c = line[i];
-    if (quote != null) {
-      if (c == r'\') {
-        i++;
-      } else if (c == quote) {
-        quote = null;
+String _withoutComments(String text) => text
+    .split('\n')
+    .map((String line) {
+      String? quote;
+      for (int i = 0; i < line.length; i++) {
+        final String c = line[i];
+        if (quote != null) {
+          if (c == r'\') {
+            i++;
+          } else if (c == quote) {
+            quote = null;
+          }
+        } else if (c == "'" || c == '"') {
+          quote = c;
+        } else if (c == '/' && i + 1 < line.length && line[i + 1] == '/') {
+          return line.substring(0, i);
+        }
       }
-    } else if (c == "'" || c == '"') {
-      quote = c;
-    } else if (c == '/' && i + 1 < line.length && line[i + 1] == '/') {
-      return line.substring(0, i);
-    }
-  }
-  return line;
-}).join('\n');
+      return line;
+    })
+    .join('\n');
 
 String _call(String code, int open) {
   int depth = 0;
@@ -180,7 +189,9 @@ AppMap mapApp(String folder) {
           made.group(1)!,
           head?.group(1) ?? '',
           head?.group(2),
-          <String>[for (final RegExpMatch e in RegExp(r'''\bexample\(\s*['"]([^'"]+)['"]''').allMatches(call)) e.group(1)!],
+          <String>[
+            for (final RegExpMatch e in RegExp(r'''\bexample\(\s*['"]([^'"]+)['"]''').allMatches(call)) e.group(1)!,
+          ],
           RegExp(r'\brequires\s*:\s*(\w+)').firstMatch(call)?.group(1),
           path,
           lineAt(made.start),
@@ -195,7 +206,14 @@ AppMap mapApp(String folder) {
     }
     for (final RegExpMatch made in _clientCall.allMatches(code)) {
       final String verb = made.group(1)!;
-      calls.add(MappedCall(verb == 'page' ? 'GET' : verb.toUpperCase(), made.group(2)!.split('?').first, path, lineAt(made.start)));
+      calls.add(
+        MappedCall(
+          verb == 'page' ? 'GET' : verb.toUpperCase(),
+          made.group(2)!.split('?').first,
+          path,
+          lineAt(made.start),
+        ),
+      );
     }
     if (RegExp(r'\bstub\s*\(').hasMatch(code)) {
       standIn.addAll(_stubRoute.allMatches(code).map((RegExpMatch m) => m.group(1)!));
@@ -212,9 +230,13 @@ String describeMap(AppMap map) {
 
   out.writeln('Screens (${map.screens.length})');
   for (final MappedScreen screen in map.screens) {
-    out.writeln('  ${screen.path.padRight(28)} ${screen.name} -> ${screen.view ?? '(inline)'}'
-        '${screen.guard == null ? '' : '  requires ${screen.guard}'}  ${screen.file}:${screen.line}');
-    out.writeln('  ${''.padRight(28)} ${screen.examples.isEmpty ? 'no examples' : 'examples: ${screen.examples.join(', ')}'}');
+    out.writeln(
+      '  ${screen.path.padRight(28)} ${screen.name} -> ${screen.view ?? '(inline)'}'
+      '${screen.guard == null ? '' : '  requires ${screen.guard}'}  ${screen.file}:${screen.line}',
+    );
+    out.writeln(
+      '  ${''.padRight(28)} ${screen.examples.isEmpty ? 'no examples' : 'examples: ${screen.examples.join(', ')}'}',
+    );
   }
 
   final List<String> lifetimes = <String>[

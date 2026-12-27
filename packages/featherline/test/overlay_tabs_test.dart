@@ -33,10 +33,8 @@ Widget settingsView() {
   return Page(title: 'Settings', [Text('Options')]);
 }
 
-Widget messageView(int id) => Page(title: 'Message $id', [
-  Text('Body $id'),
-  Button('Jump to search', onTap: search.go()),
-]);
+Widget messageView(int id) =>
+    Page(title: 'Message $id', [Text('Body $id'), Button('Jump to search', onTap: search.go())]);
 
 final Screen0 inbox = screen('/inbox', inboxView);
 final Screen0 search = screen('/search', searchView);
@@ -66,10 +64,13 @@ void main() {
             await confirm('Delete this note?', detail: 'It cannot be undone.', action: 'Delete', danger: true),
           ),
         ),
-        Button('Tell', onTap: () async {
-          await alert('Saved', detail: 'All done.');
-          answers.add('told');
-        }),
+        Button(
+          'Tell',
+          onTap: () async {
+            await alert('Saved', detail: 'All done.');
+            answers.add('told');
+          },
+        ),
         Button('Sort', onTap: () async => answers.add(await sheet<Sort>(sortOptions))),
       ]),
     );
@@ -144,9 +145,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('a sheet has state of its own and gives back what it was closed with', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a sheet has state of its own and gives back what it was closed with', (WidgetTester tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(390, 844);
       addTearDown(tester.view.reset);
@@ -192,9 +191,7 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('switching keeps each tab as it was, and builds a tab when first visited', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('switching keeps each tab as it was, and builds a tab when first visited', (WidgetTester tester) async {
       await start(tester, const Size(390, 844));
       expect(find.text('Read 0'), findsOneWidget);
       expect(settingsBuilds, 0);
@@ -218,9 +215,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('going to a tab from anywhere switches to it and closes what was on top', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('going to a tab from anywhere switches to it and closes what was on top', (WidgetTester tester) async {
       await start(tester, const Size(390, 844));
       await tester.tap(find.text('To settings'));
       await settle(tester);
@@ -244,9 +239,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('a tapped notification that points at a tab switches to it', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a tapped notification that points at a tab switches to it', (WidgetTester tester) async {
       await start(tester, const Size(390, 844));
       noticeTapped('/settings');
       await settle(tester);
@@ -257,9 +250,7 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
     });
 
-    testWidgets('tabs are announced with the chosen one marked, and are large enough', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('tabs are announced with the chosen one marked, and are large enough', (WidgetTester tester) async {
       final handle = tester.ensureSemantics();
       await start(tester, const Size(390, 844));
       expect(

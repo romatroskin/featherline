@@ -166,15 +166,33 @@ const Map<String, (String pattern, String becomes)> _code = <String, (String, St
     r'\b(?:Future|Stream|AsyncNotifier)Provider(?:\.autoDispose)?(?:\.family)?\s*[<(]',
     'resource, paged',
   ),
-  'providers per argument (family)': (r'Provider(?:\.autoDispose)?\.family\b|\.family\s*[<(]', 'keep inside the screen that takes the argument'),
-  'notifier classes': (r'class\s+\w+\s+extends\s+(?:AutoDispose)?(?:Family)?(?:Async)?(?:State)?Notifier\b', 'state and plain functions; resource or paged'),
+  'providers per argument (family)': (
+    r'Provider(?:\.autoDispose)?\.family\b|\.family\s*[<(]',
+    'keep inside the screen that takes the argument',
+  ),
+  'notifier classes': (
+    r'class\s+\w+\s+extends\s+(?:AutoDispose)?(?:Family)?(?:Async)?(?:State)?Notifier\b',
+    'state and plain functions; resource or paged',
+  ),
   'blocs and cubits': (r'class\s+\w+\s+extends\s+(?:Bloc|Cubit)\b', 'state and plain functions; resource or paged'),
-  'widgets that read providers': (r'extends\s+(?:Hook)?Consumer(?:Stateful)?Widget\b|\bConsumer\s*\(', 'a screen body or a Component; reading state subscribes by itself'),
+  'widgets that read providers': (
+    r'extends\s+(?:Hook)?Consumer(?:Stateful)?Widget\b|\bConsumer\s*\(',
+    'a screen body or a Component; reading state subscribes by itself',
+  ),
   'widgets with state of their own': (r'extends\s+State(?:ful)?Widget\b', 'a Component with keep'),
   'setState calls': (r'\bsetState\s*\(', 'state.set'),
-  'controllers to dispose': (r'\b(?:TextEditing|Scroll|Animation|Tab|Page)Controller\s*\(', 'none to write: Input, lists and Pager own theirs'),
-  'server calls': (r'\.(?:get|post|put|patch|delete|getUri|postUri|putUri|patchUri|deleteUri)\s*(?:<[^()]*>)?\(', 'api.get, api.post, api.page, with a shape'),
-  'interceptors': (r'\bInterceptors?Wrapper\s*\(|extends\s+Interceptor\b|\.interceptors\.add', 'headers: and onUnauthorized: on api'),
+  'controllers to dispose': (
+    r'\b(?:TextEditing|Scroll|Animation|Tab|Page)Controller\s*\(',
+    'none to write: Input, lists and Pager own theirs',
+  ),
+  'server calls': (
+    r'\.(?:get|post|put|patch|delete|getUri|postUri|putUri|patchUri|deleteUri)\s*(?:<[^()]*>)?\(',
+    'api.get, api.post, api.page, with a shape',
+  ),
+  'interceptors': (
+    r'\bInterceptors?Wrapper\s*\(|extends\s+Interceptor\b|\.interceptors\.add',
+    'headers: and onUnauthorized: on api',
+  ),
   'routes': (r'\b(?:GoRoute|ShellRoute|StatefulShellRoute|AutoRoute)\s*\(', 'screen, screenOf, tabs'),
   'route redirects': (r'\bredirect\s*:', 'requires: with a guard'),
   'JSON written by hand or generated': (r'\bfromJson\b', 'shape'),
@@ -270,7 +288,8 @@ Survey surveyApp(String folder) {
       for (final MapEntry<String, String?> widget in _widgets.entries)
         // A name followed by "(" or "<", not part of a longer name; a named
         // constructor such as ListView.builder counts too.
-        if (RegExp('(?<![A-Za-z0-9_.])${widget.key}(?:\\.[a-z]\\w*)?\\s*[(<]').allMatches(code).length case final int count when count > 0)
+        if (RegExp('(?<![A-Za-z0-9_.])${widget.key}(?:\\.[a-z]\\w*)?\\s*[(<]').allMatches(code).length
+            case final int count when count > 0)
           widget.key: (count, widget.value),
     },
     files,

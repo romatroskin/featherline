@@ -42,12 +42,7 @@ class Plume extends StatefulWidget {
     super.key,
     this.light = Tokens.light,
     this.dark = Tokens.dark,
-    this.sizes = const <PlumeSize>[
-      PlumeSize.phone,
-      PlumeSize.small,
-      PlumeSize.tablet,
-      PlumeSize.fill,
-    ],
+    this.sizes = const <PlumeSize>[PlumeSize.phone, PlumeSize.small, PlumeSize.tablet, PlumeSize.fill],
     this.textScales = const <double>[1, 1.3, 2],
     this.locales = const <String>[],
   });
@@ -178,9 +173,7 @@ class _PlumeState extends State<Plume> {
       color: widget.light.primary,
       debugShowCheckedModeBanner: false,
       builder: (BuildContext context, _) {
-        final Tokens chrome = MediaQuery.platformBrightnessOf(context) == Brightness.dark
-            ? Tokens.dark
-            : Tokens.light;
+        final Tokens chrome = MediaQuery.platformBrightnessOf(context) == Brightness.dark ? Tokens.dark : Tokens.light;
         return TokenSurface(
           tokens: chrome,
           child: SafeArea(
@@ -245,10 +238,7 @@ class _PlumeState extends State<Plume> {
           if (screen != null && example != null) ...<Widget>[
             Text('${screen.path}  ·  ${example.name}', kind: .caption),
             if (example.steps.isNotEmpty)
-              Text(
-                'Walk-through: ${example.steps.map((Step s) => s.description).join(', then ')}',
-                kind: .caption,
-              ),
+              Text('Walk-through: ${example.steps.map((Step s) => s.description).join(', then ')}', kind: .caption),
           ],
           SizedBox(height: chrome.size(.sm)),
           Expanded(
@@ -266,14 +256,9 @@ class _PlumeState extends State<Plume> {
   /// to the preview.
   Widget _toolbar(Tokens chrome, {required bool showBrowse}) {
     final List<Widget> controls = <Widget>[
-      if (showBrowse)
-        Button('Screens', kind: .secondary, onTap: () => setState(() => _browsing = true)),
+      if (showBrowse) Button('Screens', kind: .secondary, onTap: () => setState(() => _browsing = true)),
       for (var i = 0; i < widget.sizes.length; i++)
-        _Toggle(
-          widget.sizes[i].name,
-          selected: i == _sizeIndex,
-          onTap: () => setState(() => _size = i),
-        ),
+        _Toggle(widget.sizes[i].name, selected: i == _sizeIndex, onTap: () => setState(() => _size = i)),
       _Toggle('Light', selected: !_dark, onTap: () => setState(() => _dark = false)),
       _Toggle('Dark', selected: _dark, onTap: () => setState(() => _dark = true)),
       for (var i = 0; i < widget.textScales.length; i++)
@@ -305,10 +290,7 @@ class _PlumeState extends State<Plume> {
       scrollDirection: Axis.horizontal,
       child: fl.Row(
         children: <Widget>[
-          for (final Widget control in controls) ...<Widget>[
-            control,
-            SizedBox(width: chrome.size(.sm)),
-          ],
+          for (final Widget control in controls) ...<Widget>[control, SizedBox(width: chrome.size(.sm))],
         ],
       ),
     );
@@ -353,8 +335,7 @@ class _PlumeState extends State<Plume> {
     );
   }
 
-  static String _trim(double value) =>
-      value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
+  static String _trim(double value) => value == value.roundToDouble() ? value.toStringAsFixed(0) : value.toString();
 }
 
 /// One of a set of choices in the toolbar.
@@ -375,12 +356,7 @@ class _Toggle extends StatelessWidget {
 }
 
 class _ExampleTile extends StatelessWidget {
-  const _ExampleTile({
-    required this.name,
-    required this.steps,
-    required this.selected,
-    required this.onTap,
-  });
+  const _ExampleTile({required this.name, required this.steps, required this.selected, required this.onTap});
 
   final String name;
   final int steps;
@@ -399,11 +375,7 @@ class _ExampleTile extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: tokens.size(.sm)),
-          child: Tile(
-            name,
-            subtitle: steps == 0 ? null : '$steps ${steps == 1 ? 'step' : 'steps'}',
-            onTap: onTap,
-          ),
+          child: Tile(name, subtitle: steps == 0 ? null : '$steps ${steps == 1 ? 'step' : 'steps'}', onTap: onTap),
         ),
       ),
     );
