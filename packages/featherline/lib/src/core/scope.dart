@@ -2,6 +2,7 @@
 library;
 
 import 'outbox.dart';
+import 'keyed.dart';
 import 'paged.dart';
 import 'reactive.dart';
 import 'reset.dart';
@@ -79,6 +80,16 @@ class Scope<K extends Object> {
     _savedUnder.set(<String>[..._savedUnder.peek(), key]);
   }
 
+  void _unremember(String key) {
+    if (isJournaling || !_savedUnder.peek().contains(key)) {
+      return;
+    }
+    _savedUnder.set(<String>[
+      for (final String saved in _savedUnder.peek())
+        if (saved != key) saved,
+    ]);
+  }
+
   /// Makes [thing] belong to this scope, so it is reset when the user signs
   /// out or changes. For anything [resetAll] takes.
   T own<T extends Object>(T thing) {
@@ -131,6 +142,30 @@ class Scope<K extends Object> {
       ),
     );
   }
+
+  /// One resource per key, each fetched only while someone is signed in.
+  /// All of them, with what they kept on the device, are dropped when the
+  /// user signs out. See [resources].
+  Resources<K, T> resources<K, T>(
+    Future<T> Function(K key) fetch, {
+    int keep = 20,
+    int retries = 0,
+    Duration? staleAfter,
+    String? cache,
+    Shape<T>? shape,
+  }) => own(
+    Resources<K, T>(
+      fetch,
+      keep: keep,
+      retries: retries,
+      staleAfter: staleAfter,
+      cache: cache,
+      shape: shape,
+      when: () => isOpen,
+      onCached: _remember,
+      onForgotten: _unremember,
+    ),
+  );
 
   /// A paged list that is fetched only while someone is signed in, and
   /// dropped when they sign out.

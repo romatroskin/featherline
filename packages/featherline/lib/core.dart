@@ -5,6 +5,7 @@ export 'src/core/api.dart';
 export 'src/core/contrast.dart';
 export 'src/core/form.dart';
 export 'src/core/format.dart';
+export 'src/core/keyed.dart';
 export 'src/core/locale.dart';
 export 'src/core/markdown.dart';
 export 'src/core/paged.dart';
