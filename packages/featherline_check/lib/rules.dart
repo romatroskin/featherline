@@ -281,7 +281,7 @@ List<Finding> checkRules(String folder) {
       each(
         source,
         RegExp(
-          r'''\b(Text|Button|Message|Tile|Markdown)\(\s*(['"])(?:(?!\2)[^$\\\n])*[A-Za-z]{2}(?:(?!\2)[^$\\\n])*\2''',
+          r'''\b(Text|Button|Message|Tile|Markdown|toast)\(\s*(['"])(?:(?!\2)[^$\\\n])*[A-Za-z]{2}(?:(?!\2)[^$\\\n])*\2''',
         ),
         'text-in-screen',
         (RegExpMatch m) =>

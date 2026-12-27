@@ -27,6 +27,7 @@ export 'src/ui/markdown.dart';
 export 'src/ui/pager.dart';
 export 'src/ui/pickers.dart';
 export 'src/ui/range.dart';
+export 'src/ui/segments.dart';
 export 'src/ui/screen.dart';
 export 'src/ui/strings.dart';
 export 'src/ui/style.dart';

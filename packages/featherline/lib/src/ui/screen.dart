@@ -1267,3 +1267,188 @@ class TokenSurface extends StatelessWidget {
     );
   }
 }
+
+OverlayEntry? _toastEntry;
+
+/// Shows [text] for a few seconds at the bottom of the screen, over whatever
+/// is there, without stopping the user: "Saved", "Copied", "Moved to the
+/// archive".
+///
+/// ```dart
+/// toast(texts().archived, action: texts().undo, onAction: () => restore(todo));
+/// ```
+///
+/// With [action], a button beside the text calls [onAction] and closes the
+/// toast. A new toast takes the place of the one on screen. It is announced
+/// to screen readers when it appears.
+///
+/// Use it for something that already happened and needs no answer. A
+/// question is [confirm]; something that went wrong and stays wrong belongs
+/// on the screen itself.
+void toast(String text, {String? action, VoidCallback? onAction, Duration duration = const Duration(seconds: 4)}) {
+  assert((action == null) == (onAction == null), 'Give action and onAction together.');
+  final OverlayState? overlay = _navigator?.overlay;
+  if (overlay == null) {
+    return;
+  }
+  if (_toastEntry?.mounted ?? false) {
+    _toastEntry!.remove();
+  }
+  late final OverlayEntry entry;
+  void gone() {
+    if (identical(_toastEntry, entry)) {
+      _toastEntry = null;
+    }
+    if (entry.mounted) {
+      entry.remove();
+    }
+  }
+
+  entry = OverlayEntry(
+    builder: (BuildContext context) =>
+        _Toast(text: text, action: action, onAction: onAction, hold: duration, onGone: gone),
+  );
+  _toastEntry = entry;
+  overlay.insert(entry);
+}
+
+class _Toast extends StatefulWidget {
+  const _Toast({
+    required this.text,
+    required this.action,
+    required this.onAction,
+    required this.hold,
+    required this.onGone,
+  });
+
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+  final Duration hold;
+  final VoidCallback onGone;
+
+  @override
+  State<_Toast> createState() => _ToastState();
+}
+
+class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
+  static const Duration _move = Duration(milliseconds: 200);
+
+  // One controller for the whole life of the toast, so that nothing outlives
+  // it: coming in, staying, and going out are parts of one run.
+  late final AnimationController _life = AnimationController(vsync: this, duration: widget.hold + _move * 2);
+
+  @override
+  void initState() {
+    super.initState();
+    _life
+      ..addStatusListener((AnimationStatus status) {
+        if (status == AnimationStatus.completed) {
+          widget.onGone();
+        }
+      })
+      ..forward();
+  }
+
+  @override
+  void dispose() {
+    _life.dispose();
+    super.dispose();
+  }
+
+  double get _shown {
+    final double total = _life.duration!.inMicroseconds.toDouble();
+    final double edge = _move.inMicroseconds / total;
+    final double at = _life.value;
+    if (at < edge) {
+      return at / edge;
+    }
+    if (at > 1 - edge) {
+      return (1 - at) / edge;
+    }
+    return 1;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final bool still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final String? action = widget.action;
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      child: SafeArea(
+        minimum: EdgeInsets.all(tokens.size(.md)),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: tokens.contentWidth),
+            child: AnimatedBuilder(
+              animation: _life,
+              builder: (BuildContext context, Widget? child) {
+                final double shown = still ? 1 : Curves.easeOutCubic.transform(_shown.clamp(0, 1));
+                return Opacity(
+                  opacity: shown,
+                  child: Transform.translate(offset: Offset(0, (1 - shown) * 12), child: child),
+                );
+              },
+              child: Semantics(
+                container: true,
+                liveRegion: true,
+                child: DecoratedBox(
+                  // The colours of the page the other way round, so it stands
+                  // out from whatever it lies over in either theme.
+                  decoration: BoxDecoration(color: tokens.text, borderRadius: BorderRadius.circular(tokens.radius)),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: tokens.size(.md), vertical: tokens.size(.xs)),
+                    child: Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: tokens.size(.sm)),
+                            child: fc.Text(widget.text, color: tokens.background),
+                          ),
+                        ),
+                        if (action != null)
+                          fc.Pressable(
+                            label: action,
+                            onTap: () {
+                              widget.onAction?.call();
+                              widget.onGone();
+                            },
+                            builder: (BuildContext context, Press press) => ConstrainedBox(
+                              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                              child: Center(
+                                widthFactor: 1,
+                                child: Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: tokens.size(.sm)),
+                                  child: DecoratedBox(
+                                    decoration: BoxDecoration(
+                                      border: Border(
+                                        bottom: BorderSide(
+                                          color: press.focused ? tokens.background : const Color(0x00000000),
+                                          width: 2,
+                                        ),
+                                      ),
+                                    ),
+                                    child: DefaultTextStyle.merge(
+                                      style: const TextStyle(fontWeight: FontWeight.w600),
+                                      child: fc.Text(action, color: tokens.background),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
