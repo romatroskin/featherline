@@ -138,5 +138,6 @@ pictures of each example.
 
 The pictures are drawn by the test engine: the type is Roboto from the
 Flutter SDK unless the tokens name a family, pictures from the web are
-missing, and there is no status bar. Layout, colours and wrapping are as
+missing, and there is no status bar, and a character Roboto does not
+have, such as a symbol, an emoji or Chinese, is drawn as a box. Layout, colours and wrapping are as
 on a device.
