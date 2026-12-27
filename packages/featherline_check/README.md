@@ -68,3 +68,24 @@ It changes nothing. The last line starts with `FEATHERLINE_DOCTOR` and
 holds the same as JSON, and the exit code is 1 when something is missing.
 The function behind it is `findPlatformProblems(folder)` in
 `package:featherline_check/doctor.dart`, for a test of your own.
+
+## Pictures of every screen
+
+```dart
+// test/pictures_test.dart
+import 'package:featherline_check/pictures.dart';
+import 'package:my_app/main.dart';
+
+void main() => pictureScreens(allScreens);
+```
+
+`flutter test test/pictures_test.dart` saves a picture of every example of
+every screen to `build/pictures`, with an `index.html` that shows them
+all. A reviewer, or an agent that has just built a screen, can then look
+at it without a device. Pass `dark:`, `sizes:` or `locales:` for more
+pictures of each example.
+
+The pictures are drawn by the test engine: the type is Roboto from the
+Flutter SDK unless the tokens name a family, pictures from the web are
+missing, and there is no status bar. Layout, colours and wrapping are as
+on a device.

@@ -17,7 +17,12 @@ The full reference is `README.md` beside this file; an app may add its own
 flutter test                         # everything in this package
 flutter test test/check_test.dart    # every example of every screen
 dart run featherline_check:doctor    # what the Android and iOS files lack
+flutter test test/pictures_test.dart # a picture of every example, in build/pictures
 ```
+
+Look at the pictures of a screen you built or changed before you report
+it done. The check proves a screen fits and can be used; only a picture
+shows whether it looks right.
 
 The check prints one line starting with `FEATHERLINE_CHECK`, holding JSON:
 `{"ok": true, "screens": 7, "cases": 160, "problems": []}`. Done means
