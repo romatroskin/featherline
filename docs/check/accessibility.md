@@ -19,6 +19,9 @@ not been verified yet.
 * **Light and dark.** `App` follows the device and switches themes.
 * **States are said, not only shown.** A chosen tab, a selected tile, a
   ticked check and a disabled button are reported as such.
+* **Refreshing without pulling.** A list that refreshes on a pull also
+  offers Refresh as an action to screen readers, and answers F5 and Ctrl
+  or Cmd with R.
 * **Dialogs and sheets** are announced by their title and closed by the
   system's back gesture or by tapping outside.
 
@@ -42,8 +45,6 @@ being pleasant to use with a screen reader, which no tool can judge.
 * **Screen readers on a device.** The app has not yet been gone through
   with VoiceOver or TalkBack on a real phone. Labels and states are
   tested through Flutter's semantics, not by ear.
-* **Pull to refresh is a gesture only.** There is no button for someone
-  who cannot perform it, except on an empty list.
 * **Right-to-left languages** are not tested.
 * **Markdown** text cannot be selected or copied.
 

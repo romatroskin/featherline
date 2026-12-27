@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
@@ -1529,6 +1530,12 @@ class _PullToRefreshState extends State<_PullToRefresh> {
     return false;
   }
 
+  void _refreshOnce() {
+    if (!_refreshing) {
+      _refresh();
+    }
+  }
+
   Future<void> _refresh() async {
     setState(() => _refreshing = true);
     try {
@@ -1552,7 +1559,22 @@ class _PullToRefreshState extends State<_PullToRefresh> {
             child: const Center(child: Spinner()),
           ),
         Expanded(
-          child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child),
+          // Pulling is not possible for everyone: a screen reader gets the
+          // same as an action, and a keyboard as F5 and Ctrl or Cmd with R.
+          child: CallbackShortcuts(
+            bindings: <ShortcutActivator, VoidCallback>{
+              const SingleActivator(LogicalKeyboardKey.f5): _refreshOnce,
+              const SingleActivator(LogicalKeyboardKey.keyR, control: true): _refreshOnce,
+              const SingleActivator(LogicalKeyboardKey.keyR, meta: true): _refreshOnce,
+            },
+            child: Semantics(
+              explicitChildNodes: true,
+              customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+                CustomSemanticsAction(label: FeatherlineStrings.of(context).refresh): _refreshOnce,
+              },
+              child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child),
+            ),
+          ),
         ),
       ],
     );
