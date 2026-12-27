@@ -14,6 +14,7 @@ workspace:
   - examples/triage
   - examples/compare/featherline
   - examples/compare/classic
+  - examples/compare/migrated
 
 dev_dependencies:
   melos: ^8.2.2

@@ -1,0 +1,23 @@
+name: compare_migrated
+description: The classic side of the comparison, moved to Featherline by an agent following MIGRATING.md.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  dio: ^5.9.0
+  flutter_riverpod: ^3.0.0
+  flutter_secure_storage: ">=10.0.0 <12.0.0"
+  go_router: ^18.0.0
+  material_ui: ^1.0.0
+  shared_preferences: ^2.5.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
