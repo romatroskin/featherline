@@ -15,6 +15,7 @@ workspace:
   - examples/compare/featherline
   - examples/compare/classic
   - examples/compare/migrated
+  - examples/compare/second
 
 dev_dependencies:
   melos: ^8.2.2
