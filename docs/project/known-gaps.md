@@ -9,4 +9,5 @@ What this version does not do. Read it before relying on Featherline for an app.
 * A resource lives as long as the app. There is no per-key cache with
   eviction yet.
 * Screens take zero or one argument.
-* The server client cannot cancel a request or report upload progress.
+* An upload is held in memory while it is sent, and there is no download
+  to a file with progress.

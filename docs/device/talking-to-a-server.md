@@ -56,3 +56,50 @@ format. Put in place of the network with `answeredBy`, it lets examples,
 the gallery, the check tool and tests run without a connection, and load
 their data the same way the real app does. `sample.calls` lists what was
 asked, and `sample.reachable = false` acts as a lost connection.
+
+## Stopping a request
+
+```dart
+final cancel = Cancel();
+final found = server.get('/search', query: {'q': text}, shape: hitShape.list, cancel: cancel);
+
+cancel();   // the connection is closed, and `found` fails with Cancelled
+```
+
+A `Cancel` can be given to any call, and to several at once. Calling it
+closes the connection and makes the waiting call fail with `Cancelled`;
+calling it again does nothing. A resource already ignores a late answer
+to an older request, so this is for work that is costly to let run: a
+large download, an upload, a search the user typed past.
+
+## Sending a file
+
+```dart
+final sent = state(0.0);
+
+final Photo photo = await server.upload(
+  '/photos',
+  Upload(bytes, filename: 'cat.jpg', contentType: 'image/jpeg', fields: {'album': 'pets'}),
+  onProgress: sent.set,
+  shape: photoShape,
+);
+```
+
+The file goes as a form (`multipart/form-data`), in the field `file`
+unless `field:` names another, with the other `fields` beside it and the
+api's headers as on any call. `onProgress` is told how much has been
+sent, from 0 to 1; set a piece of state with it and a screen that reads
+that state shows the progress:
+
+```dart
+Slider(sent, label: texts().uploading, enabled: false)
+```
+
+`cancel:` stops an upload. The api's timeout covers the wait for the
+answer, not the sending, which takes as long as the file is large. The
+file is held in memory while it is sent, so this suits photos and
+documents rather than long videos.
+
+A stand-in route receives the file as `call.request.upload`, with its
+`bytes`, `filename` and `fields`.
+

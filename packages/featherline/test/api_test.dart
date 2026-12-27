@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:featherline/core.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -232,6 +234,54 @@ void main() {
         'sample',
       );
       expect(other.calls, ['GET /user', 'GET /user']);
+      sample.restore();
+    });
+
+    test('a stand-in is given the file of an upload, and the progress reaches the end', () async {
+      Upload? got;
+      final other = stub({
+        'POST /photos': (call) {
+          got = call.request.upload;
+          return {'login': 'cat', 'name': null};
+        },
+      });
+      final Override sample = service.answeredBy(other.answer);
+      sample.apply();
+      final progress = <double>[];
+      final User made = await service.upload(
+        '/photos',
+        const Upload([1, 2, 3], filename: 'cat.jpg', fields: {'album': 'pets'}),
+        shape: userShape,
+        onProgress: progress.add,
+      );
+      expect(made.login, 'cat');
+      expect(got!.filename, 'cat.jpg');
+      expect(got!.bytes, [1, 2, 3]);
+      expect(got!.fields, {'album': 'pets'});
+      expect(progress, [1]);
+      sample.restore();
+    });
+
+    test('a request to a stand-in can be cancelled too', () async {
+      final answerLater = Completer<void>();
+      Future<Reply> slow(Request request) async {
+        await answerLater.future;
+        return const Reply(200, {'login': 'late', 'name': null});
+      }
+
+      final Override sample = service.answeredBy(slow);
+      sample.apply();
+      final cancel = Cancel();
+      Object? failure;
+      final Future<void> waiting = service
+          .get('/user', shape: userShape, cancel: cancel)
+          .then<void>((_) {}, onError: (Object error) => failure = error);
+      await settle();
+      cancel();
+      await waiting;
+      expect(failure, isA<Cancelled>());
+      answerLater.complete();
+      await settle();
       sample.restore();
     });
 
