@@ -5,3 +5,4 @@
   currencies that share a symbol.
 * A list that refreshes on a pull also refreshes on F5 or Ctrl/Cmd+R, and
   offers Refresh as an action to screen readers.
+* `drawer(content)` shows a panel from the side, for a menu or filters.

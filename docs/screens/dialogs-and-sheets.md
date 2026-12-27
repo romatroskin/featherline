@@ -65,6 +65,27 @@ outside gives null.
 usually what is wanted: see
 [Choosing from many, a date, or a time](../components/choosing-from-many-a-date-or-a-time.md).
 
+## A drawer
+
+```dart
+Button(texts().menu, onTap: () => drawer(menu))
+
+Widget menu() => Column([
+  Text(texts().appName, kind: .heading),
+  Tile(texts().inbox, onTap: () { close(); inbox.go()(); }),
+  Tile(texts().settings, onTap: () { close(); settings.go()(); }),
+]);
+```
+
+A panel that slides in from the side where reading starts and fills the
+height of the screen, for a menu of places or a set of filters. Like a
+sheet, its content is a named function, `close(result)` hands a result
+back, and a tap outside closes it.
+
+An app with a few top-level places is better served by
+[tabs](tabs.md), which keep them in sight; a drawer hides them behind a
+button.
+
 ## In examples
 
 A dialog or sheet is opened by a tap, so an example reaches it with a

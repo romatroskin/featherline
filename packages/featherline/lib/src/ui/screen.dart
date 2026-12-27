@@ -492,13 +492,19 @@ class _TabBar extends StatelessWidget {
 
 // --- Dialogs and sheets ---------------------------------------------------
 
-Future<T?> _overlay<T>({required bool bottom, required Widget Function(BuildContext context) builder}) {
+Future<T?> _overlay<T>({
+  required bool bottom,
+  required Widget Function(BuildContext context) builder,
+  bool side = false,
+}) {
   final NavigatorState? navigator = _navigator;
   if (navigator == null) {
     return Future<T?>.value();
   }
   final BuildContext host = navigator.context;
   final bool still = MediaQuery.maybeDisableAnimationsOf(host) ?? false;
+  // A drawer comes in from the edge where reading starts.
+  final double fromSide = Directionality.of(host) == TextDirection.rtl ? 0.2 : -0.2;
   return navigator.push<T>(
     RawDialogRoute<T>(
       barrierDismissible: true,
@@ -512,7 +518,7 @@ Future<T?> _overlay<T>({required bool bottom, required Widget Function(BuildCont
           opacity: curved,
           child: SlideTransition(
             position: Tween<Offset>(
-              begin: bottom ? const Offset(0, 0.15) : const Offset(0, 0.03),
+              begin: side ? Offset(fromSide, 0) : (bottom ? const Offset(0, 0.15) : const Offset(0, 0.03)),
               end: Offset.zero,
             ).animate(curved),
             child: child,
@@ -1267,6 +1273,53 @@ class TokenSurface extends StatelessWidget {
     );
   }
 }
+
+/// Shows [content] in a panel that slides in from the side where reading
+/// starts and fills the height of the screen: a menu of places to go, a set
+/// of filters. Gives what it was closed with.
+///
+/// ```dart
+/// Button(texts().menu, onTap: () => drawer(menu))
+///
+/// Widget menu() => Column([
+///   Text(texts().appName, kind: .heading),
+///   Tile(texts().inbox, onTap: () { close(); inbox.go()(); }),
+///   Tile(texts().settings, onTap: () { close(); settings.go()(); }),
+/// ]);
+/// ```
+///
+/// [content] is tracked like a screen body, and `keep` inside it lasts
+/// until the drawer closes. Tapping outside or going back closes it with
+/// null. An app with a few top-level places is better served by `tabs`,
+/// which keeps them in sight.
+Future<T?> drawer<T>(Widget Function() content) => _overlay<T>(
+  bottom: false,
+  side: true,
+  builder: (BuildContext context) {
+    final Tokens tokens = TokenTheme.of(context);
+    final double width = MediaQuery.sizeOf(context).width;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: SizedBox(
+        width: width * 0.85 < 320 ? width * 0.85 : 320,
+        height: double.infinity,
+        child: Semantics(
+          scopesRoute: true,
+          explicitChildNodes: true,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: tokens.background,
+              boxShadow: const <BoxShadow>[BoxShadow(color: Color(0x33000000), blurRadius: 32)],
+            ),
+            child: SafeArea(
+              child: SingleChildScrollView(padding: EdgeInsets.all(tokens.size(.lg)), child: Watch(content)),
+            ),
+          ),
+        ),
+      ),
+    );
+  },
+);
 
 OverlayEntry? _toastEntry;
 
