@@ -1,0 +1,48 @@
+name: Something does not work
+description: A component, a piece of state or a tool behaves wrongly.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what you expected
+      description: One or two sentences each.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The smallest code that shows it
+      description: A screen and its state, or the test that fails. Paste it whole, so it can be run.
+      render: dart
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Of the package (from pubspec.lock) and of Flutter (flutter --version).
+      placeholder: featherline 0.3.2, Flutter 3.50.4
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happens
+      multiple: true
+      options:
+        - iOS simulator
+        - iOS device
+        - Android emulator
+        - Android device
+        - Web
+        - Desktop
+        - In tests or the check tool
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output, if there is any
+      description: The error, or the FEATHERLINE_CHECK line.
+      render: text

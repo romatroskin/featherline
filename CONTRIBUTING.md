@@ -3,6 +3,9 @@
 Thanks for helping. This page says how the repository works and what a
 change needs before it can be merged.
 
+Taking part is under the [code of conduct](CODE_OF_CONDUCT.md). Security
+problems are reported privately: see [SECURITY.md](SECURITY.md).
+
 ## Set up
 
 You need Flutter 3.50.4 (pinned in `.fvmrc`; with [fvm](https://fvm.app) put
@@ -39,9 +42,10 @@ Read these first; they are short.
    or a file beside it. Anything on screen gets a widget test. A new
    component or screen state gets an example, so the check tool covers it.
 2. **No analyzer issues**, and all three Melos scripts passing.
-3. **Docs in the same change.** The package README if the API changed,
-   `DESIGN.md` if a decision changed, `STATUS.md` if what is verified
-   changed.
+3. **Docs in the same change.** The page under `docs/` if the API changed
+   (the website is built from those files), the agent guide if a rule or
+   recipe changed, `DESIGN.md` if a decision changed, `STATUS.md` if what
+   is verified changed.
 4. **A commit message in the
    [Conventional Commits](https://www.conventionalcommits.org) form**:
    `feat: ...`, `fix: ...`, `docs: ...`, `refactor: ...`, with `!` and a
