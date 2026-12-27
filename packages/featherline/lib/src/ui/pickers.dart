@@ -548,14 +548,18 @@ class _WheelState extends State<_Wheel> {
           ),
         ),
     ];
+    final bool canGoOn = widget.endless || widget.chosen < _count - 1;
+    final bool canGoBack = widget.endless || widget.chosen > 0;
     return Semantics(
       container: true,
       label: widget.label,
       value: widget.values[widget.chosen],
-      increasedValue: widget.endless || widget.chosen < _count - 1 ? widget.values[(widget.chosen + 1) % _count] : null,
-      decreasedValue: widget.endless || widget.chosen > 0 ? widget.values[(widget.chosen - 1 + _count) % _count] : null,
-      onIncrease: () => _turnBy(1),
-      onDecrease: () => _turnBy(-1),
+      // A wheel that does not come round has nothing past its ends: there
+      // it offers no further turn, and names no further value.
+      increasedValue: canGoOn ? widget.values[(widget.chosen + 1) % _count] : null,
+      decreasedValue: canGoBack ? widget.values[(widget.chosen - 1 + _count) % _count] : null,
+      onIncrease: canGoOn ? () => _turnBy(1) : null,
+      onDecrease: canGoBack ? () => _turnBy(-1) : null,
       child: ExcludeSemantics(
         child: SizedBox(
           width: 72,
