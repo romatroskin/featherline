@@ -574,16 +574,27 @@ class _WheelState extends State<_Wheel> {
                 _turnBy(steps);
               }
             },
-            child: ListWheelScrollView.useDelegate(
-              controller: _controller,
-              itemExtent: widget.row,
-              physics: const FixedExtentScrollPhysics(),
-              diameterRatio: 2.4,
-              overAndUnderCenterOpacity: 0.4,
-              onSelectedItemChanged: (int index) => widget.onChanged(index % _count),
-              childDelegate: widget.endless
-                  ? ListWheelChildLoopingListDelegate(children: rows)
-                  : ListWheelChildListDelegate(children: rows),
+            // The rows at the top and bottom edges fade out, so a number is
+            // never cut in half where the wheel ends.
+            child: ShaderMask(
+              blendMode: BlendMode.dstIn,
+              shaderCallback: (Rect bounds) => const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: <Color>[Color(0x00000000), Color(0xFF000000), Color(0xFF000000), Color(0x00000000)],
+                stops: <double>[0, 0.25, 0.75, 1],
+              ).createShader(bounds),
+              child: ListWheelScrollView.useDelegate(
+                controller: _controller,
+                itemExtent: widget.row,
+                physics: const FixedExtentScrollPhysics(),
+                diameterRatio: 2.4,
+                overAndUnderCenterOpacity: 0.4,
+                onSelectedItemChanged: (int index) => widget.onChanged(index % _count),
+                childDelegate: widget.endless
+                    ? ListWheelChildLoopingListDelegate(children: rows)
+                    : ListWheelChildListDelegate(children: rows),
+              ),
             ),
           ),
         ),
