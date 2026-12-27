@@ -13,9 +13,13 @@ import 'tokens.dart';
 /// Featherline does not use, so these are drawn here: a bar with a dot on
 /// iOS, a drop on Android, as people expect on each.
 class SelectionHandles extends TextSelectionControls with TextSelectionHandleControls {
+  /// Handles in [color], shaped for [platform] or for the current one.
   SelectionHandles(this.color, {TargetPlatform? platform}) : platform = platform ?? defaultTargetPlatform;
 
+  /// The colour of the handles.
   final Color color;
+
+  /// The platform whose handle shape is drawn.
   final TargetPlatform platform;
 
   bool get _bars => platform == TargetPlatform.iOS;
@@ -133,10 +137,16 @@ bool get showsSelectionHandles => switch (defaultTargetPlatform) {
 /// The menu over selected text, with Cut, Copy, Paste and Select all, where
 /// the platform has no menu of its own to show.
 class SelectionMenu extends StatelessWidget {
+  /// A menu for the selection of [field].
   const SelectionMenu({super.key, required this.field, required this.tokens, required this.strings});
 
+  /// The field whose selection the menu acts on.
   final EditableTextState field;
+
+  /// The theme the menu is drawn in.
   final Tokens tokens;
+
+  /// The words of the menu's actions.
   final FeatherlineStrings strings;
 
   String? _label(ContextMenuButtonItem item) => switch (item.type) {

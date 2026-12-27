@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+* Every public name now has a doc comment, so the API pages on pub.dev
+  explain what each one is.
+
 ## 0.3.1
 
 * The code is formatted with `dart format`, at the width set in the

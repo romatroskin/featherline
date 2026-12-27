@@ -11,6 +11,7 @@ import 'storage.dart';
 /// trying again cannot help. The write is set aside in [Outbox.failed]
 /// instead of being retried.
 class Rejected implements Exception {
+  /// A write refused for good, with the server's [reason] when it gave one.
   const Rejected([this.reason]);
 
   /// Why it was refused, to show the user.
@@ -21,7 +22,20 @@ class Rejected implements Exception {
 }
 
 /// A write the server refused. See [Outbox.failed].
-class const FailedWrite(final int id, final String name, final Object? value, final String error);
+// ignore: public_member_api_docs, the class comment is the constructor's too
+class const FailedWrite(
+  /// What identifies this write in the outbox, to retry or discard it.
+  final int id,
+
+  /// The name the kind of write was given in `queued`.
+  final String name,
+
+  /// What was to be sent.
+  final Object? value,
+
+  /// Why the server refused it, as a sentence.
+  final String error,
+);
 
 /// A kind of write that is kept until it has been sent. Create one with
 /// [queued]; call it like a function.

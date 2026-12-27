@@ -6,13 +6,24 @@ import 'reactive.dart';
 import 'storage.dart';
 
 /// One notification: shown now, or at [at].
+// ignore: public_member_api_docs, the class comment is the constructor's too
 class const Notice({
+  /// What identifies this notice, to replace or cancel it later.
   required final String id,
+
+  /// The first line.
   required final String title,
+
+  /// The text under the title.
   final String? body,
+
+  /// When to show it; null shows it now.
   final DateTime? at,
+
+  /// The path of the screen a tap opens.
   final String? open,
 }) {
+  /// This notice as JSON, as it is kept on the device.
   Map<String, Object?> toJson() => <String, Object?>{
     'id': id,
     'title': title,
@@ -21,6 +32,7 @@ class const Notice({
     'open': ?open,
   };
 
+  /// Reads a notice from the JSON that [toJson] wrote.
   static Notice fromJson(Object? json) {
     final Map<String, Object?> map = (json! as Map<Object?, Object?>).cast<String, Object?>();
     final Object? at = map['at'];

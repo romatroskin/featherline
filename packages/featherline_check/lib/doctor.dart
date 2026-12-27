@@ -18,6 +18,7 @@ import 'dart:io';
 
 /// One thing an app needs that a platform file does not declare.
 class PlatformProblem {
+  /// A problem of [kind] in [file] of [platform], with what is wrong and the [fix].
   const PlatformProblem(this.kind, this.platform, this.file, this.message, this.fix);
 
   /// A short name: `compile-sdk`, `internet`, `permission`, `usage-text`,
@@ -36,6 +37,7 @@ class PlatformProblem {
   /// The lines to add or change.
   final String fix;
 
+  /// This problem as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{
     'kind': kind,
     'platform': platform,

@@ -165,6 +165,7 @@ bool sameDay(DateTime? a, DateTime? b) =>
 /// formatTime(opens.on(today))        // 9:30 AM  ·  9:30
 /// ```
 class Time implements Comparable<Time> {
+  /// A time of day at [hour] (0 to 23) and [minute] (0 to 59).
   const Time(this.hour, this.minute)
     : assert(hour >= 0 && hour < 24, 'An hour is from 0 to 23'),
       assert(minute >= 0 && minute < 60, 'A minute is from 0 to 59');
@@ -183,7 +184,10 @@ class Time implements Comparable<Time> {
     return hour < 24 && minute < 60 ? Time(hour, minute) : null;
   }
 
+  /// The hour, from 0 to 23.
   final int hour;
+
+  /// The minute, from 0 to 59.
   final int minute;
 
   /// Minutes since midnight.
@@ -195,7 +199,10 @@ class Time implements Comparable<Time> {
   @override
   int compareTo(Time other) => minutes.compareTo(other.minutes);
 
+  /// Whether this time is earlier in the day than [other].
   bool operator <(Time other) => minutes < other.minutes;
+
+  /// Whether this time is later in the day than [other].
   bool operator >(Time other) => minutes > other.minutes;
 
   @override

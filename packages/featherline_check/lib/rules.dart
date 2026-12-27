@@ -20,6 +20,7 @@ import 'dart:io';
 
 /// One place where the code breaks a rule.
 class Finding {
+  /// A finding of [rule] at [line] of [file], with a [message].
   const Finding(this.rule, this.file, this.line, this.message);
 
   /// The rule's short name, as used in `// featherline: allow <rule>`.
@@ -34,6 +35,7 @@ class Finding {
   /// What is wrong and what to write instead.
   final String message;
 
+  /// This finding as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{'rule': rule, 'file': file, 'line': line, 'message': message};
 
   @override

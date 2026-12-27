@@ -44,6 +44,8 @@ bool isRightToLeft(String tag) {
 /// One value per language, such as an app's texts. Create one with
 /// [localized]. Calling it gives the value for the language in effect.
 class Localized<T> implements Readable<T> {
+  /// One value per language tag, with [fallback] used for a language that has
+  /// none. Usually made with `localized` or `byLanguage`.
   Localized(Map<String, T> byLocale, {String fallback = 'en'})
     : _byLocale = <String, T>{
         for (final MapEntry<String, T> entry in byLocale.entries) _normalize(entry.key): entry.value,

@@ -5,15 +5,28 @@ import 'reactive.dart';
 
 /// Something the app must ask the user before using.
 enum PermissionKind {
+  /// Taking pictures and video.
   camera,
+
+  /// Recording sound.
   microphone,
+
+  /// Reading the photo library.
   photos,
 
   /// Location while the app is in use.
   location,
+
+  /// Showing notifications.
   notifications,
+
+  /// Reading the address book.
   contacts,
+
+  /// Reading the calendar.
   calendar,
+
+  /// Finding and talking to Bluetooth devices.
   bluetooth,
 }
 
@@ -55,6 +68,8 @@ abstract interface class PermissionGate {
 /// A stand-in for the system: every permission starts at [initial] or
 /// [Access.denied], and asking gives [answers] or [Access.granted].
 class MemoryPermissions implements PermissionGate {
+  /// A stand-in where each permission starts at [initial] and asking gives
+  /// [answers].
   MemoryPermissions({this.initial = const <PermissionKind, Access>{}, this.answers = const <PermissionKind, Access>{}});
 
   /// What [check] reports for each permission.

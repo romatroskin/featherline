@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.2
+
+* Every public name now has a doc comment.
+
 ## 0.1.1
 
 * The code is formatted with `dart format`, at the width set in the

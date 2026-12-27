@@ -10,6 +10,7 @@ import '../core/storage.dart';
 /// It is for small things such as settings and drafts. It is not encrypted,
 /// so it is not the place for passwords or tokens; those go in a [SecretStore].
 class DeviceStore implements Store {
+  /// A store whose keys on the device start with [prefix].
   DeviceStore({this.prefix = 'featherline.'});
 
   /// Put in front of every key, so saved state does not collide with other
@@ -43,6 +44,7 @@ class DeviceStore implements Store {
 /// Keeps secrets in the device's protected storage: the keychain on iOS and
 /// macOS, encrypted storage on Android. The app root opens one by itself.
 class SecretStore implements Store {
+  /// A secret store whose keys on the device start with [prefix].
   SecretStore({this.prefix = 'featherline.'});
 
   /// Put in front of every key.

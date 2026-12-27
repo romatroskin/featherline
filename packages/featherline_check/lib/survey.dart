@@ -201,6 +201,7 @@ const Map<String, (String pattern, String becomes)> _code = <String, (String, St
 
 /// What [surveyApp] found.
 class Survey {
+  /// A survey made of what was found.
   const Survey(this.packages, this.code, this.widgets, this.files, this.lines);
 
   /// Each known package the app depends on: its fate and what replaces it.
@@ -215,6 +216,8 @@ class Survey {
 
   /// The Dart files read, and their lines of code.
   final int files;
+
+  /// How many lines the app's code has.
   final int lines;
 
   /// The widgets used that have no Featherline component yet.
@@ -223,6 +226,7 @@ class Survey {
       if (entry.value.$2 == null) entry.key: entry.value.$1,
   };
 
+  /// The survey as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{
     'files': files,
     'lines': lines,

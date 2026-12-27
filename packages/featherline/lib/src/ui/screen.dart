@@ -60,37 +60,51 @@ sealed class Step {
   String get description;
 }
 
+/// Taps the control labelled [target].
 final class TapStep extends Step {
+  /// A tap on the control labelled [target].
   const TapStep(this.target);
 
+  /// The label of the control to tap.
   final String target;
 
   @override
   String get description => 'tap "$target"';
 }
 
+/// Types [text] into the field labelled [field].
 final class EnterStep extends Step {
+  /// Typing [text] into the field labelled [field].
   const EnterStep(this.field, this.text);
 
+  /// The label of the field to type into.
   final String field;
+
+  /// What to type.
   final String text;
 
   @override
   String get description => 'enter "$text" into "$field"';
 }
 
+/// Expects [text] to be on screen.
 final class SeeStep extends Step {
+  /// An expectation that [text] is on screen.
   const SeeStep(this.text);
 
+  /// The text that must be there.
   final String text;
 
   @override
   String get description => 'see "$text"';
 }
 
+/// Expects [text] not to be on screen.
 final class GoneStep extends Step {
+  /// An expectation that [text] is not on screen.
   const GoneStep(this.text);
 
+  /// The text that must be gone.
   final String text;
 
   @override
@@ -101,9 +115,13 @@ final class GoneStep extends Step {
 /// ones, and optionally a walk-through of [steps]. The check tool renders
 /// every example of every screen.
 class Example {
+  /// An example named [name]. Usually made with `example`.
   const Example(this.name, {this.overrides = const <Override>[], this.arg, this.steps = const <Step>[]});
 
+  /// What this state of the screen is called, such as `loaded` or `empty`.
   final String name;
+
+  /// The values put in place while the example is shown.
   final List<Override> overrides;
 
   /// The argument to open the screen with, for screens that take one.
@@ -129,6 +147,8 @@ Example example(String name, [List<Override> overrides = const <Override>[], Obj
 /// A condition a screen needs, and the screen to show while it is not met.
 /// Create one with [guard].
 class Guard {
+  /// A guard that shows [orElse] while [allows] is false. Usually made with
+  /// `guard`.
   Guard(this.allows, this.orElse)
     : assert(orElse.requires == null, 'The screen a guard falls back to cannot be guarded itself.');
 
@@ -163,6 +183,8 @@ bool _isNamed(Function function) {
   return !description.startsWith('Closure') || description.contains('from Function');
 }
 
+/// A place in the app: a path, the function that builds it, and its
+/// examples. Made with `screen`, `screenOf` or `tabs`.
 sealed class Screen {
   Screen._(String path, this.examples, this.requires) : pattern = RoutePattern(path);
 
@@ -180,6 +202,7 @@ sealed class Screen {
   /// The states this screen should be checked in.
   final List<Example> examples;
 
+  /// The path as written, such as `/todos/:id`.
   String get path => pattern.pattern;
 
   /// The examples to check. A screen without arguments that declares none
@@ -274,6 +297,7 @@ final class Screen0 extends Screen {
 
 /// One tab of a tabbed screen. Create one with [tab].
 class TabItem {
+  /// A tab showing [screen] under [label]. Usually made with `tab`.
   const TabItem(this.screen, {required this.label, this.icon});
 
   /// What the tab shows.
@@ -631,6 +655,8 @@ Future<T?> sheet<T>(Widget Function() content) => _overlay<T>(
 /// opened it.
 void close<T extends Object?>([T? result]) => _navigator?.maybePop<T>(result);
 
+/// A screen that is opened with one value of type [A]. Made with
+/// `screenOf`.
 final class Screen1<A> extends Screen {
   Screen1._(
     super.path,
@@ -907,6 +933,7 @@ class _SplitState extends State<_Split> {
 /// void main() => runApp(App(home: todoList, screens: [todoDetail]));
 /// ```
 class App extends StatefulWidget {
+  /// The app: its [home] screen, its other [screens], and its themes.
   const App({
     super.key,
     required this.home,
@@ -1111,6 +1138,7 @@ class _AppState extends State<App> {
 /// [Preview] in a phone-sized box shows the phone layout. While a preview is
 /// on screen, navigation goes to it; with several, to the newest.
 class Preview extends StatefulWidget {
+  /// Shows [child], a screen, under [tokens] in the space it is given.
   const Preview({
     super.key,
     required this.tokens,
@@ -1120,6 +1148,7 @@ class Preview extends StatefulWidget {
     this.strings = const <String, FeatherlineStrings>{},
   });
 
+  /// The theme the screen is drawn in.
   final Tokens tokens;
 
   /// Component texts for languages beyond the built-in ones, as on [App].
@@ -1195,9 +1224,13 @@ class _PreviewState extends State<Preview> {
 
 /// Applies [tokens] to everything below: theme, default text and background.
 class TokenSurface extends StatelessWidget {
+  /// Applies [tokens] to [child].
   const TokenSurface({super.key, required this.tokens, required this.child, this.systemBars = false});
 
+  /// The theme to apply.
   final Tokens tokens;
+
+  /// What the theme applies to.
   final Widget child;
 
   /// Whether the device's own bars follow these tokens: the clock and

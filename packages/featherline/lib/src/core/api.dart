@@ -15,11 +15,13 @@ import 'shape.dart';
 
 /// One call to a server.
 class Request {
+  /// A request with its [method], [url], [headers] and [body].
   const Request(this.method, this.url, {this.headers = const <String, String>{}, this.body});
 
   /// `GET`, `POST` and so on.
   final String method;
 
+  /// The full address, with the query in it.
   final Uri url;
 
   /// The headers, with names in lower case.
@@ -37,8 +39,10 @@ class Request {
 
 /// What a server answered.
 class Reply {
+  /// An answer with a [status], and optionally a [body] and [headers].
   const Reply(this.status, [this.body, this.headers = const <String, String>{}]);
 
+  /// The HTTP status, such as 200 or 404.
   final int status;
 
   /// The answer, read as JSON when it is JSON, otherwise as text. Null when
@@ -62,8 +66,10 @@ typedef Transport = Future<Reply> Function(Request request);
 /// There is no connection, or the server did not answer in time. Whatever
 /// was being fetched can be tried again later.
 class Offline implements Exception {
+  /// There is no connection; [cause] is what the network layer reported.
   const Offline([this.cause]);
 
+  /// What the network layer reported, if anything.
   final Object? cause;
 
   @override
@@ -73,8 +79,10 @@ class Offline implements Exception {
 /// The server does not know who is asking: the token is missing, wrong or
 /// expired.
 class Unauthorized implements Exception {
+  /// The server answered 401, with [message] to show.
   const Unauthorized([this.message = 'Not signed in']);
 
+  /// A sentence a user can read.
   final String message;
 
   @override
@@ -83,10 +91,16 @@ class Unauthorized implements Exception {
 
 /// The server answered with an error that is none of the above.
 class ServerError implements Exception {
+  /// The server answered [status], with [message] to show and the answer's [body].
   const ServerError(this.status, this.message, [this.body]);
 
+  /// The HTTP status, such as 404 or 500.
   final int status;
+
+  /// The server's own message when it sent one, otherwise a general sentence.
   final String message;
+
+  /// The body of the answer, decoded when it was JSON.
   final Object? body;
 
   @override
@@ -281,12 +295,18 @@ class Api {
   Future<T> post<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
       _read(await send('POST', path, query: query, body: body), shape);
 
+  /// Sends a PUT to [path] with [body] as JSON, and reads the answer through
+  /// [shape] when one is given.
   Future<T> put<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
       _read(await send('PUT', path, query: query, body: body), shape);
 
+  /// Sends a PATCH to [path] with [body] as JSON, and reads the answer through
+  /// [shape] when one is given.
   Future<T> patch<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
       _read(await send('PATCH', path, query: query, body: body), shape);
 
+  /// Sends a DELETE to [path], and reads the answer through [shape] when one is
+  /// given.
   Future<T> delete<T>(String path, {Object? body, Map<String, Object?>? query, Shape<T>? shape}) async =>
       _read(await send('DELETE', path, query: query, body: body), shape);
 }
@@ -320,8 +340,10 @@ Api api(
 /// What a stand-in route is given: the request, and the values of the
 /// `:name` parts of its path.
 class StubCall {
+  /// A request the stand-in matched, with the parts of its [path].
   const StubCall(this.request, this.path);
 
+  /// The whole request: its address, headers and body.
   final Request request;
 
   /// The values of the route's parameters: for `/repos/:owner`, `path['owner']`.

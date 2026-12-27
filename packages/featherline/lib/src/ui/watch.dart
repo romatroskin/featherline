@@ -12,8 +12,10 @@ import 'tokens.dart';
 /// Screens and resource views already do this, so app code rarely needs
 /// [Watch] directly. Use it to limit a rebuild to a small part of a screen.
 class Watch extends _Tracked {
+  /// Draws what [builder] returns, and again when state it read changes.
   const Watch(this.builder, {super.key});
 
+  /// Builds the content. State it reads by calling is followed.
   final Widget Function() builder;
 
   @override
@@ -57,6 +59,7 @@ abstract class _Tracked extends StatefulWidget {
 /// * [keep] gives it state of its own that lasts as long as it is on screen.
 /// * [tokens] gives the design tokens in effect.
 abstract class Component extends _Tracked {
+  /// A component. Subclasses say what it shows in `build`.
   const Component({super.key});
 
   /// Describes the component. Runs again whenever state it read changes.

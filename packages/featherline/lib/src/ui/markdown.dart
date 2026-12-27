@@ -16,6 +16,7 @@ import 'tokens.dart';
 /// links are coloured but do nothing. Wide code and tables scroll sideways,
 /// so the text never overflows its column.
 class Markdown extends StatefulWidget {
+  /// Shows [data], written in Markdown.
   const Markdown(this.data, {super.key, this.onLink, this.lineBreaks = true});
 
   /// The markdown text.

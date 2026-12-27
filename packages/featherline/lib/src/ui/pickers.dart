@@ -22,6 +22,7 @@ import 'watch.dart';
 /// Select(country, label: 'Country', options: {'mx': 'Mexico', 'us': 'United States'})
 /// ```
 class Select<T> extends StatelessWidget {
+  /// A field that opens a list of [options] and holds the one chosen.
   const Select(
     this.value, {
     super.key,
@@ -52,6 +53,7 @@ class Select<T> extends StatelessWidget {
   /// Shown in the field while the state holds none of the options.
   final String? hint;
 
+  /// Whether the field can be opened.
   final bool enabled;
 
   Future<void> _open() async {
@@ -127,6 +129,7 @@ class _Picked<T> {
 /// The calendar follows the language in effect: the names, and the day the
 /// week starts on.
 class DateInput extends StatelessWidget {
+  /// A field that opens a calendar and holds the day chosen.
   const DateInput(
     this.value, {
     super.key,
@@ -145,6 +148,7 @@ class DateInput extends StatelessWidget {
   /// The state holding the chosen date.
   final Cell<DateTime?> value;
 
+  /// Shown above the field, and what a screen reader says.
   final String label;
 
   /// Shown in the field while no date is chosen.
@@ -152,12 +156,15 @@ class DateInput extends StatelessWidget {
 
   /// The earliest and latest day that can be chosen.
   final DateTime? first;
+
+  /// The latest day that can be chosen.
   final DateTime? last;
 
   /// Whether the calendar offers to clear the date. The state must then be
   /// able to hold null.
   final bool clearable;
 
+  /// Whether the field can be opened.
   final bool enabled;
 
   Future<void> _open() async {
@@ -308,6 +315,8 @@ class _CalendarState extends State<_Calendar> {
 /// Hours are counted to 12 with AM and PM, or to 24, as the language in
 /// effect does. [step] is how many minutes apart the minutes offered are.
 class TimeInput extends StatelessWidget {
+  /// A field that opens wheels for the hour and minute and holds the time
+  /// chosen.
   const TimeInput(
     this.value, {
     super.key,
@@ -322,6 +331,7 @@ class TimeInput extends StatelessWidget {
   /// The state holding the chosen time.
   final Cell<Time?> value;
 
+  /// Shown above the field, and what a screen reader says.
   final String label;
 
   /// Shown in the field while no time is chosen.
@@ -334,6 +344,7 @@ class TimeInput extends StatelessWidget {
   /// able to hold null.
   final bool clearable;
 
+  /// Whether the field can be opened.
   final bool enabled;
 
   /// Changes this field's look, on top of `Tokens.styles.input`.

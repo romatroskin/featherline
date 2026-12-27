@@ -5,11 +5,22 @@ import 'style.dart';
 
 /// Spacing steps. Components take these instead of raw pixel values.
 enum Gap {
+  /// No space.
   none(0),
+
+  /// One unit: 4 pixels with the default tokens.
   xs(1),
+
+  /// Two units: 8 pixels with the default tokens.
   sm(2),
+
+  /// Four units: 16 pixels with the default tokens.
   md(4),
+
+  /// Six units: 24 pixels with the default tokens.
   lg(6),
+
+  /// Eight units: 32 pixels with the default tokens.
   xl(8);
 
   const Gap(this.units);
@@ -21,8 +32,13 @@ enum Gap {
 /// How much room there is, by width: a phone, a small tablet or split view,
 /// or a tablet and larger.
 enum SizeClass {
+  /// Under 600 wide: a phone.
   compact,
+
+  /// From 600 to under 840 wide: a small tablet or a split view.
   medium,
+
+  /// 840 wide and above: a tablet, a desktop window.
   expanded;
 
   /// The size class for a width in logical pixels.
@@ -34,7 +50,19 @@ enum SizeClass {
 }
 
 /// Text roles. Components take these instead of raw text styles.
-enum TextKind { title, heading, body, caption }
+enum TextKind {
+  /// The one big line of a screen.
+  title,
+
+  /// The start of a section.
+  heading,
+
+  /// Everything else. The default.
+  body,
+
+  /// Small secondary text, in the muted colour.
+  caption,
+}
 
 /// The app's look for the built-in components. Each style is laid over the
 /// component's own, so it says only what the app changes.
@@ -49,6 +77,7 @@ enum TextKind { title, heading, body, caption }
 /// )
 /// ```
 class Styles {
+  /// Looks for the built-in components. Give only the ones that differ.
   const Styles({
     this.button,
     this.primaryButton,
@@ -102,6 +131,8 @@ class Styles {
 /// Every component reads its look from here, so a brand or a dark mode is a
 /// different [Tokens] value and no component code changes.
 class Tokens {
+  /// A set of tokens. Start from [light] or [dark] and change what differs
+  /// with [copyWith].
   const Tokens({
     required this.background,
     required this.surface,
@@ -166,6 +197,7 @@ class Tokens {
   /// Font family, or null for the platform default.
   final String? fontFamily;
 
+  /// The default light theme.
   static const Tokens light = Tokens(
     background: Color(0xFFFFFFFF),
     surface: Color(0xFFF2F4F7),
@@ -177,6 +209,7 @@ class Tokens {
     border: Color(0xFFD5D9E0),
   );
 
+  /// The default dark theme.
   static const Tokens dark = Tokens(
     background: Color(0xFF101216),
     surface: Color(0xFF1B1E24),
@@ -273,8 +306,10 @@ class Tokens {
 
 /// Makes [Tokens] available to the components below it.
 class TokenTheme extends InheritedWidget {
+  /// Provides [tokens] to [child].
   const TokenTheme({super.key, required this.tokens, required super.child});
 
+  /// The tokens in effect below.
   final Tokens tokens;
 
   /// The tokens in effect at [context]. Falls back to [Tokens.light].

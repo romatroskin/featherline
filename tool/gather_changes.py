@@ -16,7 +16,10 @@ for folder in sorted(glob.glob('packages/*/changes')):
     head = text.index('\n## ') + 1
     after = text.index('\n', head) + 1
     added = ''.join(open(n, encoding='utf-8').read().rstrip() + '\n' for n in notes)
-    open(changelog, 'w', encoding='utf-8').write(text[:after] + '\n' + added + text[after:].lstrip('\n'))
+    rest = text[after:].lstrip('\n')
+    # A heading that follows directly (a version with no notes yet) needs a blank line before it.
+    gap = '\n' if rest.startswith('#') else ''
+    open(changelog, 'w', encoding='utf-8').write(text[:after] + '\n' + added + gap + rest)
     for n in notes:
         os.remove(n)
     print(f'{changelog}: {len(notes)} notes gathered')
