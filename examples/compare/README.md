@@ -113,3 +113,11 @@ python3 tool/count_lines.py                      # from the repository root
 cd examples/compare/featherline && flutter test
 cd examples/compare/classic && flutter test
 ```
+
+## A third copy, moved by an agent
+
+`migrated/` is the classic side after an agent moved it to Featherline
+from the guides, without seeing `featherline/`. It is kept as the agent
+left it. The run is written up in
+[`docs/agent-runs/migrate.md`](../../docs/agent-runs/migrate.md).
+
