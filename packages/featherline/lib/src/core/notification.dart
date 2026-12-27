@@ -6,8 +6,8 @@ import 'reactive.dart';
 import 'storage.dart';
 
 /// One notification: shown now, or at [at].
+// ignore: public_member_api_docs, the class comment is the constructor's too
 class const Notice({
-  // ignore: public_member_api_docs, the class comment is the constructor's too
   /// What identifies this notice, to replace or cancel it later.
   required final String id,
 

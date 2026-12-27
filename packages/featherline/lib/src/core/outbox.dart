@@ -22,8 +22,8 @@ class Rejected implements Exception {
 }
 
 /// A write the server refused. See [Outbox.failed].
+// ignore: public_member_api_docs, the class comment is the constructor's too
 class const FailedWrite(
-  // ignore: public_member_api_docs, the class comment is the constructor's too
   /// What identifies this write in the outbox, to retry or discard it.
   final int id,
 
