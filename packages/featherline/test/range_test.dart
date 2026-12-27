@@ -99,7 +99,7 @@ void main() {
       expect(node().getSemanticsData().hasAction(SemanticsAction.increase), true);
       expect(node().getSemanticsData().hasAction(SemanticsAction.decrease), true);
 
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(node().id, SemanticsAction.increase);
+      node().owner!.performAction(node().id, SemanticsAction.increase);
       await tester.pump(const Duration(milliseconds: 400));
       expect(volume(), closeTo(0.55, 0.001));
 
@@ -167,7 +167,7 @@ void main() {
       expect(node().value, '1');
       expect(node().getSemanticsData().hasAction(SemanticsAction.increase), true);
       expect(node().getSemanticsData().hasAction(SemanticsAction.decrease), false);
-      tester.binding.pipelineOwner.semanticsOwner!.performAction(node().id, SemanticsAction.increase);
+      node().owner!.performAction(node().id, SemanticsAction.increase);
       await tester.pump(const Duration(milliseconds: 400));
       expect(guests(), 2);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));

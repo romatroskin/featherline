@@ -98,8 +98,10 @@ class Slider extends StatelessWidget {
         value: _say(current),
         increasedValue: enabled && current < max ? _say(_fit(current + _nudge)) : null,
         decreasedValue: enabled && current > min ? _say(_fit(current - _nudge)) : null,
-        onIncrease: enabled && current < max ? () => move(current + _nudge) : null,
-        onDecrease: enabled && current > min ? () => move(current - _nudge) : null,
+        // Steps start from the value as it is when they happen, not as it was
+        // when this was last drawn, so two in one frame both count.
+        onIncrease: enabled && current < max ? () => move(value.peek() + _nudge) : null,
+        onDecrease: enabled && current > min ? () => move(value.peek() - _nudge) : null,
         child: ExcludeSemantics(
           child: fl.Column(
             mainAxisSize: MainAxisSize.min,
@@ -116,7 +118,7 @@ class Slider extends StatelessWidget {
                 enabled: enabled,
                 tokens: tokens,
                 onPlace: (double fraction) => move(min + (leftToRight ? fraction : 1 - fraction) * (max - min)),
-                onStep: (int steps) => move(current + steps * _nudge * (leftToRight ? 1 : -1)),
+                onStep: (int steps) => move(value.peek() + steps * _nudge * (leftToRight ? 1 : -1)),
                 mirrored: !leftToRight,
               ),
             ],
@@ -295,8 +297,9 @@ class Stepper extends StatelessWidget {
       final int current = value().clamp(min, max);
       final bool canLower = enabled && current > min;
       final bool canRaise = enabled && current < max;
-      void lower() => value.set((current - step).clamp(min, max));
-      void raise() => value.set((current + step).clamp(min, max));
+      // From the value as it is when pressed, so two presses in one frame both count.
+      void lower() => value.set((value.peek() - step).clamp(min, max));
+      void raise() => value.set((value.peek() + step).clamp(min, max));
       return Semantics(
         container: true,
         enabled: enabled,
