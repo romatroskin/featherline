@@ -50,6 +50,10 @@ Run it with `flutter run`. Three things to notice:
 * The screen has examples: the states a user can see, each made by
   putting values in place.
 
+The texts are written in the screen here to keep the first step short. A
+real app keeps them in `texts.dart`; the [tutorial](/tutorial/) ends
+there.
+
 ## Check it
 
 Add `test/check_test.dart`:
@@ -70,6 +74,7 @@ FEATHERLINE_CHECK {"ok":true,"screens":1,"cases":8,"problems":[]}
 
 ## Next
 
+* [The tutorial](/tutorial/): a small real app in six steps.
 * [The whole API in brief](/overview/), one page.
 * [State](/state/state/), [resources](/state/resources/) and
   [screens](/screens/screens-and-navigation/), the three things the rest

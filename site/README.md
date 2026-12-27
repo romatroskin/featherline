@@ -4,15 +4,16 @@ The site at `featherline.puffpuff.dev`, built with
 [Starlight](https://starlight.astro.build) and served by Cloudflare.
 
 Its pages are not written here. `tool/content.mjs` builds them from the
-Markdown in the repository: the framework's README is split into one page
-per subject, and the guides, the tools' READMEs and the write-ups of the
-agent runs become a page each. To change a page, change the document it
-comes from; "Edit page" on the site leads there. Only the home page and
-the start page are written by hand, in `pages/`.
+Markdown in the repository: every file under `docs/` is a page, and the
+agent guide, the migration guide, the tools' READMEs, the comparison and
+the changelog are brought in as pages too. To change a page, change the
+file it comes from; "Edit page" on the site leads there. Only the home
+page and the start page are written by hand, in `pages/`.
 
-A new `###` section in the framework's README shows up under "Project"
-until `tool/content.mjs` is told which group it belongs to; the build
-prints a warning naming it.
+A new file under `docs/` shows up last in its group until
+`tool/content.mjs` is told where it goes; the build prints a warning
+naming it. Links between documents are written as relative paths, so
+they work on GitHub, and are turned into site addresses by the build.
 
 ## Run it
 

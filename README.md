@@ -1,83 +1,151 @@
+<div align="center">
+
 # Featherline
 
-A small, declarative layer on top of Flutter's `widgets` library, built so
-that people and AI agents can write whole apps with little code. By the
-PuffPuff studio.
+**Flutter apps with a fraction of the code.**<br>
+One way to do each thing, written so a person or an AI agent can build an app
+end to end, and a tool that says what is wrong.
 
-This repository holds the framework, its tools and an example app.
+[![CI](https://github.com/romatroskin/featherline/actions/workflows/ci.yml/badge.svg)](https://github.com/romatroskin/featherline/actions/workflows/ci.yml)
+[![pub package](https://img.shields.io/pub/v/featherline.svg?label=featherline)](https://pub.dev/packages/featherline)
+[![docs](https://img.shields.io/badge/docs-featherline.puffpuff.dev-2f4de0)](https://featherline.puffpuff.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.47%2B-02569B?logo=flutter)](https://flutter.dev)
+[![licence](https://img.shields.io/badge/licence-BSD--3--Clause-blue)](LICENSE)
 
-| Path | What it is |
+[Start](https://featherline.puffpuff.dev/start/) ·
+[Tutorial](https://featherline.puffpuff.dev/tutorial/) ·
+[Docs](https://featherline.puffpuff.dev) ·
+[Agent guide](packages/featherline/AGENTS.md) ·
+[Moving an app](MIGRATING.md)
+
+</div>
+
+```dart
+import 'package:featherline/featherline.dart';
+
+final todos = session.paged(fetchTodos, cache: 'todos', shape: todoShape);
+
+final home = screen('/', homeView, requires: signedIn, examples: [
+  example('loaded', [todos.withData(sampleTodos)]),
+  example('empty', [todos.withData([])]),
+  example('failed', [todos.failing()]),
+]);
+
+Widget homeView() => Page(title: texts().todos, [
+  todos.list((todo) => Tile(todo.title, onTap: detail.go(todo.id))),
+]);
+```
+
+Those lines are a list that loads page by page, refreshes on a pull,
+shows its loading, empty and failed states, is kept on the device for
+the next start, is fetched only while someone is signed in, and is
+forgotten at sign-out.
+
+## Why
+
+Featherline sits on Flutter's `widgets` layer and replaces what apps
+usually stack on top of it: a state library, a router, an HTTP client,
+a storage wrapper and a component kit. Because those parts were made
+together, they fit.
+
+- **Three things to learn.** `state` is a value the screen follows.
+  `resource` is data from elsewhere, with loading, failure and retry.
+  `screen` is a place with a path and examples. The rest builds on them.
+- **One way to do each thing.** Where state is declared decides how long
+  it lives. A write the user makes is queued and works offline. A type
+  crosses the wire through one shape.
+- **A tool that says what is wrong.** Every screen has examples. The
+  check draws each at two sizes and in two themes, walks through its
+  steps, and reports overflow, contrast, tap targets and missing labels
+  as one line of JSON.
+- **Written for agents too.** One guide, short enough to read whole,
+  and commands that print an app's structure and where its code breaks
+  the rules.
+
+## The same feature, both ways
+
+One feature (sign in, a list that pages and filters, a detail screen, an
+offline cache, sign out) built twice against the same tests:
+
+| | Featherline | Riverpod, dio, go_router, Material |
+|---|---|---|
+| App code | **111 lines** in 3 files | 606 lines in 9 files |
+| Packages | **1** | 6 |
+
+[`examples/compare`](examples/compare) holds both, and says what the
+numbers do and do not show.
+
+## Built by agents, from the guide
+
+| Task | Time | Result |
+|---|---|---|
+| [Add starring to a GitHub client](docs/agent-runs/star.md) | 4 min 7 s | merged with no hand edits |
+| [Move an app from Riverpod, dio and go_router](docs/agent-runs/migrate.md) | 3 min 35 s | tests and check passed on the first run |
+
+Each was a fresh agent with the guide and no other knowledge of the
+project. The write-ups include what went wrong.
+
+## Start
+
+```sh
+flutter pub add featherline
+flutter pub add dev:featherline_check
+```
+
+Then follow [Start](https://featherline.puffpuff.dev/start/), or give an
+agent [`AGENTS.md`](packages/featherline/AGENTS.md).
+
+## What is in the repository
+
+| | |
 |---|---|
-| [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, guards, paged lists, components. Start with its README. |
-| [`packages/featherline_check`](packages/featherline_check) | The check tool: renders every example of every screen, walks through its steps, reports problems as JSON. |
-| [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications: connects `notify` to the device. |
-| [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: browse every screen and example at any device size, theme and text size. |
-| [`examples/todo`](examples/todo) | A todo app built with Featherline. |
-| [`site`](site) | The documentation site, built from the Markdown in this repository. |
-| [`DESIGN.md`](DESIGN.md) | Why the API looks the way it does. |
-| [`STATUS.md`](STATUS.md) | What is built, what has been run and what has not. |
+| [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, the server client, saved state, components. |
+| [`packages/featherline_check`](packages/featherline_check) | The check, plus commands for pictures of every screen, a map of an app, the rules, platform files and sizing a migration. |
+| [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications on the device. |
+| [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
+| [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
+| [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
+| [`examples/compare`](examples/compare) | One feature built with Featherline, with the usual stack, and moved from one to the other by an agent. |
+| [`docs`](docs) | The manual, one file per page. [`site`](site) builds the website from it. |
 
-## Compared with the usual stack
+## Status
 
-[`examples/compare`](examples/compare) builds one feature twice, with
-Featherline and with Riverpod, dio, go_router and Material, against the
-same tests: 111 lines against 606. Its README says what that does and does
-not show.
-
-## Moving an existing app
-
-[`MIGRATING.md`](MIGRATING.md) says how to move an app built with
-Riverpod, Bloc, dio, go_router and Material, one feature at a time, logic
-first. `dart run featherline_check:survey` sizes the work before you
-start.
-
-## For AI agents
-
-[`packages/featherline/AGENTS.md`](packages/featherline/AGENTS.md) is the
-guide an agent reads before building with Featherline: the loop, where code
-goes, the rules, and a recipe for each common task.
-[`examples/triage/AGENTS.md`](examples/triage/AGENTS.md) adds what is
-particular to the example app.
+Version 0.3.0, not yet stable: the API can still change. It has been
+run on the iOS simulator and the Android emulator. Read
+[the known gaps](docs/project/known-gaps.md) and
+[what is verified](STATUS.md) before relying on it.
 
 ## Working in the repository
 
-The packages share one dependency resolution through
-[pub workspaces](https://dart.dev/tools/pub/workspaces), and
-[Melos](https://melos.invertase.dev) runs tasks across them. Flutter 3.50.4
-is pinned in `.fvmrc`.
+Packages share one dependency resolution through
+[pub workspaces](https://dart.dev/tools/pub/workspaces);
+[Melos](https://melos.invertase.dev) runs tasks across them. Flutter
+3.50.4 is pinned in `.fvmrc`.
 
 ```sh
 flutter pub get                 # once, at the repository root
 dart run melos run analyze      # analyze every package
 dart run melos run test         # run every package's tests
-dart run melos run check        # run the check tool on the example app
+dart run melos run check        # run the check on the example app
 ```
 
-To open the example app in Plume, the gallery, run Flutter directly so that
-its keys work (`r` to hot reload, `R` to restart, `q` to quit):
+Run an example with Flutter directly, so its keys work (`r` to hot
+reload, `R` to restart, `q` to quit):
 
 ```sh
 cd examples/todo
-flutter run -t lib/plume.dart
+flutter run                     # or: flutter run -t lib/plume.dart for the gallery
 ```
 
-Each test run writes `build/test_report.json` in its package. The check tool
-writes `examples/todo/build/featherline_check.json`.
-
-Without Melos, the same from each folder:
-
-```sh
-cd packages/featherline && flutter test
-cd examples/todo && flutter test
-```
-
-See [`CONTRIBUTING.md`](CONTRIBUTING.md) for what a change needs.
-
-Commit messages follow [Conventional Commits](https://www.conventionalcommits.org)
-(`feat:`, `fix:`, `docs:`, `refactor:`), which Melos uses to version the
-packages and write their changelogs.
+[`CONTRIBUTING.md`](CONTRIBUTING.md) says what a change needs, and
+[`DESIGN.md`](DESIGN.md) why the API looks the way it does. Commit
+messages follow [Conventional Commits](https://www.conventionalcommits.org).
 
 ## Licence
 
 BSD 3-Clause, the licence Flutter uses. See [LICENSE](LICENSE). Copyright
 belongs to the people listed in [AUTHORS](AUTHORS).
+
+<div align="center">
+<sub>By <a href="https://puffpuff.dev">PuffPuff</a>.</sub>
+</div>

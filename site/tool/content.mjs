@@ -1,12 +1,13 @@
 // Builds the site's pages from the Markdown in the repository, so the docs
-// are written once: in the READMEs and guides, where the code is.
+// are written once, where the code is.
 //
-// The framework's README is split at its `###` headings into one page per
-// subject; other documents become one page each. Each page is put in a
-// group of the sidebar by the tables below. A README section no table
-// names lands under "Project" with a warning, so nothing new goes missing.
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, normalize, posix } from 'node:path';
+// docs/<group>/<page>.md is the manual: one file per page, its title the
+// file's `# ` heading. The lists below give each group its order; a file
+// they do not name goes last, with a warning. Documents that live beside
+// the code they describe (the agent guide, the tools' READMEs, the
+// comparison) are brought in as pages too.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const site = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -14,56 +15,52 @@ const repo = join(site, '..');
 const out = join(site, 'src/content/docs');
 const github = 'https://github.com/romatroskin/featherline/blob/main/';
 
-/** Sections of packages/featherline/README.md, by the group they go in. */
-const readmeGroups = {
+/** The pages of each group of docs/, in the order of the sidebar. */
+const order = {
+  start: ['tutorial', 'overview', 'project-structure'],
   state: [
-    'State',
-    'Resources',
-    'Lists that load page by page',
-    'Lists in sections',
-    'Different content in one scroll',
-    'Scrolling a list to an item',
-    'Forms',
-    'How long state lives',
-    'The signed-in user',
-    'State that belongs to a screen or a component',
-    'Saved state',
-    'Secrets',
+    'state',
+    'resources',
+    'lists-that-load-page-by-page',
+    'lists-in-sections',
+    'different-content-in-one-scroll',
+    'scrolling-a-list-to-an-item',
+    'forms',
+    'how-long-state-lives',
+    'the-signed-in-user',
+    'state-that-belongs-to-a-screen-or-a-component',
+    'saved-state',
+    'secrets',
   ],
-  screens: [
-    'Screens and navigation',
-    'Tabs',
-    'Dialogs and sheets',
-    'Guards',
-    'Hot reload',
-    'Wide screens',
-    'A list beside its detail',
-  ],
+  screens: ['screens-and-navigation', 'tabs', 'dialogs-and-sheets', 'guards', 'hot-reload', 'wide-screens', 'a-list-beside-its-detail'],
   components: [
-    'Inputs',
-    'Choosing from many, a date, or a time',
-    'Carousels and strips of cards',
-    'Pictures and icons',
-    'Markdown',
-    'Styles: any look, in one value',
-    'Your own components',
-    'Theming',
-    'Motion',
-    'Reaching raw Flutter',
+    'layout',
+    'text-buttons-and-rows',
+    'inputs',
+    'choosing-from-many-a-date-or-a-time',
+    'carousels-and-strips-of-cards',
+    'pictures-and-icons',
+    'markdown',
+    'theming',
+    'styles-any-look-in-one-value',
+    'your-own-components',
+    'motion',
+    'reaching-raw-flutter',
   ],
-  device: ['Shapes: JSON without writing it twice', 'Talking to a server', 'Working offline', 'Permissions', 'Notifications'],
-  languages: ['Languages', 'Dates, numbers and money'],
-  check: ['Examples and the check tool'],
+  device: ['shapes-json-without-writing-it-twice', 'talking-to-a-server', 'working-offline', 'permissions', 'notifications'],
+  languages: ['languages', 'dates-numbers-and-money'],
+  check: ['testing', 'examples-and-the-check-tool', 'accessibility'],
+  project: ['faq', 'known-gaps'],
 };
 
-/** Whole documents, and `##` sections of documents, that become a page. */
+/** Documents kept beside the code they describe, and `##` sections of them, that become a page. */
 const documents = [
-  { from: 'packages/featherline_check/README.md', group: 'check', title: 'The check tool', until: '## Licence', order: 2 },
-  { from: 'packages/featherline_check/README.md', section: 'Pictures of every screen', group: 'check', order: 3 },
-  { from: 'packages/featherline_check/README.md', section: 'Keeping the rules of the guide', group: 'check', order: 4 },
-  { from: 'packages/featherline_check/README.md', section: 'A map of the app', group: 'check', order: 5 },
-  { from: 'packages/featherline_check/README.md', section: 'Checking the platform files', group: 'check', order: 6 },
-  { from: 'packages/featherline_plume/README.md', group: 'check', title: 'Plume, the gallery', until: '## Licence', order: 7 },
+  { from: 'packages/featherline_check/README.md', group: 'check', title: 'The check tool', until: '## Licence', order: 20 },
+  { from: 'packages/featherline_check/README.md', section: 'Pictures of every screen', group: 'check', order: 21 },
+  { from: 'packages/featherline_check/README.md', section: 'Keeping the rules of the guide', group: 'check', order: 22 },
+  { from: 'packages/featherline_check/README.md', section: 'A map of the app', group: 'check', order: 23 },
+  { from: 'packages/featherline_check/README.md', section: 'Checking the platform files', group: 'check', order: 24 },
+  { from: 'packages/featherline_plume/README.md', group: 'check', title: 'Plume, the gallery', until: '## Licence', order: 25 },
   { from: 'packages/featherline_notifications/README.md', group: 'device', title: 'Notifications on the device', until: '## Licence', order: 20 },
   { from: 'packages/featherline/AGENTS.md', group: 'agents', title: 'The agent guide', order: 1 },
   { from: 'docs/agent-runs/star.md', group: 'agents', order: 2 },
@@ -71,9 +68,10 @@ const documents = [
   { from: 'MIGRATING.md', group: 'moving', title: 'Moving an app to Featherline', order: 1 },
   { from: 'packages/featherline_check/README.md', section: 'Sizing a move from another stack', group: 'moving', order: 2 },
   { from: 'examples/compare/README.md', group: 'moving', order: 3 },
-  { from: 'packages/featherline/README.md', section: 'Known gaps in this version', group: 'project', title: 'Known gaps', order: 1 },
-  { from: 'DESIGN.md', group: 'project', title: 'Why it looks this way', order: 2 },
 ];
+
+/** Where a file of the repository is on the site, for links between pages. Filled as pages are written. */
+const address = new Map();
 
 const slug = (text) =>
   text
@@ -105,16 +103,20 @@ function sections(text, level) {
   return found.map((s) => [s.title, s.lines.join('\n').trim() + '\n']);
 }
 
-/** Points links that lead into the repository at GitHub, since the site holds only some of its files. */
+/**
+ * Rewrites links that lead to files of the repository: to the page on the
+ * site when the file is one, and to GitHub otherwise.
+ */
 function relink(body, from) {
   return body.replace(/\]\((?!https?:|#|mailto:|\/)([^)\s]+)\)/g, (_, target) => {
     const [path, anchor] = target.split('#');
     const full = posix.normalize(posix.join(posix.dirname(from), path));
-    return `](${github}${full}${anchor ? '#' + anchor : ''})`;
+    const here = address.get(full);
+    return `](${here ?? github + full}${anchor && !here ? '#' + anchor : ''})`;
   });
 }
 
-/** Raises headings so that a page cut from deep in a document starts at `##`. */
+/** Raises headings so that a page cut from inside a document starts at `##`. */
 function raise(body, by) {
   if (by <= 0) return body;
   let inCode = false;
@@ -131,64 +133,45 @@ function firstSentence(body) {
   const paragraph = body
     .split('\n\n')
     .map((p) => p.trim())
-    .find((p) => p && !/^[`|#>*\-!\[]/.test(p) && !p.startsWith('```'));
+    .find((p) => p && !/^[`|#>*\-!\[]/.test(p));
   if (!paragraph) return undefined;
   const plain = paragraph.replace(/\s+/g, ' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[`*]/g, '');
   const end = plain.search(/\.(\s|$)/);
   return (end > 0 ? plain.slice(0, end + 1) : plain).slice(0, 200);
 }
 
-const written = new Set();
-function page(group, title, body, order, from) {
-  const path = join(out, group, slug(title) + '.md');
-  if (written.has(path)) throw new Error(`Two pages would be written to ${path}`);
-  written.add(path);
-  mkdirSync(dirname(path), { recursive: true });
-  const description = firstSentence(body);
-  const front = [
-    '---',
-    `title: ${JSON.stringify(title)}`,
-    ...(description ? [`description: ${JSON.stringify(description)}`] : []),
-    'sidebar:',
-    `  order: ${order}`,
-    `editUrl: ${JSON.stringify(github.replace('/blob/', '/edit/') + from)}`,
-    '---',
-    '',
-  ].join('\n');
-  writeFileSync(path, front + relink(body, from));
+/** The pages to write, gathered first so that links between them can be resolved. */
+const pages = [];
+function page(group, name, title, body, at, from) {
+  const path = posix.join(group, name);
+  if (pages.some((p) => p.path === path)) throw new Error(`Two pages would be written to ${path}`);
+  pages.push({ path, title, body, at, from });
+  return `/${path}/`;
 }
 
-rmSync(out, { recursive: true, force: true });
-mkdirSync(out, { recursive: true });
-
-// The pages written by hand.
-cpSync(join(site, 'pages'), out, { recursive: true });
-
-// The framework's README, one page per subject.
-const readmePath = 'packages/featherline/README.md';
-const readme = read(readmePath);
-const api = sections(readme, 2).find(([title]) => title === 'The whole API')[1];
-const overview = api.split(/^### /m)[0];
-page('', 'The whole API in brief', overview, 2, readmePath);
-renameOverview();
-
-const placed = new Map();
-for (const [group, titles] of Object.entries(readmeGroups)) {
-  titles.forEach((title, index) => placed.set(title, [group, index + 1]));
-}
-for (const [title, body] of sections(api, 3)) {
-  const [group, order] = placed.get(title) ?? ['project', 50];
-  if (!placed.has(title)) {
-    console.warn(`content: the README section "${title}" is in no group of tool/content.mjs; put under Project.`);
+// The manual: docs/<group>/<page>.md.
+for (const [group, names] of Object.entries(order)) {
+  const folder = join(repo, 'docs', group);
+  const files = existsSync(folder) ? readdirSync(folder).filter((f) => f.endsWith('.md')).map((f) => f.slice(0, -3)) : [];
+  for (const name of names.filter((n) => !files.includes(n))) {
+    console.warn(`content: tool/content.mjs names docs/${group}/${name}.md, which is not there.`);
   }
-  placed.delete(title);
-  page(group, title, raise(body, 2), order, readmePath);
+  for (const name of files) {
+    const from = `docs/${group}/${name}.md`;
+    const text = read(from);
+    const heading = text.match(/^# (.+)$/m);
+    let at = names.indexOf(name) + 1;
+    if (at === 0) {
+      console.warn(`content: ${from} is not in the order of tool/content.mjs; put last in its group.`);
+      at = 90;
+    }
+    const where = group === 'start' ? page('', name, heading?.[1].trim() ?? name, text.replace(/^# .+\n/m, ''), at + 1, from) : page(group, name, heading?.[1].trim() ?? name, text.replace(/^# .+\n/m, ''), at, from);
+    address.set(from, where);
+  }
 }
-for (const missing of placed.keys()) {
-  console.warn(`content: tool/content.mjs names a README section that is gone: "${missing}".`);
-}
+address.set('site/pages/start.md', '/start/');
 
-// Other documents.
+// Documents beside the code.
 for (const doc of documents) {
   if (!existsSync(join(repo, doc.from))) {
     console.warn(`content: ${doc.from} is missing.`);
@@ -222,13 +205,54 @@ for (const doc of documents) {
       }
     }
   }
-  page(doc.group, title, body, doc.order, doc.from);
+  const where = page(doc.group, slug(title), title, body, doc.order, doc.from);
+  if (!doc.section && !address.has(doc.from)) address.set(doc.from, where);
+}
+
+// What changed: what waits for the next release, then the releases so far.
+{
+  const waiting = [];
+  for (const pkg of ['featherline', 'featherline_check', 'featherline_notifications', 'featherline_plume']) {
+    const folder = join(repo, 'packages', pkg, 'changes');
+    if (!existsSync(folder)) continue;
+    for (const file of readdirSync(folder).sort()) {
+      if (file.endsWith('.md') && file !== 'README.md') waiting.push(read(`packages/${pkg}/changes/${file}`).trim());
+    }
+  }
+  const released = read('packages/featherline/CHANGELOG.md').replace(/^# .+\n/m, '').trim();
+  const body = [
+    'What changed in each version of the framework.',
+    '',
+    ...(waiting.length ? ['## Not yet released', '', waiting.join('\n'), ''] : []),
+    released,
+    '',
+  ].join('\n');
+  page('project', 'changelog', 'Changelog', body, 10, 'packages/featherline/CHANGELOG.md');
+}
+
+rmSync(out, { recursive: true, force: true });
+mkdirSync(out, { recursive: true });
+cpSync(join(site, 'pages'), out, { recursive: true });
+for (const p of pages) {
+  const file = join(out, p.path + '.md');
+  mkdirSync(dirname(file), { recursive: true });
+  const description = firstSentence(p.body);
+  const front = [
+    '---',
+    `title: ${JSON.stringify(p.title)}`,
+    ...(description ? [`description: ${JSON.stringify(description)}`] : []),
+    'sidebar:',
+    `  order: ${p.at}`,
+    `editUrl: ${JSON.stringify(github.replace('/blob/', '/edit/') + p.from)}`,
+    '---',
+    '',
+  ].join('\n');
+  writeFileSync(file, front + relink(p.body, p.from));
 }
 
 // For agents: the guide as plain text, where tools look for it.
-const guide = read('packages/featherline/AGENTS.md');
 mkdirSync(join(site, 'public'), { recursive: true });
-writeFileSync(join(site, 'public/agents.md'), guide);
+writeFileSync(join(site, 'public/agents.md'), read('packages/featherline/AGENTS.md'));
 writeFileSync(
   join(site, 'public/llms.txt'),
   [
@@ -244,17 +268,10 @@ writeFileSync(
     '## Reference',
     '',
     '- [The whole API in brief](https://featherline.puffpuff.dev/overview/)',
+    '- [Testing an app](https://featherline.puffpuff.dev/check/testing/)',
     '- [Known gaps](https://featherline.puffpuff.dev/project/known-gaps/)',
     '',
   ].join('\n'),
 );
 
-console.log(`content: ${written.size} pages written to src/content/docs.`);
-
-/** The overview sits at /overview, beside /start, not in a group. */
-function renameOverview() {
-  const from = join(out, 'the-whole-api-in-brief.md');
-  const to = join(out, 'overview.md');
-  writeFileSync(to, readFileSync(from));
-  rmSync(from);
-}
+console.log(`content: ${pages.length} pages written to src/content/docs.`);
