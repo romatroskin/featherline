@@ -217,7 +217,11 @@ Failures: a GET that fails throws `ServerError(status, ...)`, also on
 throws `Rejected`. 401 is always `Unauthorized`, no connection is always
 `Offline`. Shown as text, each gives a sentence a user can read.
 
-A resource that depends on a screen's argument: make it in a function in
+Data that exists once per id is a resource per key: `final repoAt =
+session.resources<String, Repo>((path) => api.fetchRepo(path));` and
+`repoAt(path).view(...)` in the screen; it keeps the 20 used last.
+
+A resource that should not outlive the screen: make it in a function in
 the logic file, so a test can call it too, and `keep` it in the screen.
 
 ```dart

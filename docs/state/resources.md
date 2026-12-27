@@ -65,21 +65,50 @@ A resource about the signed-in user is made through the session,
 in and forgotten, also on the device, at sign-out. See
 [The signed-in user](the-signed-in-user.md).
 
-## A resource for one screen
+## One resource per key
 
-A resource that depends on a screen's argument is made by a function in
-the logic file and kept by the screen:
+Data that exists once per id, such as a profile per user or a repository
+per path, is a resource per key:
 
 ```dart
-Resource<Repo> repoAt(String path) => session.resource(() => fetchRepo(path));   // logic
+final repoAt = session.resources<String, Repo>(
+  (path) => server.get('/repos/$path', shape: repoShape),
+  cache: 'repo', shape: repoShape,
+);
 
-Widget repoView(String path) {
-  final repo = keep('repo', () => repoAt(path));                                  // screen
-  return Page(title: path, [repo.view((value) => Text(value.description))]);
+Widget repoView(String path) => Page(title: path, [
+  repoAt(path).view((repo) => Text(repo.description)),
+]);
+```
+
+`repoAt(path)` gives the resource for that key: a new one the first
+time, the same one after that, with what it has already loaded. Going
+back to a screen shows its data at once, and two screens showing the
+same key share one fetch.
+
+At most `keep:` of them are held, 20 unless told otherwise. Asking for
+one more lets go of the one used longest ago, together with what it kept
+on the device, so neither memory nor storage grows without end.
+`repoAt.forget(path)` lets go of one by hand.
+
+## A resource for one visit of a screen
+
+When the data should not outlive the screen, make the resource in a
+function and keep it in the screen:
+
+```dart
+Resource<Thread> threadOf(IssueRef ref) => session.resource(() => fetchThread(ref));   // logic
+
+Widget issueView(IssueRef ref) {
+  final thread = keep('thread', () => threadOf(ref));                               // screen
+  return Page(title: ref.title, [thread.view(threadPart)]);
 }
 ```
 
-It is let go when the screen closes.
+It is let go when the screen closes, and opening the screen again starts
+fresh. Choose this for something that changes often and should be fresh
+on every visit; choose a resource per key for something worth having at
+hand when the user comes back.
 
 ## In examples and tests
 

@@ -3,6 +3,7 @@ library;
 
 import 'form.dart';
 import 'outbox.dart';
+import 'keyed.dart';
 import 'paged.dart';
 import 'reactive.dart';
 import 'resource.dart';
@@ -18,6 +19,7 @@ import 'resource.dart';
 /// * saved state, a secret: its first value, and what was saved is forgotten
 /// * a resource, a paged list: no data, also none kept on the device;
 ///   fetched again when next shown
+/// * resources by key: every one let go, with what each kept on the device
 /// * a form: every field, and its error
 /// * the outbox: nothing waiting, nothing refused
 /// * a queued write: none of its kind waiting or refused
@@ -34,6 +36,8 @@ void resetAll(List<Object> things) {
           thing.reset();
         case Paged<Object?, Object?>():
           thing.reset();
+        case Resources<Object?, Object?>():
+          thing.reset();
         case FormGroup():
           thing.reset();
         case Outbox():
@@ -43,7 +47,7 @@ void resetAll(List<Object> things) {
         default:
           throw ArgumentError(
             'resetAll cannot reset a ${thing.runtimeType}. It takes state, saved state, secrets, '
-            'resources, paged lists, forms, queued writes and the outbox.',
+            'resources, resources by key, paged lists, forms, queued writes and the outbox.',
           );
       }
     }
