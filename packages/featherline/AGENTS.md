@@ -94,6 +94,46 @@ test/
 10. **Colours, spacing and type come from tokens.** No literal colours or
     pixel paddings in screens.
 
+## The files every app has
+
+```dart
+// lib/main.dart
+final List<Screen> allScreens = [homeScreen, signInScreen, detailScreen];
+
+void main() => runApp(App(title: 'My app', home: homeScreen,
+    screens: allScreens.skip(1).toList(), light: lightTheme, dark: darkTheme));
+```
+
+`App` takes the place of `MaterialApp`, the router and any provider
+scope. `home` is a screen without an argument; `light:` and `dark:` are
+optional `Tokens` (`Tokens.light.copyWith(primary: ...)`).
+
+```dart
+// test/check_test.dart
+import 'package:featherline_check/featherline_check.dart';
+void main() => checkScreens(allScreens,
+    locales: appLocales,                          // omit for one language
+    shapes: [todoShape.sample(sampleTodo)]);      // each shape, tried on a sample
+
+// test/pictures_test.dart
+import 'package:featherline_check/pictures.dart';
+void main() => pictureScreens(allScreens);
+```
+
+```dart
+// lib/samples.dart: what examples share
+List<Override> signedInOnSamples([List<Override> more = const []]) => [
+  server.answeredBy(sample.answer), // the stand-in answers instead of the server
+  token.withValue('sample-token'),  // somebody is signed in
+  ...more,
+];
+```
+
+The stand-in server and the sample data live in `lib/`, not `test/`,
+because screen examples use them too. Models, the client and the
+stand-in go in a folder named after the service (`lib/github/`); who is
+signed in goes in `lib/session/`.
+
 ## Recipes
 
 ### A value and what follows from it
@@ -127,6 +167,61 @@ Widget reposView() => Page(title: texts().repositories, [
 `resource(fn, cache:, shape:)` is the same for one value; show it with
 `thing.view((value) => ...)`. Both show loading, failure with a retry, and
 their content, without code from you.
+
+### Signing in
+
+```dart
+// lib/session/session.dart
+final token = secret('token');                 // kept in the keychain
+final session = scope('session', token.call);  // open while there is a token
+void signOut() => token.clear();
+
+final tokenField = field('', [(v) => v.trim().isEmpty ? texts().pasteYourToken : null]);
+
+final signInForm = form([tokenField], submit: () async {
+  await server.get('/user', headers: {'Authorization': 'Bearer ${tokenField().trim()}'});
+  token.set(tokenField().trim());              // kept only once the server accepted it
+  tokenField.reset();
+});
+
+String? signInProblem() => switch (signInForm.submitError) {
+  null => null,
+  Unauthorized() => texts().tokenNotAccepted,
+  Offline() => texts().noConnection,
+  final Object other => '$other',
+};
+```
+
+`headers:` on one call goes over the api's own. `signInForm.action` is
+null while it is submitting, so `Button(texts().signIn, onTap:
+signInForm.action)` disables itself. Guard the other screens with
+`requires: signedIn`, where `final signedIn = guard(() => session.isOpen,
+orElse: signInScreen);`.
+
+### What a list and a resource offer
+
+| | |
+|---|---|
+| read in a screen | `repos.list(row, where: (r) => r.name.contains(filter()), empty: ...)`, `repo.view((value) => ...)` |
+| read in logic or a test | `repos()` (tracked), `repos.peek()` (not), then `.data`, `.error`; `repos.hasMore` |
+| act | `repos.reload()` (a refresh that fails keeps what is shown), `repos.loadMore()`, `repos.mutate(...)` |
+| in an example | `withData(items, hasMore:)`, `pending()`, `failing()`, and for a list `loadingMore(items)`, `failingMore(items)` |
+
+Failures: a GET that fails throws `ServerError(status, ...)`, also on
+404. A write the server refuses for good (400, 403, 404, 409, 410, 422)
+throws `Rejected`. 401 is always `Unauthorized`, no connection is always
+`Offline`. Shown as text, each gives a sentence a user can read.
+
+A resource that depends on a screen's argument: make it in a function in
+the logic file, so a test can call it too, and `keep` it in the screen.
+
+```dart
+Resource<Repo> repoAt(String path) => session.resource(() => api.fetchRepo(path));   // logic
+final repo = keep('repo', () => repoAt(path));                                       // screen
+example('loaded', [kept<Resource<Repo>>('repo', (made) => [made.withData(sampleRepo)])], 'a/b')
+```
+
+The third argument of `example` is the value the screen is opened with.
 
 ### A write that works offline
 
@@ -237,6 +332,9 @@ Texts texts() => byLanguage({'en': const Texts(star: 'Star', starred: 'Starred')
                              'es': const Texts(star: 'Destacar', starred: 'Destacado')});
 ```
 
+An app in one language has one entry. `final appLocales = ['en', 'es'];`
+beside it is what the check is given as `locales:`.
+
 ### The stand-in server and a logic test
 
 ```dart
@@ -263,6 +361,52 @@ test('a tick made offline waits and is sent later', () async {
 });
 ```
 
+What those tests rely on, at the top of the file:
+
+```dart
+import 'package:featherline/core.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<void> settle() async {                  // lets answers arrive
+  for (var i = 0; i < 10; i++) { await Future<void>.delayed(Duration.zero); }
+}
+
+final shown = <Effect>[];
+void show(void Function() read) => shown.add(effect(read));   // stands in for a screen
+
+setUp(() async {
+  server.use(sample.answer);                   // the stand-in answers
+  await openStore(MemoryStore());              // an empty device
+  await openSecretStore(MemoryStore());        // an empty keychain
+  signOut();
+  signInForm.reset();
+  show(() => todos());                         // nothing loads unless something reads it
+});
+tearDown(() { for (final e in shown) { e.dispose(); } shown.clear(); });
+
+Future<void> signIn() async {
+  tokenField.set('sample-token');
+  expect(await signInForm.submit(), true);
+  await settle();
+}
+```
+
+To test "it is still there at the next start": `todos.dispose()`, open
+copies of the stores with `openStore` and `openSecretStore`, and read the
+list again; it starts over from what was kept on the device.
+
+A stand-in answer can carry headers: `Reply(200, body, {'link': '...'})`.
+`reachable` is for the whole stand-in. For one path failing, or every
+call answering 401, wrap it: a `Transport` is a function, so
+`server.use((request) async => allRefused ? const Reply(401) : await
+sample.answer(request))`.
+
+The app on screen, in `test/app_test.dart`, starts from `App(home: ...,
+screens: ..., store: MemoryStore(), secrets: MemoryStore())` with the
+stand-in in place, pumps a few frames after each step, finds an input
+with `find.byType(EditableText)` and goes back by tapping
+`find.byType(BackButton)`.
+
 `sample.reachable = false` acts as a lost connection. `outbox.flush()`
 does nothing while an earlier try is still running, so settle before it.
 If the stand-in should agree with what was written to it (a count, a
@@ -275,6 +419,14 @@ flag), make it remember, and clear that between tests.
 `Check`, `Switch`, `Choose`, `Select`, `DateInput`, `TimeInput`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
 `confirm`, `alert`, `sheet`. A disabled control is `onTap: null`.
+
+Arguments used most: `Page(title:, actions: [...], [children])`,
+`Input(field, label:, hint:, kind: .password)`, `Button(text, onTap:,
+kind: .secondary)`, `Text(text, kind: .caption, color: tokens.danger)`,
+`BackButton()`. A screen with two path parts: `screenOf<RepoRef>(
+'/repos/:owner/:name', view, fromPath: (p) => RepoRef(p['owner']!,
+p['name']!), toPath: (r) => {'owner': r.owner, 'name': r.name})`. The
+README is the full reference; search it for a component's name.
 
 ## When the framework lacks something
 
