@@ -2,7 +2,7 @@
 
 [![pub package](https://img.shields.io/pub/v/featherline.svg)](https://pub.dev/packages/featherline)
 [![docs](https://img.shields.io/badge/docs-featherline.puffpuff.dev-2f4de0)](https://featherline.puffpuff.dev)
-[![licence](https://img.shields.io/badge/licence-BSD--3--Clause-blue)](LICENSE)
+[![licence](https://img.shields.io/badge/licence-BSD--3--Clause-blue)](https://github.com/romatroskin/featherline/blob/main/packages/featherline/LICENSE)
 
 A small, declarative layer on top of Flutter's `widgets` library. A
 person or an AI agent builds a whole app with little code, one way to do
@@ -53,18 +53,18 @@ Needs Flutter 3.47 or later.
 * [Start](https://featherline.puffpuff.dev/start/) and a
   [tutorial](https://featherline.puffpuff.dev/tutorial/)
 * [The whole API in brief](https://featherline.puffpuff.dev/overview/)
-* [For AI agents: the guide](AGENTS.md), also at
+* [For AI agents: the guide](https://github.com/romatroskin/featherline/blob/main/packages/featherline/AGENTS.md), also at
   `https://featherline.puffpuff.dev/agents.md`
 * [Moving an app from Riverpod, Bloc, dio and go_router](https://featherline.puffpuff.dev/moving/moving-an-app-to-featherline/)
 * [Known gaps](https://featherline.puffpuff.dev/project/known-gaps/)
 
-The manual is in [`docs/`](../../docs) of the repository, one file per
+The manual is in [`docs/`](https://github.com/romatroskin/featherline/tree/main/docs) of the repository, one file per
 page, and is what the site is built from.
 
 ## A tool that says what is wrong
 
 Every screen has examples: the states a user can see. The
-[`featherline_check`](../featherline_check) package draws each one at
+[`featherline_check`](https://pub.dev/packages/featherline_check) package draws each one at
 two sizes and in two themes, walks through its steps, and reports
 overflow, contrast, tap targets and missing labels:
 
@@ -76,9 +76,9 @@ FEATHERLINE_CHECK {"ok":true,"screens":7,"cases":200,"problems":[]}
 
 Version 0.3.0. The API can still change. It has been run on the iOS
 simulator and the Android emulator; see
-[what is verified](../../STATUS.md) and the known gaps before relying on
+[what is verified](https://github.com/romatroskin/featherline/blob/main/STATUS.md) and the known gaps before relying on
 it.
 
 ## Licence
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main/packages/featherline/LICENSE).

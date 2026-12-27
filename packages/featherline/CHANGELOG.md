@@ -2,6 +2,38 @@
 
 ## 0.3.0
 
+* `queued(about:)`: of several waiting writes about the same thing, only
+  the last is sent.
+* The agent guide gained what a migration run showed it lacked: the files
+  every app has, signing in, what a list and a resource offer, and the
+  scaffolding of a logic test and an on-screen test.
+* The agent guide corrects two lines of its sign-in recipe that did not
+  compile cleanly, and says how a stand-in route reads a request, how
+  paging follows the server, and how a test reads the device.
+* `kept<T>('name', (made) => [...])`: an example can put state a screen
+  makes for itself with `keep` into a state of its choosing.
+* `Tile`, `Check`, `Switch` and `Page` take styles: `Styles(tile:, check:,
+  toggle:, page:)` for the whole app, and `style:` on one `Tile`, `Check`
+  or `Switch`. Their looks are unchanged when nothing is said.
+* Scrolling to an item or the end works for a list inside a `Scroll`,
+  also when none of its rows are on screen yet.
+* `Input(onSubmit:)` is called when the user presses Return or the
+  keyboard's Done key, so a form can be sent from the keyboard.
+* A stand-in can fail one route, `sample.fail('GET /todos', const
+  Reply(500))`, and turn down requests without the right credentials,
+  `stub({...}, accepts: ...)`.
+* `paged` and `session.paged` take `cacheLimit:`.
+* `Scroll`: different kinds of content that scroll as one, such as a
+  carousel, a heading and a list. A list inside it still builds its rows as
+  they come into view, keeps its sections and loads its next page.
+* `TimeInput` and the `Time` value: a field that opens a choice of hour and
+  minute, to 12 with AM and PM or to 24 as the language does.
+* `Select` has a field to narrow a long list by typing.
+* `Select`, `DateInput` and `TimeInput` take `style:`.
+* `TimeInput` chooses with three wheels (hour, minute, AM or PM), as a
+  phone's own clock does, in place of a grid of numbers.
+* The time wheels fade out at their top and bottom edges, so a number is
+  no longer cut in half there.
 * Saved state: `stored('key', initial)` is state that is saved when it
   changes and restored on the next start. `App` opens the device's storage
   by itself; tests and previews stay in memory.

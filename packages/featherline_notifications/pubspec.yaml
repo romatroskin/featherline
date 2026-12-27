@@ -2,7 +2,7 @@ name: featherline_notifications
 description: Local notifications for Featherline. Connects notify() to the device, so reminders appear on iOS and Android and a tap opens the right screen.
 version: 0.1.0
 homepage: https://featherline.puffpuff.dev
-repository: https://github.com/romatroskin/featherline
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_notifications
 issue_tracker: https://github.com/romatroskin/featherline/issues
 topics:
   - notifications

@@ -2,8 +2,28 @@
 
 ## 0.2.0
 
-First release.
+First release on pub.dev.
 
+* `dart run featherline_check:doctor` reads an app's Android and iOS files
+  and says what the app uses that they do not declare: the Android version
+  to compile against, the internet permission, each permission asked for,
+  and what notifications need. It prints the exact lines to add.
+* `dart run featherline_check:map` prints a map of an app: its screens
+  with examples, its state by how long it lives, and its server calls.
+* The pictures' documentation says that characters outside Roboto are drawn as boxes.
+* `pictureScreens(allScreens)` saves a picture of every example of every
+  screen, with a gallery page, so a screen can be looked at without a
+  device.
+* `dart run featherline_check:rules` reports, with file and line, where an
+  app's code breaks the rules of the agent guide, and `checkRules('.')`
+  does the same from a test.
+* The doctor knows that an iOS app on Swift packages needs no Podfile
+  switch for a permission, only its reason text.
+* The survey lists `material_ui` and `cupertino_ui` among the packages that go.
+* `dart run featherline_check:survey` reads an existing Flutter app and
+  says what moving it to Featherline would involve: which packages go, how
+  much state, networking and routing there is, and which widgets have no
+  component yet.
 * Renders every example of every screen at phone and tablet size, in light and dark.
 * Performs walk-through steps and re-checks the screen after each.
 * Reports exceptions, overflow, small tap targets, missing labels and low contrast as JSON.
