@@ -5,15 +5,17 @@ import 'package:featherline/featherline.dart';
 
 final count = state(0);
 
-final home = screen('/', homeView, examples: [
-  example('at zero', []),
-  example('at twelve', [count.withValue(12)]),
-]);
+final home = screen(
+  '/',
+  homeView,
+  examples: [
+    example('at zero', []),
+    example('at twelve', [count.withValue(12)]),
+  ],
+);
 
-Widget homeView() => Page(title: 'Counter', [
-  Text('${count()}', kind: .title),
-  Button('Add one', onTap: () => count.set(count() + 1)),
-]);
+Widget homeView() =>
+    Page(title: 'Counter', [Text('${count()}', kind: .title), Button('Add one', onTap: () => count.set(count() + 1))]);
 
 /// Every screen, for the check tool and the gallery.
 final List<Screen> allScreens = [home];

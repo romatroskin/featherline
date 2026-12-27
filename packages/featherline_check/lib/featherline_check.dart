@@ -111,8 +111,7 @@ void checkScreens(
     test('design tokens', () {
       final found = <Map<String, Object?>>[
         for (final (String name, Tokens tokens) in themes)
-          for (final String message in tokens.contrastProblems())
-            _problem('tokens', message, theme: name),
+          for (final String message in tokens.contrastProblems()) _problem('tokens', message, theme: name),
       ];
       problems.addAll(found);
       expect(found, isEmpty);
@@ -161,175 +160,169 @@ void checkScreens(
       }
       for (final Example example in examples) {
         for (final String? locale in languages) {
-        // Walk-through steps name controls by their visible text, which is
-        // written in one language, so they run in the first language only.
-        final List<Step> steps = locale == languages.first ? example.steps : const <Step>[];
-        for (final CheckSize size in sizes) {
-          for (final (String themeName, Tokens tokens) in themes) {
-            testWidgets('${screen.path} [${example.name}] ${size.name} $themeName'
-                '${locale == null ? '' : ' $locale'}', (
-              WidgetTester tester,
-            ) async {
-              cases++;
-              final found = <Map<String, Object?>>[];
-              String? during;
-              void report(String kind, String message) => found.add(<String, Object?>{
-                ..._problem(
-                  kind,
-                  message,
-                  screen: screen.path,
-                  example: example.name,
-                  size: size.name,
-                  theme: themeName,
-                ),
-                'locale': ?locale,
-                'step': ?during,
-              });
+          // Walk-through steps name controls by their visible text, which is
+          // written in one language, so they run in the first language only.
+          final List<Step> steps = locale == languages.first ? example.steps : const <Step>[];
+          for (final CheckSize size in sizes) {
+            for (final (String themeName, Tokens tokens) in themes) {
+              testWidgets('${screen.path} [${example.name}] ${size.name} $themeName'
+                  '${locale == null ? '' : ' $locale'}', (WidgetTester tester) async {
+                cases++;
+                final found = <Map<String, Object?>>[];
+                String? during;
+                void report(String kind, String message) => found.add(<String, Object?>{
+                  ..._problem(
+                    kind,
+                    message,
+                    screen: screen.path,
+                    example: example.name,
+                    size: size.name,
+                    theme: themeName,
+                  ),
+                  'locale': ?locale,
+                  'step': ?during,
+                });
 
-              /// Lets what is moving come to rest, so that a control is
-              /// not judged halfway through a fade: one that has just
-              /// become enabled is still as faint as a disabled one for a
-              /// moment. Gives up after half a second, because a spinner
-              /// never rests.
-              Future<void> rest() async {
-                for (var i = 0; i < 5 && tester.binding.transientCallbackCount > 0; i++) {
-                  await tester.pump(const Duration(milliseconds: 100));
-                }
-              }
-
-              /// Everything the tool checks about what is on screen now.
-              Future<void> inspect() async {
-                final Object? thrown = tester.takeException();
-                if (thrown != null) {
-                  final String text = thrown.toString();
-                  report(text.contains('overflowed') ? 'overflow' : 'exception', text);
-                }
-                final guidelines = <(String, AccessibilityGuideline)>[
-                  ('tap-target', androidTapTargetGuideline),
-                  ('label', labeledTapTargetGuideline),
-                  ('contrast', textContrastGuideline),
-                ];
-                for (final (String kind, AccessibilityGuideline guideline) in guidelines) {
-                  final Evaluation result = await guideline.evaluate(tester);
-                  if (!result.passed) {
-                    report(kind, result.reason ?? guideline.description);
+                /// Lets what is moving come to rest, so that a control is
+                /// not judged halfway through a fade: one that has just
+                /// become enabled is still as faint as a disabled one for a
+                /// moment. Gives up after half a second, because a spinner
+                /// never rests.
+                Future<void> rest() async {
+                  for (var i = 0; i < 5 && tester.binding.transientCallbackCount > 0; i++) {
+                    await tester.pump(const Duration(milliseconds: 100));
                   }
                 }
-              }
 
-              /// Performs one step. Returns false when it could not be done,
-              /// which ends the walk-through for this case.
-              Future<bool> perform(Step step) async {
-                switch (step) {
-                  case TapStep(:final String target):
-                    Finder control = find.text(target);
-                    if (control.evaluate().isEmpty) {
-                      control = find.byWidgetPredicate(
-                        (Widget w) => w is Check && w.label == target,
-                      );
+                /// Everything the tool checks about what is on screen now.
+                Future<void> inspect() async {
+                  final Object? thrown = tester.takeException();
+                  if (thrown != null) {
+                    final String text = thrown.toString();
+                    report(text.contains('overflowed') ? 'overflow' : 'exception', text);
+                  }
+                  final guidelines = <(String, AccessibilityGuideline)>[
+                    ('tap-target', androidTapTargetGuideline),
+                    ('label', labeledTapTargetGuideline),
+                    ('contrast', textContrastGuideline),
+                  ];
+                  for (final (String kind, AccessibilityGuideline guideline) in guidelines) {
+                    final Evaluation result = await guideline.evaluate(tester);
+                    if (!result.passed) {
+                      report(kind, result.reason ?? guideline.description);
                     }
-                    if (control.evaluate().isEmpty) {
-                      // A control without text of its own, such as the Back
-                      // arrow, is found by the name a screen reader says.
-                      control = find.byWidgetPredicate(
-                        (Widget w) => w is Pressable && w.label == target,
-                      );
-                    }
-                    if (control.evaluate().isEmpty) {
-                      report('step', 'Nothing on screen shows "$target" to tap.');
-                      return false;
-                    }
-                    await tester.ensureVisible(control.first);
-                    await tester.pump();
-                    await tester.tap(control.first, warnIfMissed: false);
-                  case EnterStep(:final String field, :final String text):
-                    final Finder input = find.descendant(
-                      of: find.byWidgetPredicate((Widget w) => w is Input && w.label == field),
-                      matching: find.byType(EditableText),
-                    );
-                    if (input.evaluate().isEmpty) {
-                      report('step', 'No input labelled "$field" is on screen.');
-                      return false;
-                    }
-                    await tester.ensureVisible(input.first);
-                    await tester.pump();
-                    await tester.enterText(input.first, text);
-                  case SeeStep(:final String text):
-                    if (find.textContaining(text).evaluate().isEmpty) {
-                      report('step', 'Expected to see "$text", but it is not on screen.');
-                    }
-                  case GoneStep(:final String text):
-                    if (find.textContaining(text).evaluate().isNotEmpty) {
-                      report('step', 'Expected "$text" to be gone, but it is on screen.');
-                    }
+                  }
                 }
-                await tester.pump();
-                await tester.pump(const Duration(milliseconds: 500));
-                await rest();
-                return true;
-              }
 
-              final SemanticsHandle semantics = tester.ensureSemantics();
-              tester.view.devicePixelRatio = 1;
-              tester.view.physicalSize = Size(size.width, size.height);
-              addTearDown(tester.view.reset);
+                /// Performs one step. Returns false when it could not be done,
+                /// which ends the walk-through for this case.
+                Future<bool> perform(Step step) async {
+                  switch (step) {
+                    case TapStep(:final String target):
+                      Finder control = find.text(target);
+                      if (control.evaluate().isEmpty) {
+                        control = find.byWidgetPredicate((Widget w) => w is Check && w.label == target);
+                      }
+                      if (control.evaluate().isEmpty) {
+                        // A control without text of its own, such as the Back
+                        // arrow, is found by the name a screen reader says.
+                        control = find.byWidgetPredicate((Widget w) => w is Pressable && w.label == target);
+                      }
+                      if (control.evaluate().isEmpty) {
+                        report('step', 'Nothing on screen shows "$target" to tap.');
+                        return false;
+                      }
+                      await tester.ensureVisible(control.first);
+                      await tester.pump();
+                      await tester.tap(control.first, warnIfMissed: false);
+                    case EnterStep(:final String field, :final String text):
+                      final Finder input = find.descendant(
+                        of: find.byWidgetPredicate((Widget w) => w is Input && w.label == field),
+                        matching: find.byType(EditableText),
+                      );
+                      if (input.evaluate().isEmpty) {
+                        report('step', 'No input labelled "$field" is on screen.');
+                        return false;
+                      }
+                      await tester.ensureVisible(input.first);
+                      await tester.pump();
+                      await tester.enterText(input.first, text);
+                    case SeeStep(:final String text):
+                      if (find.textContaining(text).evaluate().isEmpty) {
+                        report('step', 'Expected to see "$text", but it is not on screen.');
+                      }
+                    case GoneStep(:final String text):
+                      if (find.textContaining(text).evaluate().isNotEmpty) {
+                        report('step', 'Expected "$text" to be gone, but it is on screen.');
+                      }
+                  }
+                  await tester.pump();
+                  await tester.pump(const Duration(milliseconds: 500));
+                  await rest();
+                  return true;
+                }
 
-              // Whatever this case changes, by override, typing, tapping or
-              // loading, is undone at the end, so cases cannot affect each
-              // other.
-              final Journal journal = openJournal();
-              if (locale != null) {
-                setLocale(locale);
-              }
-              for (final Override override in example.overrides) {
-                override.apply();
-              }
-              try {
-                Widget content;
+                final SemanticsHandle semantics = tester.ensureSemantics();
+                tester.view.devicePixelRatio = 1;
+                tester.view.physicalSize = Size(size.width, size.height);
+                addTearDown(tester.view.reset);
+
+                // Whatever this case changes, by override, typing, tapping or
+                // loading, is undone at the end, so cases cannot affect each
+                // other.
+                final Journal journal = openJournal();
+                if (locale != null) {
+                  setLocale(locale);
+                }
+                for (final Override override in example.overrides) {
+                  override.apply();
+                }
                 try {
-                  content = screen.preview(example);
-                } catch (error) {
-                  report('exception', '$error');
-                  content = const SizedBox.shrink();
-                }
-                await tester.pumpWidget(Preview(tokens: tokens, child: content));
-                await tester.pump(const Duration(milliseconds: 300));
-                await rest();
-                await inspect();
-
-                for (var i = 0; i < steps.length; i++) {
-                  final Step step = steps[i];
-                  during = '${i + 1}: ${step.description}';
-                  if (!await perform(step)) {
-                    break;
+                  Widget content;
+                  try {
+                    content = screen.preview(example);
+                  } catch (error) {
+                    report('exception', '$error');
+                    content = const SizedBox.shrink();
                   }
+                  await tester.pumpWidget(Preview(tokens: tokens, child: content));
+                  await tester.pump(const Duration(milliseconds: 300));
+                  await rest();
                   await inspect();
-                }
-              } finally {
-                // Take the screen down before the real values come back, so
-                // that restoring them cannot start a real fetch.
-                await tester.pumpWidget(const SizedBox.shrink());
-                for (final Override override in example.overrides.reversed) {
-                  override.restore();
-                }
-                journal.rollback();
-                semantics.dispose();
-              }
 
-              problems.addAll(found);
-              expect(
-                found
-                    .map(
-                      (Map<String, Object?> p) =>
-                          '${p['kind']}${p['step'] == null ? '' : ' at step ${p['step']}'}: '
-                          '${p['message']}',
-                    )
-                    .toList(),
-                isEmpty,
-              );
-            });
+                  for (var i = 0; i < steps.length; i++) {
+                    final Step step = steps[i];
+                    during = '${i + 1}: ${step.description}';
+                    if (!await perform(step)) {
+                      break;
+                    }
+                    await inspect();
+                  }
+                } finally {
+                  // Take the screen down before the real values come back, so
+                  // that restoring them cannot start a real fetch.
+                  await tester.pumpWidget(const SizedBox.shrink());
+                  for (final Override override in example.overrides.reversed) {
+                    override.restore();
+                  }
+                  journal.rollback();
+                  semantics.dispose();
+                }
+
+                problems.addAll(found);
+                expect(
+                  found
+                      .map(
+                        (Map<String, Object?> p) =>
+                            '${p['kind']}${p['step'] == null ? '' : ' at step ${p['step']}'}: '
+                            '${p['message']}',
+                      )
+                      .toList(),
+                  isEmpty,
+                );
+              });
+            }
           }
-        }
         }
       }
     }

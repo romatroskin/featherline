@@ -120,7 +120,7 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 
 ## Status
 
-Version 0.3.0, not yet stable: the API can still change. It has been
+Version 0.3, not yet stable: the API can still change. It has been
 run on the iOS simulator and the Android emulator. Read
 [the known gaps](docs/project/known-gaps.md) and
 [what is verified](STATUS.md) before relying on it.

@@ -66,7 +66,7 @@ though the components handle pointers, keyboards and wide windows.
 
 ## Is it stable?
 
-Not yet. This is version 0.3.0: the API can still change between minor
+Not yet. This is version 0.3: the API can still change between minor
 versions, and [the known gaps](known-gaps.md) are real. It has more
 than 300 tests of its own and two example apps held to its own check.
 

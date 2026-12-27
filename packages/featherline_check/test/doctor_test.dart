@@ -41,8 +41,7 @@ android {
     write('ios/Runner/AppDelegate.swift', delegate);
   }
 
-  List<String> kinds() =>
-      findPlatformProblems(app.path).map((PlatformProblem p) => '${p.platform}:${p.kind}').toList();
+  List<String> kinds() => findPlatformProblems(app.path).map((PlatformProblem p) => '${p.platform}:${p.kind}').toList();
 
   setUp(() => app = Directory.systemTemp.createTempSync('doctor'));
   tearDown(() => app.deleteSync(recursive: true));
@@ -74,7 +73,10 @@ android {
     expect(kinds(), contains('android:internet'));
     write(
       'android/app/src/main/AndroidManifest.xml',
-      manifest.replaceFirst('<application', '<uses-permission android:name="android.permission.INTERNET"/>\n    <application'),
+      manifest.replaceFirst(
+        '<application',
+        '<uses-permission android:name="android.permission.INTERNET"/>\n    <application',
+      ),
     );
     expect(kinds(), isNot(contains('android:internet')));
   });
@@ -129,14 +131,12 @@ android {
   test('an app on Swift packages has no Podfile and needs no switch, only the reason text', () {
     create("final camera = permission(.camera);");
     File('${app.path}/ios/Podfile').deleteSync();
-    final List<PlatformProblem> ios =
-        findPlatformProblems(app.path).where((PlatformProblem p) => p.platform == 'ios').toList();
+    final List<PlatformProblem> ios = findPlatformProblems(app.path)
+        .where((PlatformProblem p) => p.platform == 'ios')
+        .toList();
     expect(ios.map((PlatformProblem p) => p.kind), ['usage-text']);
     expect(ios.single.fix, contains('DerivedData'));
-    write(
-      'ios/Runner/Info.plist',
-      '<plist><dict><key>NSCameraUsageDescription</key><string>x</string></dict></plist>',
-    );
+    write('ios/Runner/Info.plist', '<plist><dict><key>NSCameraUsageDescription</key><string>x</string></dict></plist>');
     expect(kinds().where((String k) => k.startsWith('ios:')), isEmpty);
   });
 
@@ -159,7 +159,8 @@ android {
     final String report = doctorReport(findPlatformProblems(app.path));
     expect(report, startsWith('FEATHERLINE_DOCTOR {'));
     expect(report.contains('\n'), false);
-    final Map<String, Object?> json = jsonDecode(report.substring('FEATHERLINE_DOCTOR '.length)) as Map<String, Object?>;
+    final Map<String, Object?> json =
+        jsonDecode(report.substring('FEATHERLINE_DOCTOR '.length)) as Map<String, Object?>;
     expect(json['ok'], false);
     expect((json['problems']! as List<Object?>).length, 4);
     expect(doctorReport(const []), 'FEATHERLINE_DOCTOR {"ok":true,"problems":[]}');

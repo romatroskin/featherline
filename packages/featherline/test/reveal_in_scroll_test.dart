@@ -50,10 +50,7 @@ void main() {
 
   testWidgets('the end of the list is its last row, even with something after it', (WidgetTester tester) async {
     final jump = reveal<int>();
-    await open(
-      tester,
-      () => Scroll([ListOf<int>(numbers, row, reveal: jump), const Text('The end')]),
-    );
+    await open(tester, () => Scroll([ListOf<int>(numbers, row, reveal: jump), const Text('The end')]));
     jump.end();
     await settle(tester);
     expect(onScreen(tester, 'Row 200'), true);

@@ -15,10 +15,7 @@ void main() {
     expect(screenOf<int>('/items/:id', itemView).bodyIsNamed, isTrue);
 
     expect(screen('/inline', () => Page(title: 'Inline', [Text('x')])).bodyIsNamed, isFalse);
-    expect(
-      screenOf<int>('/inline/:id', (id) => Page(title: 'Inline $id', [Text('x')])).bodyIsNamed,
-      isFalse,
-    );
+    expect(screenOf<int>('/inline/:id', (id) => Page(title: 'Inline $id', [Text('x')])).bodyIsNamed, isFalse);
   });
 
   testWidgets('a screen with a named body works like any other', (WidgetTester tester) async {

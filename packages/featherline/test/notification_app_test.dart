@@ -26,9 +26,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a tap that starts the app opens the screen on top of home', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a tap that starts the app opens the screen on top of home', (WidgetTester tester) async {
     // Tapped while the app was not running.
     noticeTapped('/items/5');
     await tester.pumpWidget(App(home: home, screens: [item]));

@@ -4,9 +4,7 @@ import 'package:flutter/widgets.dart' show EditableText, Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
-  testWidgets('browses examples, undoes what was typed, switches theme', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('browses examples, undoes what was typed, switches theme', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1280, 900);
     addTearDown(tester.view.reset);
@@ -17,7 +15,9 @@ void main() {
       '/list',
       () => Page(title: 'List', [items.view((all) => ListOf(all, (String s) => Tile(s)))]),
       examples: [
-        example('two', [items.withData(['Alpha', 'Beta'])]),
+        example('two', [
+          items.withData(['Alpha', 'Beta']),
+        ]),
         example('none', [items.withData(<String>[])]),
       ],
     );
@@ -72,9 +72,7 @@ void main() {
     expect(items.peek(), isA<Loading<List<String>>>());
   });
 
-  testWidgets('on a phone the preview fills the space and the list opens from a button', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('on a phone the preview fills the space and the list opens from a button', (WidgetTester tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(390, 844);
     addTearDown(tester.view.reset);

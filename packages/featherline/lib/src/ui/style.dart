@@ -196,8 +196,7 @@ class Style {
   /// What changes while it cannot be used.
   final Style? disabled;
 
-  static Style? _layer(Style? under, Style? over) =>
-      under == null ? over : (over == null ? under : under.merge(over));
+  static Style? _layer(Style? under, Style? over) => under == null ? over : (over == null ? under : under.merge(over));
 
   /// This style with everything [over] says laid on top.
   Style merge(Style? over) {
@@ -278,7 +277,10 @@ Widget styled({
   Widget content = child;
   if (ink != null) {
     // Text and icons inside take the ink colour.
-    content = TokenTheme(tokens: tokens.copyWith(text: ink, muted: ink), child: content);
+    content = TokenTheme(
+      tokens: tokens.copyWith(text: ink, muted: ink),
+      child: content,
+    );
   }
   final Widget box = AnimatedContainer(
     duration: duration ?? tokens.motion,
@@ -301,11 +303,7 @@ Widget styled({
       boxShadow: shadow <= 0
           ? null
           : <BoxShadow>[
-              BoxShadow(
-                color: const Color(0x29000000),
-                blurRadius: shadow * 2,
-                offset: Offset(0, shadow / 2),
-              ),
+              BoxShadow(color: const Color(0x29000000), blurRadius: shadow * 2, offset: Offset(0, shadow / 2)),
             ],
     ),
     child: content,

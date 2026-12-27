@@ -26,6 +26,10 @@ jobs:
       - name: Get dependencies
         run: flutter pub get
 
+      # pub.dev takes points off a package that is not formatted.
+      - name: Check the packages are formatted
+        run: dart format --output=none --set-exit-if-changed packages
+
       - name: Analyze
         run: dart run melos run analyze
 

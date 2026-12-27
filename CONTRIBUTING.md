@@ -93,3 +93,9 @@ BSD 3-Clause licence in [`LICENSE`](LICENSE).
 Do not edit a package's `CHANGELOG.md` in a pull request. Add a small file
 to its `changes/` folder instead, with the lines the changelog should gain.
 They are gathered at release, and two pull requests never collide.
+
+## Formatting
+
+The packages are formatted with `dart format packages`, at the width set in
+each package's `analysis_options.yaml`, and CI fails when they are not.
+pub.dev scores the published packages the same way.

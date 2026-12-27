@@ -13,7 +13,14 @@ void main() {
     '/',
     () => Page(title: 'Order', [
       Select(plan, label: 'Plan', options: const {Plan.free: 'Free', Plan.team: 'Team', Plan.company: 'Company'}),
-      DateInput(due, label: 'Due', hint: 'No date', first: DateTime(2026, 12, 10), last: DateTime(2027, 1, 20), clearable: true),
+      DateInput(
+        due,
+        label: 'Due',
+        hint: 'No date',
+        first: DateTime(2026, 12, 10),
+        last: DateTime(2027, 1, 20),
+        clearable: true,
+      ),
       DateInput(start, label: 'Start'),
     ]),
   );

@@ -12,9 +12,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  testWidgets('a switch toggles, is large enough and is announced as a switch', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a switch toggles, is large enough and is announced as a switch', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
     final wifi = state(false);
     await show(tester, () => Switch(wifi(), label: 'Wi-Fi', onChanged: wifi.set));
@@ -39,17 +37,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a choice marks the chosen option and follows its state', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a choice marks the chosen option and follows its state', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
     final sort = state(Sort.newest);
     await show(
       tester,
-      () => Choose(sort, label: 'Sort by', options: const {
-        Sort.newest: 'Newest first',
-        Sort.oldest: 'Oldest first',
-      }),
+      () => Choose(sort, label: 'Sort by', options: const {Sort.newest: 'Newest first', Sort.oldest: 'Oldest first'}),
     );
 
     Matcher option(String label, {required bool chosen}) => isSemantics(
@@ -78,17 +71,12 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('a field with several lines keeps line breaks; one line does not', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a field with several lines keeps line breaks; one line does not', (WidgetTester tester) async {
     final notes = state('');
     final title = state('');
     final home = screen(
       '/',
-      () => Page(title: 'Note', [
-        Input(title, label: 'Title'),
-        Input(notes, label: 'Notes', lines: 3),
-      ]),
+      () => Page(title: 'Note', [Input(title, label: 'Title'), Input(notes, label: 'Notes', lines: 3)]),
     );
     await tester.pumpWidget(App(home: home));
     await tester.pump(const Duration(milliseconds: 400));
@@ -109,9 +97,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('the kind of a field picks its keyboard and hides a password', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('the kind of a field picks its keyboard and hides a password', (WidgetTester tester) async {
     final email = state('');
     final password = state('');
     final home = screen(
@@ -133,9 +119,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('a picture that cannot be loaded leaves a placeholder of its size', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a picture that cannot be loaded leaves a placeholder of its size', (WidgetTester tester) async {
     final handle = tester.ensureSemantics();
     await show(
       tester,

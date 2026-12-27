@@ -2,29 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:featherline/featherline.dart';
 
 void main() {
-  testWidgets('a guarded screen shows the fallback until the condition holds', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a guarded screen shows the fallback until the condition holds', (WidgetTester tester) async {
     final user = state<String?>(null);
 
-    final signIn = screen(
-      '/sign-in',
-      () => Page(title: 'Sign in', [Button('Continue', onTap: () => user.set('Ana'))]),
-    );
+    final signIn = screen('/sign-in', () => Page(title: 'Sign in', [Button('Continue', onTap: () => user.set('Ana'))]));
     final signedIn = guard(() => user() != null, orElse: signIn);
 
     final account = screen(
       '/account',
-      () => Page(title: 'Account', [
-        Text('Hello ${user()}'),
-        Button('Sign out', onTap: () => user.set(null)),
-      ]),
+      () => Page(title: 'Account', [Text('Hello ${user()}'), Button('Sign out', onTap: () => user.set(null))]),
       requires: signedIn,
     );
-    final home = screen(
-      '/',
-      () => Page(title: 'Home', [Button('Open account', onTap: account.go())]),
-    );
+    final home = screen('/', () => Page(title: 'Home', [Button('Open account', onTap: account.go())]));
 
     await tester.pumpWidget(App(home: home, screens: [account, signIn]));
     await tester.pump(const Duration(milliseconds: 400));

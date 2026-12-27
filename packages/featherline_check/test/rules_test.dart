@@ -123,7 +123,12 @@ Widget view() => Page([
   test('the report is one line of JSON', () {
     write('lib/a_screens.dart', "Widget view() => Text('Hello there');\n");
     final String line = rulesReport(checkRules(app.path));
-    expect(line, startsWith('FEATHERLINE_RULES {"ok":false,"findings":[{"rule":"text-in-screen","file":"lib/a_screens.dart","line":1,'));
+    expect(
+      line,
+      startsWith(
+        'FEATHERLINE_RULES {"ok":false,"findings":[{"rule":"text-in-screen","file":"lib/a_screens.dart","line":1,',
+      ),
+    );
     expect(rulesReport(const <Finding>[]), 'FEATHERLINE_RULES {"ok":true,"findings":[]}');
   });
 }

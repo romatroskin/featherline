@@ -61,9 +61,7 @@ class Scope<K extends Object> {
   }
 
   void _drop() {
-    resetAll(<Object>[
-      for (final WeakReference<Object> member in _members) ?member.target,
-    ]);
+    resetAll(<Object>[for (final WeakReference<Object> member in _members) ?member.target]);
     // An example or a check changed the key; nothing real may be deleted.
     if (isJournaling) {
       return;

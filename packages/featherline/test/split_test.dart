@@ -10,8 +10,7 @@ void main() {
   final list = screen(
     '/',
     () => Page(title: 'Items', [
-      for (final id in [1, 2])
-        Tile('Row $id', onTap: item.go(id), selected: item.shown() == id),
+      for (final id in [1, 2]) Tile('Row $id', onTap: item.go(id), selected: item.shown() == id),
     ]),
     detail: item,
   );
@@ -38,10 +37,7 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
     expect(item.shown(), 2);
     // The list is on the left, the detail on the right.
-    expect(
-      tester.getTopLeft(find.text('Body of 2')).dx,
-      greaterThan(tester.getTopRight(find.text('Row 1')).dx),
-    );
+    expect(tester.getTopLeft(find.text('Body of 2')).dx, greaterThan(tester.getTopRight(find.text('Row 1')).dx));
 
     // back() closes the detail and leaves the list where it was.
     await tester.tap(find.text('Close'));
@@ -78,9 +74,7 @@ void main() {
     journal.rollback();
   });
 
-  testWidgets('a row built by ListOf follows the item shown beside the list', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('a row built by ListOf follows the item shown beside the list', (WidgetTester tester) async {
     final Journal journal = openJournal();
     final detail = screenOf<int>('/rows/:id', (id) => Page(title: 'Row $id', [Text('Body $id')]));
     final rows = screen(

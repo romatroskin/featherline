@@ -1,8 +1,7 @@
 import 'package:featherline/featherline.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart'
-    as system;
+import 'package:permission_handler_platform_interface/permission_handler_platform_interface.dart' as system;
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 /// Stands in for the device's permission system.
@@ -12,8 +11,7 @@ class _FakeSystem extends system.PermissionHandlerPlatform with MockPlatformInte
   int settingsOpened = 0;
 
   @override
-  Future<system.PermissionStatus> checkPermissionStatus(system.Permission permission) async =>
-      camera;
+  Future<system.PermissionStatus> checkPermissionStatus(system.Permission permission) async => camera;
 
   @override
   Future<Map<system.Permission, system.PermissionStatus>> requestPermissions(
@@ -45,9 +43,7 @@ void main() {
 
   tearDown(() => usePermissions(MemoryPermissions()));
 
-  testWidgets('asking the device, being refused, and coming back from settings', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('asking the device, being refused, and coming back from settings', (WidgetTester tester) async {
     final device = _FakeSystem()..answer = system.PermissionStatus.permanentlyDenied;
     system.PermissionHandlerPlatform.instance = device;
 
@@ -86,9 +82,7 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('under test a stand-in answers, and can be told what to say', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('under test a stand-in answers, and can be told what to say', (WidgetTester tester) async {
     final gate = MemoryPermissions(answers: {PermissionKind.camera: Access.limited});
     await tester.pumpWidget(App(home: scan, permissions: gate));
     await tester.pump();

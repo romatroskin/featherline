@@ -55,10 +55,7 @@ abstract interface class PermissionGate {
 /// A stand-in for the system: every permission starts at [initial] or
 /// [Access.denied], and asking gives [answers] or [Access.granted].
 class MemoryPermissions implements PermissionGate {
-  MemoryPermissions({
-    this.initial = const <PermissionKind, Access>{},
-    this.answers = const <PermissionKind, Access>{},
-  });
+  MemoryPermissions({this.initial = const <PermissionKind, Access>{}, this.answers = const <PermissionKind, Access>{}});
 
   /// What [check] reports for each permission.
   final Map<PermissionKind, Access> initial;
@@ -103,9 +100,8 @@ Future<void> usePermissions(PermissionGate gate) {
 /// Looks every permission up again. The app root does this whenever the app
 /// comes back to the front, since the user may have changed one in the
 /// system settings meanwhile.
-Future<void> refreshPermissions() => Future.wait(<Future<void>>[
-  for (final Permission permission in _all.values) permission.refresh(),
-]);
+Future<void> refreshPermissions() =>
+    Future.wait(<Future<void>>[for (final Permission permission in _all.values) permission.refresh()]);
 
 /// One permission as state. Create one with [permission].
 class Permission extends Cell<Access> {

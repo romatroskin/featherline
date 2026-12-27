@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+* The code is formatted with `dart format`, at the width set in the
+  package's `analysis_options.yaml`. Nothing behaves differently.
+
 ## 0.2.0
 
 First release on pub.dev.

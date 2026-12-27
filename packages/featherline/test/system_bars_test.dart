@@ -8,8 +8,7 @@ void main() {
   final bars = find.byType(AnnotatedRegion<SystemUiOverlayStyle>);
 
   /// What the app asks of the device's bars.
-  SystemUiOverlayStyle asked(WidgetTester tester) =>
-      tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(bars).value;
+  SystemUiOverlayStyle asked(WidgetTester tester) => tester.widget<AnnotatedRegion<SystemUiOverlayStyle>>(bars).value;
 
   testWidgets('on a light theme the clock and battery are drawn dark', (WidgetTester tester) async {
     await tester.pumpWidget(App(home: home));

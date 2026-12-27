@@ -38,10 +38,7 @@ void main() {
     // Pages named in the body, with the list wrapped.
     'GET /feed': (call) {
       final int after = int.parse(call.query('after') ?? '0');
-      return {
-        'data': people.skip(after).take(2).toList(),
-        'next': after + 2 < people.length ? after + 2 : null,
-      };
+      return {'data': people.skip(after).take(2).toList(), 'next': after + 2 < people.length ? after + 2 : null};
     },
     'POST /users/:login/notes': (call) {
       sent.add(call.body);
@@ -120,7 +117,9 @@ void main() {
     test('query values are added, and nulls left out', () async {
       await service.get<Object?>('/people', query: {'q': 'x', 'page': 2, 'unused': null});
       expect(server.calls.single, 'GET /people');
-      final list = paged<User, String>((cursor) => service.page('/people', cursor, shape: userShape, query: {'q': 'x'}));
+      final list = paged<User, String>(
+        (cursor) => service.page('/people', cursor, shape: userShape, query: {'q': 'x'}),
+      );
       final watching = effect(() => list());
       await settle();
       expect(list.data!.map((u) => u.login), ['user1', 'user2']);
@@ -177,7 +176,10 @@ void main() {
     });
 
     test('a queued write waits while offline, and a refused one is set aside', () async {
-      final note = queued<String>('api.note', (text) => service.post<Object?>('/users/ana/notes', body: {'text': text}));
+      final note = queued<String>(
+        'api.note',
+        (text) => service.post<Object?>('/users/ana/notes', body: {'text': text}),
+      );
       server.reachable = false;
       note('later');
       await settle();
@@ -216,10 +218,9 @@ void main() {
     });
 
     test('a stand-in can turn down requests without the right credentials', () async {
-      final other = stub(
-        {'GET /user': (call) => {'login': 'sample', 'name': null}},
-        accepts: (Request request) => request.headers['authorization'] == 'Bearer right',
-      );
+      final other = stub({
+        'GET /user': (call) => {'login': 'sample', 'name': null},
+      }, accepts: (Request request) => request.headers['authorization'] == 'Bearer right');
       final Override sample = service.answeredBy(other.answer);
       sample.apply();
       await expectLater(
@@ -235,7 +236,9 @@ void main() {
     });
 
     test('an example can put a stand-in in place of the network', () async {
-      final other = stub({'GET /user': (call) => {'login': 'sample', 'name': null}});
+      final other = stub({
+        'GET /user': (call) => {'login': 'sample', 'name': null},
+      });
       final Override sample = service.answeredBy(other.answer);
       sample.apply();
       expect((await service.get('/user', shape: userShape)).login, 'sample');

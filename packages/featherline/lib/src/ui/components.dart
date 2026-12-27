@@ -34,9 +34,8 @@ const double _minTarget = 48;
 
 /// How long built-in transitions take here: the tokens' duration, or none
 /// when the device asks for reduced motion.
-Duration _motion(BuildContext context) => (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-    ? Duration.zero
-    : TokenTheme.of(context).motion;
+Duration _motion(BuildContext context) =>
+    (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : TokenTheme.of(context).motion;
 
 /// Cross-fades between the states of something that loads: waiting, failed,
 /// and showing data. [kind] names the state; the fade runs when it changes,
@@ -44,10 +43,8 @@ Duration _motion(BuildContext context) => (MediaQuery.maybeDisableAnimationsOf(c
 Widget _fadeBetween(BuildContext context, String kind, Widget child) {
   return AnimatedSwitcher(
     duration: _motion(context),
-    layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
-      fit: StackFit.expand,
-      children: <Widget>[...previous, ?current],
-    ),
+    layoutBuilder: (Widget? current, List<Widget> previous) =>
+        Stack(fit: StackFit.expand, children: <Widget>[...previous, ?current]),
     child: KeyedSubtree(key: ValueKey<String>(kind), child: child),
   );
 }
@@ -106,12 +103,7 @@ class Text extends StatelessWidget {
 
 /// Children stacked top to bottom with even spacing.
 class Column extends StatelessWidget {
-  const Column(
-    this.children, {
-    super.key,
-    this.gap = Gap.md,
-    this.align = CrossAxisAlignment.stretch,
-  });
+  const Column(this.children, {super.key, this.gap = Gap.md, this.align = CrossAxisAlignment.stretch});
 
   final List<Widget> children;
   final Gap gap;
@@ -131,13 +123,7 @@ class Column extends StatelessWidget {
 /// Children side by side with even spacing. Wrap a child in [Expanded] to
 /// let it take the remaining width.
 class Row extends StatelessWidget {
-  const Row(
-    this.children, {
-    super.key,
-    this.gap = Gap.sm,
-    this.align = CrossAxisAlignment.center,
-    this.wrap = false,
-  });
+  const Row(this.children, {super.key, this.gap = Gap.sm, this.align = CrossAxisAlignment.center, this.wrap = false});
 
   final List<Widget> children;
   final Gap gap;
@@ -202,13 +188,7 @@ class Row extends StatelessWidget {
 /// }
 /// ```
 class Pressable extends StatefulWidget {
-  const Pressable({
-    super.key,
-    required this.onTap,
-    required this.builder,
-    this.label,
-    this.selected,
-  });
+  const Pressable({super.key, required this.onTap, required this.builder, this.label, this.selected});
 
   /// With [label]: whether this is the chosen one of several, such as a tab.
   /// Announced to screen readers. Leave it out for an ordinary button.
@@ -385,13 +365,7 @@ enum ButtonKind { primary, secondary, danger }
 /// Its look comes from three layers: the button's own, the app's
 /// (`Tokens.styles`), and [style] for this one button.
 class Button extends StatelessWidget {
-  const Button(
-    this.label, {
-    super.key,
-    required this.onTap,
-    this.kind = ButtonKind.primary,
-    this.style,
-  });
+  const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary, this.style});
 
   final String label;
   final VoidCallback? onTap;
@@ -404,19 +378,20 @@ class Button extends StatelessWidget {
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
     final Styles app = tokens.styles;
-    final Style look = switch (kind) {
-      .primary => const Style(fill: Tint.primary, ink: Tint.onPrimary),
-      .secondary => const Style(fill: Tint.surface, ink: Tint.text),
-      .danger => const Style(fill: Tint.danger, ink: Tint.background),
-    }
-        .merge(const Style(padX: Gap.md, padY: Gap.sm, weight: FontWeight.w600))
-        .merge(app.button)
-        .merge(switch (kind) {
-          .primary => app.primaryButton,
-          .secondary => app.secondaryButton,
-          .danger => app.dangerButton,
-        })
-        .merge(style);
+    final Style look =
+        switch (kind) {
+              .primary => const Style(fill: Tint.primary, ink: Tint.onPrimary),
+              .secondary => const Style(fill: Tint.surface, ink: Tint.text),
+              .danger => const Style(fill: Tint.danger, ink: Tint.background),
+            }
+            .merge(const Style(padX: Gap.md, padY: Gap.sm, weight: FontWeight.w600))
+            .merge(app.button)
+            .merge(switch (kind) {
+              .primary => app.primaryButton,
+              .secondary => app.secondaryButton,
+              .danger => app.dangerButton,
+            })
+            .merge(style);
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -435,9 +410,7 @@ class Button extends StatelessWidget {
                 heightFactor: 1,
                 child: fl.Text(
                   (now.uppercase ?? false) ? label.toUpperCase() : label,
-                  style: tokens
-                      .textStyle(.body)
-                      .copyWith(color: now.ink?.of(tokens), fontWeight: now.weight),
+                  style: tokens.textStyle(.body).copyWith(color: now.ink?.of(tokens), fontWeight: now.weight),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -504,9 +477,7 @@ class Check extends StatelessWidget {
                   child: SizedBox(
                     width: 24,
                     height: 24,
-                    child: value
-                        ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary))
-                        : null,
+                    child: value ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary)) : null,
                   ),
                 );
               },
@@ -583,10 +554,7 @@ class Switch extends StatelessWidget {
                       duration: _motion(context),
                       width: 22,
                       height: 22,
-                      decoration: BoxDecoration(
-                        color: look.ink?.of(tokens) ?? tokens.muted,
-                        shape: BoxShape.circle,
-                      ),
+                      decoration: BoxDecoration(color: look.ink?.of(tokens) ?? tokens.muted, shape: BoxShape.circle),
                     ),
                   ),
                 );
@@ -711,12 +679,8 @@ class Icon extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) => fl.Icon(
-    icon,
-    size: size,
-    color: color ?? TokenTheme.of(context).text,
-    semanticLabel: label,
-  );
+  Widget build(BuildContext context) =>
+      fl.Icon(icon, size: size, color: color ?? TokenTheme.of(context).text, semanticLabel: label);
 }
 
 /// A picture from the network or from the app's assets.
@@ -780,8 +744,7 @@ class Image extends StatelessWidget {
             fit: fit,
             excludeFromSemantics: true,
             errorBuilder: (_, _, _) => placeholder(),
-            loadingBuilder: (_, Widget child, ImageChunkEvent? progress) =>
-                progress == null ? child : placeholder(),
+            loadingBuilder: (_, Widget child, ImageChunkEvent? progress) => progress == null ? child : placeholder(),
           )
         : fl.Image.asset(
             source,
@@ -795,9 +758,7 @@ class Image extends StatelessWidget {
         ? ClipRRect(borderRadius: BorderRadius.circular(radius ?? tokens.radius), child: picture)
         : picture;
     final String? label = this.label;
-    return label == null
-        ? ExcludeSemantics(child: clipped)
-        : Semantics(image: true, label: label, child: clipped);
+    return label == null ? ExcludeSemantics(child: clipped) : Semantics(image: true, label: label, child: clipped);
   }
 }
 
@@ -992,9 +953,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
   // Taps, double taps, long presses and drags on the field are handled by
   // Flutter's own text gesture logic, so the caret goes where the user taps
   // and the keyboard opens, with the conventions of each platform.
-  late final TextSelectionGestureDetectorBuilder _gestures = TextSelectionGestureDetectorBuilder(
-    delegate: this,
-  );
+  late final TextSelectionGestureDetectorBuilder _gestures = TextSelectionGestureDetectorBuilder(delegate: this);
 
   @override
   final GlobalKey<EditableTextState> editableTextKey = GlobalKey<EditableTextState>();
@@ -1122,9 +1081,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           ValueListenableBuilder<TextEditingValue>(
                             valueListenable: _controller,
                             builder: (_, TextEditingValue value, _) => value.text.isEmpty
-                                ? ExcludeSemantics(
-                                    child: Text(hint, color: tokens.muted, maxLines: 1),
-                                  )
+                                ? ExcludeSemantics(child: Text(hint, color: tokens.muted, maxLines: 1))
                                 : const SizedBox.shrink(),
                           ),
                         EditableText(
@@ -1267,9 +1224,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
       // The header still shows; the message sits under it.
       final Tokens tokens = TokenTheme.of(context);
       final Widget scroller = ListView(
-        physics: onRefresh == null
-            ? null
-            : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         padding: EdgeInsets.only(bottom: tokens.size(.lg)),
         children: <Widget>[
           header,
@@ -1414,9 +1369,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
-              child: Center(
-                child: Text(empty ?? FeatherlineStrings.of(context).nothingHere, color: tokens.muted),
-              ),
+              child: Center(child: Text(empty ?? FeatherlineStrings.of(context).nothingHere, color: tokens.muted)),
             ),
           ),
         ],
@@ -1529,7 +1482,10 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
     final Tokens tokens = TokenTheme.of(context);
     Widget state(String name, Widget child) => part
         ? SliverToBoxAdapter(
-            child: Padding(padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)), child: child),
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
+              child: child,
+            ),
           )
         : _fadeBetween(context, name, child);
 
@@ -1677,10 +1633,8 @@ class Spinner extends StatefulWidget {
 }
 
 class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
-  late final AnimationController _turn = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  )..repeat();
+  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
+    ..repeat();
 
   @override
   void dispose() {
@@ -1719,18 +1673,11 @@ class _ArcPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 3
       ..strokeCap = StrokeCap.round;
-    canvas.drawArc(
-      (Offset.zero & size).deflate(2),
-      turn * 2 * math.pi,
-      1.5 * math.pi,
-      false,
-      paint,
-    );
+    canvas.drawArc((Offset.zero & size).deflate(2), turn * 2 * math.pi, 1.5 * math.pi, false, paint);
   }
 
   @override
-  bool shouldRepaint(_ArcPainter oldDelegate) =>
-      oldDelegate.turn != turn || oldDelegate.color != color;
+  bool shouldRepaint(_ArcPainter oldDelegate) => oldDelegate.turn != turn || oldDelegate.color != color;
 }
 
 /// Shows a different layout depending on how much width there is.
@@ -1801,9 +1748,7 @@ class Grid extends StatelessWidget {
         return Wrap(
           spacing: spacing,
           runSpacing: spacing,
-          children: <Widget>[
-            for (final Widget child in children) SizedBox(width: itemWidth, child: child),
-          ],
+          children: <Widget>[for (final Widget child in children) SizedBox(width: itemWidth, child: child)],
         );
       },
     );
@@ -1884,36 +1829,21 @@ class Page extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: BoxConstraints(
-              maxWidth: fullWidth ? double.infinity : tokens.contentWidth,
-            ),
+            constraints: BoxConstraints(maxWidth: fullWidth ? double.infinity : tokens.contentWidth),
             child: Padding(
               // The bottom inset keeps content above the on-screen keyboard.
-              padding: EdgeInsets.only(
-                left: side,
-                right: side,
-                bottom: MediaQuery.viewInsetsOf(context).bottom,
-              ),
+              padding: EdgeInsets.only(left: side, right: side, bottom: MediaQuery.viewInsetsOf(context).bottom),
               child: fl.Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   SizedBox(height: tokens.size(.sm)),
                   fl.Row(
                     children: <Widget>[
-                      if (canGoBack) ...<Widget>[
-                        const BackButton(),
-                        SizedBox(width: tokens.size(.xs)),
-                      ],
+                      if (canGoBack) ...<Widget>[const BackButton(), SizedBox(width: tokens.size(.xs))],
                       Expanded(
-                        child: Semantics(
-                          header: true,
-                          child: Text(title, kind: .title, maxLines: 2),
-                        ),
+                        child: Semantics(header: true, child: Text(title, kind: .title, maxLines: 2)),
                       ),
-                      for (final Widget action in actions) ...<Widget>[
-                        SizedBox(width: tokens.size(.sm)),
-                        action,
-                      ],
+                      for (final Widget action in actions) ...<Widget>[SizedBox(width: tokens.size(.sm)), action],
                     ],
                   ),
                   SizedBox(height: tokens.size(.md)),
@@ -1961,14 +1891,14 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
           context,
           'failed',
           error?.call(problem) ??
-            Message(
-              strings.somethingWentWrong,
-              detail: '$problem',
-              action: strings.tryAgain,
-              onAction: () {
-                source.reload();
-              },
-            ),
+              Message(
+                strings.somethingWentWrong,
+                detail: '$problem',
+                action: strings.tryAgain,
+                onAction: () {
+                  source.reload();
+                },
+              ),
         );
       }
       return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()));
@@ -1981,13 +1911,9 @@ extension ResourceView<T> on Resource<T> {
   /// Builds [builder] with the data once there is some, and shows a spinner
   /// or an error with a retry button otherwise. A refresh keeps the old
   /// data visible. Takes up the remaining space of its [Page] or [Column].
-  Widget view(
-    Widget Function(T data) builder, {
-    Widget? loading,
-    Widget Function(Object error)? error,
-  }) => _ResourceView<T>(this, builder, loading, error);
+  Widget view(Widget Function(T data) builder, {Widget? loading, Widget Function(Object error)? error}) =>
+      _ResourceView<T>(this, builder, loading, error);
 }
-
 
 /// Scrolls a list to an item, or to its end, when its [reveal] is asked.
 class _Revealer<T> extends StatefulWidget {
@@ -2102,7 +2028,6 @@ class _RowPlaceState extends State<_RowPlace> {
   Widget build(BuildContext context) => widget.child;
 }
 
-
 /// The built-in heading of a list's section: its name on the page's
 /// background, so the rows scrolling under it do not show through.
 class _SectionHeading extends StatelessWidget {
@@ -2133,7 +2058,6 @@ class _SectionHeading extends StatelessWidget {
     );
   }
 }
-
 
 /// Different kinds of content that scroll together as one: a carousel, a
 /// heading, a grid and a list, say. Takes up the remaining space of its
@@ -2326,8 +2250,7 @@ class _ScrollHost extends InheritedWidget {
 
   final ScrollController controller;
 
-  static ScrollController? of(BuildContext context) =>
-      context.getInheritedWidgetOfExactType<_ScrollHost>()?.controller;
+  static ScrollController? of(BuildContext context) => context.getInheritedWidgetOfExactType<_ScrollHost>()?.controller;
 
   @override
   bool updateShouldNotify(_ScrollHost old) => old.controller != controller;

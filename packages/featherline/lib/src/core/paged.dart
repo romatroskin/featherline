@@ -27,8 +27,7 @@ class Chunk<T> {
 /// Reading it gives the items loaded so far, as [Loading], [Ready] or
 /// [Failed], exactly like a resource.
 class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
-  Paged(this._fetch, {this.cache, Shape<T>? shape, this.when, this.cacheLimit = 60})
-    : _item = shape;
+  Paged(this._fetch, {this.cache, Shape<T>? shape, this.when, this.cacheLimit = 60}) : _item = shape;
 
   final Future<Chunk<T>> Function(C? cursor) _fetch;
 
@@ -72,8 +71,7 @@ class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
         _state.set(
           Loading<List<T>>.keeping(
             List<T>.unmodifiable(<T>[
-              for (final Object? json in kept['v'] as List<Object?>)
-                item == null ? json as T : item.fromJson(json),
+              for (final Object? json in kept['v'] as List<Object?>) item == null ? json as T : item.fromJson(json),
             ]),
           ),
         );
@@ -103,6 +101,7 @@ class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
   final Cell<bool> _loadingMore = Cell<bool>(false);
   final Cell<Object?> _moreError = Cell<Object?>(null);
   final Cell<int> _reloadTick = Cell<int>(0);
+
   /// Asks whatever shows this list to bring an item, or the end, into
   /// view. The list component watches it.
   final Reveal<T> revealing = Reveal<T>();
@@ -170,9 +169,7 @@ class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
     final Async<List<T>> current = _state.peek();
     batch(() {
       if (current is! Loading<List<T>>) {
-        _state.set(
-          current.hasData ? Loading<List<T>>.keeping(current.data!) : Loading<List<T>>(),
-        );
+        _state.set(current.hasData ? Loading<List<T>>.keeping(current.data!) : Loading<List<T>>());
       }
       _loadingMore.set(false);
       _moreError.set(null);
@@ -328,12 +325,7 @@ class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
   Override failingMore(List<T> items, [Object error = 'Example error']) =>
       _override(Ready<List<T>>(List<T>.unmodifiable(items)), hasMore: true, moreError: error);
 
-  Override _override(
-    Async<List<T>> shown, {
-    bool hasMore = false,
-    bool loadingMore = false,
-    Object? moreError,
-  }) {
+  Override _override(Async<List<T>> shown, {bool hasMore = false, bool loadingMore = false, Object? moreError}) {
     late Async<List<T>> savedState;
     late bool savedHasMore;
     return Override(

@@ -125,9 +125,10 @@ List<PlatformProblem> findPlatformProblems(String folder) {
   final List<String> used = kinds.toList()..sort();
 
   // --- Android --------------------------------------------------------
-  final String? gradlePath = <String>['android/app/build.gradle.kts', 'android/app/build.gradle']
-      .where((String p) => File('$root$p').existsSync())
-      .firstOrNull;
+  final String? gradlePath = <String>[
+    'android/app/build.gradle.kts',
+    'android/app/build.gradle',
+  ].where((String p) => File('$root$p').existsSync()).firstOrNull;
   const String manifestPath = 'android/app/src/main/AndroidManifest.xml';
   final String? manifest = _read('$root$manifestPath');
   if (gradlePath != null) {
@@ -149,7 +150,8 @@ List<PlatformProblem> findPlatformProblems(String folder) {
       );
     }
     if (notifications) {
-      if (!gradle.contains('isCoreLibraryDesugaringEnabled = true') && !gradle.contains('coreLibraryDesugaringEnabled true')) {
+      if (!gradle.contains('isCoreLibraryDesugaringEnabled = true') &&
+          !gradle.contains('coreLibraryDesugaringEnabled true')) {
         found.add(
           PlatformProblem(
             'notifications',
@@ -222,7 +224,9 @@ List<PlatformProblem> findPlatformProblems(String folder) {
   final String? delegate = _read('$root$delegatePath');
   for (final String kind in used) {
     final _Needs needs = _permissions[kind]!;
-    if (plist != null && needs.plistKeys.isNotEmpty && !needs.plistKeys.any((String key) => plist.contains('<key>$key</key>'))) {
+    if (plist != null &&
+        needs.plistKeys.isNotEmpty &&
+        !needs.plistKeys.any((String key) => plist.contains('<key>$key</key>'))) {
       found.add(
         PlatformProblem(
           'usage-text',

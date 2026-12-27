@@ -7,8 +7,18 @@ void main() {
   final opens = state<Time?>(const Time(9, 30));
   final country = state('mx');
   const Map<String, String> countries = <String, String>{
-    'ar': 'Argentina', 'bo': 'Bolivia', 'br': 'Brazil', 'cl': 'Chile', 'co': 'Colombia', 'cr': 'Costa Rica',
-    'cu': 'Cuba', 'ec': 'Ecuador', 'mx': 'Mexico', 'pe': 'Peru', 'uy': 'Uruguay', 've': 'Venezuela',
+    'ar': 'Argentina',
+    'bo': 'Bolivia',
+    'br': 'Brazil',
+    'cl': 'Chile',
+    'co': 'Colombia',
+    'cr': 'Costa Rica',
+    'cu': 'Cuba',
+    'ec': 'Ecuador',
+    'mx': 'Mexico',
+    'pe': 'Peru',
+    'uy': 'Uruguay',
+    've': 'Venezuela',
   };
 
   Future<void> open(WidgetTester tester, String locale) async {
@@ -131,7 +141,10 @@ void main() {
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
       final Finder hour = find.byKey(const ValueKey<String>('hour'));
-      expect(tester.getSemantics(hour), isSemantics(label: 'Hour', value: '9', hasIncreaseAction: true, hasDecreaseAction: true));
+      expect(
+        tester.getSemantics(hour),
+        isSemantics(label: 'Hour', value: '9', hasIncreaseAction: true, hasDecreaseAction: true),
+      );
       tester.getSemantics(hour).owner!.performAction(tester.getSemantics(hour).id, SemanticsAction.increase);
       for (var i = 0; i < 12; i++) {
         await tester.pump(const Duration(milliseconds: 50));

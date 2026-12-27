@@ -37,9 +37,7 @@ void main() {
       expect(find.text('medium layout'), findsOneWidget);
     });
 
-    testWidgets('a full-width page on a wide screen gets the expanded layout', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a full-width page on a wide screen gets the expanded layout', (WidgetTester tester) async {
       await pumpAt(tester, 1200, adaptive(fullWidth: true));
       expect(find.text('expanded layout'), findsOneWidget);
     });
@@ -47,9 +45,7 @@ void main() {
     testWidgets('a size without a layout uses the next smaller one', (WidgetTester tester) async {
       final home = screen(
         '/',
-        () => Page(title: 'Adaptive', fullWidth: true, [
-          Adaptive(compact: () => Text('compact layout')),
-        ]),
+        () => Page(title: 'Adaptive', fullWidth: true, [Adaptive(compact: () => Text('compact layout'))]),
       );
       await pumpAt(tester, 1200, home);
       expect(find.text('compact layout'), findsOneWidget);
@@ -64,9 +60,8 @@ void main() {
       ]),
     );
 
-    int columns(WidgetTester tester) => <double>{
-      for (var i = 0; i < 6; i++) tester.getTopLeft(find.text('Item $i')).dx,
-    }.length;
+    int columns(WidgetTester tester) =>
+        <double>{for (var i = 0; i < 6; i++) tester.getTopLeft(find.text('Item $i')).dx}.length;
 
     testWidgets('two columns on a phone', (WidgetTester tester) async {
       await pumpAt(tester, 390, grid());
@@ -85,10 +80,7 @@ void main() {
     testWidgets('a loaded list fades in over the tokens\' duration', (WidgetTester tester) async {
       final gate = Completer<List<String>>();
       final items = resource(() => gate.future);
-      final home = screen(
-        '/',
-        () => Page(title: 'Items', [items.view((all) => ListOf(all, (String s) => Tile(s)))]),
-      );
+      final home = screen('/', () => Page(title: 'Items', [items.view((all) => ListOf(all, (String s) => Tile(s)))]));
       await pumpAt(tester, 390, home);
       expect(find.byType(Spinner), findsOneWidget);
 
@@ -107,10 +99,7 @@ void main() {
     testWidgets('with motion set to zero the change is immediate', (WidgetTester tester) async {
       final gate = Completer<List<String>>();
       final items = resource(() => gate.future);
-      final home = screen(
-        '/',
-        () => Page(title: 'Items', [items.view((all) => ListOf(all, (String s) => Tile(s)))]),
-      );
+      final home = screen('/', () => Page(title: 'Items', [items.view((all) => ListOf(all, (String s) => Tile(s)))]));
       await pumpAt(tester, 390, home, tokens: Tokens.light.copyWith(motion: Duration.zero));
       gate.complete(<String>['Alpha']);
       await tester.pump();

@@ -6,7 +6,8 @@ void main() {
   // Rows of very different heights, so a row's place cannot be worked out
   // from its number.
   final List<int> numbers = <int>[for (var i = 1; i <= 300; i++) i];
-  Widget row(int n) => Tile('Row $n', subtitle: n % 7 == 0 ? 'A second line\nand a third, to make this one tall' : null);
+  Widget row(int n) =>
+      Tile('Row $n', subtitle: n % 7 == 0 ? 'A second line\nand a third, to make this one tall' : null);
 
   Future<void> open(WidgetTester tester, Screen0 home) async {
     tester.view.devicePixelRatio = 1;
