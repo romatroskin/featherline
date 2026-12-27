@@ -38,6 +38,7 @@ const order = {
     'text-buttons-and-rows',
     'inputs',
     'choosing-from-many-a-date-or-a-time',
+    'sliders-and-steppers',
     'carousels-and-strips-of-cards',
     'pictures-and-icons',
     'markdown',
