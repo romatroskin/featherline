@@ -1,159 +1,171 @@
 // What the feature must do, tested without drawing anything. The same
 // list of behaviours is tested on the other side of the comparison.
-import 'package:compare_second/api.dart';
-import 'package:compare_second/auth.dart';
-import 'package:compare_second/repos.dart';
-import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:featherline/core.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'fake_github.dart';
+import '../lib/github/client.dart';
+import '../lib/github/models.dart';
+import '../lib/github/stand_in.dart';
+import '../lib/repos/repos.dart';
+import '../lib/session/session.dart';
+
+/// Lets answers arrive.
+Future<void> settle() async {
+  for (var i = 0; i < 10; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+final shown = <Effect>[];
+
+/// Stands in for a screen that shows what [read] reads.
+void show(void Function() read) => shown.add(effect(read));
 
 void main() {
-  TestWidgetsFlutterBinding.ensureInitialized();
+  late MemoryStore device;
+  late MemoryStore keychain;
 
-  late FakeGitHub github;
-  late SharedPreferences preferences;
-  late ProviderContainer container;
+  /// A path that cannot be reached while the rest can.
+  String? unreachablePath;
 
-  ProviderContainer start() {
-    final started = ProviderContainer.test(
-      // Failures are reported at once here instead of being tried again.
-      retry: (_, _) => null,
-      overrides: [
-        sharedPreferencesProvider.overrideWithValue(preferences),
-        httpClientAdapterProvider.overrideWithValue(github),
-      ],
-    );
-    // Stands in for a screen that shows the list.
-    started.listen(reposProvider, (_, _) {});
-    return started;
-  }
+  /// True answers every call with 401.
+  var rejectsEveryone = false;
 
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
-    FlutterSecureStorage.setMockInitialValues({});
-    preferences = await SharedPreferences.getInstance();
-    github = FakeGitHub();
-    container = start();
-    await container.read(authProvider.future);
+    unreachablePath = null;
+    rejectsEveryone = false;
+    sample.reachable = true;
+    sample.calls.clear();
+    server.use((request) async {
+      if (request.url.path == unreachablePath) {
+        throw const Offline();
+      }
+      return rejectsEveryone ? const Reply(401, {'message': 'Bad credentials'}) : await sampleAnswer(request);
+    });
+    device = MemoryStore();
+    keychain = MemoryStore();
+    await openStore(device);
+    await openSecretStore(keychain);
+    signOut();
+    signInForm.reset();
+    // Stands in for a screen that shows the list.
+    show(() => repos());
+  });
+
+  tearDown(() {
+    for (final e in shown) {
+      e.dispose();
+    }
+    shown.clear();
   });
 
   Future<void> signIn() async {
-    await container.read(authProvider.notifier).signIn(sampleToken);
-    await container.read(reposProvider.future);
+    tokenField.set(sampleToken);
+    await signInForm.submit();
+    await settle();
   }
 
-  ReposState repos() => container.read(reposProvider).value!;
+  List<Repo> items() => repos.data ?? const [];
 
   test('nothing is asked of the server before signing in', () async {
-    await container.read(reposProvider.future);
-    expect(github.calls, isEmpty);
-    expect(repos().items, isEmpty);
+    await settle();
+    expect(sample.calls, isEmpty);
+    expect(items(), isEmpty);
   });
 
   test('a token GitHub does not accept is not kept, and the user is told', () async {
-    Object? problem;
-    try {
-      await container.read(authProvider.notifier).signIn('wrong');
-    } on Object catch (error) {
-      problem = error;
-    }
-    expect(signInProblem(problem!), 'The token was not accepted');
-    expect(container.read(authProvider).value, null);
+    tokenField.set('wrong');
+    await signInForm.submit();
+    expect(signInProblem(), 'The token was not accepted');
+    expect(token(), null);
   });
 
   test('without a connection, signing in says so', () async {
-    github.reachable = false;
-    Object? problem;
-    try {
-      await container.read(authProvider.notifier).signIn(sampleToken);
-    } on Object catch (error) {
-      problem = error;
-    }
-    expect(signInProblem(problem!), 'No connection');
+    sample.reachable = false;
+    tokenField.set(sampleToken);
+    await signInForm.submit();
+    expect(signInProblem(), 'No connection');
   });
 
   test('signing in loads the first page', () async {
     await signIn();
-    expect(repos().items.length, 30);
-    expect(repos().items.first.name, 'featherline');
-    expect(repos().items.first.owner, 'puffpuff');
-    expect(repos().hasMore, true);
+    expect(items().length, 30);
+    expect(items().first.name, 'featherline');
+    expect(items().first.owner, 'puffpuff');
+    expect(repos.hasMore, true);
   });
 
   test('the next page adds the rest, and then there is no more', () async {
     await signIn();
-    await container.read(reposProvider.notifier).loadMore();
-    expect(repos().items.length, 40);
-    expect(repos().hasMore, false);
+    await repos.loadMore();
+    expect(items().length, 40);
+    expect(repos.hasMore, false);
   });
 
   test('the filter narrows by name', () async {
     await signIn();
-    container.read(filterProvider.notifier).set('Feather');
-    expect(container.read(shownReposProvider).map((r) => r.name), ['featherline']);
+    filter.set('Feather');
+    expect(shownRepos().map((r) => r.name), ['featherline']);
   });
 
   test('a failed first load can be tried again', () async {
     // Signing in works, but the list cannot be reached.
-    github.unreachablePath = '/user/repos';
-    await container.read(authProvider.notifier).signIn(sampleToken);
-    await expectLater(container.read(reposProvider.future), throwsA(predicate(isOffline)));
-    expect(container.read(reposProvider).hasError, true);
-    github.unreachablePath = null;
-    container.invalidate(reposProvider);
-    await container.read(reposProvider.future);
-    expect(repos().items.length, 30);
+    unreachablePath = '/user/repos';
+    await signIn();
+    expect(repos.error, isA<Offline>());
+    unreachablePath = null;
+    await repos.reload();
+    expect(items().length, 30);
   });
 
   test('what was loaded is kept on the device and stays on screen when a refresh fails', () async {
     await signIn();
-    expect(preferences.getString('cache.repos'), isNotNull);
-    github.reachable = false;
-    await container.read(reposProvider.notifier).refresh();
-    expect(repos().items.length, 30);
+    expect(device.read('cache.repos'), isNotNull);
+    sample.reachable = false;
+    await repos.reload();
+    expect(items().length, 30);
   });
 
   test('what was loaded shows at the next start, also without a connection', () async {
     await signIn();
-    FlutterSecureStorage.setMockInitialValues({'token': sampleToken});
-    github.reachable = false;
-    final next = start();
-    await next.read(authProvider.future);
-    await next.read(reposProvider.future);
-    expect(next.read(reposProvider).value!.items.length, 30);
+    sample.reachable = false;
+    repos.dispose();
+    await openStore(device);
+    await openSecretStore(keychain);
+    show(() => repos());
+    await settle();
+    expect(items().length, 30);
   });
 
   test('one repository loads by its path, and a missing one fails', () async {
     await signIn();
-    container.listen(repoProvider('puffpuff/plume'), (_, _) {});
-    container.listen(repoProvider('puffpuff/nothing'), (_, _) {});
-    expect((await container.read(repoProvider('puffpuff/plume').future)).stars, 311);
-    await expectLater(
-      container.read(repoProvider('puffpuff/nothing').future),
-      throwsA(isA<DioException>().having((e) => e.response?.statusCode, 'status', 404)),
-    );
+    final plume = repoAt('puffpuff/plume');
+    final nothing = repoAt('puffpuff/nothing');
+    show(() => plume());
+    show(() => nothing());
+    await settle();
+    expect(plume.data!.stars, 311);
+    expect(nothing.error, isA<ServerError>().having((e) => e.status, 'status', 404));
+    plume.dispose();
+    nothing.dispose();
   });
 
   test('signing out forgets the token, the list and what was kept on the device', () async {
     await signIn();
-    container.read(filterProvider.notifier).set('x');
-    await container.read(authProvider.notifier).signOut();
-    await container.read(reposProvider.future);
-    expect(container.read(authProvider).value, null);
-    expect(repos().items, isEmpty);
-    expect(container.read(filterProvider), '');
-    expect(preferences.getString('cache.repos'), null);
+    filter.set('x');
+    signOut();
+    await settle();
+    expect(token(), null);
+    expect(items(), isEmpty);
+    expect(filter(), '');
+    expect(device.read('cache.repos'), null);
   });
 
   test('an answer of 401 signs the user out', () async {
     await signIn();
-    github.rejectsEveryone = true;
-    await container.read(reposProvider.notifier).refresh();
+    rejectsEveryone = true;
+    await repos.reload();
     await Future<void>.delayed(Duration.zero);
-    expect(container.read(authProvider).value, null);
+    expect(token(), null);
   });
 }

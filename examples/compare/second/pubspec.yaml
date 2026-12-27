@@ -1,5 +1,5 @@
 name: compare_second
-description: The repositories feature of the comparison, built with a usual Flutter stack.
+description: The repositories feature of the comparison, moved to Featherline.
 publish_to: none
 
 environment:
@@ -11,13 +11,9 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  dio: ^5.9.0
-  flutter_riverpod: ^3.0.0
-  flutter_secure_storage: ">=10.0.0 <12.0.0"
-  go_router: ^18.0.0
-  material_ui: ^1.0.0
-  shared_preferences: ^2.5.3
+  featherline: ^0.3.0
 
 dev_dependencies:
+  featherline_check: ^0.2.0
   flutter_test:
     sdk: flutter
