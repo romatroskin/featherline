@@ -393,4 +393,5 @@ Paged<T, C> paged<T, C>(
   String? cache,
   Shape<T>? shape,
   bool Function()? when,
-}) => Paged<T, C>(fetch, cache: cache, shape: shape, when: when);
+  int cacheLimit = 60,
+}) => Paged<T, C>(fetch, cache: cache, shape: shape, when: when, cacheLimit: cacheLimit);

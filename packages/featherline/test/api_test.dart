@@ -193,6 +193,47 @@ void main() {
       expect(outbox.failed.single.error, 'Text is required');
     });
 
+    test('one route of a stand-in can fail while the others answer', () async {
+      final other = stub({
+        'GET /user': (call) => {'login': 'sample', 'name': null},
+        'GET /users/:login': (call) => {'login': call.path['login'], 'name': null},
+      });
+      final Override sample = service.answeredBy(other.answer);
+      sample.apply();
+      other.fail('GET /users/:login', const Reply(500, {'message': 'Broken'}));
+      expect((await service.get('/user', shape: userShape)).login, 'sample');
+      await expectLater(
+        service.get('/users/ana', shape: userShape),
+        throwsA(isA<ServerError>().having((ServerError e) => e.status, 'status', 500)),
+      );
+      other.reset();
+      other.fail('GET /user');
+      await expectLater(service.get('/user', shape: userShape), throwsA(isA<Offline>()));
+      expect((await service.get('/users/ana', shape: userShape)).login, 'ana');
+      other.reset();
+      expect((await service.get('/user', shape: userShape)).login, 'sample');
+      sample.restore();
+    });
+
+    test('a stand-in can turn down requests without the right credentials', () async {
+      final other = stub(
+        {'GET /user': (call) => {'login': 'sample', 'name': null}},
+        accepts: (Request request) => request.headers['authorization'] == 'Bearer right',
+      );
+      final Override sample = service.answeredBy(other.answer);
+      sample.apply();
+      await expectLater(
+        service.get('/user', shape: userShape, headers: {'Authorization': 'Bearer wrong'}),
+        throwsA(isA<Unauthorized>()),
+      );
+      expect(
+        (await service.get('/user', shape: userShape, headers: {'Authorization': 'Bearer right'})).login,
+        'sample',
+      );
+      expect(other.calls, ['GET /user', 'GET /user']);
+      sample.restore();
+    });
+
     test('an example can put a stand-in in place of the network', () async {
       final other = stub({'GET /user': (call) => {'login': 'sample', 'name': null}});
       final Override sample = service.answeredBy(other.answer);
