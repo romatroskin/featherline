@@ -1,5 +1,5 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show Offset, Size;
+import 'package:flutter/widgets.dart' show Offset, Rect, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
