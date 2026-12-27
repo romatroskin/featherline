@@ -198,7 +198,8 @@ String? signInProblem() => switch (signInForm.submitError) {
 
 `headers:` on one call goes over the api's own. `signInForm.action` is
 null while it is submitting, so `Button(texts().signIn, onTap:
-signInForm.action)` disables itself. Guard the other screens with
+signInForm.action)` disables itself. `Input(tokenField, label: ...,
+onSubmit: signInForm.action)` sends the form from the keyboard too. Guard the other screens with
 `requires: signedIn`, where `final signedIn = guard(() => session.isOpen,
 orElse: signInScreen);`.
 
@@ -411,10 +412,12 @@ Dispose a resource a test made itself, or it is fetched again at every
 later sign-in.
 
 A stand-in answer can carry headers: `Reply(200, body, {'link': '...'})`.
-`reachable` is for the whole stand-in. For one path failing, or every
-call answering 401, wrap it: a `Transport` is a function, so
-`server.use((request) async => allRefused ? const Reply(401) : await
-sample.answer(request))`.
+`reachable` is for the whole stand-in. One route failing:
+`sample.fail('GET /todos', const Reply(500))`, or without a reply to
+fail as `Offline`; `sample.reset()` mends it. A server that turns down a
+wrong token: `stub({...}, accepts: (request) =>
+request.headers['authorization'] == 'Bearer sample-token')` answers 401
+to everything else.
 
 The app on screen, in `test/app_test.dart`, starts from `App(home: ...,
 screens: ..., store: MemoryStore(), secrets: MemoryStore())` with the

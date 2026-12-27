@@ -30,4 +30,31 @@ void main() {
     await tester.pump();
     expect(find.text('eggs'), findsOneWidget);
   });
+
+  testWidgets('the keyboard\'s Done key calls onSubmit, and a null one does nothing', (WidgetTester tester) async {
+    final name = state('');
+    final ready = state(false);
+    var sent = 0;
+    final home = screen(
+      '/',
+      () => Page(title: 'Sign in', [Input(name, label: 'Name', onSubmit: ready() ? () => sent++ : null)]),
+    );
+
+    await tester.pumpWidget(App(home: home));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.byType(EditableText));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(sent, 0);
+
+    ready.set(true);
+    await tester.pump();
+    await tester.tap(find.byType(EditableText));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(sent, 1);
+  });
 }

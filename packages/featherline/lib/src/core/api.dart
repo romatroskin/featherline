@@ -347,7 +347,7 @@ class StubCall {
 /// A stand-in for a server: a table of routes answered from memory. Create
 /// one with [stub].
 class Stub {
-  Stub._(Map<String, Object? Function(StubCall call)> routes)
+  Stub._(Map<String, Object? Function(StubCall call)> routes, this._accepts)
     : _routes = <(String, RoutePattern, Object? Function(StubCall))>[
         for (final MapEntry<String, Object? Function(StubCall)> route in routes.entries)
           (
@@ -358,6 +358,16 @@ class Stub {
       ];
 
   final List<(String, RoutePattern, Object? Function(StubCall))> _routes;
+  final bool Function(Request request)? _accepts;
+  final List<(String, RoutePattern, Reply?)> _failing = <(String, RoutePattern, Reply?)>[];
+
+  /// Makes one route fail until [reset]: with [reply] when given, as in
+  /// `sample.fail('GET /todos', const Reply(500))`, and otherwise as
+  /// [Offline], as if the connection dropped for that request alone.
+  void fail(String route, [Reply? reply]) {
+    final int space = route.indexOf(' ');
+    _failing.add((route.substring(0, space).toUpperCase(), RoutePattern(route.substring(space + 1).trim()), reply));
+  }
 
   /// Every request answered or refused, in order, as `GET /path`.
   final List<String> calls = <String>[];
@@ -373,6 +383,17 @@ class Stub {
       throw const Offline();
     }
     calls.add('$request');
+    if (!(_accepts?.call(request) ?? true)) {
+      return const Reply(401, <String, Object?>{'message': 'Bad credentials'});
+    }
+    for (final (String method, RoutePattern pattern, Reply? reply) in _failing) {
+      if (method == request.method && pattern.match(request.url.path) != null) {
+        if (reply == null) {
+          throw const Offline();
+        }
+        return reply;
+      }
+    }
     for (final (String method, RoutePattern pattern, Object? Function(StubCall) handler) in _routes) {
       if (method != request.method) {
         continue;
@@ -387,9 +408,10 @@ class Stub {
     return Reply(404, <String, Object?>{'message': 'No stand-in route for $request'});
   }
 
-  /// Forgets the calls made so far and answers again.
+  /// Forgets the calls made so far and answers again, every route included.
   void reset() {
     calls.clear();
+    _failing.clear();
     reachable = true;
   }
 }
@@ -410,4 +432,14 @@ class Stub {
 /// A route is a method and a path; `:name` parts match anything and arrive
 /// in `call.path`. A handler gives the body of a 200 answer, or a [Reply]
 /// for another status or for headers. A request no route matches gets 404.
-Stub stub(Map<String, Object? Function(StubCall call)> routes) => Stub._(routes);
+///
+/// With [accepts], a request it turns down is answered 401 whatever its
+/// route, which is how a server treats a wrong token:
+///
+/// ```dart
+/// stub({...}, accepts: (request) => request.headers['authorization'] == 'Bearer sample-token')
+/// ```
+///
+/// Header names arrive in lower case.
+Stub stub(Map<String, Object? Function(StubCall call)> routes, {bool Function(Request request)? accepts}) =>
+    Stub._(routes, accepts);

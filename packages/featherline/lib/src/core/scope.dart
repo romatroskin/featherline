@@ -136,11 +136,18 @@ class Scope<K extends Object> {
 
   /// A paged list that is fetched only while someone is signed in, and
   /// dropped when they sign out.
-  Paged<T, C> paged<T, C>(Future<Chunk<T>> Function(C? cursor) fetch, {String? cache, Shape<T>? shape}) {
+  ///
+  /// With [cache], up to [cacheLimit] items are kept on the device.
+  Paged<T, C> paged<T, C>(
+    Future<Chunk<T>> Function(C? cursor) fetch, {
+    String? cache,
+    Shape<T>? shape,
+    int cacheLimit = 60,
+  }) {
     if (cache != null) {
       _remember('cache.$cache');
     }
-    return own(Paged<T, C>(fetch, cache: cache, shape: shape, when: () => isOpen));
+    return own(Paged<T, C>(fetch, cache: cache, shape: shape, when: () => isOpen, cacheLimit: cacheLimit));
   }
 
   /// A queued write whose waiting entries are dropped, unsent, when the user

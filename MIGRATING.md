@@ -107,7 +107,7 @@ the check judge their contrast.
 | a `Provider` computed from others | `computed(() => ...)` |
 | `FutureProvider`, `AsyncNotifier` | `resource(() => fetch())` |
 | a notifier with pages, `loadMore`, `refresh` | `paged((cursor) => fetchPage(cursor))` |
-| a cache class over shared_preferences or Hive | `cache: 'name', shape: ...` on the resource or list |
+| a cache class over shared_preferences or Hive | `cache: 'name', shape: ...` on the resource or list; a list keeps 60 items unless `cacheLimit:` says otherwise |
 | `ref.listen(...)` | `effect(() { ... })` |
 | `.family` | a function in the logic file that makes the resource, and `keep('name', () => thingAt(arg))` in the screen; tests call the function |
 | `.autoDispose` | `keep`: it is let go when its screen closes |
@@ -175,6 +175,7 @@ a redirect is not needed.
 | `.when(loading:, error:, data:)` | `thing.view((value) => ...)` |
 | `ListView.builder` + scroll listener + `RefreshIndicator` + footer | `things.list(row)` |
 | `TextEditingController` + `TextField` | `Input(field, label:)` |
+| `onFieldSubmitted`, `onSubmitted` | `Input(field, label:, onSubmit: form.action)` |
 | `Form` + validators | `form([...], submit:)` and `field('', [rules])` |
 | `setState` for local state | `keep('name', () => state(...))` |
 | `showDialog`, `showModalBottomSheet` | `confirm`, `alert`, `sheet` |
