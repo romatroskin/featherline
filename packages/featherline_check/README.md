@@ -69,6 +69,31 @@ holds the same as JSON, and the exit code is 1 when something is missing.
 The function behind it is `findPlatformProblems(folder)` in
 `package:featherline_check/doctor.dart`, for a test of your own.
 
+## Keeping the rules of the guide
+
+```sh
+dart run featherline_check:rules
+```
+
+Reads the app's code and reports, with file and line, where it breaks
+the rules of the agent guide: text written in a screen, a screen without
+examples or missing from `allScreens`, a body written inline, `setState`
+and controllers, a raw HTTP client, JSON code written by hand, literal
+colours and paddings, a logic file that imports widgets, a server route
+the stand-in cannot answer. It ends with `FEATHERLINE_RULES {json}` and
+exit code 1 when something is found.
+
+It reads the text of the code, not its meaning, so it can be wrong.
+Where a finding is wrong or the code is meant, write
+`// featherline: allow <rule>` on that line or the one above. To hold an
+app to the rules in its tests:
+
+```dart
+test('no rule of the guide is broken', () {
+  expect(checkRules('.').map((f) => '$f').toList(), isEmpty);
+});
+```
+
 ## Sizing a move from another stack
 
 ```sh

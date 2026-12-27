@@ -17,6 +17,7 @@ The full reference is `README.md` beside this file; an app may add its own
 flutter test                         # everything in this package
 flutter test test/check_test.dart    # every example of every screen
 dart run featherline_check:doctor    # what the Android and iOS files lack
+dart run featherline_check:rules     # where the code breaks the rules below, with file and line
 flutter test test/pictures_test.dart # a picture of every example, in build/pictures
 ```
 
