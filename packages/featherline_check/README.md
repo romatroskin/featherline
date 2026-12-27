@@ -1,6 +1,6 @@
 # featherline_check
 
-The check tool for [Featherline](../featherline). It renders every example of
+The check tool for [Featherline](https://pub.dev/packages/featherline). It renders every example of
 every screen at phone and tablet size, in light and dark, performs each
 example's walk-through steps, and reports what is wrong as JSON.
 
@@ -43,7 +43,7 @@ first language only.
 
 ## Licence
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main/packages/featherline_check/LICENSE).
 
 ## Checking the platform files
 

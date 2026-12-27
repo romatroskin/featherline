@@ -1,6 +1,6 @@
 # featherline_plume
 
-Plume is the gallery for [Featherline](../featherline) apps. Give it an app's
+Plume is the gallery for [Featherline](https://pub.dev/packages/featherline) apps. Give it an app's
 screens and it shows every example of every screen:
 
 * at a device size (phone, small phone, tablet, or filling the window)
@@ -46,4 +46,4 @@ On a wide window the list of examples sits beside the frame. On a phone the
 
 ## Licence
 
-BSD 3-Clause. See [LICENSE](LICENSE).
+BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main/packages/featherline_plume/LICENSE).

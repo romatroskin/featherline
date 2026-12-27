@@ -2,12 +2,20 @@ name: featherline
 description: A small, declarative layer on top of Flutter's widgets, designed so that people and AI agents can build whole apps with little code.
 version: 0.3.0
 homepage: https://featherline.puffpuff.dev
-repository: https://github.com/romatroskin/featherline
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline
 issue_tracker: https://github.com/romatroskin/featherline/issues
 topics:
   - ui
   - framework
   - state-management
+
+screenshots:
+  - description: The inbox of the example GitHub client, in sections by day.
+    path: screenshots/triage-inbox.webp
+  - description: An issue written in Markdown, with labels, a task list and a comment field.
+    path: screenshots/triage-issue.webp
+  - description: A form with an error shown under its field.
+    path: screenshots/todo-invalid.webp
 
 environment:
   sdk: ^3.13.0
