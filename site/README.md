@@ -57,3 +57,17 @@ the first deploy creates its DNS record and certificate, as long as
 
 Also served, for tools and agents: `/agents.md` (the agent guide as
 plain Markdown) and `/llms.txt`.
+
+## The mark and the share picture
+
+`brand/featherline-mark.svg` is the feather. `src/assets/logo-*.svg` are
+the same mark for the site's header in light and dark, and
+`public/favicon.svg` the one in a browser tab. `public/og.png` is the
+picture shown when a link is shared; it is a screenshot of
+`brand/og.html` at 1200 by 630:
+
+```sh
+google-chrome --headless=new --hide-scrollbars --window-size=1200,630 \
+  --screenshot=public/og.png "file://$PWD/brand/og.html"
+```
+

@@ -14,6 +14,15 @@ export default defineConfig({
       description:
         'A small, declarative layer on top of Flutter. Whole apps with little code, one way to do each thing, and a tool that says what is wrong.',
       favicon: '/favicon.svg',
+      logo: { light: './src/assets/logo-light.svg', dark: './src/assets/logo-dark.svg' },
+      head: [
+        // The picture shown when a link to the site is shared. Drawn from brand/og.html.
+        { tag: 'meta', attrs: { property: 'og:image', content: 'https://featherline.puffpuff.dev/og.png' } },
+        { tag: 'meta', attrs: { property: 'og:image:width', content: '1200' } },
+        { tag: 'meta', attrs: { property: 'og:image:height', content: '630' } },
+        { tag: 'meta', attrs: { name: 'twitter:card', content: 'summary_large_image' } },
+        { tag: 'meta', attrs: { name: 'twitter:image', content: 'https://featherline.puffpuff.dev/og.png' } },
+      ],
       customCss: ['./src/styles/custom.css'],
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/romatroskin/featherline' }],
       lastUpdated: false,

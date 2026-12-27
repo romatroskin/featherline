@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="site/brand/featherline-mark.svg" alt="" width="88">
+
 # Featherline
 
 **Flutter apps with a fraction of the code.**<br>
