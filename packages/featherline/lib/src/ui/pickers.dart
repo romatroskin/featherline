@@ -388,18 +388,12 @@ class _ClockState extends State<_Clock> {
     final bool afternoon = _hour >= 12;
     final List<String> halves = dayHalves();
     final Time now = Time(_hour, _minute);
-
-    Widget grid(List<Widget> cells) => fl.Column(
-      mainAxisSize: MainAxisSize.min,
-      children: <Widget>[
-        for (int i = 0; i < cells.length; i += 6)
-          fl.Row(
-            children: <Widget>[
-              for (int j = i; j < i + 6; j++) Expanded(child: j < cells.length ? cells[j] : const SizedBox.shrink()),
-            ],
-          ),
-      ],
-    );
+    final List<int> hours = twelve
+        ? const <int>[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+        : <int>[for (int hour = 0; hour < 24; hour++) hour];
+    final List<int> minutes = <int>[for (int minute = 0; minute < 60; minute += widget.step) minute];
+    // A row of the wheels grows with the text, up to a point.
+    final double row = 44 * MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.3);
 
     return fl.Column(
       mainAxisSize: MainAxisSize.min,
@@ -411,53 +405,67 @@ class _ClockState extends State<_Clock> {
           child: fl.Text(formatTimeOfDay(now), textAlign: TextAlign.center, style: tokens.textStyle(.title)),
         ),
         SizedBox(height: tokens.size(.sm)),
-        Text(strings.hour, kind: .caption),
-        grid(<Widget>[
-          if (twelve)
-            for (final int hour in <int>[12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])
-              _Choice(
-                text: '$hour',
-                label: '$hour ${halves[afternoon ? 1 : 0]}',
-                chosen: hourFromTwelve(hour, afternoon: afternoon) == _hour,
-                onTap: () => setState(() => _hour = hourFromTwelve(hour, afternoon: afternoon)),
-              )
-          else
-            for (int hour = 0; hour < 24; hour++)
-              _Choice(
-                text: hour.toString().padLeft(2, '0'),
-                label: '${strings.hour} $hour',
-                chosen: hour == _hour,
-                onTap: () => setState(() => _hour = hour),
+        // Three wheels side by side, as on a phone's own clock: turn each
+        // to the value wanted. The band across the middle marks what is
+        // chosen.
+        SizedBox(
+          height: row * 4,
+          child: Stack(
+            alignment: Alignment.center,
+            children: <Widget>[
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: tokens.muted.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(tokens.radius),
+                ),
+                child: SizedBox(height: row, width: double.infinity),
               ),
-        ]),
-        if (twelve)
-          Padding(
-            padding: EdgeInsets.only(top: tokens.size(.sm)),
-            child: fl.Row(
-              children: <Widget>[
-                for (int half = 0; half < 2; half++)
-                  Expanded(
-                    child: _Choice(
-                      text: halves[half],
-                      label: halves[half],
-                      chosen: afternoon == (half == 1),
-                      onTap: () => setState(() => _hour = (_hour % 12) + half * 12),
+              fl.Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: <Widget>[
+                  _Wheel(
+                    key: const ValueKey<String>('hour'),
+                    label: strings.hour,
+                    values: <String>[for (final int hour in hours) twelve ? '$hour' : hour.toString().padLeft(2, '0')],
+                    chosen: hours.indexOf(twelve ? (_hour % 12 == 0 ? 12 : _hour % 12) : _hour),
+                    row: row,
+                    endless: true,
+                    onChanged: (int index) => setState(
+                      () => _hour = twelve ? hourFromTwelve(hours[index], afternoon: afternoon) : hours[index],
                     ),
                   ),
-              ],
-            ),
+                  ExcludeSemantics(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(horizontal: tokens.size(.xs)),
+                      child: fl.Text(':', style: tokens.textStyle(.heading)),
+                    ),
+                  ),
+                  _Wheel(
+                    key: const ValueKey<String>('minute'),
+                    label: strings.minute,
+                    values: <String>[for (final int minute in minutes) minute.toString().padLeft(2, '0')],
+                    chosen: minutes.indexOf(_minute),
+                    row: row,
+                    endless: minutes.length > 3,
+                    onChanged: (int index) => setState(() => _minute = minutes[index]),
+                  ),
+                  if (twelve) ...<Widget>[
+                    SizedBox(width: tokens.size(.sm)),
+                    _Wheel(
+                      key: const ValueKey<String>('half'),
+                      label: '${halves[0]} / ${halves[1]}',
+                      values: halves,
+                      chosen: afternoon ? 1 : 0,
+                      row: row,
+                      endless: false,
+                      onChanged: (int index) => setState(() => _hour = (_hour % 12) + index * 12),
+                    ),
+                  ],
+                ],
+              ),
+            ],
           ),
-        SizedBox(height: tokens.size(.sm)),
-        Text(strings.minute, kind: .caption),
-        grid(<Widget>[
-          for (int minute = 0; minute < 60; minute += widget.step)
-            _Choice(
-              text: minute.toString().padLeft(2, '0'),
-              label: '${strings.minute} $minute',
-              chosen: minute == _minute,
-              onTap: () => setState(() => _minute = minute),
-            ),
-        ]),
+        ),
         SizedBox(height: tokens.size(.md)),
         Button(strings.ok, onTap: () => close(_Picked<Time?>(now))),
         if (widget.clearable && widget.chosen != null)
@@ -470,48 +478,112 @@ class _ClockState extends State<_Clock> {
   }
 }
 
-/// One hour, minute or half of the day to pick.
-class _Choice extends StatelessWidget {
-  const _Choice({required this.text, required this.label, required this.chosen, required this.onTap});
+/// One wheel of values to turn: the value in the middle is the chosen one.
+/// A tap on another value turns the wheel to it.
+class _Wheel extends StatefulWidget {
+  const _Wheel({
+    super.key,
+    required this.label,
+    required this.values,
+    required this.chosen,
+    required this.row,
+    required this.endless,
+    required this.onChanged,
+  });
 
-  final String text;
+  /// What the wheel sets, for a screen reader.
   final String label;
-  final bool chosen;
-  final VoidCallback onTap;
+  final List<String> values;
+
+  /// The place of the chosen value in [values].
+  final int chosen;
+
+  /// The height of one value.
+  final double row;
+
+  /// Whether the values come round again after the last.
+  final bool endless;
+  final ValueChanged<int> onChanged;
+
+  @override
+  State<_Wheel> createState() => _WheelState();
+}
+
+class _WheelState extends State<_Wheel> {
+  late final FixedExtentScrollController _controller = FixedExtentScrollController(initialItem: widget.chosen);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  int get _count => widget.values.length;
+
+  void _turnBy(int steps) {
+    final bool still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final int target = _controller.selectedItem + steps;
+    if (!widget.endless && (target < 0 || target >= _count)) {
+      return;
+    }
+    if (still) {
+      _controller.jumpToItem(target);
+    } else {
+      _controller.animateToItem(target, duration: TokenTheme.of(context).motion, curve: Curves.easeOut);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
-    return Pressable(
-      label: label,
-      selected: chosen,
-      onTap: onTap,
-      builder: (BuildContext context, Press press) => SizedBox(
-        height: 48,
-        child: Center(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: chosen ? tokens.primary : null,
-              borderRadius: BorderRadius.circular(20),
-              border: press.focused ? Border.all(color: tokens.primary, width: 2) : null,
-            ),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: fl.Text(
-                    text,
-                    maxLines: 1,
-                    textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
-                    style: tokens
-                        .textStyle(.body)
-                        .copyWith(color: chosen ? tokens.onPrimary : null, fontWeight: chosen ? FontWeight.w700 : null),
-                  ),
-                ),
-              ),
+    final TextStyle style = tokens.textStyle(.heading);
+    final List<Widget> rows = <Widget>[
+      for (int i = 0; i < _count; i++)
+        Center(
+          child: fl.Text(
+            widget.values[i],
+            maxLines: 1,
+            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.3),
+            style: style.copyWith(fontWeight: i == widget.chosen ? FontWeight.w700 : FontWeight.w400),
+          ),
+        ),
+    ];
+    final bool canGoOn = widget.endless || widget.chosen < _count - 1;
+    final bool canGoBack = widget.endless || widget.chosen > 0;
+    return Semantics(
+      container: true,
+      label: widget.label,
+      value: widget.values[widget.chosen],
+      // A wheel that does not come round has nothing past its ends: there
+      // it offers no further turn, and names no further value.
+      increasedValue: canGoOn ? widget.values[(widget.chosen + 1) % _count] : null,
+      decreasedValue: canGoBack ? widget.values[(widget.chosen - 1 + _count) % _count] : null,
+      onIncrease: canGoOn ? () => _turnBy(1) : null,
+      onDecrease: canGoBack ? () => _turnBy(-1) : null,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          width: 72,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            // A tap above the middle turns the wheel back by as many rows as
+            // the tap is away, one below turns it on.
+            onTapUp: (TapUpDetails details) {
+              final double fromMiddle = details.localPosition.dy - widget.row * 2;
+              final int steps = (fromMiddle / widget.row).round();
+              if (steps != 0) {
+                _turnBy(steps);
+              }
+            },
+            child: ListWheelScrollView.useDelegate(
+              controller: _controller,
+              itemExtent: widget.row,
+              physics: const FixedExtentScrollPhysics(),
+              diameterRatio: 2.4,
+              overAndUnderCenterOpacity: 0.4,
+              onSelectedItemChanged: (int index) => widget.onChanged(index % _count),
+              childDelegate: widget.endless
+                  ? ListWheelChildLoopingListDelegate(children: rows)
+                  : ListWheelChildListDelegate(children: rows),
             ),
           ),
         ),
