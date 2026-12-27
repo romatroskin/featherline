@@ -6,6 +6,9 @@
   // The address the site is served at. Cloudflare creates the DNS record
   // and the certificate when the zone puffpuff.dev is in the same account.
   "routes": [{ "pattern": "featherline.puffpuff.dev", "custom_domain": true }],
+  // Cloudflare builds a Preview of every pull request at an address of its
+  // own. The block must be there for that; this site needs nothing in it.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     "not_found_handling": "404-page"
