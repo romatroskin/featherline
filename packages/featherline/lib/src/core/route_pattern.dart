@@ -3,10 +3,12 @@ library;
 
 /// A path such as `/todos/:id`, where `:id` is a parameter.
 class RoutePattern {
+  /// A pattern for [pattern], which must start with `/`.
   RoutePattern(this.pattern)
     : assert(pattern.startsWith('/'), 'A screen path must start with "/": $pattern'),
       _segments = _split(pattern);
 
+  /// The path as written, such as `/todos/:id`.
   final String pattern;
   final List<String> _segments;
 

@@ -7,6 +7,8 @@ import 'dart:convert';
 /// own types with [shape]; pass it as `shape:` to `stored`, `resource` and
 /// `queued`.
 class Shape<T> {
+  /// A shape from the two functions that write and read a value. Usually
+  /// made with `shape`.
   const Shape({required this.toJson, required this.fromJson, this.readsMissing = false});
 
   /// Whether [fromJson] is also called for a field that is null or absent.
@@ -57,6 +59,8 @@ class Shape<T> {
 
 /// A shape together with a value to try it on. See [Shape.sample].
 class ShapeSample {
+  /// The result of trying a shape named [name]: [problem] is null when the
+  /// value came back the same.
   const ShapeSample(this.name, this.problem);
 
   /// The name of the type.

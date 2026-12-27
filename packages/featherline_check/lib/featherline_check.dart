@@ -20,13 +20,22 @@ import 'package:flutter_test/flutter_test.dart';
 
 /// A screen size to check, in logical pixels.
 class CheckSize {
+  /// A size called [name], [width] by [height] in logical pixels.
   const CheckSize(this.name, this.width, this.height);
 
+  /// What the size is called in reports.
   final String name;
+
+  /// The width in logical pixels.
   final double width;
+
+  /// The height in logical pixels.
   final double height;
 
+  /// A small phone, 360 by 640.
   static const CheckSize phone = CheckSize('phone', 360, 640);
+
+  /// A tablet held upright, 820 by 1180.
   static const CheckSize tablet = CheckSize('tablet', 820, 1180);
 }
 

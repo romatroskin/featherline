@@ -5,6 +5,7 @@ import '../core/permission.dart';
 /// Asks the device's own permission system. The app root installs one by
 /// itself.
 class DevicePermissions implements PermissionGate {
+  /// Permissions as the device reports and grants them.
   const DevicePermissions();
 
   static system.Permission _of(PermissionKind kind) => switch (kind) {

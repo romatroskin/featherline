@@ -92,6 +92,7 @@ void _flush() {
 
 /// A mutable reactive value. Create one with [state].
 class Cell<T> extends _Source implements Readable<T> {
+  /// A cell that starts at [value]. Usually made with `state`.
   Cell(T value) : _value = value, _start = value;
 
   T _value;
@@ -143,6 +144,7 @@ class Cell<T> extends _Source implements Readable<T> {
 /// A cached value derived from other reactive values. Create one with
 /// [computed].
 class Computed<T> extends _Source with _Observer implements Readable<T> {
+  /// A value worked out by the given function. Usually made with `computed`.
   Computed(this._compute);
 
   final T Function() _compute;
@@ -193,9 +195,12 @@ class Computed<T> extends _Source with _Observer implements Readable<T> {
 /// `keep` calls [dispose] on what it kept when the screen or component goes
 /// away, so a class of your own that owns resources can implement this.
 abstract interface class Disposable {
+  /// Lets go of what this holds. Called once, when the owner goes away.
   void dispose();
 }
 
+/// Work that runs now and again whenever something it read has changed.
+/// Made with `effect`; stop it with [dispose].
 class Effect with _Observer implements Disposable {
   Effect._(this._body);
 
@@ -230,8 +235,11 @@ class Effect with _Observer implements Disposable {
 /// This is the hook the UI layer uses: build inside [track], rebuild when
 /// [onChange] fires. [onChange] fires at most once per [track] call.
 class Tracker with _Observer {
+  /// A tracker that calls [onChange] when something read inside `track` has
+  /// changed.
   Tracker(this.onChange);
 
+  /// Called, at most once per `track`, when something that was read changed.
   final void Function() onChange;
   bool _fired = false;
   bool _disposed = false;
@@ -251,6 +259,7 @@ class Tracker with _Observer {
     onChange();
   }
 
+  /// Stops following. [onChange] is not called again.
   void dispose() {
     _disposed = true;
     _unsubscribe();

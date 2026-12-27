@@ -2,13 +2,30 @@ import 'package:flutter/widgets.dart';
 
 import 'tokens.dart';
 
-enum MarkKind { down, back, forward, tick }
+/// The small marks components draw themselves, without an icon font.
+enum MarkKind {
+  /// A chevron pointing down, as on a field that opens a list.
+  down,
+
+  /// A chevron pointing back, as on the Back arrow.
+  back,
+
+  /// A chevron pointing forward.
+  forward,
+
+  /// A tick, as beside the chosen option.
+  tick,
+}
 
 /// A small drawn mark: an arrow or a tick. Featherline ships no icon font.
 class Mark extends StatelessWidget {
+  /// A mark of [kind], [size] wide and tall.
   const Mark(this.kind, {super.key, this.size = 14, this.color});
 
+  /// Which mark to draw.
   final MarkKind kind;
+
+  /// The width and height in logical pixels.
   final double size;
 
   /// Defaults to the muted colour, or the primary one for a tick.

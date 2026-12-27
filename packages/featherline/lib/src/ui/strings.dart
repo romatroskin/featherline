@@ -7,6 +7,8 @@ import 'watch.dart';
 /// the error message of a failed load. English and Spanish are built in;
 /// pass more to the app root.
 class FeatherlineStrings {
+  /// The texts of the built-in components in one language. Every one has an
+  /// English default, so give only those that differ.
   const FeatherlineStrings({
     required this.back,
     required this.tryAgain,
@@ -35,6 +37,8 @@ class FeatherlineStrings {
 
   /// The two parts of choosing a time.
   final String hour;
+
+  /// The label of the minute wheel when choosing a time.
   final String minute;
 
   /// The field that narrows a long list of options.
@@ -42,10 +46,14 @@ class FeatherlineStrings {
 
   /// The arrows of a pager, for a screen reader.
   final String previous;
+
+  /// The label of a pager's forward arrow.
   final String next;
 
   /// The buttons of a calendar.
   final String previousMonth;
+
+  /// The label of a calendar's next-month arrow.
   final String nextMonth;
 
   /// The button that empties a field that holds a choice.
@@ -53,8 +61,14 @@ class FeatherlineStrings {
 
   /// The actions in the menu over selected text.
   final String cut;
+
+  /// Copies the selected text.
   final String copy;
+
+  /// Inserts what was copied.
   final String paste;
+
+  /// Selects all the text of the field.
   final String selectAll;
 
   /// The button that declines a question.
@@ -91,6 +105,7 @@ class FeatherlineStrings {
   /// Shown beside a list on a wide screen before an item is picked.
   final String nothingSelected;
 
+  /// The texts in English.
   static const FeatherlineStrings en = FeatherlineStrings(
     back: 'Back',
     tryAgain: 'Try again',
@@ -105,6 +120,7 @@ class FeatherlineStrings {
     close: 'Close',
   );
 
+  /// The texts in Spanish.
   static const FeatherlineStrings es = FeatherlineStrings(
     back: 'Atrás',
     tryAgain: 'Reintentar',
@@ -142,10 +158,13 @@ class FeatherlineStrings {
 /// Carries the language in effect, and the component texts for it, to the
 /// components below. The app root and [LanguageScope] provide it.
 class LocaleScope extends InheritedWidget {
+  /// Provides [locale] and its [strings] to [child].
   const LocaleScope({super.key, required this.locale, required this.strings, required super.child});
 
   /// The language tag in effect, such as `es` or `es-MX`.
   final String locale;
+
+  /// The component texts for [locale].
   final FeatherlineStrings strings;
 
   @override
@@ -156,11 +175,14 @@ class LocaleScope extends InheritedWidget {
 /// sets the text direction, so right-to-left languages lay out mirrored.
 /// Rebuilds what is below when the language changes.
 class LanguageScope extends StatelessWidget {
+  /// Follows the language in effect for everything in [child].
   const LanguageScope({super.key, this.strings = const <String, FeatherlineStrings>{}, required this.child});
 
   /// Component texts for languages beyond the built-in ones, or replacements
   /// for those, by language tag.
   final Map<String, FeatherlineStrings> strings;
+
+  /// What the language applies to.
   final Widget child;
 
   @override
@@ -185,8 +207,10 @@ class LanguageScope extends StatelessWidget {
 
 /// Keeps Featherline informed of the device's language.
 class SystemLocaleSync extends StatefulWidget {
+  /// Keeps the language in step with the device for everything in [child].
   const SystemLocaleSync({super.key, required this.child});
 
+  /// The app below.
   final Widget child;
 
   @override

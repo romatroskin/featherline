@@ -25,6 +25,7 @@ abstract interface class Store {
 /// A store that lives in memory and forgets everything when the app closes.
 /// Give it starting contents to stand in for values saved earlier.
 class MemoryStore implements Store {
+  /// A store in memory, starting with [contents] when given.
   MemoryStore([Map<String, String>? contents]) : contents = <String, String>{...?contents};
 
   /// What the store holds: JSON text by key.

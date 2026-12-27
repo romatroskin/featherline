@@ -29,6 +29,7 @@ import 'watch.dart';
 /// elsewhere. With a mouse there is nothing to swipe with, so arrows show
 /// at the sides; they also work from the keyboard.
 class Pager<T> extends StatefulWidget {
+  /// A strip showing each of [items] through [item], one or a few at a time.
   const Pager(
     this.items,
     this.item, {
@@ -42,7 +43,10 @@ class Pager<T> extends StatefulWidget {
     this.dots = true,
   }) : assert(peek >= 0 && peek <= 0.4, 'peek is the part of the next item that shows, from 0 to 0.4');
 
+  /// The values to show, in order.
   final List<T> items;
+
+  /// Builds the card for one value.
   final Widget Function(T item) item;
 
   /// What the pager holds, for a screen reader: "Photos".

@@ -22,13 +22,29 @@ class Tint {
 
   /// No colour: nothing is drawn.
   static const Tint none = Tint._(0);
+
+  /// The colour behind everything.
   static const Tint background = Tint._(1);
+
+  /// The colour of boxes, inputs and other raised surfaces.
   static const Tint surface = Tint._(2);
+
+  /// The app's main colour.
   static const Tint primary = Tint._(3);
+
+  /// The colour of text and icons on [primary].
   static const Tint onPrimary = Tint._(4);
+
+  /// The colour of text.
   static const Tint text = Tint._(5);
+
+  /// The colour of captions, hints and other secondary text.
   static const Tint muted = Tint._(6);
+
+  /// The colour of errors and destructive actions.
   static const Tint danger = Tint._(7);
+
+  /// The colour of outlines and dividers.
   static const Tint border = Tint._(8);
 
   /// The colour under [tokens], or null for [none].
@@ -50,6 +66,7 @@ class Tint {
 /// What is going on with a component right now. `Pressable` reports it, and
 /// a [Style] picks its look from it.
 class Press {
+  /// How a control answers a press.
   const Press({
     this.pressed = false,
     this.focused = false,
@@ -107,6 +124,7 @@ class Press {
 /// Every value is optional. A style says only what it changes, so styles
 /// layer: a component's own look, then the app's, then one instance's.
 class Style {
+  /// A look. Every part is optional; a part left out keeps what it was.
   const Style({
     this.fill,
     this.gradient,

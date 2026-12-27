@@ -12,6 +12,7 @@ library;
 
 /// A run of text with one look.
 class MdSpan {
+  /// A run of [text] with the looks given.
   const MdSpan(
     this.text, {
     this.bold = false,
@@ -28,9 +29,17 @@ class MdSpan {
 
   /// The words. For an image, its description.
   final String text;
+
+  /// Whether the run is in bold.
   final bool bold;
+
+  /// Whether the run is in italics.
   final bool italic;
+
+  /// Whether the run is struck through.
   final bool strike;
+
+  /// Whether the run is inline code.
   final bool code;
 
   /// Where a tap leads, if this run is a link.
@@ -39,6 +48,7 @@ class MdSpan {
   /// The address of the picture, if this run is an image.
   final String? image;
 
+  /// Whether this run is a line break and nothing else.
   final bool lineBreak;
 
   MdSpan _with({bool? bold, bool? italic, bool? strike, String? link}) => MdSpan(
@@ -71,56 +81,91 @@ sealed class MdBlock {
   const MdBlock();
 }
 
+/// A heading.
 class MdHeading extends MdBlock {
+  /// A heading of [level] made of [spans].
   const MdHeading(this.level, this.spans);
 
   /// 1 for the largest, down to 6.
   final int level;
+
+  /// The text of the heading.
   final List<MdSpan> spans;
 }
 
+/// A paragraph.
 class MdParagraph extends MdBlock {
+  /// A paragraph made of [spans].
   const MdParagraph(this.spans);
+
+  /// The text of the paragraph.
   final List<MdSpan> spans;
 }
 
+/// A block of code, shown as written.
 class MdCode extends MdBlock {
+  /// A block of code with its [text] and, when the fence named one, its
+  /// [language].
   const MdCode(this.text, {this.language});
+
+  /// The code, line breaks included.
   final String text;
 
   /// The language named after the opening fence, if any.
   final String? language;
 }
 
+/// A quotation, which holds blocks of its own.
 class MdQuote extends MdBlock {
+  /// A quotation made of [blocks].
   const MdQuote(this.blocks);
+
+  /// What is quoted.
   final List<MdBlock> blocks;
 }
 
+/// A bulleted or numbered list.
 class MdList extends MdBlock {
+  /// A list of [items], numbered from [start] when [ordered].
   const MdList(this.items, {this.ordered = false, this.start = 1});
+
+  /// The items, in order.
   final List<MdItem> items;
+
+  /// Whether the items are numbered rather than bulleted.
   final bool ordered;
 
   /// The number of the first item of a numbered list.
   final int start;
 }
 
+/// One item of a list.
 class MdItem {
+  /// An item made of [blocks]; [checked] is set for a task-list item.
   const MdItem(this.blocks, {this.checked});
+
+  /// What the item holds: usually one paragraph, sometimes a nested list.
   final List<MdBlock> blocks;
 
   /// For a task item, whether it is ticked; null for an ordinary item.
   final bool? checked;
 }
 
+/// A horizontal line between sections.
 class MdRule extends MdBlock {
+  /// A horizontal line.
   const MdRule();
 }
 
+/// A table.
 class MdTable extends MdBlock {
+  /// A table with a [header] row and [rows] under it.
   const MdTable(this.header, this.rows);
+
+  /// The cells of the first row.
   final List<List<MdSpan>> header;
+
+  /// The other rows, each a list of cells.
   final List<List<List<MdSpan>>> rows;
 }
 

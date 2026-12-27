@@ -17,20 +17,31 @@ import 'dart:io';
 
 /// One screen of the app.
 class MappedScreen {
+  /// A screen as found in the code.
   const MappedScreen(this.name, this.path, this.view, this.examples, this.guard, this.file, this.line);
 
+  /// The name of the variable holding the screen.
   final String name;
+
+  /// The path as written, such as `/todos/:id`.
   final String path;
 
   /// The function that builds it, or null when it is written inline.
   final String? view;
+
+  /// The names of its examples.
   final List<String> examples;
 
   /// The guard it requires, if any.
   final String? guard;
+
+  /// The file it is declared in, relative to the app.
   final String file;
+
+  /// The line it is declared on.
   final int line;
 
+  /// This screen as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'path': path,
@@ -44,8 +55,10 @@ class MappedScreen {
 
 /// One declared piece of state, or something else the logic is made of.
 class MappedState {
+  /// A piece of state as found in the code.
   const MappedState(this.name, this.kind, this.lives, this.file, this.line);
 
+  /// The name of the variable, or the name given to `keep`.
   final String name;
 
   /// `state`, `computed`, `resource`, `paged`, `queued`, `stored`, `secret`,
@@ -55,9 +68,14 @@ class MappedState {
   /// `app`, the name of the scope it is made through, or `screen` for what
   /// is kept for one visit.
   final String lives;
+
+  /// The file it is declared in, relative to the app.
   final String file;
+
+  /// The line it is declared on.
   final int line;
 
+  /// This piece of state as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{
     'name': name,
     'kind': kind,
@@ -69,22 +87,37 @@ class MappedState {
 
 /// One call to the server.
 class MappedCall {
+  /// A call to the server as found in the code.
   const MappedCall(this.method, this.path, this.file, this.line);
 
+  /// The HTTP method, such as `GET`.
   final String method;
+
+  /// The path as written, without its query.
   final String path;
+
+  /// The file the call is in, relative to the app.
   final String file;
+
+  /// The line the call is on.
   final int line;
 
+  /// This call as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{'method': method, 'path': path, 'file': file, 'line': line};
 }
 
 /// The map of an app.
 class AppMap {
+  /// A map made of what was found.
   const AppMap(this.screens, this.state, this.calls, this.standIn, this.files);
 
+  /// Every screen, in the order of files and lines.
   final List<MappedScreen> screens;
+
+  /// Every declared piece of state.
   final List<MappedState> state;
+
+  /// Every call to the server.
   final List<MappedCall> calls;
 
   /// The routes the stand-in server answers.
@@ -93,6 +126,7 @@ class AppMap {
   /// Every file of the app with its number of lines.
   final Map<String, int> files;
 
+  /// The map as JSON, as it appears in the report line.
   Map<String, Object?> toJson() => <String, Object?>{
     'screens': <Object?>[for (final MappedScreen s in screens) s.toJson()],
     'state': <Object?>[for (final MappedState s in state) s.toJson()],

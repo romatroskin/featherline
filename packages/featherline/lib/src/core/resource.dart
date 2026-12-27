@@ -21,14 +21,20 @@ sealed class Async<T> {
   /// The value, or null when [hasData] is false.
   T? get data;
 
+  /// Whether a fetch is under way.
   bool get isLoading => this is Loading<T>;
 
   /// The error of a [Failed] state, otherwise null.
   Object? get error => null;
 }
 
+/// A fetch is under way. With [Loading.keeping], an older value stays
+/// available in [data] meanwhile.
 final class Loading<T> extends Async<T> {
+  /// Loading with nothing to show yet.
   const Loading() : data = null, hasData = false;
+
+  /// Loading again while [data], the value from before, stays on screen.
   const Loading.keeping(T this.data) : hasData = true;
 
   @override
@@ -40,9 +46,12 @@ final class Loading<T> extends Async<T> {
   String toString() => hasData ? 'Loading(keeping $data)' : 'Loading()';
 }
 
+/// The fetch succeeded and [value] is the result.
 final class Ready<T> extends Async<T> {
+  /// A state holding [value].
   const Ready(this.value);
 
+  /// The result of the fetch.
   final T value;
 
   @override
@@ -54,12 +63,19 @@ final class Ready<T> extends Async<T> {
   String toString() => 'Ready($value)';
 }
 
+/// The fetch failed with [error]. With [Failed.keeping], an older value
+/// stays available in [data].
 final class Failed<T> extends Async<T> {
+  /// A failure with nothing to show.
   const Failed(this.error, [this.stackTrace]) : data = null, hasData = false;
+
+  /// A failure while [data], the value from before, stays on screen.
   const Failed.keeping(this.error, this.stackTrace, T this.data) : hasData = true;
 
   @override
   final Object error;
+
+  /// Where the error was thrown, when known.
   final StackTrace? stackTrace;
   @override
   final T? data;
@@ -73,9 +89,13 @@ final class Failed<T> extends Async<T> {
 /// A temporary replacement of a reactive value, used by screen examples and
 /// tests. [apply] installs it and [restore] puts the real value back.
 class Override {
+  /// A replacement put in place by [apply] and taken out by [restore].
   const Override({required this.apply, required this.restore});
 
+  /// Puts the replacement in place.
   final void Function() apply;
+
+  /// Puts back what was there before.
   final void Function() restore;
 }
 
@@ -97,6 +117,8 @@ extension CellOverride<T> on Cell<T> {
 /// Async data with loading, error, retry and refresh built in. Create one
 /// with [resource].
 class Resource<T> implements Readable<Async<T>>, Disposable {
+  /// A resource that loads through the given function. Usually made with
+  /// `resource` or `session.resource`.
   Resource(
     this._fetch, {
     this.retries = 0,

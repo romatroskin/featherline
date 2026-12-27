@@ -24,19 +24,31 @@ import 'package:flutter/widgets.dart' as fl;
 
 /// A device size to preview at. A null [size] fills the available space.
 class PlumeSize {
+  /// A size called [name]; without [size], the screen fills the window.
   const PlumeSize(this.name, [this.size]);
 
+  /// What the size is called in the gallery.
   final String name;
+
+  /// The width and height in logical pixels, or null to fill the window.
   final Size? size;
 
+  /// A current phone, 390 by 844.
   static const PlumeSize phone = PlumeSize('Phone', Size(390, 844));
+
+  /// A small phone, 360 by 640.
   static const PlumeSize small = PlumeSize('Small', Size(360, 640));
+
+  /// A tablet held upright, 820 by 1180.
   static const PlumeSize tablet = PlumeSize('Tablet', Size(820, 1180));
+
+  /// The whole window.
   static const PlumeSize fill = PlumeSize('Fill');
 }
 
 /// The gallery. Use it as the root widget of its own entry point.
 class Plume extends StatefulWidget {
+  /// A gallery of the given screens.
   const Plume(
     this.screens, {
     super.key,

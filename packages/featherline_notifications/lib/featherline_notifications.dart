@@ -29,6 +29,7 @@ int noticeNumber(String id) {
 
 /// Hands notifications to iOS, Android and macOS.
 class DeviceNotifier implements Notifier {
+  /// A notifier that shows notices through the device.
   DeviceNotifier({
     this.androidIcon = '@mipmap/ic_launcher',
     this.channelId = 'default',

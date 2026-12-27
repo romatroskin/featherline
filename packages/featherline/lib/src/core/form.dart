@@ -11,11 +11,19 @@ typedef Rule<T> = String? Function(T value);
 
 /// The default messages of the built-in rules, in one language.
 class RuleTexts {
+  /// The messages of the built-in rules in one language.
   const RuleTexts({required this.required, required this.atLeast, required this.atMost, required this.email});
 
+  /// Shown by `required()` for an empty field.
   final String required;
+
+  /// Shown by `minLength(n)`, given the length asked for.
   final String Function(int length) atLeast;
+
+  /// Shown by `maxLength(n)`, given the length allowed.
   final String Function(int length) atMost;
+
+  /// Shown by `validEmail()`.
   final String email;
 }
 
@@ -80,6 +88,8 @@ Rule<T> rule<T>(bool Function(T value) ok, String message) =>
 ///
 /// A field is a [Cell], so it works anywhere state does: `Input(title, ...)`.
 class Field<T> extends Cell<T> {
+  /// A field that starts at [initial] and is held to [rules]. Usually made
+  /// with `field`.
   Field(this.initial, [this.rules = const <Never>[]]) : super(initial);
 
   /// The value the field starts with and returns to on [reset].
@@ -109,6 +119,7 @@ class Field<T> extends Cell<T> {
   /// [touch]ed, so an empty form does not open covered in errors.
   String? get error => _touched() ? _problem() : null;
 
+  /// Whether every rule passes for the value as it is now.
   bool get isValid => _problem() == null;
 
   /// Whether the value differs from [initial].
@@ -161,8 +172,11 @@ Field<T> field<T>(T initial, [List<Rule<T>> rules = const <Never>[]]) => Field<T
 
 /// A group of fields with one submit action. Create one with [form].
 class FormGroup {
+  /// A form over [fields] that calls [submit] once they are all valid.
+  /// Usually made with `form`.
   FormGroup(this.fields, {required Future<void> Function() submit}) : _submit = submit;
 
+  /// The fields this form checks and resets.
   final List<Field<Object?>> fields;
   final Future<void> Function() _submit;
 

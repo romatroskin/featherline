@@ -13,8 +13,10 @@ import 'storage.dart';
 /// One page of results: its [items] and the cursor for the page after it.
 /// A null [next] means this was the last page.
 class Chunk<T> {
+  /// A page holding [items]; [next] is the cursor for the page after it.
   const Chunk(this.items, {this.next});
 
+  /// The items of this page.
   final List<T> items;
 
   /// The cursor to pass for the following page, of the type the fetch
@@ -27,6 +29,8 @@ class Chunk<T> {
 /// Reading it gives the items loaded so far, as [Loading], [Ready] or
 /// [Failed], exactly like a resource.
 class Paged<T, C> implements Readable<Async<List<T>>>, Disposable {
+  /// A list that loads page by page through its fetch function. Usually made
+  /// with `paged` or `session.paged`.
   Paged(this._fetch, {this.cache, Shape<T>? shape, this.when, this.cacheLimit = 60}) : _item = shape;
 
   final Future<Chunk<T>> Function(C? cursor) _fetch;

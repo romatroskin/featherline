@@ -78,9 +78,13 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded
 
 /// Text in one of the app's text roles.
 class Text extends StatelessWidget {
+  /// Text showing [data] in the look of [kind].
   const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines});
 
+  /// The words to show.
   final String data;
+
+  /// The role of the text, which decides its size, weight and colour.
   final TextKind kind;
 
   /// Overrides the role's colour.
@@ -103,10 +107,16 @@ class Text extends StatelessWidget {
 
 /// Children stacked top to bottom with even spacing.
 class Column extends StatelessWidget {
+  /// Children one under another, [gap] apart.
   const Column(this.children, {super.key, this.gap = Gap.md, this.align = CrossAxisAlignment.stretch});
 
+  /// What is stacked, from top to bottom.
   final List<Widget> children;
+
+  /// The space between children.
   final Gap gap;
+
+  /// How children sit across the column; they fill its width unless given.
   final CrossAxisAlignment align;
 
   @override
@@ -123,10 +133,17 @@ class Column extends StatelessWidget {
 /// Children side by side with even spacing. Wrap a child in [Expanded] to
 /// let it take the remaining width.
 class Row extends StatelessWidget {
+  /// Children side by side, [gap] apart. With `wrap`, they go on to further
+  /// lines when the row runs out of room.
   const Row(this.children, {super.key, this.gap = Gap.sm, this.align = CrossAxisAlignment.center, this.wrap = false});
 
+  /// What is placed, from the start of the row to its end.
   final List<Widget> children;
+
+  /// The space between children, and between lines when wrapping.
   final Gap gap;
+
+  /// How children sit across the row; they are centred unless given.
   final CrossAxisAlignment align;
 
   /// Whether children that do not fit go on to further lines, for a row of
@@ -188,6 +205,7 @@ class Row extends StatelessWidget {
 /// }
 /// ```
 class Pressable extends StatefulWidget {
+  /// A control that calls [onTap], drawn by [builder] from its state.
   const Pressable({super.key, required this.onTap, required this.builder, this.label, this.selected});
 
   /// With [label]: whether this is the chosen one of several, such as a tab.
@@ -279,7 +297,19 @@ class _PressableState extends State<Pressable> {
 BoxBorder? _focusRing(Tokens tokens, bool focused) => tokens.focusRing(focused);
 
 /// What a [Box] is filled with.
-enum BoxFill { none, surface, background, primary }
+enum BoxFill {
+  /// Nothing is drawn behind the content.
+  none,
+
+  /// The colour of raised surfaces. The default.
+  surface,
+
+  /// The colour behind everything.
+  background,
+
+  /// The app's main colour, with text on it in the matching colour.
+  primary,
+}
 
 /// A padded, rounded area in the app's colours: the body of a card, a chip
 /// or any component you write yourself. Its children are laid out like a
@@ -289,6 +319,7 @@ enum BoxFill { none, surface, background, primary }
 /// [style]; inside a [Pressable], pass on [press] so the style's hovered,
 /// pressed and focused looks apply.
 class Box extends StatelessWidget {
+  /// A surface holding [children] one under another.
   const Box(
     this.children, {
     super.key,
@@ -305,6 +336,7 @@ class Box extends StatelessWidget {
   /// a button, instead of at its top leading corner.
   final bool center;
 
+  /// What the box holds, from top to bottom.
   final List<Widget> children;
 
   /// The background.
@@ -358,17 +390,32 @@ class Box extends StatelessWidget {
 }
 
 /// How prominent a [Button] is.
-enum ButtonKind { primary, secondary, danger }
+enum ButtonKind {
+  /// The main action of a screen: filled with the main colour.
+  primary,
+
+  /// Any other action: quieter than [primary].
+  secondary,
+
+  /// An action that deletes or cannot be undone.
+  danger,
+}
 
 /// A button with a text label. Pass null as [onTap] to disable it.
 ///
 /// Its look comes from three layers: the button's own, the app's
 /// (`Tokens.styles`), and [style] for this one button.
 class Button extends StatelessWidget {
+  /// A button showing [label] that calls [onTap].
   const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary, this.style});
 
+  /// The words on the button, also what a screen reader says.
   final String label;
+
+  /// What a tap does. Null disables the button.
   final VoidCallback? onTap;
+
+  /// The role of the button, which decides its look.
   final ButtonKind kind;
 
   /// Changes to the look of this button only.
@@ -426,10 +473,16 @@ class Button extends StatelessWidget {
 /// A checkbox. [label] is what screen readers announce; it is required so a
 /// checkbox can never ship unlabelled.
 class Check extends StatelessWidget {
+  /// A checkbox showing [value], calling [onChanged] with the new one.
   const Check(this.value, {super.key, required this.label, required this.onChanged, this.style});
 
+  /// Whether the box is ticked.
   final bool value;
+
+  /// What a screen reader says for this box.
   final String label;
+
+  /// Called with the new value on a tap. Null disables the box.
   final ValueChanged<bool>? onChanged;
 
   /// Changes this checkbox's look, on top of `Tokens.styles.check`. The
@@ -492,6 +545,7 @@ class Check extends StatelessWidget {
 /// An on/off switch. Use it for a setting that takes effect at once; use
 /// [Check] for something the user confirms later, such as a form.
 class Switch extends StatelessWidget {
+  /// A switch showing [value], calling [onChanged] with the new one.
   const Switch(this.value, {super.key, required this.label, required this.onChanged, this.style});
 
   /// Changes this switch's look, on top of `Tokens.styles.toggle`. The
@@ -508,10 +562,13 @@ class Switch extends StatelessWidget {
     focused: Style(border: Tint.text),
   );
 
+  /// Whether the switch is on.
   final bool value;
 
   /// What screen readers announce.
   final String label;
+
+  /// Called with the new value on a tap. Null disables the switch.
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -579,6 +636,7 @@ class Switch extends StatelessWidget {
 /// })
 /// ```
 class Choose<T> extends StatelessWidget {
+  /// A choice among [options], bound to [value].
   const Choose(this.value, {super.key, required this.label, required this.options, this.enabled = true});
 
   /// The state holding the chosen option.
@@ -665,8 +723,10 @@ class Choose<T> extends StatelessWidget {
 /// An icon that means something on its own needs a [label] for screen
 /// readers. One that sits beside text saying the same thing does not.
 class Icon extends StatelessWidget {
+  /// An icon. Give [label] when it carries meaning a screen reader should say.
   const Icon(this.icon, {super.key, this.label, this.size = 24, this.color});
 
+  /// The glyph to draw.
   final IconData icon;
 
   /// What screen readers announce, or null when the icon is decoration.
@@ -697,6 +757,7 @@ class Icon extends StatelessWidget {
 /// [label] is required so the decision is always made: text that describes
 /// the picture for screen readers, or null when it is decoration.
 class Image extends StatelessWidget {
+  /// A picture loaded from [source].
   const Image(
     this.source, {
     super.key,
@@ -718,7 +779,10 @@ class Image extends StatelessWidget {
   /// A description for screen readers, or null for decoration.
   final String? label;
 
+  /// The width to draw at; the picture's own when not given.
   final double? width;
+
+  /// The height to draw at; the picture's own when not given.
   final double? height;
 
   /// How the picture fills its box.
@@ -790,6 +854,7 @@ class _TickPainter extends CustomPainter {
 /// at either end. With [onTap] the title area becomes a button; [trailing]
 /// stays separately tappable.
 class Tile extends StatelessWidget {
+  /// A row showing [title], with optional parts before, under and after it.
   const Tile(
     this.title, {
     super.key,
@@ -808,10 +873,19 @@ class Tile extends StatelessWidget {
 
   static const Style _look = Style(selected: Style(fill: Tint.surface));
 
+  /// The main line.
   final String title;
+
+  /// A second, smaller line under the title.
   final String? subtitle;
+
+  /// Shown before the title: an icon, a picture, a check.
   final Widget? leading;
+
+  /// Shown at the end of the row: a count, a switch, an arrow.
   final Widget? trailing;
+
+  /// What a tap on the row does. Null makes the row plain content.
   final VoidCallback? onTap;
 
   /// Whether this row is the one currently shown elsewhere, such as beside
@@ -903,7 +977,25 @@ class Tile extends StatelessWidget {
 
 /// What a text field is for. It picks the keyboard and, for a password,
 /// hides what is typed.
-enum InputKind { text, email, number, phone, url, password }
+enum InputKind {
+  /// Any text.
+  text,
+
+  /// An email address: the email keyboard, and no corrections.
+  email,
+
+  /// A number: the number keyboard.
+  number,
+
+  /// A phone number: the phone keyboard.
+  phone,
+
+  /// A web address: the address keyboard, and no corrections.
+  url,
+
+  /// A password: what is typed is hidden and not corrected.
+  password,
+}
 
 /// A text field bound to a piece of state. [label] is shown above the field
 /// and announced by screen readers.
@@ -911,6 +1003,7 @@ enum InputKind { text, email, number, phone, url, password }
 /// Given a form field (see `field`), it also shows the field's error
 /// underneath once the user has left the field or tried to submit.
 class Input extends StatefulWidget {
+  /// A text field bound to [value].
   const Input(
     this.value, {
     super.key,
@@ -931,8 +1024,13 @@ class Input extends StatefulWidget {
   /// not ready is not sent twice.
   final VoidCallback? onSubmit;
 
+  /// The state or form field holding the text.
   final Cell<String> value;
+
+  /// Shown above the field, and what a screen reader says.
   final String label;
+
+  /// Shown inside the field while it is empty.
   final String? hint;
 
   /// What the field is for.
@@ -1161,6 +1259,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
 /// For a list that loads page by page, use `paged(...).list(...)`, which
 /// sets [onRefresh], [onEndReached] and [footer] for you.
 class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
+  /// A list showing each of [items] through [item].
   const ListOf(
     this.items,
     this.item, {
@@ -1196,7 +1295,10 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
   /// what the list is about, such as the post above its comments.
   final Widget? header;
 
+  /// The values to show, in order.
   final Iterable<T> items;
+
+  /// Builds the row for one value.
   final Widget Function(T item) item;
 
   /// The message shown in place of an empty list. Defaults to a general
@@ -1589,12 +1691,20 @@ extension PagedList<T, C> on Paged<T, C> {
 
 /// A centred message for empty and error states, with an optional action.
 class Message extends StatelessWidget implements Fills {
+  /// A centred message showing [text], with an optional button.
   const Message(this.text, {super.key, this.detail, this.action, this.onAction})
     : assert((action == null) == (onAction == null), 'Give both action and onAction, or neither.');
 
+  /// The main line.
   final String text;
+
+  /// A second, smaller line with more to say.
   final String? detail;
+
+  /// The words on the button, when there is one.
   final String? action;
+
+  /// What the button does.
   final VoidCallback? onAction;
 
   @override
@@ -1626,6 +1736,7 @@ class Message extends StatelessWidget implements Fills {
 
 /// An activity indicator, announced as "Loading" in the language in effect.
 class Spinner extends StatefulWidget {
+  /// A spinner.
   const Spinner({super.key});
 
   @override
@@ -1693,6 +1804,7 @@ class _ArcPainter extends CustomPainter {
 /// it also works inside a pane or a preview frame. A size without a layout
 /// uses the next smaller one.
 class Adaptive extends StatelessWidget {
+  /// Content chosen by the width available.
   const Adaptive({super.key, required this.compact, this.medium, this.expanded});
 
   /// The layout for a phone-width space. Also used for wider spaces that
@@ -1724,8 +1836,10 @@ class Adaptive extends StatelessWidget {
 /// One column on a phone, more on wider screens, with no breakpoints to
 /// write.
 class Grid extends StatelessWidget {
+  /// Children in as many columns as fit, each at least [minItemWidth] wide.
   const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md});
 
+  /// What is laid out, row by row.
   final List<Widget> children;
 
   /// The narrowest a column may be. Columns are added while each stays at
@@ -1758,6 +1872,7 @@ class Grid extends StatelessWidget {
 /// The arrow at the start of a page's header that returns to the screen
 /// before. [Page] shows it by itself whenever there is one to return to.
 class BackButton extends StatelessWidget {
+  /// The Back arrow.
   const BackButton({super.key});
 
   @override
@@ -1791,6 +1906,7 @@ class BackButton extends StatelessWidget {
 /// ])
 /// ```
 class Page extends StatelessWidget {
+  /// The frame of a screen: a [title], optional [actions], and [children].
   const Page(
     this.children, {
     super.key,
@@ -1800,7 +1916,10 @@ class Page extends StatelessWidget {
     this.fullWidth = false,
   });
 
+  /// The content, from top to bottom.
   final List<Widget> children;
+
+  /// Shown at the top of the screen, and said by screen readers on arrival.
   final String title;
 
   /// Whether the content may use the whole width of a wide screen. By
@@ -2077,8 +2196,10 @@ class _SectionHeading extends StatelessWidget {
 /// keeps its sections, and loads its next page near the end. [onRefresh]
 /// runs when the whole scroll is pulled down.
 class Scroll extends StatefulWidget implements Fills {
+  /// One scroll holding [children] of any kind.
   const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh});
 
+  /// What scrolls, from top to bottom.
   final List<Widget> children;
 
   /// The space between the children.
