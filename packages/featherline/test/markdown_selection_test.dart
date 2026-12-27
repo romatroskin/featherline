@@ -5,6 +5,15 @@ import 'package:flutter_test/flutter_test.dart';
 
 const String note = 'Ship the **wheels** on Friday.\n\nThen read [the guide](https://x.dev/guide).';
 
+/// The middle of [text] on screen, where a finger would press it.
+fl.Offset centerOf(WidgetTester tester, String text) {
+  final TextRangeContext found = find.textRange.ofSubstring(text).evaluate().single;
+  final List<fl.TextBox> boxes = found.renderObject.getBoxesForSelection(
+    fl.TextSelection(baseOffset: found.textRange.start, extentOffset: found.textRange.end),
+  );
+  return found.renderObject.localToGlobal(boxes.first.toRect().center);
+}
+
 void main() {
   String? clipboard;
 
@@ -43,7 +52,7 @@ void main() {
   testWidgets('a long press selects a word, and the menu copies it', (WidgetTester tester) async {
     useClipboard(tester);
     await show(tester, const Markdown(note));
-    await tester.longPressAt(tester.getCenter(find.textRange.ofSubstring('wheels')));
+    await tester.longPressAt(centerOf(tester, 'wheels'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Copy'), findsOneWidget);
     expect(find.text('Select all'), findsOneWidget);
@@ -59,7 +68,7 @@ void main() {
   testWidgets('select all reaches across paragraphs', (WidgetTester tester) async {
     useClipboard(tester);
     await show(tester, const Markdown(note));
-    await tester.longPressAt(tester.getCenter(find.textRange.ofSubstring('Friday')));
+    await tester.longPressAt(centerOf(tester, 'Friday'));
     await tester.pump(const Duration(milliseconds: 400));
     await tester.tap(find.text('Select all'));
     await tester.pump(const Duration(milliseconds: 400));
@@ -80,7 +89,7 @@ void main() {
   testWidgets('text marked as not selectable shows no menu', (WidgetTester tester) async {
     useClipboard(tester);
     await show(tester, const Markdown(note, selectable: false));
-    await tester.longPressAt(tester.getCenter(find.textRange.ofSubstring('wheels')));
+    await tester.longPressAt(centerOf(tester, 'wheels'));
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Copy'), findsNothing);
   });
