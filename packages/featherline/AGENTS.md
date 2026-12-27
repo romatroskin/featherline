@@ -18,6 +18,7 @@ flutter test                         # everything in this package
 flutter test test/check_test.dart    # every example of every screen
 dart run featherline_check:doctor    # what the Android and iOS files lack
 flutter test test/pictures_test.dart # a picture of every example, in build/pictures
+dart run featherline_check:map       # in an app you have not seen: its screens, state and server calls
 ```
 
 Look at the pictures of a screen you built or changed before you report
