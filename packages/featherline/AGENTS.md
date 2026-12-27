@@ -153,7 +153,9 @@ final repoShape = shape<Repo>(Repo.new, {
 });
 
 // client
-Future<Chunk<Repo>> fetchRepos(String? cursor) => server.page('/user/repos', cursor, shape: repoShape);
+Future<Chunk<Repo>> fetchRepos(String? cursor) => server.page('/user/repos?per_page=30', cursor, shape: repoShape);
+// `page` follows the server's `Link: rel="next"` header by itself; the cursor is the next address.
+// For another scheme pass `next:` and `cursorParameter:`. Time allowed per call: `api(base, timeout: ...)`.
 
 // logic: fetched while signed in, kept for offline
 final repos = session.paged<Repo, String>(fetchRepos, cache: 'repos', shape: repoShape);
@@ -176,10 +178,10 @@ final token = secret('token');                 // kept in the keychain
 final session = scope('session', token.call);  // open while there is a token
 void signOut() => token.clear();
 
-final tokenField = field('', [(v) => v.trim().isEmpty ? texts().pasteYourToken : null]);
+final tokenField = field<String>('', [(v) => v.trim().isEmpty ? texts().pasteYourToken : null]);
 
 final signInForm = form([tokenField], submit: () async {
-  await server.get('/user', headers: {'Authorization': 'Bearer ${tokenField().trim()}'});
+  await server.get<Object?>('/user', headers: {'Authorization': 'Bearer ${tokenField().trim()}'});
   token.set(tokenField().trim());              // kept only once the server accepted it
   tokenField.reset();
 });
@@ -395,6 +397,17 @@ To test "it is still there at the next start": `todos.dispose()`, open
 copies of the stores with `openStore` and `openSecretStore`, and read the
 list again; it starts over from what was kept on the device.
 
+In a stand-in route, `call.path['id']` is a part of the path,
+`call.query('page')` a query parameter, `call.body` what was sent and
+`call.request` the whole request (`.url`, `.headers`). Header names
+arrive in lower case: `call.request.headers['authorization']`.
+`sample.reset()` forgets the calls made so far; do it between tests.
+
+On the device, `cache: 'repos'` is kept under the key `cache.repos`, and
+a `MemoryStore` can be read directly: `device.read('cache.repos')`.
+Dispose a resource a test made itself, or it is fetched again at every
+later sign-in.
+
 A stand-in answer can carry headers: `Reply(200, body, {'link': '...'})`.
 `reachable` is for the whole stand-in. For one path failing, or every
 call answering 401, wrap it: a `Transport` is a function, so
@@ -405,7 +418,10 @@ The app on screen, in `test/app_test.dart`, starts from `App(home: ...,
 screens: ..., store: MemoryStore(), secrets: MemoryStore())` with the
 stand-in in place, pumps a few frames after each step, finds an input
 with `find.byType(EditableText)` and goes back by tapping
-`find.byType(BackButton)`.
+`find.byType(BackButton)`. `EditableText` and `Size` come from Flutter:
+`import 'package:flutter/widgets.dart' show EditableText, Size;`. Left
+out, `store:` and `secrets:` mean the real device, so `main` passes
+neither.
 
 `sample.reachable = false` acts as a lost connection. `outbox.flush()`
 does nothing while an earlier try is still running, so settle before it.

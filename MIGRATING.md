@@ -11,7 +11,8 @@ it says how a Featherline app is written; this says how to get there.
 dart run featherline_check:survey
 ```
 
-Run it in the app's folder. It reads the code and prints which packages
+Run it in the app's folder (without Flutter: `dart
+path/to/featherline_check/bin/survey.dart` does the same). It reads the code and prints which packages
 go, how much state, networking and routing there is to move, and which
 widgets have no Featherline component yet. Those last ones decide whether
 a screen can move now.
@@ -73,6 +74,10 @@ final server = api('https://api.example.com',
 
 Future<Repo> fetchRepo(String path) => server.get('/repos/$path', shape: repoShape);
 ```
+
+A hand-written "next page" (reading the `Link` header, a page class)
+becomes `server.page(path, cursor, shape:)`, which follows the header by
+itself. Connect and receive timeouts become one `timeout:` on `api`.
 
 Errors arrive as `Offline`, `Unauthorized`, `ServerError` (with the
 status; also a 404 on a GET) and, for a write the server refuses for
