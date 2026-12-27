@@ -2,6 +2,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/markdown.dart';
+import 'strings.dart';
+import 'text_selection.dart';
 import 'tokens.dart';
 
 /// Text written in markdown, shown in the app's own type and colours:
@@ -12,12 +14,19 @@ import 'tokens.dart';
 /// Markdown(issue.body, onLink: openLink)
 /// ```
 ///
+/// The text can be selected and copied unless [selectable] is false.
+///
 /// A link calls [onLink] with its address when tapped; without [onLink],
 /// links are coloured but do nothing. Wide code and tables scroll sideways,
 /// so the text never overflows its column.
 class Markdown extends StatefulWidget {
   /// Shows [data], written in Markdown.
-  const Markdown(this.data, {super.key, this.onLink, this.lineBreaks = true});
+  const Markdown(this.data, {super.key, this.onLink, this.lineBreaks = true, this.selectable = true});
+
+  /// Whether the text can be selected and copied: by a long press with
+  /// handles and a menu where text is selected by touch, by dragging with a
+  /// mouse elsewhere. Pass false for a short label that should not be.
+  final bool selectable;
 
   /// The markdown text.
   final String data;
@@ -36,6 +45,7 @@ class Markdown extends StatefulWidget {
 class _MarkdownState extends State<Markdown> {
   late List<MdBlock> _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
   final List<TapGestureRecognizer> _taps = <TapGestureRecognizer>[];
+  final FocusNode _selection = FocusNode(debugLabel: 'Markdown selection');
 
   @override
   void didUpdateWidget(Markdown old) {
@@ -55,6 +65,7 @@ class _MarkdownState extends State<Markdown> {
   @override
   void dispose() {
     _dropTaps();
+    _selection.dispose();
     super.dispose();
   }
 
@@ -70,7 +81,22 @@ class _MarkdownState extends State<Markdown> {
     // Each build makes its links anew; the ones before go with their text.
     _dropTaps();
     final Tokens tokens = TokenTheme.of(context);
-    return _column(context, tokens, _blocks, tokens.textStyle(TextKind.body), tokens.size(Gap.md));
+    final Widget content = _column(context, tokens, _blocks, tokens.textStyle(TextKind.body), tokens.size(Gap.md));
+    if (!widget.selectable) {
+      return content;
+    }
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
+    return DefaultSelectionStyle(
+      selectionColor: tokens.primary.withValues(alpha: 0.3),
+      cursorColor: tokens.primary,
+      child: SelectableRegion(
+        focusNode: _selection,
+        selectionControls: SelectionHandles(tokens.primary),
+        contextMenuBuilder: (BuildContext _, SelectableRegionState region) =>
+            SelectionMenu.reading(region: region, tokens: tokens, strings: strings),
+        child: content,
+      ),
+    );
   }
 
   Widget _column(BuildContext context, Tokens tokens, List<MdBlock> blocks, TextStyle base, double gap) {

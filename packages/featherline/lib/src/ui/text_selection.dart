@@ -138,10 +138,23 @@ bool get showsSelectionHandles => switch (defaultTargetPlatform) {
 /// the platform has no menu of its own to show.
 class SelectionMenu extends StatelessWidget {
   /// A menu for the selection of [field].
-  const SelectionMenu({super.key, required this.field, required this.tokens, required this.strings});
+  const SelectionMenu({super.key, required EditableTextState this.field, required this.tokens, required this.strings})
+    : region = null;
 
-  /// The field whose selection the menu acts on.
-  final EditableTextState field;
+  /// A menu for text selected in [region], which is read and not edited:
+  /// Copy and Select all.
+  const SelectionMenu.reading({
+    super.key,
+    required SelectableRegionState this.region,
+    required this.tokens,
+    required this.strings,
+  }) : field = null;
+
+  /// The field whose selection the menu acts on, when it is a field.
+  final EditableTextState? field;
+
+  /// The text whose selection the menu acts on, when it is not a field.
+  final SelectableRegionState? region;
 
   /// The theme the menu is drawn in.
   final Tokens tokens;
@@ -161,13 +174,13 @@ class SelectionMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final List<(String, VoidCallback)> actions = <(String, VoidCallback)>[
-      for (final ContextMenuButtonItem item in field.contextMenuButtonItems)
+      for (final ContextMenuButtonItem item in field?.contextMenuButtonItems ?? region!.contextMenuButtonItems)
         if ((_label(item), item.onPressed) case (final String label, final VoidCallback onPressed)) (label, onPressed),
     ];
     if (actions.isEmpty) {
       return const SizedBox.shrink();
     }
-    final TextSelectionToolbarAnchors anchors = field.contextMenuAnchors;
+    final TextSelectionToolbarAnchors anchors = field?.contextMenuAnchors ?? region!.contextMenuAnchors;
     final EdgeInsets safe = MediaQuery.paddingOf(context);
     return Padding(
       padding: EdgeInsets.fromLTRB(8, safe.top + 8, 8, safe.bottom + 8),
