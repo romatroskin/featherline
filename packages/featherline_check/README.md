@@ -106,6 +106,20 @@ are to move, and which Material widgets have no Featherline component
 yet. The counts come from the text of the code: a guide to the size of the
 work, not a proof. See `MIGRATING.md` at the root of the repository.
 
+## A map of the app
+
+```sh
+dart run featherline_check:map
+```
+
+Prints what an app is made of, so nobody has to open every file to find
+out: each screen with its path, the function that builds it, its
+examples and its guard; each piece of state with how long it lives (the
+app, the signed-in user, one visit of a screen); each call to the
+server; and how many routes the stand-in answers. It ends with
+`FEATHERLINE_MAP {json}`. An agent asked to change an app it has not
+seen reads this first.
+
 ## Pictures of every screen
 
 ```dart
