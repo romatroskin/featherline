@@ -43,6 +43,8 @@ const Map<String, (Fate, String)> _packages = <String, (Fate, String)>{
   'mobx': (Fate.replaced, 'state, computed, effect'),
   'flutter_mobx': (Fate.replaced, 'Watch'),
   'flutter_hooks': (Fate.replaced, 'keep'),
+  'material_ui': (Fate.replaced, 'the components: Page, Button, Input, Tile and the rest'),
+  'cupertino_ui': (Fate.replaced, 'the components: Page, Button, Input, Tile and the rest'),
   'dio': (Fate.replaced, 'api, with headers: and onUnauthorized:'),
   'http': (Fate.included, 'api'),
   'retrofit': (Fate.replaced, 'api and shape'),

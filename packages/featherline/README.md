@@ -4,8 +4,7 @@ A small, declarative layer on top of Flutter's `widgets` library. The goal is
 that a person or an AI agent can build a whole app with little code, one way
 to do each thing, and a tool that says what is wrong.
 
-Status: **0.2.0 in progress.** Layer 1 is done; layer 2 has forms, guards
-and paged lists. By the PuffPuff studio. See "What is verified" before relying on it.
+Status: **0.3.0, not yet published.** By the PuffPuff studio. See "What is verified" before relying on it.
 
 ## The whole API
 
@@ -748,8 +747,8 @@ checkScreens(screens, shapes: [todoShape.sample(aTodo)]);
 
 It cannot catch an optional field the shape forgets to list; that field is
 simply not saved. `toJson:` and `fromJson:` written by hand still work
-wherever `shape:` does. Constructors with named arguments are not supported
-yet; give those a small positional constructor or write the two functions.
+wherever `shape:` does. A constructor with named arguments needs a function in
+its place: `shape<Repo>((int id, String owner) => Repo(id: id, owner: owner), {...})`.
 
 ### Secrets
 
@@ -843,7 +842,7 @@ Failures mean something to the rest of the framework:
 | `Offline` | no connection, or no answer in time | a resource shows its error with Try again; a queued write waits |
 | `Unauthorized` | the server answers 401 | `onUnauthorized` runs, usually signing out |
 | `Rejected` | the server refuses a write for good (400, 403, 404, 409, 410, 422) | a queued write is set aside in `outbox.failed`, not retried |
-| `ServerError` | any other error | carries the status and the server's message |
+| `ServerError` | any other error, and any failed GET (also a 404) | carries the status and the server's message |
 
 `page` fetches one page for `paged`. By default the next page is the
 address in the server's `Link` header. For a server that says it in the

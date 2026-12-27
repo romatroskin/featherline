@@ -74,8 +74,25 @@ final server = api('https://api.example.com',
 Future<Repo> fetchRepo(String path) => server.get('/repos/$path', shape: repoShape);
 ```
 
-Errors arrive as `Offline`, `Unauthorized` and `ServerError`. Not there
+Errors arrive as `Offline`, `Unauthorized`, `ServerError` (with the
+status; also a 404 on a GET) and, for a write the server refuses for
+good, `Rejected`. Tests that expected a `DioException` with a status
+expect a `ServerError` with the same status. Not there
 yet: cancelling a request, uploads with progress, retry rules of your own.
+
+### The app itself
+
+```dart
+// Before: ProviderScope > MaterialApp.router(routerConfig:, theme:)
+// After
+void main() => runApp(App(title: 'My app', home: homeScreen,
+    screens: [signInScreen, detailScreen],
+    light: Tokens.light.copyWith(primary: const Color(0xFF3F51B5))));
+```
+
+A `colorSchemeSeed` has no counterpart: name the colours you want in
+`Tokens.light.copyWith(...)` and `Tokens.dark.copyWith(...)`, and let
+the check judge their contrast.
 
 ### State
 
@@ -87,7 +104,7 @@ yet: cancelling a request, uploads with progress, retry rules of your own.
 | a notifier with pages, `loadMore`, `refresh` | `paged((cursor) => fetchPage(cursor))` |
 | a cache class over shared_preferences or Hive | `cache: 'name', shape: ...` on the resource or list |
 | `ref.listen(...)` | `effect(() { ... })` |
-| `.family` | `keep('name', () => ...)` in the screen that has the argument |
+| `.family` | a function in the logic file that makes the resource, and `keep('name', () => thingAt(arg))` in the screen; tests call the function |
 | `.autoDispose` | `keep`: it is let go when its screen closes |
 | `ref.invalidate(x)` | `x.reload()` |
 | a Bloc: events in, states out | functions in, `state` out; one function per event |
@@ -105,6 +122,9 @@ void signOut() => token.clear();
 
 final repos = session.paged(fetchRepos, cache: 'repos', shape: repoShape);
 ```
+
+The sign-in form itself, with a token checked before it is kept, is a
+recipe in the agent guide ("Signing in").
 
 Signing out forgets all of it, and nothing is fetched while signed out.
 Move every per-user provider into the scope; search the old `signOut`
@@ -169,7 +189,21 @@ to the list the check runs. Texts move to `texts.dart`.
 * **A database of your own, push notifications, maps, cameras.** They
   stay as they are.
 
+## What users already have on their devices
+
+* **A saved token or setting.** `stored` and `secret` keep values as
+  JSON text. A raw string the old app saved under the same key is not
+  read, so the user would be signed out once. To carry it over, read the
+  old value with the old plugin once at first start and `set` it.
+* **A cache.** The old cache is ignored and filled again on first load.
+
 ## For an agent
+
+If you cannot run Flutter, you cannot keep the app running between
+steps: move the logic, make the logic tests pass, then move the screens
+in the same pass, and say that the on-screen test, the check and the
+pictures were not run.
+
 
 One feature per run. Report, for each: the behaviour tests written
 against the old code and their result, the same tests against the new
