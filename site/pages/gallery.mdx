@@ -1,0 +1,49 @@
+---
+title: What it looks like
+description: Screens of the two example apps, drawn from their examples.
+sidebar:
+  order: 3
+---
+
+Featherline draws its own components, so an app looks like neither
+Material nor iOS until you give it [your tokens](/components/theming/).
+These are the two example apps with the default look and a blue of their
+own.
+
+## Triage, a GitHub client
+
+Inbox, repositories, issues with comments in Markdown, and writes that
+work offline.
+
+<div class="shots">
+  <figure><img src="/gallery/triage-inbox.webp" alt="The inbox, grouped by day, with unread items marked" loading="lazy" width="585" height="1266" /><figcaption>The inbox, in sections</figcaption></figure>
+  <figure><img src="/gallery/triage-repository.webp" alt="A repository with a Star button, a filter for open and closed, and its issues" loading="lazy" width="585" height="1266" /><figcaption>A repository</figcaption></figure>
+  <figure><img src="/gallery/triage-issue.webp" alt="An issue written in Markdown with labels, a task list, code and a comment field" loading="lazy" width="585" height="1266" /><figcaption>An issue, in Markdown</figcaption></figure>
+  <figure><img src="/gallery/triage-profile.webp" alt="The profile with a language choice and a Sign out button" loading="lazy" width="585" height="1266" /><figcaption>Profile and language</figcaption></figure>
+  <figure><img src="/gallery/triage-sign-in.webp" alt="The sign-in screen with a token field" loading="lazy" width="585" height="1266" /><figcaption>Sign in</figcaption></figure>
+  <figure><img src="/gallery/triage-failed.webp" alt="The inbox when loading failed, with a Try again button" loading="lazy" width="585" height="1266" /><figcaption>A failed load, with no code written for it</figcaption></figure>
+</div>
+
+## Todo, an app that uses the device
+
+Saved state, a secret in the keychain, permissions, notifications.
+
+<div class="shots">
+  <figure><img src="/gallery/todo-list.webp" alt="A list of todos with a search field and checkboxes" loading="lazy" width="585" height="1266" /><figcaption>The list</figcaption></figure>
+  <figure><img src="/gallery/todo-invalid.webp" alt="The new todo form with an error under the title field" loading="lazy" width="585" height="1266" /><figcaption>A form with an error</figcaption></figure>
+  <figure><img src="/gallery/todo-device.webp" alt="A screen with a carousel of tips and sections for saved state, a secret, the camera and notifications" loading="lazy" width="585" height="1266" /><figcaption>The device</figcaption></figure>
+</div>
+
+## How these were made
+
+Nobody took screenshots. Every screen has examples, the states a user
+can see, and one line in a test file saves a picture of each:
+
+```dart
+void main() => pictureScreens(allScreens);
+```
+
+So these are drawn by the test engine, not by a phone: the type is
+Roboto rather than the device's own, and there is no status bar. The
+layout, the colours and the wrapping are what a device shows. See
+[Pictures of every screen](/check/pictures-of-every-screen/).

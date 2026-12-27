@@ -1,7 +1,7 @@
 # Building with Featherline: a guide for agents
 
 Read this before writing code in a Featherline app. It is short on purpose.
-The full reference is `README.md` beside this file; an app may add its own
+The full manual is at `featherline.puffpuff.dev`; an app may add its own
 `AGENTS.md` with its conventions.
 
 ## The loop
@@ -447,7 +447,8 @@ kind: .secondary)`, `Text(text, kind: .caption, color: tokens.danger)`,
 `BackButton()`. A screen with two path parts: `screenOf<RepoRef>(
 '/repos/:owner/:name', view, fromPath: (p) => RepoRef(p['owner']!,
 p['name']!), toPath: (r) => {'owner': r.owner, 'name': r.name})`. The
-README is the full reference; search it for a component's name.
+manual is at `featherline.puffpuff.dev` (in the repository: `docs/`, one
+file per page), and every public name has a doc comment in the source.
 
 ## When the framework lacks something
 

@@ -1,0 +1,89 @@
+---
+title: Featherline
+description: A small, declarative layer on top of Flutter. Whole apps with little code, one way to do each thing, and a tool that says what is wrong.
+template: splash
+hero:
+  tagline: Flutter apps with a fraction of the code, written so that a person or an AI agent can build one end to end, and a tool that says what is wrong.
+  actions:
+    - text: Start
+      link: /start/
+      icon: right-arrow
+    - text: The agent guide
+      link: /agents/the-agent-guide/
+      variant: minimal
+---
+
+import { Card, CardGrid } from '@astrojs/starlight/components';
+
+```dart
+import 'package:featherline/featherline.dart';
+
+final todos = session.paged(fetchTodos, cache: 'todos', shape: todoShape);
+
+final home = screen('/', homeView, requires: signedIn, examples: [
+  example('loaded', [todos.withData(sampleTodos)]),
+  example('empty', [todos.withData([])]),
+  example('failed', [todos.failing()]),
+]);
+
+Widget homeView() => Page(title: texts().todos, [
+  todos.list((todo) => Tile(todo.title, onTap: detail.go(todo.id))),
+]);
+```
+
+That list loads page by page, refreshes on a pull, shows its loading,
+empty and failed states, is kept on the device for the next start, is
+fetched only while someone is signed in and forgotten when they sign out.
+
+<CardGrid>
+  <Card title="Three things to learn" icon="star">
+    `state` is a value the screen follows. `resource` is data from somewhere
+    else, with loading, failure and retry. `screen` is a place with a path
+    and examples. The rest builds on these.
+  </Card>
+  <Card title="One way to do each thing" icon="approve-check">
+    Where state lives decides how long it lives. A write the user makes is
+    queued and works offline. Types cross the wire through one shape. There
+    is no second way to choose between.
+  </Card>
+  <Card title="A tool that says what is wrong" icon="magnifier">
+    Every screen has examples. The check draws each one at two sizes and in
+    two themes, walks through its steps, and reports overflow, contrast,
+    tap targets and labels as one line of JSON.
+  </Card>
+  <Card title="Written for agents too" icon="laptop">
+    One guide, short enough to read whole. A fresh agent moved an app from
+    Riverpod, dio and go_router with it in under four minutes, and the
+    result passed its tests and the check on the first run.
+  </Card>
+</CardGrid>
+
+## What it looks like
+
+<div class="shots">
+  <figure><img src="/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client, grouped by day" width="585" height="1266" /></figure>
+  <figure><img src="/gallery/triage-issue.webp" alt="An issue written in Markdown, with labels and a comment field" width="585" height="1266" /></figure>
+  <figure><img src="/gallery/todo-invalid.webp" alt="A form with an error under its title field" width="585" height="1266" /></figure>
+  <figure><img src="/gallery/todo-device.webp" alt="A screen with a carousel and device features" width="585" height="1266" /></figure>
+</div>
+
+Screens of the two example apps, drawn from their examples.
+[More, and how they were made](/gallery/).
+
+## The same feature, both ways
+
+One feature (sign in, a list that pages and filters, a detail screen, an
+offline cache, sign out) was built twice against the same tests.
+
+| | Featherline | Riverpod, dio, go_router, Material |
+|---|---|---|
+| App code | 111 lines in 3 files | 606 lines in 9 files |
+| Packages | 1 | 6 |
+
+[What that does and does not show](/moving/one-feature-built-both-ways/).
+
+## Where it stands
+
+Featherline is at version 0.3.0. It sits on Flutter's `widgets` layer and
+draws its own components; it does not use Material or Cupertino. Read
+[the known gaps](/project/known-gaps/) before relying on it.

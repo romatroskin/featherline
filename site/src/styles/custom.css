@@ -1,0 +1,52 @@
+/* Featherline's colours over Starlight's defaults. */
+:root {
+  --sl-color-accent-low: #1b2550;
+  --sl-color-accent: #4f6bff;
+  --sl-color-accent-high: #c3ccff;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #dfe4ff;
+  --sl-color-accent: #2f4de0;
+  --sl-color-accent-high: #1a2a80;
+}
+
+/* Tables of "before and after" are wide; let them scroll, not squeeze. */
+.sl-markdown-content table {
+  display: block;
+  overflow-x: auto;
+}
+
+/* The home page has no picture beside its title, so it needs less air. */
+.hero {
+  padding-block: clamp(1.5rem, 5vw, 3.5rem);
+}
+
+/* Pictures of screens, each in the outline of a phone. */
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 1.5rem;
+  margin-block: 1.5rem;
+}
+
+.shots figure {
+  margin: 0;
+}
+
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.shots figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+  text-align: center;
+}
