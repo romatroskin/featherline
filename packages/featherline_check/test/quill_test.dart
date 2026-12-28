@@ -140,6 +140,19 @@ void main() {
       expect(thing(changed, 'filters.onlyDark'), containsPair('value', true));
     }, skip: skip);
 
+    test('secrets and private-looking state are not printed', () async {
+      final Map<String, Object?> answer = await quill.state();
+      expect(thing(answer, 'session'), {'kind': 'secret', 'key': 'token', 'set': true, 'in': isNotNull});
+      expect(thing(answer, 'tokenField'), containsPair('value', '(hidden)'));
+      final String everything = quillReport(answer);
+      expect(everything, isNot(contains('ghp_do_not_print_me')));
+      expect(everything, isNot(contains('typed-but-private')));
+    }, skip: skip);
+
+    test('a value of the program\'s own type is written through its shape', () async {
+      expect(thing(await quill.state(only: 'favourite'), 'favourite')['value'], {'name': 'Kestrel', 'kilos': 22});
+    }, skip: skip);
+
     test('set changes a value, and what follows from it changes too', () async {
       await quill.set('count', '5');
       expect(thing(await quill.state(only: 'doubled'), 'doubled'), containsPair('value', 10));

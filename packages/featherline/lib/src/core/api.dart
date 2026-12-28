@@ -356,10 +356,10 @@ class Api {
     }());
     final QuillCall? noted = note;
     if (noted == null) {
-      return _send(method, path, query, body, headers, cancel, upload, onProgress);
+      return _send(method, path, query, body, headers, cancel, upload, onProgress, null);
     }
     try {
-      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, onProgress);
+      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, onProgress, noted);
       noted.done(reply.status);
       return reply;
     } on Object catch (error) {
@@ -377,6 +377,7 @@ class Api {
     Cancel? cancel,
     Upload? upload,
     void Function(double sent)? onProgress,
+    QuillCall? note,
   ) async {
     if (cancel != null && cancel.isCancelled) {
       throw const Cancelled();
@@ -409,6 +410,8 @@ class Api {
     } on TimeoutException catch (error) {
       throw Offline(error);
     }
+    // The server answered: the status is known even if it is a refusal.
+    note?.status = reply.status;
     if (upload != null && transport != null) {
       // A stand-in takes the file at once.
       onProgress?.call(1);

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.2
+
+* Quill never prints a secret: state kept with `secret(...)` shows as set
+  or not set, and state whose name says it is private (`token`,
+  `password`, `passcode`, `secret`) has its text hidden.
+* A `tap` or `enter` that finds nothing is a failure: `"ok": false`, exit
+  code 1, and the commands after it in a `+` chain are not run.
+* `quill picture [file]` saves a PNG of the app's screen.
+* `--json` prints only the `FEATHERLINE_QUILL` lines.
+* Needs Featherline 0.4.2 for the hidden secrets.
+
 ## 0.3.1
 
 * `dart run featherline_check:quill`: Quill, the inspector. It connects to

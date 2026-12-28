@@ -1,6 +1,6 @@
 name: featherline_check
 description: The Featherline check tool. Renders every example of every screen, walks through its steps, and reports problems as JSON.
-version: 0.3.1
+version: 0.3.2
 homepage: https://featherline.puffpuff.dev
 repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_check
 issue_tracker: https://github.com/romatroskin/featherline/issues
@@ -19,5 +19,5 @@ dependencies:
     sdk: flutter
   flutter_test:
     sdk: flutter
-  featherline: ^0.4.1
+  featherline: ^0.4.2
   vm_service: ">=14.0.0 <16.0.0"

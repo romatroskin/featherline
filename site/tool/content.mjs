@@ -51,7 +51,7 @@ const order = {
   ],
   device: ['shapes-json-without-writing-it-twice', 'talking-to-a-server', 'working-offline', 'permissions', 'notifications'],
   languages: ['languages', 'dates-numbers-and-money'],
-  check: ['testing', 'examples-and-the-check-tool', 'accessibility'],
+  check: ['testing', 'examples-and-the-check-tool', 'quill', 'accessibility'],
   project: ['faq', 'known-gaps'],
 };
 
@@ -61,7 +61,6 @@ const documents = [
   { from: 'packages/featherline_check/README.md', section: 'Pictures of every screen', group: 'check', order: 21 },
   { from: 'packages/featherline_check/README.md', section: 'Keeping the rules of the guide', group: 'check', order: 22 },
   { from: 'packages/featherline_check/README.md', section: 'A map of the app', group: 'check', order: 23 },
-  { from: 'packages/featherline_check/README.md', section: 'Quill: the app while it runs', group: 'check', order: 24 },
   { from: 'packages/featherline_check/README.md', section: 'Checking the platform files', group: 'check', order: 26 },
   { from: 'packages/featherline_plume/README.md', group: 'check', title: 'Plume, the gallery', until: '## Licence', order: 25 },
   { from: 'packages/featherline_notifications/README.md', group: 'device', title: 'Notifications on the device', until: '## Licence', order: 20 },

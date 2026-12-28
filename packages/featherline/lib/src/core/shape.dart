@@ -3,6 +3,8 @@ library;
 
 import 'dart:convert';
 
+import 'quill_shapes.dart';
+
 /// How a value of type [T] becomes JSON and comes back. Make one for your
 /// own types with [shape]; pass it as `shape:` to `stored`, `resource` and
 /// `queued`.
@@ -115,7 +117,7 @@ Shape<T> shape<T>(
   }
   final List<String> names = fields.keys.toList(growable: false);
   final List<List<String>> paths = <List<String>>[for (final String name in names) name.split('.')];
-  return Shape<T>(
+  final made = Shape<T>(
     toJson: (T value) {
       final out = <String, Object?>{};
       for (var i = 0; i < names.length; i++) {
@@ -152,6 +154,16 @@ Shape<T> shape<T>(
       return built;
     },
   );
+  // In a debug build Quill, the inspector, writes values of this type
+  // through the shape. A shape for a type that may be null is left out, as
+  // it would claim every null.
+  assert(() {
+    if (null is! T) {
+      quillShapeWriters.add((Object? value) => value is T ? made.toJson(value) : quillNoShape);
+    }
+    return true;
+  }());
+  return made;
 }
 
 bool _has(Object? json, List<String> path) {

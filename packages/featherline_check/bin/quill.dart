@@ -16,11 +16,14 @@ Future<void> main(List<String> arguments) async {
   final rest = <String>[];
   String? uri;
   String? package;
+  var jsonOnly = false;
   for (var i = 0; i < arguments.length; i++) {
     if (arguments[i] == '--uri' && i + 1 < arguments.length) {
       uri = arguments[++i];
     } else if (arguments[i] == '--package' && i + 1 < arguments.length) {
       package = arguments[++i];
+    } else if (arguments[i] == '--json') {
+      jsonOnly = true;
     } else {
       rest.add(arguments[i]);
     }
@@ -43,9 +46,10 @@ Future<void> main(List<String> arguments) async {
     // Several commands in one go, each answered in turn: tap "Save" + state.
     for (final List<String> command in splitCommands(rest)) {
       final Object? answer = await runQuill(quill, command);
-      stdout
-        ..writeln(describeAnswer(answer))
-        ..writeln(quillReport(answer));
+      if (!jsonOnly) {
+        stdout.writeln(describeAnswer(answer));
+      }
+      stdout.writeln(quillReport(answer));
     }
   } on QuillProblem catch (problem) {
     stderr.writeln(problem.message);

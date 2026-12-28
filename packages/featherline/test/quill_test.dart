@@ -92,6 +92,29 @@ void main() {
     asking.dispose();
   });
 
+  test('a secret is never written out, only whether there is one', () async {
+    await openSecretStore(MemoryStore());
+    final token = secret('token');
+    expect(described(token), {'kind': 'secret', 'key': 'token', 'set': false});
+    token.set('ghp_do_not_print_me');
+    expect(described(token), {'kind': 'secret', 'key': 'token', 'set': true});
+    expect(quillDescribe(token), isNot(contains('ghp_do_not_print_me')));
+    expect(quillDescribeAll([token, state(1)]), isNot(contains('ghp_do_not_print_me')));
+    token.clear();
+  });
+
+  test('a value of the app\'s own type is written through its shape', () {
+    final roastShape = shape<Roast>(Roast.new, {'name': (Roast r) => r.name, 'kilos': (Roast r) => r.kilos});
+    expect(roastShape, isNotNull);
+    expect(described(state(const Roast('Kestrel', 22))), {
+      'kind': 'state',
+      'value': {'name': 'Kestrel', 'kilos': 22},
+    });
+    expect(described(state([const Roast('Kestrel', 22)]))['value'], [
+      {'name': 'Kestrel', 'kilos': 22},
+    ]);
+  });
+
   test('anything else is null, so the tool can leave it out', () {
     expect(quillDescribe('text'), 'null');
     expect(quillDescribe(null), 'null');
@@ -120,8 +143,16 @@ void main() {
     expect(calls[0]['url'], 'https://example.test/roasts');
     expect(calls[0]['status'], 200);
     expect(calls[0]['waiting'], false);
-    expect(calls[1]['status'], isNull);
+    expect(calls[1]['status'], 404);
     expect(calls[1]['error'], isNotNull);
+
+    // A refusal is an answer: its status is kept beside the error.
+    answers.fail('GET /roasts', const Reply(503));
+    await expectLater(server.get<Object?>('/roasts'), throwsA(anything));
+    calls = (jsonDecode(quillCalls())! as List<Object?>).cast<Map<String, Object?>>();
+    expect(calls.last['status'], 503);
+    expect(calls.last['error'], isNotNull);
+    answers.reset();
 
     for (var i = 0; i < 60; i++) {
       await server.get<Object?>('/roasts');
