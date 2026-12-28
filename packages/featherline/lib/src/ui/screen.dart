@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -17,6 +18,7 @@ import 'device_store.dart';
 // Imported so the inspector's functions are in every app that runs.
 // ignore: unused_import
 import 'quill.dart';
+import 'quill_panel.dart';
 import 'strings.dart';
 import 'style.dart';
 import 'tokens.dart';
@@ -1037,6 +1039,7 @@ class _AppState extends State<App> {
       quillCodeLoaded();
       return true;
     }());
+    _runningApp = this;
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
     final PermissionGate? permissions = widget.permissions ?? (onDevice ? const DevicePermissions() : null);
     if (permissions != null) {
@@ -1102,6 +1105,9 @@ class _AppState extends State<App> {
 
   @override
   void dispose() {
+    if (identical(_runningApp, this)) {
+      _runningApp = null;
+    }
     onNoticeTapped(null);
     _lifecycle.dispose();
     super.dispose();
@@ -1148,10 +1154,124 @@ class _AppState extends State<App> {
           child: TokenSurface(
             systemBars: true,
             tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
-            child: child!,
+            child: _QuillOpener(child: child!),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// The app on screen, for Quill's panel to ask about its screens.
+_AppState? _runningApp;
+bool _quillOpen = false;
+
+/// Opens Quill's panel over the app: the calls it made to servers, the
+/// state its open screens keep, what it saved on the device, and its
+/// screens. For a debug build on a phone, where no computer is at hand.
+///
+/// In a debug build two fingers held on the screen open it too. Call this
+/// to open it some other way, such as from a button of your own. In a
+/// release build it does nothing.
+void openQuill() {
+  assert(() {
+    final NavigatorState? navigator = _appNavigator.currentState;
+    final _AppState? app = _runningApp;
+    if (navigator == null || app == null || _quillOpen) {
+      return true;
+    }
+    _quillOpen = true;
+    String? top;
+    navigator.popUntil((Route<Object?> route) {
+      top = route.settings.name;
+      return true;
+    });
+    navigator
+        .push(
+          _route(
+            QuillPanel(
+              where: top,
+              paths: <String>[app.widget.home.path, for (final Screen screen in app.widget.screens) screen.path],
+              go: (String path) {
+                navigator.pop();
+                navigator.pushNamed(path);
+              },
+            ),
+            '/quill',
+          ),
+        )
+        .whenComplete(() => _quillOpen = false);
+    return true;
+  }());
+}
+
+/// For Quill, the command: opens the panel.
+String quillOpenPanel() {
+  openQuill();
+  return jsonEncode(_quillOpen);
+}
+
+/// Opens Quill's panel when two fingers are held on the screen. Listens
+/// without taking the fingers away from what is under them. In a release
+/// build it is not there at all.
+class _QuillOpener extends StatefulWidget {
+  const _QuillOpener({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_QuillOpener> createState() => _QuillOpenerState();
+}
+
+class _QuillOpenerState extends State<_QuillOpener> {
+  final Map<int, Offset> _down = <int, Offset>{};
+  Timer? _held;
+
+  void _stop() {
+    _held?.cancel();
+    _held = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    var debug = false;
+    assert(() {
+      debug = true;
+      return true;
+    }());
+    if (!debug) {
+      return widget.child;
+    }
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (PointerDownEvent event) {
+        _down[event.pointer] = event.position;
+        _stop();
+        if (_down.length == 2) {
+          _held = Timer(const Duration(milliseconds: 700), openQuill);
+        }
+      },
+      onPointerMove: (PointerMoveEvent event) {
+        final Offset? start = _down[event.pointer];
+        if (start != null && (event.position - start).distance > 24) {
+          _stop();
+        }
+      },
+      onPointerUp: (PointerUpEvent event) {
+        _down.remove(event.pointer);
+        _stop();
+      },
+      onPointerCancel: (PointerCancelEvent event) {
+        _down.remove(event.pointer);
+        _stop();
+      },
+      child: widget.child,
     );
   }
 }

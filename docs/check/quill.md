@@ -100,6 +100,28 @@ This matters because an agent's log is kept: a token printed there has
 left the device. `run` executes any Dart you give it, so it can still
 read such a value on purpose; do not ask it to.
 
+## On the device: the panel
+
+The command needs a computer beside the app. On a phone in your hand,
+hold two fingers on the screen of a debug build for a moment and Quill's
+panel opens over the app:
+
+* **Calls**: the calls to servers, newest first, with status, time taken
+  and error. It follows along while it is open.
+* **State**: what the open screens keep with `keep`, and what the app
+  saved on the device, with their values. Secrets say only whether they
+  are set.
+* **Screens**: where the app is, and its screens; one that opens without
+  a value can be opened from here.
+
+`openQuill()` opens it from code, for a button of your own, and
+`quill panel` opens it from the command. In a release build neither the
+gesture nor `openQuill()` does anything.
+
+State declared at the top level of a file is not in the panel: its name
+exists in the code, not in the running app, and only the command, which
+reads names through the Dart VM, can list it.
+
 ## How it works
 
 `flutter run` opens the Dart VM's service for a debug build and writes

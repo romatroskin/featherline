@@ -473,6 +473,14 @@ class Quill {
     return where();
   }
 
+  /// Opens Quill's panel inside the app, as two fingers held on its screen
+  /// do.
+  Future<Object?> panel() async {
+    await _evaluate(_navigation, 'quillOpenPanel()');
+    await _settle(const Duration(milliseconds: 700));
+    return where();
+  }
+
   /// Goes back one screen.
   Future<Object?> back() async {
     await _evaluate(_navigation, 'quillBack()');
@@ -579,6 +587,7 @@ Then, from the app's folder:
   dart run featherline_check:quill enter "<label>" "<text>"
   dart run featherline_check:quill go <path>        open a screen by its path
   dart run featherline_check:quill back
+  dart run featherline_check:quill panel            open Quill's panel inside the app
   dart run featherline_check:quill set <name> <dart>     set state: set period Period.month
   dart run featherline_check:quill reload <name>         fetch a resource or list again
   dart run featherline_check:quill run "<dart>"          run Dart in the app's main file
@@ -621,6 +630,8 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
       return quill.picture(arguments.length > 1 ? arguments[1] : 'build/quill/screen.png');
     case 'go':
       return <String, Object?>{'where': await quill.go(need(1, 'a path')), 'screen': await quill.see()};
+    case 'panel':
+      return <String, Object?>{'where': await quill.panel(), 'screen': await quill.see()};
     case 'back':
       return <String, Object?>{'where': await quill.back(), 'screen': await quill.see()};
     case 'set':
