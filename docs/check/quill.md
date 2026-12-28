@@ -135,8 +135,8 @@ dart run featherline_check:quill tab
 ```
 
 prints an address to open in any browser. It serves the page from your
-computer only, and stops when you press Ctrl+C. The page talks to the app
-by itself, so it keeps working after the command has printed the address.
+computer only, and passes the page's connection on to the app, so leave
+it running while you use the page; Ctrl+C stops it.
 
 The same page is a tab in Flutter DevTools. Open DevTools for the running
 app, as your editor or the link `flutter run` prints does, and look for
@@ -161,8 +161,6 @@ prints as "A Dart VM Service ... is available at".
 * The warning about older code compares the clock of the computer with
   the clock of the device. On a phone whose clock is off by more than a
   second or two it can be wrong either way.
-* The tab in Flutter DevTools has been tried against a stand-in for
-  DevTools, not yet inside DevTools itself.
 * It works with a debug build only, since a release build has no VM
   service. The app needs Featherline 0.4.1 or later; 0.4.2 for hidden
   secrets, and 0.4.3 for the warning about older code, the picture and

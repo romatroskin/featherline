@@ -44,8 +44,8 @@ Future<void> main(List<String> arguments) async {
     }
     if (rest.first == 'tab') {
       // The page a browser shows; it talks to the app by itself.
-      final HttpServer server = await serveTab(await tabFolder());
-      final String page = tabAddress(server, address);
+      final HttpServer server = await serveTab(await tabFolder(), address);
+      final String page = tabAddress(server);
       stdout
         ..writeln('Quill is at $page')
         ..writeln('Open it in a browser. Press Ctrl+C here to stop serving it.')

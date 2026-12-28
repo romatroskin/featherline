@@ -63,10 +63,11 @@ void main() {
           ? 'extension/devtools/build'
           : 'packages/featherline_check/extension/devtools/build',
     );
-    final HttpServer server = await serveTab(folder);
+    final HttpServer server = await serveTab(folder, 'http://127.0.0.1:9/');
     addTearDown(() => server.close(force: true));
     expect(server.address.isLoopback, true);
-    expect(tabAddress(server, 'http://127.0.0.1:5/Ab=/'), endsWith('/?uri=http%3A%2F%2F127.0.0.1%3A5%2FAb%3D%2F'));
+    // The page is told to reach the app through this server.
+    expect(tabAddress(server), 'http://127.0.0.1:${server.port}/?uri=ws%3A%2F%2F127.0.0.1%3A${server.port}%2Fws');
 
     final client = HttpClient();
     addTearDown(client.close);
@@ -260,6 +261,32 @@ void main() {
       final ProcessResult run = await Process.run('node', <String>[script, address]);
       expect('${run.stdout}${run.stderr}', contains('QUILL_TAB_OK'));
       expect(run.exitCode, 0);
+    }, skip: skip);
+
+    test('the tab\'s server passes a page\'s connection on to the program', () async {
+      final folder = Directory(
+        Directory('extension/devtools/build').existsSync()
+            ? 'extension/devtools/build'
+            : 'packages/featherline_check/extension/devtools/build',
+      );
+      final HttpServer server = await serveTab(folder, address);
+      addTearDown(() => server.close(force: true));
+      // Quill itself, through the server, as the page would be.
+      final Quill through = await Quill.connect('ws://127.0.0.1:${server.port}/ws');
+      addTearDown(through.close);
+      expect(thing(await through.state(only: 'doubled'), 'doubled'), containsPair('kind', 'computed'));
+
+      // A page from somewhere else is turned away.
+      final client = HttpClient();
+      addTearDown(client.close);
+      final HttpClientRequest foreign = await client.get('127.0.0.1', server.port, '/ws');
+      foreign.headers
+        ..set('connection', 'Upgrade')
+        ..set('upgrade', 'websocket')
+        ..set('sec-websocket-version', '13')
+        ..set('sec-websocket-key', 'dGhlIHNhbXBsZSBub25jZQ==')
+        ..set('origin', 'https://example.com');
+      expect((await foreign.close()).statusCode, 403);
     }, skip: skip);
 
     test('a name the program does not declare is a clear problem', () async {

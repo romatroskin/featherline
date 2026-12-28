@@ -46,7 +46,7 @@ move it between the sections below, with the evidence.
 | Publishing | Four releases were published by tag through the workflow. |
 | On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: slider, stepper, date range, date and time, table (sorting, sideways scroll, empty), drawer, toast, segments, a Markdown link. |
 | On the iOS simulator, reported by the owner | Selecting and copying Markdown text; dark mode; pasting into a field. |
-| Quill against a real app | On the simulator: `state`, `see`, `tap`, `set`, `picture` and `panel` against Showroom and Triage, the pictures looked at. An agent used it to build and try a feature with nobody watching. |
+| Quill against a real app | On the simulator: `state`, `see`, `tap`, `set`, `picture` and `panel` against Showroom and Triage, the pictures looked at. The tab inside Flutter DevTools: state listed, the screen pictured, a button pressed. An agent used it to build and try a feature with nobody watching. |
 | Built by agents from the guide | Runs written up in `docs/agent-runs`. |
 | The two stacks compared | `examples/compare`, with what the numbers do and do not show. |
 
@@ -62,8 +62,6 @@ move it between the sections below, with the evidence.
 * The text field's iOS menu error ("Attempted to show while another
   instance was still visible"): fixed by keeping one menu per field, and
   not seen again by the owner, but never reproduced in a test.
-* Quill's tab inside Flutter DevTools itself. The page works in a browser
-  and against a stand-in for DevTools.
 * Quill's panel opened by two fingers on a real phone; on the simulator it
   was opened by the command.
 * The star icon shows as a box in pictures drawn by tests: the test font

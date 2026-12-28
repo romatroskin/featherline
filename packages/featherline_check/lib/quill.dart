@@ -671,9 +671,17 @@ const Map<String, String> _kinds = <String, String>{
 
 /// Serves Quill's tab on this computer alone, at a port the system picks,
 /// and returns the server. The page works in any browser, without DevTools.
-Future<HttpServer> serveTab(Directory folder) async {
+///
+/// The page reaches the app at [address] through this server, at `/ws`:
+/// the app's own service turns away a browser page that did not come from
+/// it, and takes a connection from a program such as this one.
+Future<HttpServer> serveTab(Directory folder, String address) async {
   final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
   server.listen((HttpRequest request) async {
+    if (request.uri.path == '/ws' && WebSocketTransformer.isUpgradeRequest(request)) {
+      await _passOn(request, address);
+      return;
+    }
     final String name = request.uri.path == '/' ? 'index.html' : request.uri.pathSegments.last;
     final file = File('${folder.path}/$name');
     final String? kind = _kinds[name.split('.').last];
@@ -690,9 +698,32 @@ Future<HttpServer> serveTab(Directory folder) async {
   return server;
 }
 
-/// The address of the tab on [server], opened on the app at [address].
-String tabAddress(HttpServer server, String address) =>
-    'http://127.0.0.1:${server.port}/?uri=${Uri.encodeQueryComponent(address)}';
+/// Joins the page's web socket to the app's, passing every message on in
+/// both directions until either side closes.
+Future<void> _passOn(HttpRequest request, String address) async {
+  // Only the page this server gave out may use it to reach the app.
+  final String? origin = request.headers.value('origin');
+  if (origin != null && Uri.tryParse(origin)?.host != '127.0.0.1') {
+    request.response.statusCode = HttpStatus.forbidden;
+    await request.response.close();
+    return;
+  }
+  final WebSocket page = await WebSocketTransformer.upgrade(request);
+  final WebSocket app;
+  try {
+    app = await WebSocket.connect(serviceSocket(address));
+  } on Object {
+    await page.close(WebSocketStatus.internalServerError, 'The app could not be reached.');
+    return;
+  }
+  page.listen(app.add, onDone: app.close, onError: (Object _) => app.close());
+  app.listen(page.add, onDone: page.close, onError: (Object _) => page.close());
+}
+
+/// The address of the tab on [server]: the page, told to reach the app
+/// through the server itself.
+String tabAddress(HttpServer server) =>
+    'http://127.0.0.1:${server.port}/?uri=${Uri.encodeQueryComponent('ws://127.0.0.1:${server.port}/ws')}';
 
 /// What a press or a typing did, or a [QuillProblem] when the app could
 /// not do it: nothing on screen had that name.
