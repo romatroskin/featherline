@@ -74,7 +74,7 @@ FEATHERLINE_CHECK {"ok":true,"screens":7,"cases":200,"problems":[]}
 
 ## Status
 
-Version 0.3. The API can still change. It has been run on the iOS
+Version 0.4. The API can still change. It has been run on the iOS
 simulator and the Android emulator; see
 [what is verified](https://github.com/romatroskin/featherline/blob/main/STATUS.md) and the known gaps before relying on
 it.

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.0
+
+* `Cancel`: give one to a call (`cancel:`) and call it to stop the request;
+  the call fails with `Cancelled`.
+* `server.upload(path, Upload(bytes, filename:, contentType:, fields:),
+  onProgress:)` sends a file as a form and reports how much has been sent.
+* Needs `http` 1.5 or later.
+* `DateRangeInput` holds a `DateRange`: two taps in a calendar choose the
+  first and last day. `formatDateRange` writes one.
+* `DateTimeInput` chooses a day and then a time, and holds one `DateTime`.
+* `formatMoney(amount, currency, code: true)` adds the currency code, for
+  currencies that share a symbol.
+* A list that refreshes on a pull also refreshes on F5 or Ctrl/Cmd+R, and
+  offers Refresh as an action to screen readers.
+* `drawer(content)` shows a panel from the side, for a menu or filters.
+* `DataTable` and `DataColumn`: values in rows and columns, with headings
+  that sort, rows that can be tapped, and sideways scrolling when the
+  columns need more room than there is.
+* `Markdown` text can be selected and copied, with handles and a menu on
+  touch devices and by dragging with a mouse. `selectable: false` turns
+  it off.
+* `resources((key) => ...)` and `session.resources(...)`: one resource per
+  key, made on demand and shared, keeping the 20 most recently used (or
+  `keep:`) and dropping the rest, also from the device.
+* `Segments`: a few choices side by side with the chosen one filled, for a
+  filter over a list or tabs inside a page.
+* `toast(text, action:, onAction:)`: a line at the bottom of the screen
+  that goes away by itself, for something that already happened.
+* `Slider`: a number chosen by dragging along a track, bound to state,
+  with steps, a format for its value, arrow keys and screen reader actions.
+* `Stepper`: a whole number raised and lowered one press at a time.
+
 ## 0.3.2
 
 * Every public name now has a doc comment, so the API pages on pub.dev
