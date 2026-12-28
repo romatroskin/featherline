@@ -96,9 +96,12 @@ service.tap(PushMessage.fromData({'open': '/roasts/12'}));         // the user t
 
 | Package | Delivers through | Platforms |
 |---|---|---|
-| `featherline_push_firebase` | Firebase Cloud Messaging | iOS, Android |
+| [`featherline_push_firebase`](https://pub.dev/packages/featherline_push_firebase) | Firebase Cloud Messaging | iOS, Android, macOS |
 | `featherline_push_onesignal` | OneSignal | iOS, Android |
 | `featherline_push_apple` | Apple's push service, with no other service in the app | iOS |
+
+Each package's page has the setup its service needs: the project to
+create, the capability to turn on in Xcode, the key to upload.
 
 On Android, pushes to ordinary phones travel through Google's Firebase
 Cloud Messaging whichever of these you choose; OneSignal uses it

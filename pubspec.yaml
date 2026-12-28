@@ -10,6 +10,7 @@ workspace:
   - packages/featherline_check
   - packages/featherline_notifications
   - packages/featherline_plume
+  - packages/featherline_push_firebase
   - examples/todo
   - examples/triage
   - examples/showroom
