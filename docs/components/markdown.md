@@ -15,6 +15,12 @@ means (another screen, or the browser).
 A line end inside a paragraph starts a new line, as in comments and chat.
 Pass `lineBreaks: false` for a document whose lines are wrapped by hand.
 
+The text can be selected and copied: a long press selects a word and
+shows handles and a menu with Copy and Select all where text is selected
+by touch, and a mouse drags to select. A selection reaches across
+paragraphs, lists and quotes. Pass `selectable: false` for a short label
+that should not be.
+
 For logic and one-line previews, without any UI:
 
 ```dart

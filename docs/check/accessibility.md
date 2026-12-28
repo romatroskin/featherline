@@ -46,7 +46,6 @@ being pleasant to use with a screen reader, which no tool can judge.
   with VoiceOver or TalkBack on a real phone. Labels and states are
   tested through Flutter's semantics, not by ear.
 * **Right-to-left languages** are not tested.
-* **Markdown** text cannot be selected or copied.
 
 Until the first item is done, treat the list above as what the code
 intends, not as a claim that it has been heard to work.
