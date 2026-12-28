@@ -223,6 +223,13 @@ void checkScreens(
                   }
                 }
 
+                /// Scrolls so that [target] is in the middle of what scrolls.
+                /// Brought only just into view, the text of a control sits
+                /// at the very edge and the control around it is cut, which
+                /// then reads as a tap target that is too small.
+                Future<void> bringIntoView(Finder target) =>
+                    Scrollable.ensureVisible(tester.element(target), alignment: 0.5);
+
                 /// Performs one step. Returns false when it could not be done,
                 /// which ends the walk-through for this case.
                 Future<bool> perform(Step step) async {
@@ -241,7 +248,7 @@ void checkScreens(
                         report('step', 'Nothing on screen shows "$target" to tap.');
                         return false;
                       }
-                      await tester.ensureVisible(control.first);
+                      await bringIntoView(control.first);
                       await tester.pump();
                       await tester.tap(control.first, warnIfMissed: false);
                     case EnterStep(:final String field, :final String text):
@@ -253,7 +260,7 @@ void checkScreens(
                         report('step', 'No input labelled "$field" is on screen.');
                         return false;
                       }
-                      await tester.ensureVisible(input.first);
+                      await bringIntoView(input.first);
                       await tester.pump();
                       await tester.enterText(input.first, text);
                     case SeeStep(:final String text):
