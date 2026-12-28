@@ -45,6 +45,65 @@ first language only.
 
 BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main/packages/featherline_check/LICENSE).
 
+## Quill: the app while it runs
+
+Everything above reads the code or draws screens in a test. Quill
+connects to the app while it runs on a simulator, an emulator or a
+phone, and tells an agent (or you) what is in it: the value of every
+state by name, the calls it made to servers, and what is on screen. It
+can also press, type, set a value and open a screen, so an agent can try
+what it built and see what happened without a person looking.
+
+Start the app so Quill can find it, then ask from the app's folder:
+
+```sh
+flutter run --vmservice-out-file=.dart_tool/quill_uri
+
+dart run featherline_check:quill state
+```
+
+```
+FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","in":"package:showroom_example/screens.dart"},"roasts":{"kind":"resource","status":"ready","data":[...]}},"notReadYet":[]}
+```
+
+| Command | What it answers |
+|---|---|
+| `state` | every state, computed value, resource, list, form and scope the app declares at the top level of its files, by name, with its value now |
+| `state <name>` | one of them |
+| `calls` | the last 50 calls to servers: method, address, status or error, how long each took |
+| `see` | what is on screen in reading order: each heading, text, button, field and switch with its name, value and state |
+| `where` | the path of the screen on top |
+| `tap "<name>"` | presses a control by its name, then shows the screen |
+| `enter "<name>" "<text>"` | types into a field |
+| `go <path>`, `back` | opens a screen by its path; goes back |
+| `set <name> <dart>` | sets a state: `set period Period.month`, `set count 5` |
+| `reload <name>` | fetches a resource or list again |
+| `run "<dart>"` | runs Dart in the app's main file and prints what it gives |
+
+The answer is printed for a person, and then once more on a last line
+that starts with `FEATHERLINE_QUILL`, as JSON. When something cannot be
+done the line holds `"ok": false` and a `problem` that says why.
+
+The value given to `set` is Dart, written as it would be in the file
+that declares the state, so an enum, a record or a constructor all work,
+and a value of the wrong type is refused with the compiler's own reason.
+
+How it works: `flutter run` opens the Dart VM's service for a debug
+build and writes its address to the file named above. Quill connects to
+it, reads the names of the app's top-level values from the VM, and asks
+the framework inside the app to describe each one. Nothing is added to
+the app's code. `--uri <address>` gives the address by hand; it is the
+one `flutter run` prints as "A Dart VM Service ... is available at".
+
+What it does not do yet:
+
+* It lists state declared at the top level of a file. State made with
+  `keep` inside a screen, and members of a class, are not listed.
+* Dart makes a top-level value the first time something reads it. One
+  that nothing has read yet is named under `notReadYet` without a value.
+* It works with a debug build only, since a release build has no VM
+  service, and the app needs Featherline 0.5 or later.
+
 ## Checking the platform files
 
 ```sh

@@ -1,0 +1,54 @@
+// Quill: reads and changes a Featherline app while it runs. Start the app
+// with
+//
+//     flutter run --vmservice-out-file=.dart_tool/quill_uri
+//
+// and then, from the app's folder:
+//
+//     dart run featherline_check:quill state
+//
+// Run it without arguments for every command.
+import 'dart:io';
+
+import 'package:featherline_check/quill.dart';
+
+Future<void> main(List<String> arguments) async {
+  final rest = <String>[];
+  String? uri;
+  String? package;
+  for (var i = 0; i < arguments.length; i++) {
+    if (arguments[i] == '--uri' && i + 1 < arguments.length) {
+      uri = arguments[++i];
+    } else if (arguments[i] == '--package' && i + 1 < arguments.length) {
+      package = arguments[++i];
+    } else {
+      rest.add(arguments[i]);
+    }
+  }
+  if (rest.isEmpty || rest.first == 'help' || rest.first == '--help') {
+    stdout.write(quillUsage);
+    return;
+  }
+  Quill? quill;
+  try {
+    final String? address = findAddress(uri);
+    if (address == null) {
+      throw const QuillProblem(
+        'No running app to connect to. Start it with\n'
+        '  flutter run --vmservice-out-file=$addressFile\n'
+        'or pass --uri with the address `flutter run` printed.',
+      );
+    }
+    quill = await Quill.connect(address, package: package);
+    final Object? answer = await runQuill(quill, rest);
+    stdout
+      ..writeln(describeAnswer(answer))
+      ..writeln(quillReport(answer));
+  } on QuillProblem catch (problem) {
+    stderr.writeln(problem.message);
+    stdout.writeln(quillReport(<String, Object?>{'problem': problem.message}, ok: false));
+    exitCode = 1;
+  } finally {
+    await quill?.close();
+  }
+}

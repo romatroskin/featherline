@@ -1153,6 +1153,12 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
         Semantics(
           label: widget.label,
           hint: hint,
+          // What a screen reader's activate gesture does: give the field the
+          // keyboard. The gestures below are found by touch only.
+          onTap: () {
+            _focus.requestFocus();
+            editableTextKey.currentState?.requestKeyboard();
+          },
           child: _gestures.buildGestureDetector(
             behavior: HitTestBehavior.opaque,
             child: styled(

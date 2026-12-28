@@ -13,6 +13,7 @@ import 'reactive.dart';
 import 'resource.dart';
 import 'route_pattern.dart';
 import 'shape.dart';
+import 'quill.dart';
 
 /// One call to a server.
 class Request {
@@ -347,6 +348,36 @@ class Api {
     Upload? upload,
     void Function(double sent)? onProgress,
   }) async {
+    // In a debug build the call is noted for Quill, the inspector.
+    QuillCall? note;
+    assert(() {
+      note = quillNoteCall(method, _url(path, query).toString());
+      return true;
+    }());
+    final QuillCall? noted = note;
+    if (noted == null) {
+      return _send(method, path, query, body, headers, cancel, upload, onProgress);
+    }
+    try {
+      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, onProgress);
+      noted.done(reply.status);
+      return reply;
+    } on Object catch (error) {
+      noted.failed(error);
+      rethrow;
+    }
+  }
+
+  Future<Reply> _send(
+    String method,
+    String path,
+    Map<String, Object?>? query,
+    Object? body,
+    Map<String, String>? headers,
+    Cancel? cancel,
+    Upload? upload,
+    void Function(double sent)? onProgress,
+  ) async {
     if (cancel != null && cancel.isCancelled) {
       throw const Cancelled();
     }
