@@ -1054,6 +1054,11 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
   // and the keyboard opens, with the conventions of each platform.
   late final TextSelectionGestureDetectorBuilder _gestures = TextSelectionGestureDetectorBuilder(delegate: this);
 
+  /// Keeps the system's menu one and the same while it is asked for again,
+  /// as on a second long press. A fresh one made while the last is still
+  /// open is an error in Flutter.
+  final GlobalKey _systemMenu = GlobalKey(debugLabel: 'system menu');
+
   @override
   final GlobalKey<EditableTextState> editableTextKey = GlobalKey<EditableTextState>();
 
@@ -1191,7 +1196,7 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           // where the platform offers one (iOS).
                           contextMenuBuilder: (BuildContext _, EditableTextState field) =>
                               SystemContextMenu.isSupportedByField(field)
-                              ? SystemContextMenu.editableText(editableTextState: field)
+                              ? SystemContextMenu.editableText(key: _systemMenu, editableTextState: field)
                               : SelectionMenu(field: field, tokens: tokens, strings: strings),
                           // Handles at the ends of a selection, where text is
                           // selected by touch.
