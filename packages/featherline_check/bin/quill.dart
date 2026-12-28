@@ -43,13 +43,18 @@ Future<void> main(List<String> arguments) async {
       );
     }
     quill = await Quill.connect(address, package: package);
+    // Files edited after the app last loaded its code are not in it.
+    final List<String> changed = await quill.changedSinceLoaded();
+    if (changed.isNotEmpty) {
+      stderr.writeln('Warning: ${staleWarning(changed)}');
+    }
     // Several commands in one go, each answered in turn: tap "Save" + state.
     for (final List<String> command in splitCommands(rest)) {
       final Object? answer = await runQuill(quill, command);
       if (!jsonOnly) {
         stdout.writeln(describeAnswer(answer));
       }
-      stdout.writeln(quillReport(answer));
+      stdout.writeln(quillReport(answer, changed: changed));
     }
   } on QuillProblem catch (problem) {
     stderr.writeln(problem.message);

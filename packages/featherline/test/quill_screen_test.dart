@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:featherline/featherline.dart';
+import 'package:featherline/src/core/quill.dart' show quillLoadedAt;
 import 'package:featherline/src/ui/quill.dart';
 import 'package:featherline/src/ui/screen.dart' show quillBack, quillGo, quillWhere;
 import 'package:featherline/src/ui/watch.dart' show quillKept;
@@ -128,6 +129,19 @@ void main() {
     quillBack();
     await tester.pump(const Duration(milliseconds: 600));
     expect(quillKept(), isEmpty);
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
+  });
+
+  testWidgets('the app says when it last loaded its code, and a hot reload moves that on', (WidgetTester tester) async {
+    await open(tester);
+    final DateTime started = DateTime.parse(jsonDecode(quillLoadedAt())! as String);
+    expect(DateTime.now().toUtc().difference(started).inSeconds, lessThan(60));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.binding.reassembleApplication();
+    await tester.pump();
+    final DateTime reloaded = DateTime.parse(jsonDecode(quillLoadedAt())! as String);
+    expect(reloaded.isAfter(started), true);
     // Flutter wants the description of the screen given up before a test ends.
     quillRest();
   });

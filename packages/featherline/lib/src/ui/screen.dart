@@ -8,6 +8,7 @@ import '../core/resource.dart';
 import '../core/notification.dart';
 import '../core/outbox.dart';
 import '../core/permission.dart';
+import '../core/quill.dart';
 import '../core/route_pattern.dart';
 import '../core/storage.dart';
 import 'components.dart' as fc;
@@ -1020,8 +1021,22 @@ class _AppState extends State<App> {
   Widget? _resolve(String? location) => widget._resolve(location);
 
   @override
+  void reassemble() {
+    super.reassemble();
+    // A hot reload went through: the running code is the code on disk.
+    assert(() {
+      quillCodeLoaded();
+      return true;
+    }());
+  }
+
+  @override
   void initState() {
     super.initState();
+    assert(() {
+      quillCodeLoaded();
+      return true;
+    }());
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
     final PermissionGate? permissions = widget.permissions ?? (onDevice ? const DevicePermissions() : null);
     if (permissions != null) {

@@ -40,7 +40,7 @@ String serviceSocket(String address) {
 /// One thing the app declares at the top level of a file.
 class Named {
   /// A thing called [name] in [library], held by the app as [instance].
-  const Named(this.name, this.library, this.libraryId, this.instance);
+  const Named(this.name, this.library, this.libraryId, this.reference);
 
   /// The name it is declared under.
   final String name;
@@ -51,9 +51,9 @@ class Named {
   /// The VM's handle on that file.
   final String libraryId;
 
-  /// The VM's handle on the value, or null while nothing has read it yet:
-  /// Dart makes a top-level value the first time it is read.
-  final String? instance;
+  /// The VM's reference to the value, or null while nothing has read it
+  /// yet: Dart makes a top-level value the first time it is read.
+  final InstanceRef? reference;
 }
 
 /// The types Featherline's own state has. A value of one of these that
@@ -184,13 +184,13 @@ class Quill {
         final Object? value = field.staticValue;
         if (value is InstanceRef) {
           if (value.kind == InstanceKind.kPlainInstance) {
-            found.add(Named(ref.name!, uri, id, value.id));
+            found.add(Named(ref.name!, uri, id, value));
           }
         } else if (_isStateType(field.declaredType?.name)) {
           // Nothing has read it yet, so Dart has not made it. Reading it
           // makes it; state does nothing by being made.
           try {
-            found.add(Named(ref.name!, uri, id, (await _evaluate(id, ref.name!)).id));
+            found.add(Named(ref.name!, uri, id, await _evaluate(id, ref.name!)));
           } on QuillProblem {
             found.add(Named(ref.name!, uri, id, null));
           }
@@ -229,45 +229,77 @@ class Quill {
 
   /// What the screens now open keep for themselves with `keep`: name, the
   /// path of the screen, and the VM's handle on the thing.
-  Future<List<(String, String, String)>> _kept() async {
+  Future<List<(String, String, InstanceRef)>> _kept() async {
     final String watch;
     try {
       watch = _library('package:featherline/src/ui/watch.dart');
     } on QuillProblem {
       // A program without screens keeps nothing.
-      return <(String, String, String)>[];
+      return <(String, String, InstanceRef)>[];
     }
     final InstanceRef list = await _evaluate(watch, 'quillKept()');
     final whole = await _service.getObject(_isolate, list.id!) as Instance;
     final List<Object?> elements = whole.elements ?? <Object?>[];
-    final found = <(String, String, String)>[];
+    final found = <(String, String, InstanceRef)>[];
     for (var i = 0; i + 2 < elements.length; i += 3) {
       final Object? name = elements[i];
       final Object? owner = elements[i + 1];
       final Object? thing = elements[i + 2];
       if (name is InstanceRef && owner is InstanceRef && thing is InstanceRef && thing.id != null) {
         if (thing.kind == InstanceKind.kPlainInstance) {
-          found.add((name.valueAsString ?? '', owner.valueAsString ?? '', thing.id!));
+          found.add((name.valueAsString ?? '', owner.valueAsString ?? '', thing));
         }
       }
     }
     return found;
   }
 
-  /// The state held in the fields of an object of the app's own, such as a
-  /// class that groups a screen's state: field name and the VM's handle.
-  Future<List<(String, String)>> _fields(String instance) async {
-    final Obj whole = await _service.getObject(_isolate, instance);
+  /// The most of a list or map that is looked into, and the most objects
+  /// opened for one listing: enough for an app's state, and a bound on an
+  /// app that holds thousands of rows.
+  static const int _mostOfOne = 20;
+  static const int _mostOpened = 150;
+
+  bool _isOurs(InstanceRef value) => value.classRef?.library?.uri?.startsWith(_prefix) ?? false;
+
+  static bool _isCollection(InstanceRef value) =>
+      value.kind == InstanceKind.kList || value.kind == InstanceKind.kMap || value.kind == InstanceKind.kSet;
+
+  /// Whether [value] may hold state: an object of the app's own, or a list
+  /// or map, which may hold such objects or state itself.
+  bool _mayHoldState(InstanceRef value) =>
+      value.id != null && (value.kind == InstanceKind.kPlainInstance || _isCollection(value));
+
+  /// What [instance] holds that may itself be or hold state: the fields of
+  /// an object, the items of a list, the values of a map. Each comes with
+  /// what to add to the holder's name: `.query`, `[0]`, `[open]`.
+  Future<List<(String, InstanceRef)>> _children(InstanceRef instance) async {
+    final Obj whole = await _service.getObject(_isolate, instance.id!, count: _mostOfOne);
     if (whole is! Instance) {
-      return <(String, String)>[];
+      return <(String, InstanceRef)>[];
     }
-    return <(String, String)>[
-      for (final BoundField field in whole.fields ?? <BoundField>[])
-        if (field.name case final String name)
-          if (field.value case final InstanceRef value
-              when value.kind == InstanceKind.kPlainInstance && value.id != null)
-            (name, value.id!),
-    ];
+    final found = <(String, InstanceRef)>[];
+    for (final BoundField field in whole.fields ?? <BoundField>[]) {
+      final Object? name = field.name;
+      final Object? value = field.value;
+      if (name is String && value is InstanceRef && _mayHoldState(value)) {
+        found.add(('.${name.startsWith('_') ? name.substring(1) : name}', value));
+      }
+    }
+    final List<Object?> elements = whole.elements ?? <Object?>[];
+    for (var i = 0; i < elements.length && i < _mostOfOne; i++) {
+      if (elements[i] case final InstanceRef value when _mayHoldState(value)) {
+        found.add(('[$i]', value));
+      }
+    }
+    final List<MapAssociation> pairs = whole.associations ?? <MapAssociation>[];
+    for (var i = 0; i < pairs.length && i < _mostOfOne; i++) {
+      final Object? key = pairs[i].key;
+      if (pairs[i].value case final InstanceRef value when _mayHoldState(value)) {
+        found.add(('[${key is InstanceRef ? key.valueAsString ?? i : i}]', value));
+      }
+    }
+    return found;
   }
 
   /// The app's state by name: each cell, resource, list, form and scope
@@ -275,43 +307,42 @@ class Quill {
   /// kept by a screen that is open. State inside an object of the app's own
   /// is listed as `object.field`. With [only], just the thing of that name.
   Future<Map<String, Object?>> state({String? only}) async {
-    // Name, where it is, and the VM's handle.
-    final listed = <(String, Map<String, Object?>, String)>[];
+    // Name, where it is, and the VM's reference to it.
+    var level = <(String, Map<String, Object?>, InstanceRef)>[];
     final notReadYet = <String>[];
     for (final Named named in await declared()) {
-      final String? instance = named.instance;
+      final InstanceRef? instance = named.reference;
       if (instance == null) {
         notReadYet.add(named.name);
       } else {
-        listed.add((named.name, <String, Object?>{'in': named.library}, instance));
+        level.add((named.name, <String, Object?>{'in': named.library}, instance));
       }
     }
-    for (final (String name, String owner, String instance) in await _kept()) {
-      listed.add((name, <String, Object?>{'keptBy': owner}, instance));
+    for (final (String name, String owner, InstanceRef instance) in await _kept()) {
+      level.add((name, <String, Object?>{'keptBy': owner}, instance));
     }
 
     _handles.clear();
     final things = <String, Object?>{};
-    final List<Object?> described = await _describeAll(<String>[for (final entry in listed) entry.$3]);
-    // An object that is not state itself may hold state: look one level in.
-    final inside = <(String, Map<String, Object?>, String)>[];
-    for (var i = 0; i < listed.length; i++) {
-      final (String name, Map<String, Object?> where, String instance) = listed[i];
-      if (described[i] case final Map<String, Object?> known) {
-        things[name] = <String, Object?>{..._guarded(name, known), ...where};
-        _handles[name] = instance;
-      } else if (where.containsKey('keptBy') || only == null || only.startsWith('$name.')) {
-        for (final (String field, String value) in await _fields(instance)) {
-          inside.add(('$name.${field.startsWith('_') ? field.substring(1) : field}', where, value));
+    var opened = 0;
+    // State may sit inside an object of the app's own, or in a list or map
+    // inside that: look up to three levels in.
+    for (var depth = 0; depth <= 3 && level.isNotEmpty; depth++) {
+      final List<Object?> described = await _describeAll(<String>[for (final entry in level) entry.$3.id!]);
+      final next = <(String, Map<String, Object?>, InstanceRef)>[];
+      for (var i = 0; i < level.length; i++) {
+        final (String name, Map<String, Object?> where, InstanceRef instance) = level[i];
+        if (described[i] case final Map<String, Object?> known) {
+          things[name] = <String, Object?>{..._guarded(name, known), ...where};
+          _handles[name] = instance.id!;
+        } else if (depth < 3 && opened < _mostOpened && (_isOurs(instance) || (depth > 0 && _isCollection(instance)))) {
+          opened++;
+          for (final (String suffix, InstanceRef value) in await _children(instance)) {
+            next.add(('$name$suffix', where, value));
+          }
         }
       }
-    }
-    final List<Object?> describedInside = await _describeAll(<String>[for (final entry in inside) entry.$3]);
-    for (var i = 0; i < inside.length; i++) {
-      if (describedInside[i] case final Map<String, Object?> known) {
-        things[inside[i].$1] = <String, Object?>{..._guarded(inside[i].$1, known), ...inside[i].$2};
-        _handles[inside[i].$1] = inside[i].$3;
-      }
+      level = next;
     }
 
     if (only != null) {
@@ -326,6 +357,31 @@ class Quill {
       return <String, Object?>{'state': things};
     }
     return <String, Object?>{'state': things, if (notReadYet.isNotEmpty) 'notReadYet': notReadYet};
+  }
+
+  /// The Dart files under [folder]'s `lib` that were changed after the app
+  /// last loaded its code: its start, or its last hot reload that went
+  /// through. They are not in the running app. Empty when the app cannot
+  /// say when that was.
+  Future<List<String>> changedSinceLoaded({String folder = '.'}) async {
+    final Object? loaded;
+    try {
+      loaded = await _json(_core, 'quillLoadedAt()');
+    } on QuillProblem {
+      return <String>[];
+    }
+    final lib = Directory('$folder/lib');
+    if (loaded is! String || !lib.existsSync()) {
+      return <String>[];
+    }
+    // A second's grace: the clocks of a computer and a phone differ a little.
+    final DateTime since = DateTime.parse(loaded).add(const Duration(seconds: 1));
+    final changed = <String>[
+      for (final FileSystemEntity entry in lib.listSync(recursive: true))
+        if (entry is File && entry.path.endsWith('.dart') && entry.lastModifiedSync().toUtc().isAfter(since))
+          entry.path.startsWith('$folder/') ? entry.path.substring(folder.length + 1) : entry.path,
+    ]..sort();
+    return changed;
   }
 
   /// The recent calls to servers, oldest first.
@@ -578,9 +634,19 @@ List<List<String>> splitCommands(List<String> arguments) {
 /// The answer as lines a person can read.
 String describeAnswer(Object? answer) => const JsonEncoder.withIndent('  ').convert(answer);
 
+/// What to say when files were changed after the app last loaded its code.
+String staleWarning(List<String> changed) =>
+    'The app is running older code than what is on disk: ${changed.take(5).join(', ')}'
+    '${changed.length > 5 ? ' and ${changed.length - 5} more' : ''} changed after it last loaded. '
+    'Hot reload, and read the output of `flutter run`: a reload that does not compile leaves the old code running.';
+
 /// The line an agent reads: `FEATHERLINE_QUILL` and the answer as JSON.
-String quillReport(Object? answer, {bool ok = true}) =>
+/// With [changed] not empty, the line also warns that the app runs older
+/// code than what is on disk.
+String quillReport(Object? answer, {bool ok = true, List<String> changed = const <String>[]}) =>
     'FEATHERLINE_QUILL ${jsonEncode(<String, Object?>{
       'ok': ok,
       ...(answer is Map<String, Object?> ? answer : <String, Object?>{'answer': answer}),
+      if (changed.isNotEmpty) 'warning': staleWarning(changed),
+      if (changed.isNotEmpty) 'changedSinceLoaded': changed,
     })}';
