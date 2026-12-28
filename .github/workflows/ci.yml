@@ -23,6 +23,12 @@ jobs:
           channel: stable
           cache: true
 
+      # Quill's tab is tested by running its client in Node, which has a
+      # web socket of its own from version 22.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
       - name: Get dependencies
         run: flutter pub get
 

@@ -1,2 +1,5 @@
 # Notes for the next release; they are in CHANGELOG.md once released.
 changes/
+
+# The root .gitignore leaves out every build folder; this one is the DevTools tab.
+!extension/devtools/build/

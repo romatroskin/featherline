@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.3
+
+* `quill panel` opens Quill's panel inside the app.
+* `quill picture` asks the app to draw its screen, which works where
+  Flutter's engine cannot take a screenshot, as on the iOS simulator.
+* Quill warns when files under `lib` were changed after the app last
+  loaded its code, as after a hot reload that did not compile: each
+  answer carries a `warning` and `changedSinceLoaded`.
+* `state` finds state up to three levels inside the app's own objects,
+  also in lists and maps and behind getters: `board.counts[open]`.
+* Quill as a page: `quill tab` serves it for any browser, and Flutter
+  DevTools shows it as the `featherline_check` tab. State by name that
+  follows the app, with setting and fetching again; the calls; the screen
+  as a picture and a list, with pressing and typing.
+
 ## 0.3.2
 
 * Quill never prints a secret: state kept with `secret(...)` shows as set

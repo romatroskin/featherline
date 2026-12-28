@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate' as isolates;
 
 import 'package:vm_service/vm_service.dart';
 import 'package:vm_service/vm_service_io.dart';
@@ -129,7 +130,7 @@ class Quill {
       }
     }
     throw QuillProblem(
-      'The app does not hold $ending. Quill needs featherline 0.4.2 or later in the app, in a debug build.',
+      'The app does not hold $ending. Quill needs featherline 0.4.3 or later in the app, in a debug build.',
     );
   }
 
@@ -588,6 +589,7 @@ Then, from the app's folder:
   dart run featherline_check:quill go <path>        open a screen by its path
   dart run featherline_check:quill back
   dart run featherline_check:quill panel            open Quill's panel inside the app
+  dart run featherline_check:quill tab              open Quill in a browser: state, calls and the screen, live
   dart run featherline_check:quill set <name> <dart>     set state: set period Period.month
   dart run featherline_check:quill reload <name>         fetch a resource or list again
   dart run featherline_check:quill run "<dart>"          run Dart in the app's main file
@@ -647,6 +649,50 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
       throw QuillProblem('There is no command `${arguments.first}`. Run the command without arguments for help.');
   }
 }
+
+/// The folder that holds Quill's tab, the page Flutter DevTools shows.
+Future<Directory> tabFolder() async {
+  final Uri? library = await isolates.Isolate.resolvePackageUri(Uri.parse('package:featherline_check/quill.dart'));
+  if (library == null) {
+    throw const QuillProblem('Could not find where featherline_check is installed.');
+  }
+  final folder = Directory.fromUri(library.resolve('../extension/devtools/build/'));
+  if (!folder.existsSync()) {
+    throw QuillProblem('The tab is not where it should be: ${folder.path}');
+  }
+  return folder;
+}
+
+const Map<String, String> _kinds = <String, String>{
+  'html': 'text/html; charset=utf-8',
+  'js': 'text/javascript; charset=utf-8',
+  'css': 'text/css; charset=utf-8',
+};
+
+/// Serves Quill's tab on this computer alone, at a port the system picks,
+/// and returns the server. The page works in any browser, without DevTools.
+Future<HttpServer> serveTab(Directory folder) async {
+  final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+  server.listen((HttpRequest request) async {
+    final String name = request.uri.path == '/' ? 'index.html' : request.uri.pathSegments.last;
+    final file = File('${folder.path}/$name');
+    final String? kind = _kinds[name.split('.').last];
+    // Only the tab's own files, by name: nothing else of the computer.
+    if (request.method != 'GET' || kind == null || request.uri.pathSegments.length > 1 || !file.existsSync()) {
+      request.response.statusCode = HttpStatus.notFound;
+    } else {
+      request.response.headers.set(HttpHeaders.contentTypeHeader, kind);
+      request.response.headers.set(HttpHeaders.cacheControlHeader, 'no-store');
+      await request.response.addStream(file.openRead());
+    }
+    await request.response.close();
+  });
+  return server;
+}
+
+/// The address of the tab on [server], opened on the app at [address].
+String tabAddress(HttpServer server, String address) =>
+    'http://127.0.0.1:${server.port}/?uri=${Uri.encodeQueryComponent(address)}';
 
 /// What a press or a typing did, or a [QuillProblem] when the app could
 /// not do it: nothing on screen had that name.

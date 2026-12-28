@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quill</title>
+<link rel="stylesheet" href="quill.css">
+</head>
+<body>
+<header>
+  <h1>Quill</h1>
+  <span id="status" role="status">Not connected</span>
+  <span class="spacer"></span>
+  <label class="check"><input type="checkbox" id="follow" checked> Follow the app</label>
+  <button id="refresh" type="button">Refresh</button>
+</header>
+
+<form id="connect" hidden>
+  <label for="address">The address <code>flutter run</code> printed as "A Dart VM Service … is available at"</label>
+  <div class="row">
+    <input id="address" type="url" placeholder="http://127.0.0.1:53211/AbCd=/" required>
+    <button type="submit">Connect</button>
+  </div>
+</form>
+
+<p id="problem" role="alert" hidden></p>
+
+<nav role="tablist" aria-label="What to show">
+  <button role="tab" id="tab-state" aria-controls="panel-state" aria-selected="true" type="button">State</button>
+  <button role="tab" id="tab-calls" aria-controls="panel-calls" aria-selected="false" type="button">Calls</button>
+  <button role="tab" id="tab-screen" aria-controls="panel-screen" aria-selected="false" type="button">Screen</button>
+</nav>
+
+<main>
+  <section id="panel-state" role="tabpanel" aria-labelledby="tab-state">
+    <div class="row">
+      <input id="filter" type="search" placeholder="Filter by name" aria-label="Filter by name">
+    </div>
+    <table>
+      <thead><tr><th>Name</th><th>Kind</th><th>Value</th><th>Where</th><th></th></tr></thead>
+      <tbody id="state-rows"></tbody>
+    </table>
+    <p id="state-empty" class="quiet" hidden>The app declares no state Quill can list.</p>
+  </section>
+
+  <section id="panel-calls" role="tabpanel" aria-labelledby="tab-calls" hidden>
+    <div class="row"><button id="forget" type="button">Forget these</button></div>
+    <table>
+      <thead><tr><th>At</th><th>Call</th><th>Status</th><th class="end">Time</th><th>Error</th></tr></thead>
+      <tbody id="call-rows"></tbody>
+    </table>
+    <p id="calls-empty" class="quiet" hidden>No calls to a server yet.</p>
+  </section>
+
+  <section id="panel-screen" role="tabpanel" aria-labelledby="tab-screen" hidden>
+    <div class="row">
+      <span id="where" class="quiet"></span>
+      <span class="spacer"></span>
+      <button id="back" type="button">Back</button>
+      <form id="go" class="row"><input id="path" placeholder="/a/path" aria-label="A path to open"><button type="submit">Open</button></form>
+    </div>
+    <div class="split">
+      <figure>
+        <img id="picture" alt="The app's screen">
+        <figcaption class="quiet">What the app drew, without the status bar or the keyboard.</figcaption>
+      </figure>
+      <table>
+        <thead><tr><th>Role</th><th>Name</th><th>Value</th><th></th></tr></thead>
+        <tbody id="screen-rows"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script type="module" src="quill_tab.js"></script>
+</body>
+</html>

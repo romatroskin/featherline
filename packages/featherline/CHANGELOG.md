@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.3
+
+* Quill's panel inside the app: hold two fingers on the screen of a debug
+  build, or call `openQuill()`, to see the calls to servers, what open
+  screens keep, what is saved on the device, and the app's screens. A
+  release build has neither.
+* A debug build draws its own screen into a PNG for `quill picture`, and
+  tells Quill when it last loaded its code, so Quill can warn that a hot
+  reload did not go through.
+
 ## 0.4.2
 
 * What is kept with `secret(...)` is never given to Quill, the inspector:
