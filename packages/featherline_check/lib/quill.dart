@@ -227,7 +227,12 @@ class Quill {
   Future<Object?> tap(String label) => _act('quillTap(${_literal(label)})');
 
   /// Types [text] into the field named [label].
-  Future<Object?> enter(String label, String text) => _act('quillEnter(${_literal(label)}, ${_literal(text)})');
+  Future<Object?> enter(String label, String text) async {
+    final String ask = 'quillEnter(${_literal(label)}, ${_literal(text)})';
+    final Object? first = await _act(ask);
+    // A field without the keyboard was given it; now it takes the text.
+    return first is Map<String, Object?> && first['again'] == true ? _act(ask) : first;
+  }
 
   Future<Object?> _act(String expression) async {
     // The screen has to be described before something on it can be found.

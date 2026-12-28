@@ -22,6 +22,13 @@ String quillLook() {
   return jsonEncode(true);
 }
 
+/// Stops asking Flutter to describe the screen. Tests call this; a running
+/// app keeps describing once Quill has looked.
+void quillRest() {
+  _watching?.dispose();
+  _watching = null;
+}
+
 /// Everything on screen that has a name, in reading order, as JSON: what a
 /// screen reader would find. Each entry has a `role`, a `label`, and where
 /// they apply a `value`, a state and whether it can be pressed.
@@ -120,5 +127,22 @@ String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? 
 String quillTap(String label) => _did(_named(label, SemanticsAction.tap), SemanticsAction.tap, label);
 
 /// Types [text] into the field named [label], in place of what it held.
-String quillEnter(String label, String text) =>
-    _did(_named(label, SemanticsAction.setText), SemanticsAction.setText, label, text);
+///
+/// A field takes text only while it has the keyboard. One that does not is
+/// given the keyboard here, and the answer says `again`: the caller lets a
+/// frame pass and asks once more.
+String quillEnter(String label, String text) {
+  final SemanticsNode? ready = _named(label, SemanticsAction.setText);
+  if (ready != null) {
+    return _did(ready, SemanticsAction.setText, label, text);
+  }
+  for (final SemanticsNode node in _nodes()) {
+    final SemanticsData data = node.getSemanticsData();
+    if (data.flagsCollection.isTextField && data.label.contains(label) && data.hasAction(SemanticsAction.tap)) {
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      WidgetsBinding.instance.scheduleFrame();
+      return jsonEncode(<String, Object?>{'ok': false, 'again': true});
+    }
+  }
+  return _did(null, SemanticsAction.setText, label);
+}

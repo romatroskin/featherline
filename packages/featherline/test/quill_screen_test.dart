@@ -31,6 +31,7 @@ void main() {
     await tester.pumpWidget(App(home: home, screens: [other]));
     await tester.pump(const Duration(milliseconds: 400));
     quillLook();
+    addTearDown(quillRest);
     await tester.pump(const Duration(milliseconds: 100));
   }
 
@@ -78,6 +79,9 @@ void main() {
 
   testWidgets('enter types into a field', (WidgetTester tester) async {
     await open(tester);
+    // The field has no keyboard yet: the first ask gives it one.
+    expect(jsonDecode(quillEnter('Name', 'Kestrel')), containsPair('again', true));
+    await tester.pump(const Duration(milliseconds: 100));
     expect(jsonDecode(quillEnter('Name', 'Kestrel')), containsPair('ok', true));
     await tester.pump(const Duration(milliseconds: 100));
     expect(name.peek(), 'Kestrel');
