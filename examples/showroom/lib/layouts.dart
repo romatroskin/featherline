@@ -110,7 +110,7 @@ Widget picturesView() => Page(title: 'Pictures and icons', [
       const Text('250 g', kind: .caption),
     ], outlined: true),
     label: 'Beans',
-    height: 96,
+    height: 120,
     width: 140,
     dots: false,
   ),
