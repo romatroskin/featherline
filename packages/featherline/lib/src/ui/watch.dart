@@ -126,6 +126,8 @@ T keep<T>(String name, T Function() create) {
   // Making it must not subscribe the build to what the maker reads.
   final T made = untracked(create);
   kept[name] = made;
+  // In a debug build Quill, the inspector, can list what is kept.
+  assert(_TrackedState._keepers.add(host) || true);
   // An example may want this one in a state of its choosing.
   _keptOverrides[name]?.call(made);
   return made;
@@ -179,6 +181,9 @@ class _TrackedState extends State<_Tracked> {
   static int _building = 0;
   static _TrackedState? _current;
 
+  /// Everything on screen that keeps something, for Quill. Debug builds only.
+  static final Set<_TrackedState> _keepers = <_TrackedState>{};
+
   final Map<String, Object?> _kept = <String, Object?>{};
 
   late final Tracker _tracker = Tracker(_changed);
@@ -220,9 +225,23 @@ class _TrackedState extends State<_Tracked> {
 
   @override
   void dispose() {
+    _keepers.remove(this);
     _kept.values.forEach(_letGo);
     _kept.clear();
     _tracker.dispose();
     super.dispose();
   }
 }
+
+/// For Quill, the inspector: everything kept with [keep] by what is on
+/// screen now, three entries for each: its name, the path of the screen it
+/// is on (or the component that keeps it), and the thing itself.
+List<Object?> quillKept() => <Object?>[
+  for (final _TrackedState host in _TrackedState._keepers)
+    if (host.mounted)
+      for (final MapEntry<String, Object?> entry in host._kept.entries) ...<Object?>[
+        entry.key,
+        ModalRoute.of(host.context)?.settings.name ?? '${host.widget.runtimeType}',
+        entry.value,
+      ],
+];
