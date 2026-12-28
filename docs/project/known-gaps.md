@@ -6,6 +6,11 @@ What this version does not do. Read it before relying on Featherline for an app.
   footnotes and `@name` or `#123` references.
 * `Input` has no magnifier while dragging a handle or the caret.
 * No push notifications or background work.
-* Screens take zero or one argument.
 * An upload is held in memory while it is sent, and there is no download
   to a file with progress.
+
+## By design
+
+* A screen takes zero or one argument. A screen that needs more takes a
+  record or a small class, so its address and its argument stay one
+  thing to pass and test.

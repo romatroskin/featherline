@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0
+
+* The rules command also finds a text written in place in `toast(...)`.
+* Works with Featherline 0.4.
+
 ## 0.2.2
 
 * Every public name now has a doc comment.

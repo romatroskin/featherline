@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+* Works with Featherline 0.4.
+
 ## 0.1.2
 
 * Every public name now has a doc comment.
