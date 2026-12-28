@@ -175,11 +175,14 @@ String quillPictureStart() {
       _pictureProblem = 'The app has not drawn a frame yet.';
       return jsonEncode(false);
     }
-    final Size size = view.size;
-    final double ratio = math.min(view.flutterView.devicePixelRatio, 900 / size.width);
+    // The root layer already scales the app up to the device's pixels, so
+    // the area to draw is given in those pixels, and the ratio only makes
+    // the picture smaller when the screen is wider than the picture may be.
+    final Size pixels = view.flutterView.physicalSize;
+    final double ratio = math.min(1, 900 / pixels.width);
     unawaited(
       layer
-          .toImage(Offset.zero & size, pixelRatio: ratio)
+          .toImage(Offset.zero & pixels, pixelRatio: ratio)
           .then((ui.Image image) async {
             final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
             image.dispose();
