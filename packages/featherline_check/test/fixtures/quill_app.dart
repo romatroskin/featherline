@@ -3,6 +3,7 @@
 import 'dart:async';
 
 import 'package:featherline/core.dart';
+import 'package:featherline/src/core/quill.dart' show quillCodeLoaded;
 
 enum Period { day, week, month }
 
@@ -18,6 +19,17 @@ class Filters {
 }
 
 final filters = Filters();
+
+/// State further in: in a map behind a getter, and in objects in a list.
+class Board {
+  final Map<String, Cell<int>> _counts = {'open': state(3), 'closed': state(1)};
+
+  Cell<int> get open => _counts['open']!;
+
+  final List<Filters> tabs = [Filters()];
+}
+
+final board = Board();
 
 /// A type of the program's own, with a shape.
 class const Roast(final String name, final int kilos);
@@ -44,6 +56,8 @@ final roasts = resource<Object?>(() => server.get<Object?>('/roasts'));
 final broken = resource<Object?>(() => server.get<Object?>('/missing'));
 
 Future<void> main() async {
+  // What an app's root widget does at its start and after a hot reload.
+  quillCodeLoaded();
   await openStore(MemoryStore());
   await openSecretStore(MemoryStore());
   session.set('ghp_do_not_print_me');
@@ -56,6 +70,7 @@ Future<void> main() async {
     roasts();
     broken();
     filters.query();
+    board.open();
   });
   // Keeps the program alive until the test ends it.
   Timer.periodic(const Duration(seconds: 1), (_) {});

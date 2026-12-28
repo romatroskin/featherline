@@ -140,6 +140,36 @@ void main() {
       expect(thing(changed, 'filters.onlyDark'), containsPair('value', true));
     }, skip: skip);
 
+    test('state in a map behind a getter, and in objects in a list, is found', () async {
+      final Map<String, Object?> answer = await quill.state();
+      expect(thing(answer, 'board.counts[open]'), containsPair('value', 3));
+      expect(thing(answer, 'board.counts[closed]'), containsPair('value', 1));
+      expect(thing(answer, 'board.tabs[0].query'), containsPair('value', 'heron'));
+      final Map<String, Object?> changed = await quill.set('board.counts[open]', '9');
+      expect(thing(changed, 'board.counts[open]'), containsPair('value', 9));
+    }, skip: skip);
+
+    test('files changed after the app loaded its code are named, older ones are not', () async {
+      final Directory folder = Directory.systemTemp.createTempSync('quill');
+      addTearDown(() => folder.deleteSync(recursive: true));
+      Directory('${folder.path}/lib/feature').createSync(recursive: true);
+      File('${folder.path}/lib/feature/new.dart').writeAsStringSync('// edited after the app started');
+      File('${folder.path}/lib/old.dart')
+        ..writeAsStringSync('// as the app has it')
+        ..setLastModifiedSync(DateTime.now().subtract(const Duration(hours: 1)));
+      File('${folder.path}/lib/notes.txt').writeAsStringSync('not code');
+      // The program started a moment ago; let the second of grace pass.
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      File('${folder.path}/lib/feature/new.dart').writeAsStringSync('// edited again');
+      final List<String> changed = await quill.changedSinceLoaded(folder: folder.path);
+      expect(changed, ['lib/feature/new.dart']);
+      expect(
+        quillReport(<String, Object?>{'state': 1}, changed: changed),
+        contains('"warning":"The app is running older code'),
+      );
+      expect(quillReport(<String, Object?>{'state': 1}), isNot(contains('warning')));
+    }, skip: skip);
+
     test('secrets and private-looking state are not printed', () async {
       final Map<String, Object?> answer = await quill.state();
       expect(thing(answer, 'session'), {'kind': 'secret', 'key': 'token', 'set': true, 'in': isNotNull});

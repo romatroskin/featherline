@@ -25,8 +25,11 @@ kill -USR2 $(cat .dart_tool/flutter.pid)    # hot restart
 ```
 
 Quill talks to the app as it is running. If a reload did not compile, the
-app still runs the code from before and Quill answers from that: read the
-output of `flutter run` after each reload, where a failed one says so.
+app still runs the code from before. Quill notices: when a file under
+`lib` was changed after the app last loaded its code, every answer
+carries a `warning` and the files under `changedSinceLoaded`. The reason
+is in the output of `flutter run`, where a failed reload says what did
+not compile.
 
 ## Asking
 
@@ -71,8 +74,11 @@ dart run featherline_check:quill tap "Save" + state + calls
 
 ## What the answers hold
 
-State grouped in a class of your own is listed one level in, as
-`filters.query`; state kept by a screen says which screen keeps it.
+State grouped in a class of your own is listed by its place in it, up to
+three levels in: `filters.query`, `board.counts[open]`,
+`board.tabs[0].query`. A private field is named without its underscore,
+so state reached through a getter is found under the field that holds
+it. State kept by a screen says which screen keeps it.
 
 A value of a type of your own is written through its `shape` when it has
 one, so its fields can be read. Without a shape it is written as its
@@ -105,11 +111,11 @@ prints as "A Dart VM Service ... is available at".
 
 ## What it does not do yet
 
-* State more than one level inside your own objects is not listed, and
-  neither is state reached only through a getter.
 * State kept by a screen exists while that screen is open; once it
   closes there is nothing to list.
-* It does not know when a hot reload failed; see above.
+* The warning about older code compares the clock of the computer with
+  the clock of the device. On a phone whose clock is off by more than a
+  second or two it can be wrong either way.
 * It works with a debug build only, since a release build has no VM
-  service, and the app needs Featherline 0.4.1 or later (0.4.2 for
-  hidden secrets, shapes and the status of refused calls).
+  service. The app needs Featherline 0.4.1 or later; 0.4.2 for hidden
+  secrets, and 0.4.3 for the warning about older code.

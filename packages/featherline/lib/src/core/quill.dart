@@ -90,6 +90,17 @@ String quillClearCalls() {
   return '[]';
 }
 
+DateTime? _codeLoadedAt;
+
+/// Notes that the app has just loaded its code: at its start, and after
+/// each hot reload that went through. The app's root widget calls this.
+void quillCodeLoaded() => _codeLoadedAt = DateTime.now();
+
+/// When the app last loaded its code, as JSON: a time, or null when it
+/// never said. A file edited after this is not in the running app, which
+/// is how Quill notices a hot reload that did not compile.
+String quillLoadedAt() => jsonEncode(_codeLoadedAt?.toUtc().toIso8601String());
+
 /// Gets the app going again after Quill changed something in it. Work that
 /// Dart puts off to "right after this" (a fetch that a changed value sets
 /// off, for one) waits for the app's next event, and an app nobody is
