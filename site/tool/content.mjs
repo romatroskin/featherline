@@ -67,6 +67,7 @@ const documents = [
   { from: 'packages/featherline/AGENTS.md', group: 'agents', title: 'The agent guide', order: 1 },
   { from: 'docs/agent-runs/star.md', group: 'agents', order: 2 },
   { from: 'docs/agent-runs/migrate.md', group: 'agents', order: 3 },
+  { from: 'docs/agent-runs/quill.md', group: 'agents', order: 4 },
   { from: 'MIGRATING.md', group: 'moving', title: 'Moving an app to Featherline', order: 1 },
   { from: 'packages/featherline_check/README.md', section: 'Sizing a move from another stack', group: 'moving', order: 2 },
   { from: 'examples/compare/README.md', group: 'moving', order: 3 },

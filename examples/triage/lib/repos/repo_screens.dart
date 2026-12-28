@@ -1,6 +1,7 @@
 import 'package:featherline/featherline.dart';
 
 import '../github/models.dart';
+import '../github/sample_server.dart';
 import '../icons.dart';
 import '../issues/issue_screens.dart';
 import '../issues/issues.dart';
@@ -84,6 +85,36 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
       signedInOnSamples([kept<RepoIssues>('issues', (issues) => [issues.list.failing(const Offline())])]),
       const RepoRef('puffpuff', 'featherline'),
     ),
+    example('search', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+      .enter('Search', 'IN'),
+      .see('Input loses focus when the keyboard language changes'),
+      .gone('Add a date picker'),
+      // The text stays while the filter changes, and both narrow the list.
+      .tap('Closed'),
+      .see('Text in a row overflows in Spanish'),
+      .tap('All'),
+      .see('Input loses focus when the keyboard language changes'),
+      .see('Text in a row overflows in Spanish'),
+      .gone('Add a date picker'),
+    ]),
+    example('search finds nothing', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+      .enter('Search', 'zebra'),
+      .see('No title contains that text'),
+      .gone('Nothing here'),
+      .gone('Search older issues'),
+      .enter('Search', ''),
+      .see('Add a date picker'),
+    ]),
+    example(
+      'nothing found so far',
+      signedInOnSamples([
+        kept<RepoIssues>('issues', (issues) => [
+          issues.search.withValue('zebra'),
+          issues.list.withData([for (final json in sampleIssuesJson) issueShape.fromJson(json)], hasMore: true),
+        ]),
+      ]),
+      const RepoRef('puffpuff', 'featherline'),
+    ).then([.see('Search older issues')]),
     example('take the star away', signedInOnSamples(), const RepoRef('puffpuff', 'plume')).then([
       .tap('Unstar'),
       .see('Star'),
@@ -97,7 +128,7 @@ Widget repoView(RepoRef repo) {
   final RepoIssues issues = keep('issues', () => RepoIssues(repo));
   final RepoStar star = keep('star', () => RepoStar(repo));
   return Page(title: repo.name, [
-    // One scroll: the owner, the star and the filter move away with the
+    // One scroll: the owner, the star, the filter and the search move away with the
     // issues, leaving the screen to the list.
     Scroll(onRefresh: issues.list.reload, [
       Text(repo.owner, kind: .caption),
@@ -107,7 +138,18 @@ Widget repoView(RepoRef repo) {
         IssueFilter.closed: texts().closed,
         IssueFilter.all: texts().all,
       }),
-      issues.list.list((Issue issue) => issueRow(repo, issue), empty: texts().noIssues),
+      Input(issues.search, label: texts().searchIssues, hint: texts().searchIssuesHint),
+      issues.list.list(
+        (Issue issue) => issueRow(repo, issue),
+        where: issues.matches,
+        empty: issues.nothingFound ? texts().noMatchingIssues : texts().noIssues,
+      ),
+      if (issues.canSearchOlder)
+        Button(
+          texts().searchOlderIssues,
+          kind: .secondary,
+          onTap: issues.list.isLoadingMore ? null : issues.list.loadMore,
+        ),
     ]),
   ]);
 }

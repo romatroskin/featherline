@@ -43,6 +43,25 @@ class RepoIssues implements Disposable {
 
   /// The list for the chosen filter.
   Paged<Issue, String> get list => _lists[filter()]!;
+
+  /// What the titles are searched for. Kept while the screen is open.
+  final Cell<String> search = Cell<String>('');
+
+  String get _wanted => search().trim().toLowerCase();
+
+  /// Whether the title of [issue] contains the searched text, whatever the
+  /// capitals.
+  bool matches(Issue issue) => issue.title.toLowerCase().contains(_wanted);
+
+  /// Whether there are issues, but the search leaves none of them.
+  bool get nothingFound {
+    final List<Issue> loaded = list.data ?? const <Issue>[];
+    return loaded.isNotEmpty && !loaded.any(matches);
+  }
+
+  /// Whether nothing was found yet and GitHub has issues not loaded so far.
+  /// A list without rows does not load its next page by itself.
+  bool get canSearchOlder => nothingFound && list.hasMore;
 }
 
 /// One issue with its comments, for the screen that shows it.
