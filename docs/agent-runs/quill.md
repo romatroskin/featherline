@@ -24,6 +24,7 @@ first use of Quill by anyone but its author.
 
 | | |
 |---|---|
+| Time | 18 minutes 50 seconds |
 | App code | 75 lines added in 3 files |
 | Tests | 4 logic tests, 3 screen examples with walk-throughs |
 | `flutter test` | 306 passing |
@@ -32,7 +33,7 @@ first use of Quill by anyone but its author.
 | Hand edits to its code before merging | none |
 | A person looking at the screen | not needed |
 
-It was not timed. All five points were shown with Quill's output: the
+The session took 18 minutes 50 seconds from start to end. All five points were shown with Quill's output: the
 field on the screen, the list narrowed with the search text in the
 screen's own state, search and Open / Closed applying together, the
 message when nothing matches, and an empty field after leaving and coming

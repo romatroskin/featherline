@@ -147,4 +147,23 @@ void main() {
     // Flutter wants the description of the screen given up before a test ends.
     quillRest();
   });
+
+  testWidgets('the app draws its own screen into a PNG', (WidgetTester tester) async {
+    await open(tester);
+    Map<String, Object?> result = <String, Object?>{};
+    await tester.runAsync(() async {
+      expect(jsonDecode(quillPictureStart()), true);
+      for (var tries = 0; tries < 50 && result['png'] == null && result['problem'] == null; tries++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        result = jsonDecode(quillPictureResult())! as Map<String, Object?>;
+      }
+    });
+    expect(result['problem'], isNull);
+    final List<int> bytes = base64Decode(result['png']! as String);
+    // Every PNG starts with these eight bytes.
+    expect(bytes.take(8), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]);
+    expect(bytes.length, greaterThan(1000));
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
+  });
 }

@@ -397,6 +397,39 @@ class Quill {
   /// Saves a picture of the app's screen as a PNG at [path] and says where
   /// it is, so that whoever asked can look at it.
   Future<Map<String, Object?>> picture(String path) async {
+    final List<int> bytes = await _pictureFromApp() ?? await _pictureFromEngine();
+    final file = File(path);
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(bytes);
+    return <String, Object?>{'picture': file.absolute.path, 'bytes': bytes.length};
+  }
+
+  /// The picture as the app itself draws it, or null when the app is too
+  /// old to be asked.
+  Future<List<int>?> _pictureFromApp() async {
+    try {
+      await _evaluate(_screen, 'quillPictureStart()');
+    } on QuillProblem {
+      return null;
+    }
+    // Drawing takes a moment; ask until it is there.
+    for (var tries = 0; tries < 40; tries++) {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+      final Object? answer = await _json(_screen, 'quillPictureResult()');
+      if (answer is Map<String, Object?>) {
+        if (answer['png'] case final String png when png.isNotEmpty) {
+          return base64Decode(png);
+        }
+        if (answer['problem'] case final String problem) {
+          throw QuillProblem('The app could not take a picture of its screen: $problem');
+        }
+      }
+    }
+    throw const QuillProblem('The app did not finish a picture of its screen in six seconds.');
+  }
+
+  /// The picture as Flutter's engine takes it. Not every engine can.
+  Future<List<int>> _pictureFromEngine() async {
     final Response answer;
     try {
       answer = await _service.callMethod('_flutter.screenshot');
@@ -407,11 +440,7 @@ class Quill {
     if (encoded is! String || encoded.isEmpty) {
       throw const QuillProblem('The app gave no picture of its screen.');
     }
-    final List<int> bytes = base64Decode(encoded);
-    final file = File(path);
-    file.parent.createSync(recursive: true);
-    file.writeAsBytesSync(bytes);
-    return <String, Object?>{'picture': file.absolute.path, 'bytes': bytes.length};
+    return base64Decode(encoded);
   }
 
   /// The path of the screen on top.

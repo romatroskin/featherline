@@ -5,7 +5,11 @@
 /// debug builds and is not part of the public API.
 library;
 
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data' show ByteData;
+import 'dart:ui' as ui show Image, ImageByteFormat;
 import 'dart:ui' show CheckedState, SemanticsFlags, Tristate;
 
 import 'package:flutter/rendering.dart';
@@ -150,3 +154,54 @@ String quillEnter(String label, String text) {
   }
   return _did(null, SemanticsAction.setText, label);
 }
+
+String? _picture;
+String? _pictureProblem;
+
+/// Starts drawing the app's screen into a PNG. The drawing takes a moment,
+/// so Quill asks for it here and collects it with [quillPictureResult].
+///
+/// The picture is of what Flutter drew: the app's own screen, without the
+/// status bar or anything else the system draws over it. It is at most
+/// about 900 pixels wide, enough to read and small enough to send.
+String quillPictureStart() {
+  _picture = null;
+  _pictureProblem = null;
+  try {
+    final RenderView view = RendererBinding.instance.renderViews.first;
+    // ignore: invalid_use_of_protected_member
+    final ContainerLayer? layer = view.debugLayer;
+    if (layer is! OffsetLayer) {
+      _pictureProblem = 'The app has not drawn a frame yet.';
+      return jsonEncode(false);
+    }
+    final Size size = view.size;
+    final double ratio = math.min(view.flutterView.devicePixelRatio, 900 / size.width);
+    unawaited(
+      layer
+          .toImage(Offset.zero & size, pixelRatio: ratio)
+          .then((ui.Image image) async {
+            final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
+            image.dispose();
+            if (data == null) {
+              _pictureProblem = 'The picture could not be written as a PNG.';
+            } else {
+              _picture = base64Encode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+            }
+          })
+          .catchError((Object error) {
+            _pictureProblem = '$error';
+          }),
+    );
+    // The app may be idle: give it an event, so the work above runs.
+    Timer.run(() {});
+    return jsonEncode(true);
+  } on Object catch (error) {
+    _pictureProblem = '$error';
+    return jsonEncode(false);
+  }
+}
+
+/// What [quillPictureStart] made, as JSON: `png` holds the picture in
+/// base64 once it is ready, `problem` says why there will be none.
+String quillPictureResult() => jsonEncode(<String, Object?>{'png': _picture, 'problem': _pictureProblem});
