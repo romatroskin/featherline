@@ -53,10 +53,17 @@ abstract interface class FirebaseLine {
   Future<void> unfollow(String topic);
 }
 
+// Firebase has two ways to address a device and an app uses one of them.
+// The token way works with no further setup and is what `byInstallation:
+// false` uses; Firebase marks its calls deprecated in favour of the
+// installation way, which an app has to switch on in its platform files.
+// ignore_for_file: deprecated_member_use
+
 class _Firebase implements FirebaseLine {
-  _Firebase(this.options);
+  _Firebase(this.options, {required this.byInstallation});
 
   final FirebaseOptions? options;
+  final bool byInstallation;
 
   FirebaseMessaging get _messaging => FirebaseMessaging.instance;
 
@@ -69,7 +76,7 @@ class _Firebase implements FirebaseLine {
   }
 
   @override
-  Stream<String> get tokens => _messaging.onTokenRefresh;
+  Stream<String> get tokens => byInstallation ? _messaging.onRegistered : _messaging.onTokenRefresh;
 
   @override
   Stream<RemoteMessage> get arriving => FirebaseMessaging.onMessage;
@@ -81,13 +88,24 @@ class _Firebase implements FirebaseLine {
   Future<RemoteMessage?> launchedBy() => _messaging.getInitialMessage();
 
   @override
-  Future<String?> token() => _messaging.getToken();
+  Future<String?> token() async {
+    if (!byInstallation) {
+      return _messaging.getToken();
+    }
+    // Registering answers through the stream, so listen before asking.
+    final Future<String?> answer = _messaging.onRegistered.cast<String?>().first.timeout(
+      const Duration(seconds: 30),
+      onTimeout: () => null,
+    );
+    await _messaging.register();
+    return answer;
+  }
 
   @override
   Future<String?> appleToken() => _messaging.getAPNSToken();
 
   @override
-  Future<void> forget() => _messaging.deleteToken();
+  Future<void> forget() => byInstallation ? _messaging.unregister() : _messaging.deleteToken();
 
   @override
   Future<void> follow(String topic) => _messaging.subscribeToTopic(topic);
@@ -111,8 +129,14 @@ class FirebaseCarrier implements PushCarrier {
   /// `DefaultFirebaseOptions.currentPlatform` that `flutterfire configure`
   /// writes. Leave [options] out when the app starts Firebase itself or
   /// keeps its settings in the platform files.
-  FirebaseCarrier({FirebaseOptions? options, this.appleWait = const Duration(seconds: 10)})
-    : _line = _Firebase(options);
+  ///
+  /// Firebase addresses a device by a token, which works with no further
+  /// setup, or by its installation's ID, which Firebase is moving to and an
+  /// app switches on in its platform files. Pass [byInstallation] as true
+  /// for an app that has switched it on; `push.token` is then that ID. The
+  /// package's README has the setting.
+  FirebaseCarrier({FirebaseOptions? options, bool byInstallation = false, this.appleWait = const Duration(seconds: 10)})
+    : _line = _Firebase(options, byInstallation: byInstallation);
 
   /// A carrier over another [line], for tests.
   @visibleForTesting

@@ -76,6 +76,35 @@ Once per app. None of it can be done from Dart.
 4. **Android.** Nothing more. Firebase needs Android 7 (`minSdk 24`) or
    newer.
 
+## Token or installation ID
+
+Firebase addresses a device in one of two ways, and an app uses one.
+
+* **By token**, the default here. It needs nothing beyond the setup above.
+  Firebase has marked this way deprecated, and it still works.
+* **By installation ID**, the way Firebase is moving to. Switch it on in the
+  platform files, then pass `byInstallation: true`:
+
+  ```xml
+  <!-- android/app/src/main/AndroidManifest.xml, inside <application> -->
+  <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="true" />
+  ```
+
+  ```xml
+  <!-- ios/Runner/Info.plist -->
+  <key>FirebaseMessagingInstallationIdEnabled</key>
+  <true/>
+  ```
+
+  ```dart
+  await usePush(FirebaseCarrier(options: ..., byInstallation: true));
+  ```
+
+  `push.token` is then the installation ID, and your server sends to that.
+
+The two cannot be mixed: with the setting on, the token calls fail, and
+without it the installation calls do.
+
 ## What to expect
 
 * **In front.** A push that arrives while the app is open is not shown by
