@@ -1,0 +1,19 @@
+name: showroom_example
+description: One screen for each component that needs a look on a device.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.4.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  featherline_check: ^0.3.0

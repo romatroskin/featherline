@@ -1,0 +1,6 @@
+# Made by `flutter create`; see the README.
+/ios/
+/android/
+/.metadata
+/build/
+/.dart_tool/
