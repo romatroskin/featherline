@@ -24,7 +24,7 @@ first use of Quill by anyone but its author.
 
 | | |
 |---|---|
-| App code | 77 lines added in 3 files |
+| App code | 75 lines added in 3 files |
 | Tests | 4 logic tests, 3 screen examples with walk-throughs |
 | `flutter test` | 306 passing |
 | The check | `{"ok":true,"screens":7,"cases":224,"problems":[]}` |
