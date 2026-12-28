@@ -40,10 +40,13 @@ Future<void> main(List<String> arguments) async {
       );
     }
     quill = await Quill.connect(address, package: package);
-    final Object? answer = await runQuill(quill, rest);
-    stdout
-      ..writeln(describeAnswer(answer))
-      ..writeln(quillReport(answer));
+    // Several commands in one go, each answered in turn: tap "Save" + state.
+    for (final List<String> command in splitCommands(rest)) {
+      final Object? answer = await runQuill(quill, command);
+      stdout
+        ..writeln(describeAnswer(answer))
+        ..writeln(quillReport(answer));
+    }
   } on QuillProblem catch (problem) {
     stderr.writeln(problem.message);
     stdout.writeln(quillReport(<String, Object?>{'problem': problem.message}, ok: false));

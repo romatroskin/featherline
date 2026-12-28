@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:featherline/featherline.dart';
 import 'package:featherline/src/ui/quill.dart';
 import 'package:featherline/src/ui/screen.dart' show quillBack, quillGo, quillWhere;
+import 'package:featherline/src/ui/watch.dart' show quillKept;
 import 'package:flutter_test/flutter_test.dart';
 
 final count = state(0);
@@ -21,7 +22,10 @@ Widget homeView() => Page(title: 'Counter', [
   Tile('Other screen', onTap: other.go()),
 ]);
 
-Widget otherView() => const Page(title: 'Other', [Text('Nothing here')]);
+Widget otherView() {
+  final Cell<String> draft = keep('draft', () => state('unsent'));
+  return Page(title: 'Other', [Text('Draft: ${draft()}')]);
+}
 
 void main() {
   Future<void> open(WidgetTester tester) async {
@@ -99,13 +103,31 @@ void main() {
     expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
     quillGo('/other');
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.text('Nothing here'), findsOneWidget);
+    expect(find.text('Draft: unsent'), findsOneWidget);
     expect(jsonDecode(quillWhere()), {'path': '/other', 'canGoBack': true});
     // The screen underneath is no longer listed.
     expect(quillSeen().any((Map<String, Object?> e) => e['label'] == 'Add one'), false);
     quillBack();
     await tester.pump(const Duration(milliseconds: 600));
     expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
+  });
+
+  testWidgets('what an open screen keeps is listed with its name and the screen\'s path', (WidgetTester tester) async {
+    await open(tester);
+    expect(quillKept(), isEmpty);
+    quillGo('/other');
+    await tester.pump(const Duration(milliseconds: 600));
+    final List<Object?> kept = quillKept();
+    expect(kept.length, 3);
+    expect(kept[0], 'draft');
+    expect(kept[1], '/other');
+    expect((kept[2]! as Cell<String>).peek(), 'unsent');
+    // Closing the screen lets it go.
+    quillBack();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(quillKept(), isEmpty);
     // Flutter wants the description of the screen given up before a test ends.
     quillRest();
   });

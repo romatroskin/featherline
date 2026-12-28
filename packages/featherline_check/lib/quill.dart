@@ -56,6 +56,15 @@ class Named {
   final String? instance;
 }
 
+/// The types Featherline's own state has. A value of one of these that
+/// nothing has read yet is read by Quill, so it can be listed.
+const List<String> _stateTypes = <String>[
+  'Cell', 'Stored', 'Field', 'Computed', 'Resource', 'Paged', 'Resources', 'FormGroup', 'Scope', 'Api', 'Outbox', //
+];
+
+bool _isStateType(String? type) =>
+    type != null && _stateTypes.any((String known) => type == known || type.startsWith('$known<'));
+
 /// A connection to one running app.
 class Quill {
   Quill._(this._service, this._isolate, this._libraries, this.package, this._prefix);
@@ -120,7 +129,7 @@ class Quill {
       }
     }
     throw QuillProblem(
-      'The app does not hold $ending. Quill needs featherline 0.5 or later in the app, in a debug build.',
+      'The app does not hold $ending. Quill needs featherline 0.4.1 or later in the app, in a debug build.',
     );
   }
 
@@ -177,37 +186,132 @@ class Quill {
           if (value.kind == InstanceKind.kPlainInstance) {
             found.add(Named(ref.name!, uri, id, value.id));
           }
-        } else {
-          found.add(Named(ref.name!, uri, id, null));
+        } else if (_isStateType(field.declaredType?.name)) {
+          // Nothing has read it yet, so Dart has not made it. Reading it
+          // makes it; state does nothing by being made.
+          try {
+            found.add(Named(ref.name!, uri, id, (await _evaluate(id, ref.name!)).id));
+          } on QuillProblem {
+            found.add(Named(ref.name!, uri, id, null));
+          }
         }
       }
     }
     return found;
   }
 
-  /// The app's state by name: each cell, resource, list, form and scope
-  /// with its value now. With [only], just the thing of that name.
-  Future<Map<String, Object?>> state({String? only}) async {
-    final things = <String, Object?>{};
-    final notRead = <String>[];
-    for (final Named named in await declared()) {
-      if (only != null && named.name != only) {
-        continue;
+  /// The VM's handle on each thing the last listing found, by name.
+  final Map<String, String> _handles = <String, String>{};
+
+  /// Describes many things with one question to the app.
+  Future<List<Object?>> _describeAll(List<String> instances) async {
+    if (instances.isEmpty) {
+      return <Object?>[];
+    }
+    final scope = <String, String>{for (var i = 0; i < instances.length; i++) 'x$i': instances[i]};
+    final Object? answer = await _json(_core, 'quillDescribeAll(<Object?>[${scope.keys.join(', ')}])', scope: scope);
+    return answer! as List<Object?>;
+  }
+
+  /// What the screens now open keep for themselves with `keep`: name, the
+  /// path of the screen, and the VM's handle on the thing.
+  Future<List<(String, String, String)>> _kept() async {
+    final String watch;
+    try {
+      watch = _library('package:featherline/src/ui/watch.dart');
+    } on QuillProblem {
+      // A program without screens keeps nothing.
+      return <(String, String, String)>[];
+    }
+    final InstanceRef list = await _evaluate(watch, 'quillKept()');
+    final whole = await _service.getObject(_isolate, list.id!) as Instance;
+    final List<Object?> elements = whole.elements ?? <Object?>[];
+    final found = <(String, String, String)>[];
+    for (var i = 0; i + 2 < elements.length; i += 3) {
+      final Object? name = elements[i];
+      final Object? owner = elements[i + 1];
+      final Object? thing = elements[i + 2];
+      if (name is InstanceRef && owner is InstanceRef && thing is InstanceRef && thing.id != null) {
+        if (thing.kind == InstanceKind.kPlainInstance) {
+          found.add((name.valueAsString ?? '', owner.valueAsString ?? '', thing.id!));
+        }
       }
+    }
+    return found;
+  }
+
+  /// The state held in the fields of an object of the app's own, such as a
+  /// class that groups a screen's state: field name and the VM's handle.
+  Future<List<(String, String)>> _fields(String instance) async {
+    final Obj whole = await _service.getObject(_isolate, instance);
+    if (whole is! Instance) {
+      return <(String, String)>[];
+    }
+    return <(String, String)>[
+      for (final BoundField field in whole.fields ?? <BoundField>[])
+        if (field.name case final String name)
+          if (field.value case final InstanceRef value
+              when value.kind == InstanceKind.kPlainInstance && value.id != null)
+            (name, value.id!),
+    ];
+  }
+
+  /// The app's state by name: each cell, resource, list, form and scope
+  /// with its value now, whether declared at the top level of a file or
+  /// kept by a screen that is open. State inside an object of the app's own
+  /// is listed as `object.field`. With [only], just the thing of that name.
+  Future<Map<String, Object?>> state({String? only}) async {
+    // Name, where it is, and the VM's handle.
+    final listed = <(String, Map<String, Object?>, String)>[];
+    final notReadYet = <String>[];
+    for (final Named named in await declared()) {
       final String? instance = named.instance;
       if (instance == null) {
-        notRead.add(named.name);
-        continue;
-      }
-      final Object? described = await _json(_core, 'quillDescribe(x)', scope: <String, String>{'x': instance});
-      if (described is Map<String, Object?>) {
-        things[named.name] = <String, Object?>{...described, 'in': named.library};
+        notReadYet.add(named.name);
+      } else {
+        listed.add((named.name, <String, Object?>{'in': named.library}, instance));
       }
     }
-    if (only != null && things.isEmpty && !notRead.contains(only)) {
-      throw QuillProblem('The app declares no state called $only at the top level of its files.');
+    for (final (String name, String owner, String instance) in await _kept()) {
+      listed.add((name, <String, Object?>{'keptBy': owner}, instance));
     }
-    return <String, Object?>{'state': things, 'notReadYet': notRead};
+
+    _handles.clear();
+    final things = <String, Object?>{};
+    final List<Object?> described = await _describeAll(<String>[for (final entry in listed) entry.$3]);
+    // An object that is not state itself may hold state: look one level in.
+    final inside = <(String, Map<String, Object?>, String)>[];
+    for (var i = 0; i < listed.length; i++) {
+      final (String name, Map<String, Object?> where, String instance) = listed[i];
+      if (described[i] case final Map<String, Object?> known) {
+        things[name] = <String, Object?>{...known, ...where};
+        _handles[name] = instance;
+      } else if (where.containsKey('keptBy') || only == null || only.startsWith('$name.')) {
+        for (final (String field, String value) in await _fields(instance)) {
+          inside.add(('$name.${field.startsWith('_') ? field.substring(1) : field}', where, value));
+        }
+      }
+    }
+    final List<Object?> describedInside = await _describeAll(<String>[for (final entry in inside) entry.$3]);
+    for (var i = 0; i < inside.length; i++) {
+      if (describedInside[i] case final Map<String, Object?> known) {
+        things[inside[i].$1] = <String, Object?>{...known, ...inside[i].$2};
+        _handles[inside[i].$1] = inside[i].$3;
+      }
+    }
+
+    if (only != null) {
+      things.removeWhere((String name, Object? _) => name != only);
+      if (things.isEmpty) {
+        throw QuillProblem(
+          notReadYet.contains(only)
+              ? 'Nothing in the app has read $only yet, so it has no value.'
+              : 'The app has no state called $only, at the top level of its files or kept by an open screen.',
+        );
+      }
+      return <String, Object?>{'state': things};
+    }
+    return <String, Object?>{'state': things, if (notReadYet.isNotEmpty) 'notReadYet': notReadYet};
   }
 
   /// The recent calls to servers, oldest first.
@@ -257,29 +361,39 @@ class Quill {
     return where();
   }
 
-  Future<Named> _find(String name) async {
+  String get _main => _libraries[files.firstWhere((String f) => f.endsWith('/main.dart'), orElse: () => files.first)]!;
+
+  /// Does [doing] to the state called [name], where `it` in [doing] stands
+  /// for the state: `it.set(5)`.
+  Future<void> _on(String name, String doing) async {
     for (final Named named in await declared()) {
       if (named.name == name) {
-        return named;
+        // As written in the file that declares it, so its own types are known.
+        await _evaluate(named.libraryId, doing.replaceFirst('it.', '$name.'));
+        return;
       }
     }
-    throw QuillProblem('The app declares nothing called $name at the top level of its files.');
+    // Kept by a screen, or inside an object: reached by its handle.
+    await state();
+    final String? handle = _handles[name];
+    if (handle == null) {
+      throw QuillProblem('The app has no state called $name, at the top level of its files or kept by an open screen.');
+    }
+    await _evaluate(_main, doing, scope: <String, String>{'it': handle});
   }
 
   /// Sets the state called [name] to the value of [expression], which is
   /// Dart written as it would be in the file that declares the state:
   /// `3`, `'done'`, `Period.month`.
   Future<Map<String, Object?>> set(String name, String expression) async {
-    final Named named = await _find(name);
-    await _evaluate(named.libraryId, '$name.set($expression)');
+    await _on(name, 'it.set($expression)');
     await _settle();
     return state(only: name);
   }
 
   /// Fetches the resource or list called [name] again.
   Future<Map<String, Object?>> reload(String name) async {
-    final Named named = await _find(name);
-    await _evaluate(named.libraryId, '$name.reload()');
+    await _on(name, 'it.reload()');
     await _settle(const Duration(milliseconds: 800));
     return state(only: name);
   }
@@ -298,7 +412,12 @@ class Quill {
     return text;
   }
 
-  Future<void> _settle([Duration time = const Duration(milliseconds: 400)]) => Future<void>.delayed(time);
+  /// Lets the app finish what a change set off: wakes it, since work Dart
+  /// put off waits for the app's next event, then gives it [time].
+  Future<void> _settle([Duration time = const Duration(milliseconds: 400)]) async {
+    await _evaluate(_core, 'quillWake()');
+    await Future<void>.delayed(time);
+  }
 }
 
 /// [text] as a Dart string literal.
@@ -344,6 +463,9 @@ Then, from the app's folder:
   dart run featherline_check:quill reload <name>         fetch a resource or list again
   dart run featherline_check:quill run "<dart>"          run Dart in the app's main file
 
+Several at once, which is much faster than starting the tool for each:
+  dart run featherline_check:quill tap "Save" + state + calls
+
 Options: --uri <address flutter run printed>   --package <the app's package name>
 The last line printed starts with FEATHERLINE_QUILL and holds the answer as JSON.
 ''';
@@ -386,6 +508,20 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
     default:
       throw QuillProblem('There is no command `${arguments.first}`. Run the command without arguments for help.');
   }
+}
+
+/// Splits what was typed at each `+` into commands, so one start of the
+/// tool can do several things: `tap "Save" + state + calls`.
+List<List<String>> splitCommands(List<String> arguments) {
+  final commands = <List<String>>[<String>[]];
+  for (final String argument in arguments) {
+    if (argument == '+') {
+      commands.add(<String>[]);
+    } else {
+      commands.last.add(argument);
+    }
+  }
+  return commands.where((List<String> command) => command.isNotEmpty).toList();
 }
 
 /// The answer as lines a person can read.

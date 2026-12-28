@@ -38,6 +38,17 @@ void main() {
     expect(serviceSocket(' http://127.0.0.1:8181/\n'), 'ws://127.0.0.1:8181/ws');
   });
 
+  test('commands typed with + between them are split', () {
+    expect(splitCommands(['tap', 'Save', '+', 'state', '+', 'set', 'count', '5']), [
+      ['tap', 'Save'],
+      ['state'],
+      ['set', 'count', '5'],
+    ]);
+    expect(splitCommands(['state']), [
+      ['state'],
+    ]);
+  });
+
   test('the report is one line of JSON', () {
     expect(quillReport(<String, Object?>{'calls': <Object?>[]}), 'FEATHERLINE_QUILL {"ok":true,"calls":[]}');
     expect(
@@ -111,8 +122,22 @@ void main() {
       expect((thing(answer, 'roasts')['data']! as List<Object?>).length, 2);
       expect(thing(answer, 'broken'), containsPair('status', 'failed'));
       expect(thing(answer, 'server'), containsPair('base', 'https://example.test'));
-      // Dart makes a top-level value when it is first read; this one never was.
-      expect(answer['notReadYet'], contains('neverRead'));
+      // Dart makes a top-level value when it is first read. This one never
+      // was, so Quill reads it.
+      expect(thing(answer, 'neverRead'), containsPair('value', 'untouched'));
+      // What is not state is not listed, read or not.
+      expect(answer['state'], isNot(contains('plainList')));
+      expect(answer['state'], isNot(contains('motto')));
+      expect(answer.containsKey('notReadYet'), false);
+    }, skip: skip);
+
+    test('state inside an object of the program\'s own is listed as object.field', () async {
+      final Map<String, Object?> answer = await quill.state();
+      expect(thing(answer, 'filters.query'), containsPair('value', 'heron'));
+      expect(thing(answer, 'filters.onlyDark'), containsPair('value', false));
+      expect(thing(await quill.state(only: 'filters.query'), 'filters.query'), containsPair('kind', 'state'));
+      final Map<String, Object?> changed = await quill.set('filters.onlyDark', 'true');
+      expect(thing(changed, 'filters.onlyDark'), containsPair('value', true));
     }, skip: skip);
 
     test('set changes a value, and what follows from it changes too', () async {

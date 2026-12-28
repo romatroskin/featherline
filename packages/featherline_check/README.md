@@ -68,7 +68,7 @@ FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","i
 
 | Command | What it answers |
 |---|---|
-| `state` | every state, computed value, resource, list, form and scope the app declares at the top level of its files, by name, with its value now |
+| `state` | every state, computed value, resource, list, form and scope by name, with its value now: what the app declares at the top level of its files, and what the screens now open keep with `keep` |
 | `state <name>` | one of them |
 | `calls` | the last 50 calls to servers: method, address, status or error, how long each took |
 | `see` | what is on screen in reading order: each heading, text, button, field and switch with its name, value and state |
@@ -95,14 +95,23 @@ the framework inside the app to describe each one. Nothing is added to
 the app's code. `--uri <address>` gives the address by hand; it is the
 one `flutter run` prints as "A Dart VM Service ... is available at".
 
+State grouped in a class of your own is listed one level in, as
+`filters.query`; state kept by a screen says which screen keeps it.
+
+Starting the tool is the slow part, so give it several commands at once
+with `+` between them, and each is answered in turn:
+
+```sh
+dart run featherline_check:quill tap "Save" + state + calls
+```
+
 What it does not do yet:
 
-* It lists state declared at the top level of a file. State made with
-  `keep` inside a screen, and members of a class, are not listed.
-* Dart makes a top-level value the first time something reads it. One
-  that nothing has read yet is named under `notReadYet` without a value.
+* State more than one level inside your own objects is not listed.
+* State kept by a screen exists while that screen is open; once it
+  closes there is nothing to list.
 * It works with a debug build only, since a release build has no VM
-  service, and the app needs Featherline 0.5 or later.
+  service, and the app needs Featherline 0.4.1 or later.
 
 ## Checking the platform files
 

@@ -6,6 +6,7 @@
 /// it.
 library;
 
+import 'dart:async';
 import 'dart:convert';
 
 import 'api.dart';
@@ -87,10 +88,24 @@ String quillClearCalls() {
   return '[]';
 }
 
+/// Gets the app going again after Quill changed something in it. Work that
+/// Dart puts off to "right after this" (a fetch that a changed value sets
+/// off, for one) waits for the app's next event, and an app nobody is
+/// touching may not have one for a while. This is that event.
+String quillWake() {
+  Timer.run(() {});
+  return 'true';
+}
+
 /// One thing an app keeps (state, a resource, a form) as JSON, or `null`
 /// in JSON for anything else. Reads without subscribing and without
 /// starting a fetch.
 String quillDescribe(Object? thing) => jsonEncode(untracked(() => quillInspect(thing)));
+
+/// [quillDescribe] for many things in one go, as a JSON list in the same
+/// order. Asking once is much faster than asking for each.
+String quillDescribeAll(List<Object?> things) =>
+    jsonEncode(untracked(() => <Object?>[for (final Object? thing in things) quillInspect(thing)]));
 
 /// What [quillDescribe] writes, before it is written.
 Map<String, Object?>? quillInspect(Object? thing) => switch (thing) {

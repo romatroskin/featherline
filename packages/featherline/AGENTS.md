@@ -34,6 +34,8 @@ dart run featherline_check:quill set count 5    # set a state to a Dart value; a
 ```
 
 Each prints a last line starting with `FEATHERLINE_QUILL`, holding JSON.
+Starting the tool is the slow part: give several commands at once with
+`+` between them, as in `quill tap "Save" + state + calls`.
 
 Look at the pictures of a screen you built or changed before you report
 it done. The check proves a screen fits and can be used; only a picture

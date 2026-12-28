@@ -34,4 +34,4 @@ export 'src/ui/screen.dart' hide quillBack, quillGo, quillWhere;
 export 'src/ui/strings.dart';
 export 'src/ui/style.dart';
 export 'src/ui/tokens.dart';
-export 'src/ui/watch.dart';
+export 'src/ui/watch.dart' hide quillKept;

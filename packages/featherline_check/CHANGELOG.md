@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.1
+
+* `dart run featherline_check:quill`: Quill, the inspector. It connects to
+  an app started with `flutter run` and answers, as JSON, what its state
+  is by name, which server calls it made and what is on screen; it can
+  press, type, set a state, fetch again and open a screen.
+* It lists state declared at the top level of a file, what open screens
+  keep with `keep`, and state inside an object of the app's own
+  (`filters.query`). Several commands can be given at once with `+`
+  between them.
+* Quill needs Featherline 0.4.1 in the app.
+
 ## 0.3.0
 
 * The rules command also finds a text written in place in `toast(...)`.

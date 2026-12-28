@@ -11,6 +11,18 @@ final period = state(Period.week);
 final doubled = computed(() => count() * 2);
 final neverRead = state('untouched');
 
+/// State grouped in a class of the program's own.
+class Filters {
+  final query = state('heron');
+  final onlyDark = state(false);
+}
+
+final filters = Filters();
+
+// Not state, and never read: Quill has no business with these.
+final plainList = <int>[1, 2, 3];
+const motto = 'Roast slowly';
+
 final server = api('https://example.test');
 final sample = stub({
   'GET /roasts': (call) => const Reply(200, [
@@ -30,6 +42,7 @@ Future<void> main() async {
     doubled();
     roasts();
     broken();
+    filters.query();
   });
   // Keeps the program alive until the test ends it.
   Timer.periodic(const Duration(seconds: 1), (_) {});
