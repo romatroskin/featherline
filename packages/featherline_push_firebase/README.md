@@ -77,8 +77,15 @@ Once per app. None of it can be done from Dart.
    Notifications service* ticked, and upload its `.p8` file in the Firebase
    console under *Project settings → Cloud Messaging*. Keep that file out of
    the repository.
-4. **Android.** Nothing more. Firebase needs Android 7 (`minSdk 24`) or
-   newer.
+4. **Android.** Firebase needs Android 7 (`minSdk 24`) or newer, and the
+   app has to compile against Android 37: in
+   `android/app/build.gradle.kts`, `compileSdk = 37`.
+   `dart run featherline_check:doctor` reports this and the other platform
+   settings.
+
+If `flutterfire configure` stops at iOS with `unknown ISA
+XCLocalSwiftPackageReference`, the `xcodeproj` Ruby gem on the Mac is older
+than Flutter's Swift packages: `sudo gem install xcodeproj` updates it.
 
 ## Token or installation ID
 
