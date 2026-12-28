@@ -138,7 +138,9 @@ void main() {
     final DateTime started = DateTime.parse(jsonDecode(quillLoadedAt())! as String);
     expect(DateTime.now().toUtc().difference(started).inSeconds, lessThan(60));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-    await tester.binding.reassembleApplication();
+    // What a hot reload does to the widgets, without waiting for a frame as
+    // the binding's own reassemble does, which a test never gets.
+    tester.binding.buildOwner!.reassemble(tester.binding.rootElement!);
     await tester.pump();
     final DateTime reloaded = DateTime.parse(jsonDecode(quillLoadedAt())! as String);
     expect(reloaded.isAfter(started), true);
