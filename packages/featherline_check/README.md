@@ -75,6 +75,21 @@ set or not set. Nothing is added to the app's code, and it works with
 debug builds only. The whole of it is in
 [the manual](https://featherline.puffpuff.dev/check/quill/).
 
+## Preen: a theme from one colour
+
+[Preen](https://featherline.puffpuff.dev/preen/) is a page: pick a brand
+colour and it shows a whole light and dark theme on a sample screen,
+checks every pair of colours text is written with, and writes the Dart:
+
+```dart
+final lightTheme = Tokens.from(const Color(0xFF7A3EF0));
+final darkTheme = Tokens.from(const Color(0xFF7A3EF0), dark: true);
+```
+
+It is also the Theme tab of Quill's page (`quill tab`, or the tab in
+Flutter DevTools), where a switch shows the theme on the running app as
+you change it.
+
 ## Checking the platform files
 
 ```sh

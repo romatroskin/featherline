@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 
+import '../core/brand.dart';
 import '../core/contrast.dart';
 import 'style.dart';
 
@@ -196,6 +197,35 @@ class Tokens {
 
   /// Font family, or null for the platform default.
   final String? fontFamily;
+
+  /// A whole theme worked out from one [brand] colour: its light form, or
+  /// with [dark] its dark form.
+  ///
+  /// The brand keeps its hue. Its lightness is moved only as far as it takes
+  /// to be readable on the page; the page, its surfaces, borders and texts
+  /// take a trace of the brand's hue; and every pair of colours that text is
+  /// written with passes the contrast the check asks for, whatever the
+  /// brand. Adjust the result with [copyWith].
+  ///
+  /// ```dart
+  /// final lightTheme = Tokens.from(const Color(0xFF7A3EF0));
+  /// final darkTheme = Tokens.from(const Color(0xFF7A3EF0), dark: true);
+  /// ```
+  ///
+  /// Preen, at featherline.puffpuff.dev/preen, shows the result as you pick.
+  factory Tokens.from(Color brand, {bool dark = false}) {
+    final BrandTheme made = brandTheme(brand.toARGB32(), dark: dark);
+    return Tokens(
+      background: Color(made.background),
+      surface: Color(made.surface),
+      text: Color(made.text),
+      muted: Color(made.muted),
+      primary: Color(made.primary),
+      onPrimary: Color(made.onPrimary),
+      danger: Color(made.danger),
+      border: Color(made.border),
+    );
+  }
 
   /// The default light theme.
   static const Tokens light = Tokens(

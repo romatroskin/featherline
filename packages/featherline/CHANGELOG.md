@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.4
+
+* `Tokens.from(brand, dark:)` works a whole theme out of one brand colour,
+  light or dark, with every pair of colours text is written with passing
+  contrast.
+* A debug build can be shown in a theme being designed in Preen, and goes
+  back to its own when the app starts again.
+
 ## 0.4.3
 
 * Quill's panel inside the app: hold two fingers on the screen of a debug

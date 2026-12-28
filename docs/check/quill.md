@@ -142,6 +142,12 @@ The same page is a tab in Flutter DevTools. Open DevTools for the running
 app, as your editor or the link `flutter run` prints does, and look for
 the `featherline_check` tab; DevTools asks once whether to enable it.
 
+Its fourth tab, Theme, is Preen: pick a brand colour, see the whole
+theme, and with "Show it on the running app" the app wears it as you
+change it. The app goes back to its own theme when the switch is turned
+off or the app starts again. [Theming](../components/theming.md) has
+more.
+
 The page hides what the command hides: secrets say only whether they are
 set, and a private-looking name hides its text.
 

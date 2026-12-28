@@ -253,6 +253,15 @@ for (const p of pages) {
   writeFileSync(file, front + relink(p.body, p.from));
 }
 
+// Preen, the theme designer, is plain files kept with the tools; the site
+// serves the same ones at /preen/.
+const preenFrom = join(repo, 'packages/featherline_check/extension/devtools/build');
+const preenTo = join(site, 'public/preen');
+rmSync(preenTo, { recursive: true, force: true });
+mkdirSync(preenTo, { recursive: true });
+cpSync(join(preenFrom, 'preen.html'), join(preenTo, 'index.html'));
+for (const file of ['preen.js', 'preen_ui.js', 'quill.css']) cpSync(join(preenFrom, file), join(preenTo, file));
+
 // For agents: the guide as plain text, where tools look for it.
 mkdirSync(join(site, 'public'), { recursive: true });
 writeFileSync(join(site, 'public/agents.md'), read('packages/featherline/AGENTS.md'));

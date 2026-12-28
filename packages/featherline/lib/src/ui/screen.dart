@@ -1040,6 +1040,7 @@ class _AppState extends State<App> {
       return true;
     }());
     _runningApp = this;
+    _triedTheme.set(null);
     // A panel left open by an app that is gone is not open over this one.
     _quillOpen = false;
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
@@ -1153,11 +1154,16 @@ class _AppState extends State<App> {
       builder: (BuildContext context, Widget? child) => SystemLocaleSync(
         child: LanguageScope(
           strings: strings,
-          child: TokenSurface(
-            systemBars: true,
-            tokens: MediaQuery.platformBrightnessOf(context) == Brightness.dark ? dark : light,
-            child: _QuillOpener(child: child!),
-          ),
+          // Watched, so a theme tried from Preen shows at once.
+          child: Watch(() {
+            final bool isDark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
+            final (Tokens, Tokens)? tried = _triedTheme();
+            return TokenSurface(
+              systemBars: true,
+              tokens: tried == null ? (isDark ? dark : light) : (isDark ? tried.$2 : tried.$1),
+              child: _QuillOpener(child: child!),
+            );
+          }),
         ),
       ),
     );
@@ -1205,6 +1211,53 @@ void openQuill() {
         .whenComplete(() => _quillOpen = false);
     return true;
   }());
+}
+
+/// A theme being tried from Preen, light and dark, in place of the app's
+/// own until the app starts again. Debug builds only.
+final Cell<(Tokens, Tokens)?> _triedTheme = Cell<(Tokens, Tokens)?>(null);
+
+/// For Preen, the theme designer: shows the running app in the theme
+/// described by [json], or in its own again when [json] is `null`.
+///
+/// The JSON holds `light` and `dark`, each with any of the colour names of
+/// [Tokens] as 0xAARRGGBB numbers, and `radius` and `unit`. What it leaves
+/// out stays as the app has it.
+String quillTheme(String json) {
+  final _AppState? app = _runningApp;
+  final Object? asked = jsonDecode(json);
+  if (app == null) {
+    return jsonEncode(false);
+  }
+  if (asked is! Map<String, Object?>) {
+    _triedTheme.set(null);
+    return jsonEncode(true);
+  }
+  Tokens with_(Tokens base, Object? changes) {
+    if (changes is! Map<String, Object?>) {
+      return base;
+    }
+    Color? colour(String name) => switch (changes[name]) {
+      final int value => Color(value),
+      _ => null,
+    };
+    return base.copyWith(
+      background: colour('background'),
+      surface: colour('surface'),
+      text: colour('text'),
+      muted: colour('muted'),
+      primary: colour('primary'),
+      onPrimary: colour('onPrimary'),
+      danger: colour('danger'),
+      border: colour('border'),
+      radius: (changes['radius'] as num?)?.toDouble(),
+      unit: (changes['unit'] as num?)?.toDouble(),
+    );
+  }
+
+  _triedTheme.set((with_(app.widget.light, asked['light']), with_(app.widget.dark, asked['dark'])));
+  WidgetsBinding.instance.scheduleFrame();
+  return jsonEncode(true);
 }
 
 /// For Quill, the command: opens the panel.

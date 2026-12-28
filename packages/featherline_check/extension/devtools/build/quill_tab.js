@@ -2,6 +2,7 @@
 // in a browser when given the address of a running app.
 //
 // Copyright 2026 The Featherline Authors. BSD 3-Clause; see LICENSE.
+import { mountPreen } from './preen_ui.js';
 import { Quill, QuillProblem } from './quill_client.js';
 
 const $ = (id) => document.getElementById(id);
@@ -244,6 +245,8 @@ async function refresh(picture = false) {
     drawState();
   } else if (showing === 'calls') {
     drawCalls(await quill.calls());
+  } else if (showing === 'theme') {
+    // Preen draws itself; there is nothing to read from the app.
   } else {
     drawScreen(await quill.where(), await quill.see());
     if (picture || !$('picture').src) $('picture').src = `data:image/png;base64,${await quill.picture()}`;
@@ -268,16 +271,22 @@ $('go').addEventListener('submit', (event) => {
   });
 });
 
-for (const name of ['state', 'calls', 'screen']) {
+const tabs = ['state', 'calls', 'screen', 'theme'];
+for (const name of tabs) {
   $(`tab-${name}`).addEventListener('click', () => {
     showing = name;
-    for (const other of ['state', 'calls', 'screen']) {
+    for (const other of tabs) {
       $(`tab-${other}`).setAttribute('aria-selected', `${other === name}`);
       $(`panel-${other}`).hidden = other !== name;
     }
     doing(() => refresh(true));
   });
 }
+
+// Preen, the theme designer, with a switch that shows the theme on the app.
+mountPreen($('preen'), {
+  apply: (design) => doing(() => quill.theme(design)),
+});
 
 // While following, the open tab is read again every two seconds. The
 // screen's picture is left alone: drawing it over and over would be heavy.

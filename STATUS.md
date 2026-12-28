@@ -73,9 +73,10 @@ move it between the sections below, with the evidence.
 
 ## Next
 
-1. Preen, the token designer.
-2. Push notifications and background work, as a package.
-3. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
+1. Push notifications and background work, as a package.
+2. Every component in the Showroom.
+3. An audit of every README, docs page and changelog.
+4. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
    of large files, a filtered list that loads on.
 
 ## How to run

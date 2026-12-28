@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Preen: a theme for a Featherline app</title>
+<meta name="description" content="Pick a brand colour and get a whole light and dark theme for a Featherline app that passes contrast, as two lines of Dart.">
+<link rel="stylesheet" href="quill.css">
+</head>
+<body>
+<header>
+  <h1>Preen</h1>
+  <span class="quiet">A theme for a Featherline app, from one colour</span>
+</header>
+<main id="preen"></main>
+<script type="module">
+  import { mountPreen } from './preen_ui.js';
+  import { parseHex } from './preen.js';
+  const query = new URLSearchParams(location.search);
+  document.documentElement.dataset.theme =
+    (query.get('theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark' ? 'dark' : 'light';
+  mountPreen(document.getElementById('preen'), { start: parseHex(query.get('brand') ?? '') ?? 0x2456e6 });
+</script>
+</body>
+</html>
