@@ -122,6 +122,23 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('on an iPhone with its own menu, a second long press elsewhere does not throw', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.platformDispatcher.supportsShowingSystemContextMenu = true;
+    addTearDown(tester.platformDispatcher.resetSupportsShowingSystemContextMenu);
+    await open(tester);
+    await pressFirstWord(tester);
+    expect(tester.takeException(), isNull);
+    // The system's menu is still open when the next press asks for it in
+    // another place.
+    await tester.longPressAt(tester.getTopLeft(find.byType(EditableText)) + const Offset(110, 8));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('with a mouse there are no handles', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     await open(tester);

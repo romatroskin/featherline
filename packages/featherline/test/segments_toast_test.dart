@@ -137,6 +137,25 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('the button of a toast can show another toast', (tester) async {
+      await open(
+        tester,
+        () => Button(
+          'Archive',
+          onTap: () => toast('Archived', action: 'Undo', onAction: () => toast('Restored')),
+        ),
+      );
+      await tester.tap(find.text('Archive'));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.text('Undo'));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Restored'), findsOneWidget);
+      expect(find.text('Archived'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Restored'), findsNothing);
+    });
+
     testWidgets('a toast left on screen when a test ends leaves nothing behind', (tester) async {
       await open(tester, () => Button('Archive', onTap: () => toast('Archived')));
       await tester.tap(find.text('Archive'));
