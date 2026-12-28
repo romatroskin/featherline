@@ -49,7 +49,7 @@ FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","i
 | `state <name>` | one of them |
 | `calls` | the last 50 calls to servers: method, address, status, error, how long each took |
 | `see` | what is on screen in reading order: each heading, text, button, field and switch with its name, value, hint and state |
-| `picture [file]` | saves a picture of the screen as a PNG, by default `build/quill/screen.png`, and prints where it is |
+| `picture [file]` | saves a picture of the app's screen as a PNG, by default `build/quill/screen.png`, and prints where it is. It is what the app drew, without the status bar or the keyboard, which the system draws |
 | `where` | the path of the screen on top |
 | `tap "<name>"` | presses a control by its name, then shows the screen |
 | `enter "<name>" "<text>"` | types into a field, then shows the screen |
