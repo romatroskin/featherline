@@ -81,3 +81,13 @@ flutter run -t lib/plume.dart
   repository list loaded live, a repository's closed pull requests listed,
   and one opened with its description. Posting a comment to the real
   GitHub has not been tried, nor has starring a repository there.
+
+## Without an account
+
+```sh
+flutter run -t lib/main_sample.dart
+```
+
+runs the app on its sample data: the stand-in server answers in place of
+GitHub and nothing is kept on the device. Sign in with the token
+`sample-token`.
