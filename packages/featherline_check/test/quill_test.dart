@@ -1,0 +1,155 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:featherline_check/quill.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// The Dart program beside the one running the tests.
+String? findDart() {
+  final String? flutter = Platform.environment['FLUTTER_ROOT'];
+  final candidates = <String>[if (flutter != null) '$flutter/bin/cache/dart-sdk/bin/dart', Platform.resolvedExecutable];
+  for (final String path in candidates) {
+    if (File(path).existsSync() && path.split(Platform.pathSeparator).last.startsWith('dart')) {
+      return path;
+    }
+  }
+  return null;
+}
+
+/// The package list of the repository, found from the test's folder.
+String? findPackages() {
+  Directory folder = Directory.current;
+  for (var i = 0; i < 5; i++) {
+    final file = File('${folder.path}/.dart_tool/package_config.json');
+    if (file.existsSync() && file.readAsStringSync().contains('"featherline"')) {
+      return file.path;
+    }
+    folder = folder.parent;
+  }
+  return null;
+}
+
+void main() {
+  test('the address flutter run prints becomes a web socket address', () {
+    expect(serviceSocket('http://127.0.0.1:53211/AbCd=/'), 'ws://127.0.0.1:53211/AbCd=/ws');
+    expect(serviceSocket('http://127.0.0.1:53211/AbCd='), 'ws://127.0.0.1:53211/AbCd=/ws');
+    expect(serviceSocket('ws://127.0.0.1:53211/AbCd=/ws'), 'ws://127.0.0.1:53211/AbCd=/ws');
+    expect(serviceSocket(' http://127.0.0.1:8181/\n'), 'ws://127.0.0.1:8181/ws');
+  });
+
+  test('the report is one line of JSON', () {
+    expect(quillReport(<String, Object?>{'calls': <Object?>[]}), 'FEATHERLINE_QUILL {"ok":true,"calls":[]}');
+    expect(
+      quillReport(<String, Object?>{'problem': 'No app'}, ok: false),
+      'FEATHERLINE_QUILL {"ok":false,"problem":"No app"}',
+    );
+  });
+
+  test('with no app running, the problem says how to start one', () async {
+    await expectLater(
+      Quill.connect('http://127.0.0.1:9/'),
+      throwsA(isA<QuillProblem>().having((QuillProblem p) => p.message, 'message', contains('flutter run'))),
+    );
+  });
+
+  group('against a running program', () {
+    final String? dart = findDart();
+    final String? packages = findPackages();
+    final String fixture = File('test/fixtures/quill_app.dart').existsSync()
+        ? 'test/fixtures/quill_app.dart'
+        : 'packages/featherline_check/test/fixtures/quill_app.dart';
+    Process? program;
+    late Quill quill;
+
+    setUpAll(() async {
+      if (dart == null || packages == null) {
+        return;
+      }
+      // Debug checks on, as in a Flutter debug build: the call log needs them.
+      final Process started = program = await Process.start(dart, <String>[
+        '--enable-asserts',
+        '--enable-vm-service=0',
+        '--disable-service-auth-codes',
+        '--packages=$packages',
+        fixture,
+      ]);
+      final address = Completer<String>();
+      started.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((String line) {
+        final Match? found = RegExp(r'listening on (http://\S+)').firstMatch(line);
+        if (found != null && !address.isCompleted) {
+          address.complete(found.group(1));
+        }
+      });
+      started.stderr.transform(utf8.decoder).listen((_) {});
+      quill = await Quill.connect(await address.future.timeout(const Duration(seconds: 60)));
+      // Let the program read its state and get its first answers.
+      await Future<void>.delayed(const Duration(seconds: 1));
+    });
+
+    tearDownAll(() async {
+      if (program != null) {
+        await quill.close();
+        program!.kill();
+      }
+    });
+
+    final Object? skip = dart == null || packages == null
+        ? 'No Dart program or package list found to start one.'
+        : null;
+
+    Map<String, Object?> thing(Map<String, Object?> answer, String name) =>
+        (answer['state']! as Map<String, Object?>)[name]! as Map<String, Object?>;
+
+    test('state lists what the program declares, by name, with values', () async {
+      final Map<String, Object?> answer = await quill.state();
+      expect(thing(answer, 'count'), containsPair('value', 2));
+      expect(thing(answer, 'count'), containsPair('kind', 'state'));
+      expect(thing(answer, 'period'), containsPair('value', 'week'));
+      expect(thing(answer, 'doubled'), containsPair('kind', 'computed'));
+      expect(thing(answer, 'roasts'), containsPair('status', 'ready'));
+      expect((thing(answer, 'roasts')['data']! as List<Object?>).length, 2);
+      expect(thing(answer, 'broken'), containsPair('status', 'failed'));
+      expect(thing(answer, 'server'), containsPair('base', 'https://example.test'));
+      // Dart makes a top-level value when it is first read; this one never was.
+      expect(answer['notReadYet'], contains('neverRead'));
+    }, skip: skip);
+
+    test('set changes a value, and what follows from it changes too', () async {
+      await quill.set('count', '5');
+      expect(thing(await quill.state(only: 'doubled'), 'doubled'), containsPair('value', 10));
+      final Map<String, Object?> answer = await quill.set('period', 'Period.month');
+      expect(thing(answer, 'period'), containsPair('value', 'month'));
+    }, skip: skip);
+
+    test('a value of the wrong type is refused with the compiler\'s reason', () async {
+      await expectLater(
+        quill.set('count', "'x'"),
+        throwsA(isA<QuillProblem>().having((QuillProblem p) => p.message, 'message', contains("can't be assigned"))),
+      );
+    }, skip: skip);
+
+    test('calls lists what was sent, with status or error', () async {
+      await quill.reload('roasts');
+      final calls = (await quill.calls())! as List<Object?>;
+      final Iterable<Map<String, Object?>> sent = calls.cast<Map<String, Object?>>();
+      expect(sent.where((c) => c['url'] == 'https://example.test/roasts' && c['status'] == 200).length, 2);
+      expect(sent.where((c) => c['url'] == 'https://example.test/missing' && c['error'] != null).length, 1);
+    }, skip: skip);
+
+    test('run evaluates Dart in the program', () async {
+      await quill.set('count', '7');
+      expect(await quill.run('count() + 100'), '107');
+    }, skip: skip);
+
+    test('a name the program does not declare is a clear problem', () async {
+      await expectLater(quill.state(only: 'nothing'), throwsA(isA<QuillProblem>()));
+      await expectLater(quill.set('nothing', '1'), throwsA(isA<QuillProblem>()));
+    }, skip: skip);
+
+    test('a command without what it needs says so', () async {
+      await expectLater(runQuill(quill, <String>['tap']), throwsA(isA<QuillProblem>()));
+      await expectLater(runQuill(quill, <String>['bogus']), throwsA(isA<QuillProblem>()));
+    }, skip: skip);
+  });
+}

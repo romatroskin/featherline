@@ -22,6 +22,19 @@ flutter test test/pictures_test.dart # a picture of every example, in build/pict
 dart run featherline_check:map       # in an app you have not seen: its screens, state and server calls
 ```
 
+With the app running (`flutter run --vmservice-out-file=.dart_tool/quill_uri`),
+Quill tells you what is in it and lets you try it:
+
+```sh
+dart run featherline_check:quill state          # every named state and resource, with its value now
+dart run featherline_check:quill calls          # the server calls it made, with status or error
+dart run featherline_check:quill see            # what is on screen, in reading order
+dart run featherline_check:quill tap "Save"     # press, then see the screen; also enter, go, back
+dart run featherline_check:quill set count 5    # set a state to a Dart value; also reload <name>
+```
+
+Each prints a last line starting with `FEATHERLINE_QUILL`, holding JSON.
+
 Look at the pictures of a screen you built or changed before you report
 it done. The check proves a screen fits and can be used; only a picture
 shows whether it looks right.

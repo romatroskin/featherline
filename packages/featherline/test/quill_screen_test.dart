@@ -1,0 +1,99 @@
+import 'dart:convert';
+
+import 'package:featherline/featherline.dart';
+import 'package:featherline/src/ui/quill.dart';
+import 'package:featherline/src/ui/screen.dart' show quillBack, quillGo, quillWhere;
+import 'package:flutter_test/flutter_test.dart';
+
+final count = state(0);
+final name = state('');
+final loud = state(false);
+
+final Screen0 home = screen('/', homeView);
+final Screen0 other = screen('/other', otherView);
+
+Widget homeView() => Page(title: 'Counter', [
+  Text('Count: ${count()}'),
+  Button('Add one', onTap: () => count.update((int n) => n + 1)),
+  const Button('Locked', onTap: null),
+  Input(name, label: 'Name'),
+  Check(loud(), label: 'Loud', onChanged: loud.set),
+  Tile('Other screen', onTap: other.go()),
+]);
+
+Widget otherView() => const Page(title: 'Other', [Text('Nothing here')]);
+
+void main() {
+  Future<void> open(WidgetTester tester) async {
+    count.set(0);
+    name.set('');
+    loud.set(false);
+    await tester.pumpWidget(App(home: home, screens: [other]));
+    await tester.pump(const Duration(milliseconds: 400));
+    quillLook();
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+
+  Map<String, Object?> entry(String label) => quillSeen().firstWhere(
+    (Map<String, Object?> e) => e['label'] == label,
+    orElse: () => fail('No $label on screen'),
+  );
+
+  testWidgets('see lists what is on screen with roles and states', (WidgetTester tester) async {
+    await open(tester);
+    expect(entry('Counter')['role'], 'heading');
+    expect(entry('Count: 0')['role'], 'text');
+    expect(entry('Add one'), containsPair('role', 'button'));
+    expect(entry('Add one'), containsPair('tap', true));
+    expect(entry('Locked'), containsPair('disabled', true));
+    expect(entry('Name')['role'], 'field');
+    expect(entry('Loud'), containsPair('checked', false));
+    // It is JSON an agent can read.
+    expect(jsonDecode(quillSee()), isA<List<Object?>>());
+  });
+
+  testWidgets('tap presses a control by its name, whole or in part', (WidgetTester tester) async {
+    await open(tester);
+    expect(jsonDecode(quillTap('Add one')), containsPair('ok', true));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(count.peek(), 1);
+    expect(jsonDecode(quillTap('Add')), containsPair('ok', true));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(count.peek(), 2);
+    expect(entry('Count: 2')['role'], 'text');
+
+    quillTap('Loud');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(loud.peek(), true);
+  });
+
+  testWidgets('a name that is not on screen is a problem, not an error', (WidgetTester tester) async {
+    await open(tester);
+    final answer = jsonDecode(quillTap('Delete everything'))! as Map<String, Object?>;
+    expect(answer['ok'], false);
+    expect(answer['problem'], contains('Delete everything'));
+    // A disabled button cannot be pressed either.
+    expect(jsonDecode(quillTap('Locked')), containsPair('ok', false));
+  });
+
+  testWidgets('enter types into a field', (WidgetTester tester) async {
+    await open(tester);
+    expect(jsonDecode(quillEnter('Name', 'Kestrel')), containsPair('ok', true));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(name.peek(), 'Kestrel');
+  });
+
+  testWidgets('where, go and back follow the screens', (WidgetTester tester) async {
+    await open(tester);
+    expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
+    quillGo('/other');
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Nothing here'), findsOneWidget);
+    expect(jsonDecode(quillWhere()), {'path': '/other', 'canGoBack': true});
+    // The screen underneath is no longer listed.
+    expect(quillSeen().any((Map<String, Object?> e) => e['label'] == 'Add one'), false);
+    quillBack();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
+  });
+}

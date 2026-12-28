@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
@@ -11,6 +13,9 @@ import '../core/storage.dart';
 import 'components.dart' as fc;
 import 'device_permissions.dart';
 import 'device_store.dart';
+// Imported so the inspector's functions are in every app that runs.
+// ignore: unused_import
+import 'quill.dart';
 import 'strings.dart';
 import 'style.dart';
 import 'tokens.dart';
@@ -1512,4 +1517,26 @@ class _ToastState extends State<_Toast> with SingleTickerProviderStateMixin {
       ),
     );
   }
+}
+
+/// For Quill, the inspector: the path of the screen on top, as JSON.
+String quillWhere() {
+  String? top;
+  _appNavigator.currentState?.popUntil((Route<Object?> route) {
+    top = route.settings.name;
+    return true;
+  });
+  return jsonEncode(<String, Object?>{'path': top, 'canGoBack': _appNavigator.currentState?.canPop() ?? false});
+}
+
+/// For Quill: opens the screen at [path], as a link to it would.
+String quillGo(String path) {
+  _appNavigator.currentState?.pushNamed(path);
+  return quillWhere();
+}
+
+/// For Quill: goes back one screen, or closes what is on top.
+String quillBack() {
+  _appNavigator.currentState?.maybePop();
+  return jsonEncode(true);
 }
