@@ -78,6 +78,10 @@ final _Vault _secrets = _Vault();
 /// The store saved state is kept in.
 Store get activeStore => _plain.store;
 
+/// For Quill, the inspector: every saved state and secret the app has made
+/// so far. Not part of the public API.
+List<Stored<Object?>> savedForQuill() => <Stored<Object?>>[..._plain.cells.values, ..._secrets.cells.values];
+
 /// The store secrets are kept in.
 Store get activeSecretStore => _secrets.store;
 

@@ -19,4 +19,4 @@ export 'src/core/permission.dart';
 export 'src/core/route_pattern.dart';
 export 'src/core/scope.dart';
 export 'src/core/shape.dart';
-export 'src/core/storage.dart';
+export 'src/core/storage.dart' hide savedForQuill;

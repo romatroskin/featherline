@@ -46,6 +46,7 @@ class QuillCall {
   void done(int answered) {
     status = answered;
     took = DateTime.now().difference(started);
+    _callsChanged();
   }
 
   /// Notes the failure. A status noted before it, when the server answered
@@ -53,6 +54,7 @@ class QuillCall {
   void failed(Object problem) {
     error = _short('$problem', 300);
     took = DateTime.now().difference(started);
+    _callsChanged();
   }
 
   Map<String, Object?> _json() => <String, Object?>{
@@ -66,6 +68,18 @@ class QuillCall {
   };
 }
 
+/// Changes whenever a call is noted, answered or forgotten, so that Quill's
+/// panel inside the app follows the list.
+final Cell<int> quillCallsChanged = Cell<int>(0);
+
+void _callsChanged() => quillCallsChanged.set(quillCallsChanged.peek() + 1);
+
+/// The calls noted so far, oldest first.
+List<QuillCall> get quillCallList => List<QuillCall>.unmodifiable(_calls);
+
+/// Whether a name says its value is not for showing: a token, a password.
+bool quillIsPrivate(String name) => RegExp('password|passcode|secret|token(?!s)', caseSensitive: false).hasMatch(name);
+
 /// The most calls remembered.
 const int _callLimit = 50;
 final List<QuillCall> _calls = <QuillCall>[];
@@ -78,6 +92,7 @@ QuillCall quillNoteCall(String method, String url) {
   if (_calls.length > _callLimit) {
     _calls.removeAt(0);
   }
+  _callsChanged();
   return call;
 }
 
@@ -87,6 +102,7 @@ String quillCalls() => jsonEncode(<Object?>[for (final QuillCall call in _calls)
 /// Forgets the calls noted so far.
 String quillClearCalls() {
   _calls.clear();
+  _callsChanged();
   return '[]';
 }
 

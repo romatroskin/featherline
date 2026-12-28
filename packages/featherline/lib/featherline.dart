@@ -30,7 +30,7 @@ export 'src/ui/pickers.dart';
 export 'src/ui/range.dart';
 export 'src/ui/segments.dart';
 // The inspector's functions are reached by the tool, not by apps.
-export 'src/ui/screen.dart' hide quillBack, quillGo, quillWhere;
+export 'src/ui/screen.dart' hide quillBack, quillGo, quillOpenPanel, quillWhere;
 export 'src/ui/strings.dart';
 export 'src/ui/style.dart';
 export 'src/ui/tokens.dart';
