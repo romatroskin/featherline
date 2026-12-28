@@ -1,0 +1,27 @@
+name: featherline_push_onesignal
+description: Push notifications for Featherline through OneSignal. Connects push to the device on iOS and Android, so a tap opens the right screen.
+version: 0.1.0
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_push_onesignal
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - push
+  - notifications
+  - onesignal
+  - framework
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.4.4
+  onesignal_flutter: ^5.9.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
