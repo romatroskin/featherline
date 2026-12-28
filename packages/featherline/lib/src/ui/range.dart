@@ -155,7 +155,8 @@ class _Track extends StatefulWidget {
 }
 
 class _TrackState extends State<_Track> {
-  static const double _knob = 24;
+  static const double _knob = 26;
+  static const double _track = 6;
   bool _focused = false;
   bool _held = false;
 
@@ -212,17 +213,17 @@ class _TrackState extends State<_Track> {
                 alignment: Alignment.centerLeft,
                 children: <Widget>[
                   Container(
-                    height: 4,
+                    height: _track,
                     margin: const EdgeInsets.symmetric(horizontal: _knob / 2),
-                    decoration: BoxDecoration(color: tokens.border, borderRadius: BorderRadius.circular(2)),
+                    decoration: BoxDecoration(color: tokens.border, borderRadius: BorderRadius.circular(_track / 2)),
                   ),
                   // The filled part runs from the start of the track to the knob.
                   Positioned(
                     left: widget.mirrored ? left + _knob / 2 : _knob / 2,
                     width: widget.mirrored ? width - _knob - left : left,
                     child: Container(
-                      height: 4,
-                      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(2)),
+                      height: _track,
+                      decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(_track / 2)),
                     ),
                   ),
                   AnimatedPositioned(
@@ -231,10 +232,13 @@ class _TrackState extends State<_Track> {
                     child: Container(
                       width: _knob,
                       height: _knob,
+                      // A filled knob, like the filled buttons and segments around
+                      // it, with a ring in the page's colour so it stands off the
+                      // track. The ring darkens with the keyboard on it.
                       decoration: BoxDecoration(
-                        color: tokens.background,
+                        color: ink,
                         shape: BoxShape.circle,
-                        border: Border.all(color: _focused ? tokens.text : ink, width: _focused || _held ? 3 : 2),
+                        border: Border.all(color: _focused ? tokens.text : tokens.background, width: _held ? 2 : 3),
                       ),
                     ),
                   ),
@@ -313,12 +317,21 @@ class Stepper extends StatelessWidget {
           child: fl.Row(
             children: <Widget>[
               Expanded(child: Text(label)),
-              _StepButton(sign: '\u2212', onTap: canLower ? lower : null, tokens: tokens),
-              ConstrainedBox(
-                constraints: const BoxConstraints(minWidth: 48),
-                child: Center(child: Text(formatNumber(current))),
+              // One soft shape holding both buttons and the number, like a field.
+              DecoratedBox(
+                decoration: BoxDecoration(color: tokens.surface, borderRadius: BorderRadius.circular(tokens.radius)),
+                child: fl.Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    _StepButton(sign: '\u2212', onTap: canLower ? lower : null, tokens: tokens),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 40),
+                      child: Center(child: Text(formatNumber(current), color: enabled ? null : tokens.muted)),
+                    ),
+                    _StepButton(sign: '+', onTap: canRaise ? raise : null, tokens: tokens),
+                  ],
+                ),
               ),
-              _StepButton(sign: '+', onTap: canRaise ? raise : null, tokens: tokens),
             ],
           ),
         ),
@@ -341,22 +354,15 @@ class _StepButton extends StatelessWidget {
       builder: (BuildContext context, Press press) => SizedBox(
         width: 48,
         height: 48,
-        child: Center(
-          child: AnimatedContainer(
-            duration: _motion(context),
-            width: 36,
-            height: 36,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: press.pressed ? tokens.border : tokens.surface,
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: press.focused ? tokens.text : (!press.enabled ? tokens.border : tokens.muted),
-                width: press.focused ? 3 : 2,
-              ),
-            ),
-            child: Text(sign, color: !press.enabled ? tokens.muted : tokens.text),
+        child: AnimatedContainer(
+          duration: _motion(context),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: press.pressed ? tokens.border : tokens.surface,
+            borderRadius: BorderRadius.circular(tokens.radius),
+            border: Border.all(color: press.focused ? tokens.text : tokens.surface, width: 2),
           ),
+          child: Text(sign, kind: TextKind.heading, color: !press.enabled ? tokens.muted : tokens.text),
         ),
       ),
     );

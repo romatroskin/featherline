@@ -188,7 +188,10 @@ final Screen0 tableScreen = screen(
 );
 
 Widget tableView() => Page(title: 'Table', fullWidth: true, [
-  Switch(tableEmpty(), label: 'Show it empty', onChanged: tableEmpty.set),
+  Row([
+    const Text('Show it empty'),
+    Switch(tableEmpty(), label: 'Show it empty', onChanged: tableEmpty.set),
+  ]),
   DataTable<Roast>(
     tableEmpty() ? const [] : roasts,
     label: 'Roasts',

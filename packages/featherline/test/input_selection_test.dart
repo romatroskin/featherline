@@ -122,6 +122,42 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
   });
 
+  testWidgets('on an iPhone with its own menu, a second long press elsewhere does not throw', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.platformDispatcher.supportsShowingSystemContextMenu = true;
+    addTearDown(tester.platformDispatcher.resetSupportsShowingSystemContextMenu);
+    await open(tester);
+    await pressFirstWord(tester);
+    expect(tester.takeException(), isNull);
+    // The system's menu is still open when the next press asks for it in
+    // another place.
+    await tester.longPressAt(tester.getTopLeft(find.byType(EditableText)) + const Offset(110, 8));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
+  testWidgets('on an iPhone with its own menu, a double tap while the menu is open does not throw', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    tester.platformDispatcher.supportsShowingSystemContextMenu = true;
+    addTearDown(tester.platformDispatcher.resetSupportsShowingSystemContextMenu);
+    await open(tester);
+    await pressFirstWord(tester);
+    // A double tap selects another word and asks for the menu in the same
+    // frame, while the first menu is still open.
+    final Offset there = tester.getTopLeft(find.byType(EditableText)) + const Offset(110, 8);
+    await tester.tapAt(there);
+    await tester.pump(const Duration(milliseconds: 50));
+    await tester.tapAt(there);
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('with a mouse there are no handles', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
     await open(tester);

@@ -1323,6 +1323,9 @@ Future<T?> drawer<T>(Widget Function() content) => _overlay<T>(
 
 OverlayEntry? _toastEntry;
 
+/// Takes the toast on screen away.
+VoidCallback? _dismissToast;
+
 /// Shows [text] for a few seconds at the bottom of the screen, over whatever
 /// is there, without stopping the user: "Saved", "Copied", "Moved to the
 /// archive".
@@ -1344,17 +1347,21 @@ void toast(String text, {String? action, VoidCallback? onAction, Duration durati
   if (overlay == null) {
     return;
   }
-  if (_toastEntry?.mounted ?? false) {
-    _toastEntry!.remove();
-  }
+  // Through the same door the toast itself leaves by, so it is taken away
+  // once: a toast shown from the button of another used to be removed twice.
+  _dismissToast?.call();
   late final OverlayEntry entry;
+  var removed = false;
   void gone() {
+    if (removed) {
+      return;
+    }
+    removed = true;
     if (identical(_toastEntry, entry)) {
       _toastEntry = null;
+      _dismissToast = null;
     }
-    if (entry.mounted) {
-      entry.remove();
-    }
+    entry.remove();
   }
 
   entry = OverlayEntry(
@@ -1362,6 +1369,7 @@ void toast(String text, {String? action, VoidCallback? onAction, Duration durati
         _Toast(text: text, action: action, onAction: onAction, hold: duration, onGone: gone),
   );
   _toastEntry = entry;
+  _dismissToast = gone;
   overlay.insert(entry);
 }
 
