@@ -8,6 +8,7 @@ The platform folder is not in the repository. Make it once, then run:
 ```sh
 cd packages/featherline_push_apple/example
 flutter create . --platforms ios --org dev.puffpuff --project-name push_apple_example
+git restore analysis_options.yaml      # flutter create replaces it
 flutter run
 ```
 

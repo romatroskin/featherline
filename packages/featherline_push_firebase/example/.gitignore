@@ -1,0 +1,9 @@
+# Made by `flutter create` and `flutterfire configure`; see the README.
+# They hold your Firebase project's settings, so they stay out of git.
+/ios/
+/android/
+/.metadata
+/build/
+/.dart_tool/
+/lib/firebase_options.dart
+/firebase.json
