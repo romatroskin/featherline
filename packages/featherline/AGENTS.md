@@ -464,6 +464,19 @@ does nothing while an earlier try is still running, so settle before it.
 If the stand-in should agree with what was written to it (a count, a
 flag), make it remember, and clear that between tests.
 
+### Push notifications
+
+```dart
+await usePush(FirebaseCarrier());                 // main, once; other carriers plug in the same way
+final bool on = await push.enable();              // asks the user, registers the device
+effect(() { final t = push.token(); if (t != null && session.isOpen) saveDevice(t); });
+effect(() { final m = push.last(); if (m != null) toast(m.title ?? ''); });   // one that arrived while open
+```
+
+A push whose data has `open` opens that screen on a tap. In a test,
+`final service = MemoryPush(); await usePush(service);` then
+`service.deliver(...)` and `service.tap(...)` play the server and the user.
+
 ## Components at a glance
 
 `Page(title:, [...])`, `Column`, `Row`, `Grid`, `Box`, `Text(kind:)`,
