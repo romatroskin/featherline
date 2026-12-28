@@ -15,7 +15,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show EditableText, Size;
+import 'package:flutter/widgets.dart' show EditableText, Scrollable, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A screen size to check, in logical pixels.
