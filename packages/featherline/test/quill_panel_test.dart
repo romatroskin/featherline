@@ -1,5 +1,4 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show Offset;
 import 'package:flutter_test/flutter_test.dart';
 
 final server = api('https://example.test');

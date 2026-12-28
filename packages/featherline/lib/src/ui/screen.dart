@@ -1040,6 +1040,8 @@ class _AppState extends State<App> {
       return true;
     }());
     _runningApp = this;
+    // A panel left open by an app that is gone is not open over this one.
+    _quillOpen = false;
     final bool onDevice = WidgetsBinding.instance is WidgetsFlutterBinding;
     final PermissionGate? permissions = widget.permissions ?? (onDevice ? const DevicePermissions() : null);
     if (permissions != null) {
