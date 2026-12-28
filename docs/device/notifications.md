@@ -21,5 +21,5 @@ useNotifier(system);
 system.tap('todo-1');   // as if the user tapped it
 ```
 
-These are notifications the app schedules itself. Push is not part of this
-version.
+These are notifications the app schedules itself. A message a server
+sends to the device is a [push](push-notifications.md).

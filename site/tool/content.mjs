@@ -49,7 +49,7 @@ const order = {
     'motion',
     'reaching-raw-flutter',
   ],
-  device: ['shapes-json-without-writing-it-twice', 'talking-to-a-server', 'working-offline', 'permissions', 'notifications'],
+  device: ['shapes-json-without-writing-it-twice', 'talking-to-a-server', 'working-offline', 'permissions', 'notifications', 'push-notifications'],
   languages: ['languages', 'dates-numbers-and-money'],
   check: ['testing', 'examples-and-the-check-tool', 'quill', 'accessibility'],
   project: ['faq', 'known-gaps'],
