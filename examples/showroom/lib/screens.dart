@@ -1,11 +1,25 @@
 import 'package:featherline/featherline.dart';
 
+import 'basics.dart';
+import 'forms.dart';
+import 'layouts.dart';
+import 'looks.dart';
+
 // A coffee roastery's back room: one screen for each component that needs
 // a look on a device. Every text is written in place, since this app has
 // one language and exists to be looked at.
 
 final List<Screen> allScreens = [
   home,
+  textScreen,
+  rowsScreen,
+  listsScreen,
+  fieldsScreen,
+  choosingScreen,
+  layoutScreen,
+  picturesScreen,
+  questionsScreen,
+  looksScreen,
   rangeScreen,
   datesScreen,
   tableScreen,
@@ -19,6 +33,43 @@ final List<Screen> allScreens = [
 final Screen0 home = screen('/', homeView, examples: [example('list')]);
 
 Widget homeView() => Page(title: 'Showroom', [
+  Tile('Text and buttons', subtitle: 'Text, Button', onTap: textScreen.go()),
+  Tile(
+    'Rows, checks and switches',
+    subtitle: 'Tile, Check, Switch',
+    onTap: rowsScreen.go(),
+  ),
+  Tile(
+    'Lists and their states',
+    subtitle: 'ListOf, Message, Spinner',
+    onTap: listsScreen.go(),
+  ),
+  Tile('Text fields', subtitle: 'Input', onTap: fieldsScreen.go()),
+  Tile(
+    'Choosing',
+    subtitle: 'Choose, Select, DateInput, TimeInput',
+    onTap: choosingScreen.go(),
+  ),
+  Tile(
+    'Layout',
+    subtitle: 'Row, Column, Grid, Box, Adaptive',
+    onTap: layoutScreen.go(),
+  ),
+  Tile(
+    'Pictures and icons',
+    subtitle: 'Pager, Image, Icon',
+    onTap: picturesScreen.go(),
+  ),
+  Tile(
+    'Questions and sheets',
+    subtitle: 'confirm, alert, sheet',
+    onTap: questionsScreen.go(),
+  ),
+  Tile(
+    'Styles and your own components',
+    subtitle: 'Style, Component, Pressable',
+    onTap: looksScreen.go(),
+  ),
   Tile(
     'Sliders and steppers',
     subtitle: 'Slider, Stepper',

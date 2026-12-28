@@ -1,8 +1,10 @@
 # Showroom
 
-One screen for each component that needs a look on a device: sliders and
-steppers, the date range and date-time inputs, a table, toast and drawer,
-segments, and Markdown text that can be selected and copied.
+One screen for each kind of component, to look at on a device: text and
+buttons, rows, lists and their states, text fields, every way to choose a
+value, layout, pictures and carousels, questions and sheets, styles and a
+component made from scratch, sliders and steppers, dates, a table, toast
+and drawer, segments, and Markdown text that can be selected and copied.
 
 The platform folders are not in the repository. Make them once, then run:
 
