@@ -12,6 +12,7 @@ workspace:
   - packages/featherline_plume
   - examples/todo
   - examples/triage
+  - examples/showroom
   - examples/compare/featherline
   - examples/compare/classic
   - examples/compare/migrated

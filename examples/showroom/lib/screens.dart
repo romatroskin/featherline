@@ -1,0 +1,368 @@
+import 'package:featherline/featherline.dart';
+
+// A coffee roastery's back room: one screen for each component that needs
+// a look on a device. Every text is written in place, since this app has
+// one language and exists to be looked at.
+
+final List<Screen> allScreens = [
+  home,
+  rangeScreen,
+  datesScreen,
+  tableScreen,
+  overlaysScreen,
+  segmentsScreen,
+  markdownScreen,
+];
+
+// --- Home -----------------------------------------------------------------
+
+final Screen0 home = screen('/', homeView, examples: [example('list')]);
+
+Widget homeView() => Page(title: 'Showroom', [
+  Tile(
+    'Sliders and steppers',
+    subtitle: 'Slider, Stepper',
+    onTap: rangeScreen.go(),
+  ),
+  Tile(
+    'Dates',
+    subtitle: 'DateRangeInput, DateTimeInput',
+    onTap: datesScreen.go(),
+  ),
+  Tile('Table', subtitle: 'DataTable with sorting', onTap: tableScreen.go()),
+  Tile(
+    'Toast and drawer',
+    subtitle: 'toast, drawer',
+    onTap: overlaysScreen.go(),
+  ),
+  Tile('Segments', subtitle: 'Segments', onTap: segmentsScreen.go()),
+  Tile(
+    'Markdown',
+    subtitle: 'Select and copy text',
+    onTap: markdownScreen.go(),
+  ),
+]);
+
+// --- Sliders and steppers -------------------------------------------------
+
+final Cell<double> roastLevel = state(0.4);
+final Cell<double> dropTemperature = state(205);
+final Cell<int> bags = state(2);
+
+final Screen0 rangeScreen = screen(
+  '/range',
+  rangeView,
+  examples: [
+    example('as it starts'),
+    example('at the ends', [
+      roastLevel.withValue(1),
+      dropTemperature.withValue(180),
+      bags.withValue(12),
+    ]),
+  ],
+);
+
+Widget rangeView() => Page(title: 'Sliders and steppers', [
+  Slider(roastLevel, label: 'Roast level'),
+  Slider(
+    dropTemperature,
+    label: 'Drop temperature',
+    min: 180,
+    max: 230,
+    step: 5,
+    format: (double degrees) => '${degrees.round()} °C',
+  ),
+  Stepper(bags, label: 'Bags', min: 1, max: 12),
+  Text(
+    '${bags()} bags, dropped at ${dropTemperature().round()} °C',
+    kind: .caption,
+  ),
+  Slider(_off, label: 'Switched off', enabled: false),
+]);
+
+final Cell<double> _off = state(0.25);
+
+// --- Dates ----------------------------------------------------------------
+
+final Cell<DateRange?> harvest = state<DateRange?>(null);
+final Cell<DateTime?> pickup = state<DateTime?>(null);
+
+final Screen0 datesScreen = screen(
+  '/dates',
+  datesView,
+  examples: [
+    example('empty'),
+    example('chosen', [
+      harvest.withValue(
+        DateRange(DateTime(2027, 1, 11), DateTime(2027, 1, 24)),
+      ),
+      pickup.withValue(DateTime(2027, 2, 3, 9, 30)),
+    ]),
+  ],
+);
+
+Widget datesView() => Page(title: 'Dates', [
+  DateRangeInput(
+    harvest,
+    label: 'Harvest window',
+    hint: 'First and last day',
+    clearable: true,
+  ),
+  DateTimeInput(
+    pickup,
+    label: 'Pickup',
+    hint: 'Day and time',
+    step: 15,
+    clearable: true,
+  ),
+  if (harvest() case final DateRange range)
+    Text('Harvest: ${formatDateRange(range)}', kind: .caption),
+  if (pickup() case final DateTime moment)
+    Text('Pickup: ${formatDateTime(moment)}', kind: .caption),
+]);
+
+// --- Table ----------------------------------------------------------------
+
+class const Roast(
+  final String name,
+  final String origin,
+  final String process,
+  final int kilos,
+  final double price,
+  final DateTime roasted,
+);
+
+final List<Roast> roasts = [
+  Roast(
+    'Morning Wing',
+    'Chiapas, Mexico',
+    'Washed',
+    120,
+    18.5,
+    DateTime(2026, 12, 21),
+  ),
+  Roast(
+    'Slow Drift',
+    'Huila, Colombia',
+    'Honey',
+    64,
+    22,
+    DateTime(2026, 12, 18),
+  ),
+  Roast(
+    'Night Heron',
+    'Sidama, Ethiopia',
+    'Natural',
+    38,
+    26.75,
+    DateTime(2026, 12, 23),
+  ),
+  Roast(
+    'Plain Brown Bag',
+    'Minas Gerais, Brazil',
+    'Natural',
+    310,
+    14,
+    DateTime(2026, 12, 9),
+  ),
+  Roast('Kestrel', 'Nyeri, Kenya', 'Washed', 22, 31, DateTime(2026, 12, 26)),
+  Roast(
+    'Understory',
+    'Oaxaca, Mexico',
+    'Washed',
+    96,
+    19.25,
+    DateTime(2026, 12, 15),
+  ),
+];
+
+final Cell<bool> tableEmpty = state(false);
+
+final Screen0 tableScreen = screen(
+  '/table',
+  tableView,
+  examples: [
+    example('six roasts'),
+    example('none', [tableEmpty.withValue(true)]),
+  ],
+);
+
+Widget tableView() => Page(title: 'Table', fullWidth: true, [
+  Switch(tableEmpty(), label: 'Show it empty', onChanged: tableEmpty.set),
+  DataTable<Roast>(
+    tableEmpty() ? const [] : roasts,
+    label: 'Roasts',
+    columns: [
+      DataColumn(
+        'Roast',
+        (Roast roast) => Text(roast.name),
+        sortBy: (Roast roast) => roast.name,
+      ),
+      DataColumn(
+        'Origin',
+        (Roast roast) => Text(roast.origin),
+        sortBy: (Roast roast) => roast.origin,
+      ),
+      DataColumn('Process', (Roast roast) => Text(roast.process)),
+      DataColumn(
+        'Roasted',
+        (Roast roast) => Text(formatDate(roast.roasted)),
+        sortBy: (Roast roast) => roast.roasted,
+      ),
+      DataColumn(
+        'Kilos',
+        (Roast roast) => Text(formatNumber(roast.kilos)),
+        end: true,
+        sortBy: (Roast roast) => roast.kilos,
+      ),
+      DataColumn(
+        'Per kilo',
+        (Roast roast) => Text(formatMoney(roast.price, 'USD')),
+        end: true,
+        sortBy: (Roast roast) => roast.price,
+      ),
+    ],
+    onTap: (Roast roast) => toast('${roast.name}: ${roast.kilos} kg left'),
+    empty: 'Nothing roasted yet',
+  ),
+]);
+
+// --- Toast and drawer -----------------------------------------------------
+
+final Cell<String> place = state('Roasts');
+
+final Screen0 overlaysScreen = screen(
+  '/overlays',
+  overlaysView,
+  examples: [
+    example('closed'),
+    example('drawer open')
+        .then([.tap('Open the drawer'), .see('Green coffee')]),
+  ],
+);
+
+Widget overlaysView() => Page(title: 'Toast and drawer', [
+  Text('Now showing: ${place()}'),
+  Button('Open the drawer', onTap: () => drawer<void>(placesMenu)),
+  Button('Show a toast', kind: .secondary, onTap: () => toast('Batch saved')),
+  Button(
+    'Toast with Undo',
+    kind: .secondary,
+    onTap: () => toast(
+      'Batch archived',
+      action: 'Undo',
+      onAction: () => toast('Batch restored'),
+    ),
+  ),
+  Button(
+    'A long toast',
+    kind: .secondary,
+    onTap: () => toast(
+      'The roast log was copied to the clipboard, with all 38 batches from this week',
+    ),
+  ),
+]);
+
+Widget placesMenu() => Column([
+  const Text('Back room', kind: .heading),
+  for (final String name in const [
+    'Roasts',
+    'Green coffee',
+    'Orders',
+    'Cupping notes',
+  ])
+    Tile(
+      name,
+      selected: place() == name,
+      onTap: () {
+        place.set(name);
+        close();
+      },
+    ),
+]);
+
+// --- Segments -------------------------------------------------------------
+
+enum Period { day, week, month }
+
+final Cell<Period> period = state(Period.week);
+
+final Screen0 segmentsScreen = screen(
+  '/segments',
+  segmentsView,
+  examples: [
+    example('week'),
+    example('month', [period.withValue(Period.month)]),
+  ],
+);
+
+Widget segmentsView() => Page(title: 'Segments', [
+  Segments(
+    period,
+    label: 'Period',
+    options: const {
+      Period.day: 'Day',
+      Period.week: 'Week',
+      Period.month: 'Month',
+    },
+  ),
+  Text(switch (period()) {
+    Period.day => '4 batches today',
+    Period.week => '38 batches this week',
+    Period.month => '151 batches this month',
+  }),
+  Segments(
+    _locked,
+    label: 'Switched off',
+    options: {0: 'Light', 1: 'Medium', 2: 'Dark'},
+    enabled: false,
+  ),
+]);
+
+final Cell<int> _locked = state(1);
+
+// --- Markdown -------------------------------------------------------------
+
+const String cuppingNotes = '''
+## Night Heron, batch 12
+
+Dropped at **208 °C** after 9:40. First crack came *early*, so the
+development time ran a little long.
+
+- Blueberry and dark chocolate up front
+- A dry, tea-like finish
+- [x] Rested four days
+- [ ] Cup again on Friday
+
+> Try a slower start next time. The beans were still cold from the
+> store room.
+
+Long-press a word to select it, then drag the handles across the
+paragraphs. The menu has Copy and Select all. The link still opens on a
+tap: [roast log](https://featherline.puffpuff.dev).
+
+```
+charge 195 °C · turn 1:10 · first crack 7:55 · drop 9:40
+```
+
+| Cup | Score |
+|---|--:|
+| Aroma | 8.5 |
+| Body | 7.75 |
+''';
+
+final Cell<String> pasted = state('');
+
+final Screen0 markdownScreen = screen(
+  '/markdown',
+  markdownView,
+  examples: [example('notes')],
+);
+
+Widget markdownView() => Page(title: 'Markdown', [
+  Markdown(
+    cuppingNotes,
+    onLink: (String address) => toast('Would open $address'),
+  ),
+  Input(pasted, label: 'Paste here', hint: 'To see what was copied'),
+]);
