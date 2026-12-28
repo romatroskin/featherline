@@ -91,6 +91,7 @@ numbers do and do not show.
 |---|---|---|
 | [Add starring to a GitHub client](docs/agent-runs/star.md) | 4 min 7 s | merged with no hand edits |
 | [Move an app from Riverpod, dio and go_router](docs/agent-runs/migrate.md) | 3 min 35 s | tests and check passed on the first run |
+| [Add search to a screen and try it in the running app](docs/agent-runs/quill.md) | not timed | all five points shown through Quill, with nobody watching |
 
 Each was a fresh agent with the guide and no other knowledge of the
 project. The write-ups include what went wrong.

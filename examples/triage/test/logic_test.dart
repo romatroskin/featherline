@@ -225,6 +225,84 @@ void main() {
     });
   });
 
+  group('searching the issues of a repository', () {
+    const featherline = RepoRef('puffpuff', 'featherline');
+
+    List<int> found(RepoIssues issues) => [
+      for (final i in issues.list.data!)
+        if (issues.matches(i)) i.number,
+    ];
+
+    test('only titles that contain the text are left, whatever the capitals', () async {
+      await signIn();
+      final issues = RepoIssues(featherline);
+      show(() => issues.list());
+      await settle();
+      expect(found(issues), [128, 127, 126, 121]);
+      issues.search.set('  DATE ');
+      expect(found(issues), [127]);
+      issues.search.set('');
+      expect(found(issues), [128, 127, 126, 121]);
+      issues.dispose();
+    });
+
+    test('the text and the chosen filter both narrow the list', () async {
+      await signIn();
+      final issues = RepoIssues(featherline);
+      show(() => issues.list());
+      issues.search.set('in');
+      await settle();
+      expect(found(issues), [128]);
+      issues.filter.set(IssueFilter.closed);
+      await settle();
+      expect(issues.search(), 'in');
+      expect(found(issues), [119]);
+      issues.dispose();
+    });
+
+    test('a search that finds nothing is told from a repository without issues', () async {
+      await signIn();
+      final issues = RepoIssues(featherline);
+      show(() => issues.list());
+      await settle();
+      expect(issues.nothingFound, false);
+      issues.search.set('zebra');
+      expect(issues.nothingFound, true);
+      // Only spaces is not a search.
+      issues.search.set('  ');
+      expect(issues.nothingFound, false);
+      // Without issues there is nothing to search, so the usual words stay.
+      issues.search.set('zebra');
+      issues.list.mutate((all) => const <Issue>[]);
+      expect(issues.nothingFound, false);
+      issues.dispose();
+    });
+  });
+
+  test('when no loaded title matches, older issues can still be searched', () async {
+    await signIn();
+    final all = sampleIssuesJson.where((i) => i['state'] == 'open').toList();
+    final paged = stub({
+      'GET /repos/:owner/:repo/issues': (call) => call.query('page') == '2'
+          ? all.sublist(2)
+          : Reply(200, all.sublist(0, 2), const {'link': '<https://api.github.com/repos/puffpuff/featherline/issues?page=2>; rel="next"'}),
+    });
+    api.github.use(paged.answer);
+    final issues = RepoIssues(const RepoRef('puffpuff', 'featherline'));
+    show(() => issues.list());
+    await settle();
+    expect(issues.canSearchOlder, false);
+    issues.search.set('outbox');
+    expect(issues.nothingFound, true);
+    expect(issues.canSearchOlder, true);
+    await issues.list.loadMore();
+    expect(issues.nothingFound, false);
+    issues.search.set('zebra');
+    expect(issues.nothingFound, true);
+    expect(issues.canSearchOlder, false);
+    issues.dispose();
+  });
+
   group('a star', () {
     const featherline = RepoRef('puffpuff', 'featherline');
     const plume = RepoRef('puffpuff', 'plume');
