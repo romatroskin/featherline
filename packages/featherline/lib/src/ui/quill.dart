@@ -49,6 +49,7 @@ List<Map<String, Object?>> quillSeen() {
       'role': _role(data),
       if (label.isNotEmpty) 'label': label,
       if (value.isNotEmpty) 'value': value,
+      if (data.hint.trim().isNotEmpty) 'hint': data.hint.trim(),
       if (flags.isChecked != CheckedState.none) 'checked': flags.isChecked == CheckedState.isTrue,
       if (flags.isToggled != Tristate.none) 'on': flags.isToggled == Tristate.isTrue,
       if (flags.isSelected == Tristate.isTrue) 'selected': true,

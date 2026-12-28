@@ -22,20 +22,32 @@ flutter test test/pictures_test.dart # a picture of every example, in build/pict
 dart run featherline_check:map       # in an app you have not seen: its screens, state and server calls
 ```
 
-With the app running (`flutter run --vmservice-out-file=.dart_tool/quill_uri`),
-Quill tells you what is in it and lets you try it:
+To try what you built in the running app, start it so that you can reach
+it and reload it without a keyboard:
+
+```sh
+flutter run --vmservice-out-file=.dart_tool/quill_uri --pid-file=.dart_tool/flutter.pid   # add -d <id> with several devices
+kill -USR1 $(cat .dart_tool/flutter.pid)   # hot reload after an edit; -USR2 restarts
+```
+
+Read the output of `flutter run` after each reload: if it did not
+compile, the app still runs the old code. Then Quill tells you what is in
+the app and lets you use it:
 
 ```sh
 dart run featherline_check:quill state          # every named state and resource, with its value now
 dart run featherline_check:quill calls          # the server calls it made, with status or error
 dart run featherline_check:quill see            # what is on screen, in reading order
-dart run featherline_check:quill tap "Save"     # press, then see the screen; also enter, go, back
+dart run featherline_check:quill picture        # a PNG of the screen in build/quill, to look at
+dart run featherline_check:quill tap "Save"     # press, and get the screen back; also enter, go, back
 dart run featherline_check:quill set count 5    # set a state to a Dart value; also reload <name>
 ```
 
-Each prints a last line starting with `FEATHERLINE_QUILL`, holding JSON.
-Starting the tool is the slow part: give several commands at once with
-`+` between them, as in `quill tap "Save" + state + calls`.
+Each answer ends with a line starting with `FEATHERLINE_QUILL`, holding
+JSON; `"ok": false` means it could not be done. Starting the tool is the
+slow part: give several commands at once with `+` between them, as in
+`quill enter "Search" "date" + state + calls`. `tap` and `enter` already
+give the screen back. The manual page is `docs/check/quill.md`.
 
 Look at the pictures of a screen you built or changed before you report
 it done. The check proves a screen fits and can be used; only a picture

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.2
+
+* What is kept with `secret(...)` is never given to Quill, the inspector:
+  only whether there is one. `Stored.isSecret` says which state that is.
+* In a debug build, Quill is given values of the app's own types through
+  their shapes, field hints on screen, and the status of a call the
+  server refused.
+
 ## 0.4.1
 
 * A debug build now answers Quill, the inspector in `featherline_check`:

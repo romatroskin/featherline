@@ -129,7 +129,7 @@ class Quill {
       }
     }
     throw QuillProblem(
-      'The app does not hold $ending. Quill needs featherline 0.4.1 or later in the app, in a debug build.',
+      'The app does not hold $ending. Quill needs featherline 0.4.2 or later in the app, in a debug build.',
     );
   }
 
@@ -202,6 +202,20 @@ class Quill {
 
   /// The VM's handle on each thing the last listing found, by name.
   final Map<String, String> _handles = <String, String>{};
+
+  /// A name that says the value is not for showing. The app itself hides
+  /// what it keeps with `secret`; this covers the state around it, such as
+  /// the field a token is typed into.
+  static final RegExp _private = RegExp(r'password|passcode|secret|token(?!s)', caseSensitive: false);
+
+  /// [described] with its value left out when [name] says it is private.
+  static Map<String, Object?> _guarded(String name, Map<String, Object?> described) {
+    final Object? value = described['value'];
+    if (!_private.hasMatch(name) || value is! String || value.isEmpty) {
+      return described;
+    }
+    return <String, Object?>{...described, 'value': '(hidden)', 'hidden': true};
+  }
 
   /// Describes many things with one question to the app.
   Future<List<Object?>> _describeAll(List<String> instances) async {
@@ -284,7 +298,7 @@ class Quill {
     for (var i = 0; i < listed.length; i++) {
       final (String name, Map<String, Object?> where, String instance) = listed[i];
       if (described[i] case final Map<String, Object?> known) {
-        things[name] = <String, Object?>{...known, ...where};
+        things[name] = <String, Object?>{..._guarded(name, known), ...where};
         _handles[name] = instance;
       } else if (where.containsKey('keptBy') || only == null || only.startsWith('$name.')) {
         for (final (String field, String value) in await _fields(instance)) {
@@ -295,7 +309,7 @@ class Quill {
     final List<Object?> describedInside = await _describeAll(<String>[for (final entry in inside) entry.$3]);
     for (var i = 0; i < inside.length; i++) {
       if (describedInside[i] case final Map<String, Object?> known) {
-        things[inside[i].$1] = <String, Object?>{...known, ...inside[i].$2};
+        things[inside[i].$1] = <String, Object?>{..._guarded(inside[i].$1, known), ...inside[i].$2};
         _handles[inside[i].$1] = inside[i].$3;
       }
     }
@@ -322,6 +336,26 @@ class Quill {
     await _evaluate(_screen, 'quillLook()');
     await _settle();
     return _json(_screen, 'quillSee()');
+  }
+
+  /// Saves a picture of the app's screen as a PNG at [path] and says where
+  /// it is, so that whoever asked can look at it.
+  Future<Map<String, Object?>> picture(String path) async {
+    final Response answer;
+    try {
+      answer = await _service.callMethod('_flutter.screenshot');
+    } on RPCError catch (error) {
+      throw QuillProblem('The app could not take a picture of its screen: ${error.details ?? error.message}');
+    }
+    final Object? encoded = answer.json?['screenshot'];
+    if (encoded is! String || encoded.isEmpty) {
+      throw const QuillProblem('The app gave no picture of its screen.');
+    }
+    final List<int> bytes = base64Decode(encoded);
+    final file = File(path);
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(bytes);
+    return <String, Object?>{'picture': file.absolute.path, 'bytes': bytes.length};
   }
 
   /// The path of the screen on top.
@@ -455,6 +489,7 @@ Then, from the app's folder:
   dart run featherline_check:quill calls            the recent server calls
   dart run featherline_check:quill see              what is on screen, in reading order
   dart run featherline_check:quill where            the path of the screen on top
+  dart run featherline_check:quill picture [file]   save a picture of the screen (build/quill/screen.png)
   dart run featherline_check:quill tap "<label>"    press a control, then show the screen
   dart run featherline_check:quill enter "<label>" "<text>"
   dart run featherline_check:quill go <path>        open a screen by its path
@@ -466,8 +501,10 @@ Then, from the app's folder:
 Several at once, which is much faster than starting the tool for each:
   dart run featherline_check:quill tap "Save" + state + calls
 
-Options: --uri <address flutter run printed>   --package <the app's package name>
-The last line printed starts with FEATHERLINE_QUILL and holds the answer as JSON.
+Options: --uri <address flutter run printed>   --package <the app's package name>   --json (only the JSON lines)
+Each answer ends with a line that starts with FEATHERLINE_QUILL and holds it as JSON.
+When a command cannot be done the line holds "ok":false, the commands after it are
+not run, and the exit code is 1.
 ''';
 
 /// Runs one command against the app and returns its answer, ready to be
@@ -486,12 +523,17 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
     case 'where':
       return quill.where();
     case 'tap':
-      return <String, Object?>{'did': await quill.tap(need(1, 'the name of a control')), 'screen': await quill.see()};
-    case 'enter':
       return <String, Object?>{
-        'did': await quill.enter(need(1, 'the name of a field'), need(2, 'the text to type')),
+        'did': _done(await quill.tap(need(1, 'the name of a control'))),
         'screen': await quill.see(),
       };
+    case 'enter':
+      return <String, Object?>{
+        'did': _done(await quill.enter(need(1, 'the name of a field'), need(2, 'the text to type'))),
+        'screen': await quill.see(),
+      };
+    case 'picture':
+      return quill.picture(arguments.length > 1 ? arguments[1] : 'build/quill/screen.png');
     case 'go':
       return <String, Object?>{'where': await quill.go(need(1, 'a path')), 'screen': await quill.see()};
     case 'back':
@@ -508,6 +550,15 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
     default:
       throw QuillProblem('There is no command `${arguments.first}`. Run the command without arguments for help.');
   }
+}
+
+/// What a press or a typing did, or a [QuillProblem] when the app could
+/// not do it: nothing on screen had that name.
+Object? _done(Object? did) {
+  if (did is Map<String, Object?> && did['ok'] == false) {
+    throw QuillProblem('${did['problem'] ?? 'The app could not do that.'}');
+  }
+  return did;
 }
 
 /// Splits what was typed at each `+` into commands, so one start of the

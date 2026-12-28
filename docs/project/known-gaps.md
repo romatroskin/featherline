@@ -8,6 +8,10 @@ What this version does not do. Read it before relying on Featherline for an app.
 * No push notifications or background work.
 * An upload is held in memory while it is sent, and there is no download
   to a file with progress.
+* A list filtered with `where:` down to no rows does not load its next
+  page by itself.
+* Quill does not know when a hot reload failed to compile, and lists
+  state only one level inside your own objects.
 
 ## By design
 

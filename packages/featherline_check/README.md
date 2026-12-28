@@ -49,69 +49,30 @@ BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main
 
 Everything above reads the code or draws screens in a test. Quill
 connects to the app while it runs on a simulator, an emulator or a
-phone, and tells an agent (or you) what is in it: the value of every
-state by name, the calls it made to servers, and what is on screen. It
-can also press, type, set a value and open a screen, so an agent can try
-what it built and see what happened without a person looking.
-
-Start the app so Quill can find it, then ask from the app's folder:
+phone, and tells an agent (or you) what is in it. It can also press,
+type, set a value, open a screen and save a picture, so an agent can try
+what it built without a person looking.
 
 ```sh
-flutter run --vmservice-out-file=.dart_tool/quill_uri
+flutter run --vmservice-out-file=.dart_tool/quill_uri --pid-file=.dart_tool/flutter.pid
 
-dart run featherline_check:quill state
+dart run featherline_check:quill state                       # every named state and resource, with its value
+dart run featherline_check:quill calls                       # the last 50 server calls
+dart run featherline_check:quill see                         # what is on screen, in reading order
+dart run featherline_check:quill picture                     # a PNG of the screen, in build/quill
+dart run featherline_check:quill tap "Save" + state + calls  # several at once
+dart run featherline_check:quill set period Period.month     # set a state to a Dart value
 ```
 
-```
-FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","in":"package:showroom_example/screens.dart"},"roasts":{"kind":"resource","status":"ready","data":[...]}},"notReadYet":[]}
-```
+Also `where`, `enter`, `go`, `back`, `reload` and `run`; without
+arguments it lists them all. Each answer ends with a line that starts
+with `FEATHERLINE_QUILL` and holds it as JSON, with `"ok": false` and a
+`problem` when it could not be done.
 
-| Command | What it answers |
-|---|---|
-| `state` | every state, computed value, resource, list, form and scope by name, with its value now: what the app declares at the top level of its files, and what the screens now open keep with `keep` |
-| `state <name>` | one of them |
-| `calls` | the last 50 calls to servers: method, address, status or error, how long each took |
-| `see` | what is on screen in reading order: each heading, text, button, field and switch with its name, value and state |
-| `where` | the path of the screen on top |
-| `tap "<name>"` | presses a control by its name, then shows the screen |
-| `enter "<name>" "<text>"` | types into a field |
-| `go <path>`, `back` | opens a screen by its path; goes back |
-| `set <name> <dart>` | sets a state: `set period Period.month`, `set count 5` |
-| `reload <name>` | fetches a resource or list again |
-| `run "<dart>"` | runs Dart in the app's main file and prints what it gives |
-
-The answer is printed for a person, and then once more on a last line
-that starts with `FEATHERLINE_QUILL`, as JSON. When something cannot be
-done the line holds `"ok": false` and a `problem` that says why.
-
-The value given to `set` is Dart, written as it would be in the file
-that declares the state, so an enum, a record or a constructor all work,
-and a value of the wrong type is refused with the compiler's own reason.
-
-How it works: `flutter run` opens the Dart VM's service for a debug
-build and writes its address to the file named above. Quill connects to
-it, reads the names of the app's top-level values from the VM, and asks
-the framework inside the app to describe each one. Nothing is added to
-the app's code. `--uri <address>` gives the address by hand; it is the
-one `flutter run` prints as "A Dart VM Service ... is available at".
-
-State grouped in a class of your own is listed one level in, as
-`filters.query`; state kept by a screen says which screen keeps it.
-
-Starting the tool is the slow part, so give it several commands at once
-with `+` between them, and each is answered in turn:
-
-```sh
-dart run featherline_check:quill tap "Save" + state + calls
-```
-
-What it does not do yet:
-
-* State more than one level inside your own objects is not listed.
-* State kept by a screen exists while that screen is open; once it
-  closes there is nothing to list.
-* It works with a debug build only, since a release build has no VM
-  service, and the app needs Featherline 0.4.1 or later.
+Secrets are never printed: what is kept with `secret(...)` shows only as
+set or not set. Nothing is added to the app's code, and it works with
+debug builds only. The whole of it is in
+[the manual](https://featherline.puffpuff.dev/check/quill/).
 
 ## Checking the platform files
 
@@ -202,7 +163,9 @@ void main() => pictureScreens(allScreens);
 every screen to `build/pictures`, with an `index.html` that shows them
 all. A reviewer, or an agent that has just built a screen, can then look
 at it without a device. Pass `dark:`, `sizes:` or `locales:` for more
-pictures of each example.
+pictures of each example. A picture shows an example as it starts,
+before the steps of its walk-through; to picture a later state, give the
+example that state with its overrides.
 
 The pictures are drawn by the test engine: the type is Roboto from the
 Flutter SDK unless the tokens name a family, pictures from the web are

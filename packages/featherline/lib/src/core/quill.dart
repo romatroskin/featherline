@@ -14,6 +14,7 @@ import 'form.dart';
 import 'keyed.dart';
 import 'outbox.dart';
 import 'paged.dart';
+import 'quill_shapes.dart';
 import 'reactive.dart';
 import 'resource.dart';
 import 'scope.dart';
@@ -47,7 +48,8 @@ class QuillCall {
     took = DateTime.now().difference(started);
   }
 
-  /// Notes the failure.
+  /// Notes the failure. A status noted before it, when the server answered
+  /// and the answer was a refusal, stays.
   void failed(Object problem) {
     error = _short('$problem', 300);
     took = DateTime.now().difference(started);
@@ -114,6 +116,15 @@ Map<String, Object?>? quillInspect(Object? thing) => switch (thing) {
     'value': quillValue(field.peek()),
     'error': field.error,
   },
+  // A secret is never written out: only whether there is one.
+  final Stored<Object?> secret when secret.isSecret => <String, Object?>{
+    'kind': 'secret',
+    'key': secret.key,
+    'set': switch (secret.peek()) {
+      null || '' => false,
+      _ => true,
+    },
+  },
   final Stored<Object?> stored => <String, Object?>{
     'kind': 'stored',
     'key': stored.key,
@@ -174,8 +185,24 @@ Object? quillValue(Object? value, [int depth = 0]) => switch (value) {
     if (map.length > _most) '…': '${map.length - _most} more',
   },
   final Iterable<Object?> items => _list(items, depth),
-  _ => _short('$value', 400),
+  _ => _shaped(value, depth),
 };
+
+/// A value of the app's own type: through its shape when it has one, so its
+/// fields can be read, otherwise as its `toString()`.
+Object? _shaped(Object value, int depth) {
+  for (final Object? Function(Object? value) write in quillShapeWriters) {
+    try {
+      final Object? written = write(value);
+      if (!identical(written, quillNoShape)) {
+        return quillValue(written, depth + 1);
+      }
+    } on Object {
+      // A shape that cannot write this value says nothing about it.
+    }
+  }
+  return _short('$value', 400);
+}
 
 /// The most items of a list or map written out.
 const int _most = 20;

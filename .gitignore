@@ -8,3 +8,7 @@ pubspec_overrides.yaml
 .DS_Store
 .fvm/
 .vscode/
+
+# Folders some agent tools leave behind
+.claude-flow/
+.swarm/

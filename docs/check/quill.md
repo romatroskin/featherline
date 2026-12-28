@@ -1,0 +1,115 @@
+# Quill: the app while it runs
+
+The check tool reads the code and draws screens in a test. Quill connects
+to the app while it runs on a simulator, an emulator or a phone, and
+tells an agent (or you) what is in it: the value of every state by name,
+the calls it made to servers, and what is on screen. It can also press,
+type, set a value, open a screen and save a picture, so an agent can try
+what it built and see what happened without a person looking.
+
+## Starting the app for it
+
+```sh
+flutter run --vmservice-out-file=.dart_tool/quill_uri --pid-file=.dart_tool/flutter.pid
+```
+
+`--vmservice-out-file` writes down where Quill can reach the app. With
+several devices connected, add `-d <device id>` from `flutter devices`.
+
+`--pid-file` lets code that cannot press a key reload the app after an
+edit:
+
+```sh
+kill -USR1 $(cat .dart_tool/flutter.pid)    # hot reload
+kill -USR2 $(cat .dart_tool/flutter.pid)    # hot restart
+```
+
+Quill talks to the app as it is running. If a reload did not compile, the
+app still runs the code from before and Quill answers from that: read the
+output of `flutter run` after each reload, where a failed one says so.
+
+## Asking
+
+From the app's folder:
+
+```sh
+dart run featherline_check:quill state
+```
+
+```
+FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","in":"package:showroom_example/screens.dart"},"roasts":{"kind":"resource","status":"ready","data":[...]}}}
+```
+
+| Command | What it answers |
+|---|---|
+| `state` | every state, computed value, resource, list, form and scope by name, with its value now: what the app declares at the top level of its files, and what the screens now open keep with `keep` |
+| `state <name>` | one of them |
+| `calls` | the last 50 calls to servers: method, address, status, error, how long each took |
+| `see` | what is on screen in reading order: each heading, text, button, field and switch with its name, value, hint and state |
+| `picture [file]` | saves a picture of the screen as a PNG, by default `build/quill/screen.png`, and prints where it is |
+| `where` | the path of the screen on top |
+| `tap "<name>"` | presses a control by its name, then shows the screen |
+| `enter "<name>" "<text>"` | types into a field, then shows the screen |
+| `go <path>`, `back` | opens a screen by its path; goes back |
+| `set <name> <dart>` | sets a state: `set period Period.month`, `set count 5` |
+| `reload <name>` | fetches a resource or list again |
+| `run "<dart>"` | runs Dart in the app's main file and prints what it gives |
+
+Each answer is printed for a person and then once more on a line that
+starts with `FEATHERLINE_QUILL`, as JSON; `--json` prints only those
+lines. When a command cannot be done (nothing on screen has that name, no
+state is called that) the line holds `"ok": false` and a `problem` that
+says why, and the exit code is 1.
+
+Starting the tool is the slow part, so give it several commands at once
+with `+` between them. Each is answered in turn, and a command that
+fails stops the ones after it:
+
+```sh
+dart run featherline_check:quill tap "Save" + state + calls
+```
+
+## What the answers hold
+
+State grouped in a class of your own is listed one level in, as
+`filters.query`; state kept by a screen says which screen keeps it.
+
+A value of a type of your own is written through its `shape` when it has
+one, so its fields can be read. Without a shape it is written as its
+`toString()`.
+
+The value given to `set` is Dart, written as it would be in the file
+that declares the state, so an enum, a record or a constructor all work,
+and a value of the wrong type is refused with the compiler's own reason.
+
+## What it does not print
+
+Anything kept with `secret(...)` is shown only as set or not set. State
+whose name says it is private (it contains `token`, `password`,
+`passcode` or `secret`) has its text hidden too, which covers the field
+a token is typed into. A password field on screen is listed with dots,
+as a screen reader hears it.
+
+This matters because an agent's log is kept: a token printed there has
+left the device. `run` executes any Dart you give it, so it can still
+read such a value on purpose; do not ask it to.
+
+## How it works
+
+`flutter run` opens the Dart VM's service for a debug build and writes
+its address to the file named above. Quill connects to it, reads the
+names of the app's top-level values from the VM, and asks the framework
+inside the app to describe each one. Nothing is added to the app's code.
+`--uri <address>` gives the address by hand; it is the one `flutter run`
+prints as "A Dart VM Service ... is available at".
+
+## What it does not do yet
+
+* State more than one level inside your own objects is not listed, and
+  neither is state reached only through a getter.
+* State kept by a screen exists while that screen is open; once it
+  closes there is nothing to list.
+* It does not know when a hot reload failed; see above.
+* It works with a debug build only, since a release build has no VM
+  service, and the app needs Featherline 0.4.1 or later (0.4.2 for
+  hidden secrets, shapes and the status of refused calls).

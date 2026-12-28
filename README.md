@@ -70,7 +70,9 @@ together, they fit.
   as one line of JSON.
 - **Written for agents too.** One guide, short enough to read whole,
   and commands that print an app's structure and where its code breaks
-  the rules.
+  the rules. Quill lets an agent look at the running app, press what is
+  on screen and read its state, so it can try what it built without a
+  person watching.
 
 ## The same feature, both ways
 
@@ -110,18 +112,19 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | | |
 |---|---|
 | [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, the server client, saved state, components. |
-| [`packages/featherline_check`](packages/featherline_check) | The check, plus commands for pictures of every screen, a map of an app, the rules, platform files and sizing a migration. |
+| [`packages/featherline_check`](packages/featherline_check) | The check, plus Quill (the inspector for a running app) and commands for pictures of every screen, a map of an app, the rules, platform files and sizing a migration. |
 | [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications on the device. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
 | [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
 | [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
+| [`examples/showroom`](examples/showroom) | One screen for each component that needs a look on a device: sliders, date ranges, a table, toast and drawer, segments, Markdown. |
 | [`examples/compare`](examples/compare) | One feature built with Featherline, with the usual stack, and moved from one to the other by an agent. |
 | [`docs`](docs) | The manual, one file per page. [`site`](site) builds the website from it. |
 
 ## Status
 
-Version 0.3, not yet stable: the API can still change. It has been
-run on the iOS simulator and the Android emulator. Read
+Version 0.4, not yet stable: the API can still change. It has been
+run on the iOS simulator and, in earlier versions, the Android emulator. Read
 [the known gaps](docs/project/known-gaps.md) and
 [what is verified](STATUS.md) before relying on it.
 

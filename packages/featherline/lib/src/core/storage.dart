@@ -125,6 +125,10 @@ class Stored<T> extends Cell<T> {
   /// The name the value is saved under.
   final String key;
 
+  /// Whether this is kept in the device's secure storage, as made by
+  /// `secret`. Its value is then not for showing: not in a log, not to a tool.
+  bool get isSecret => identical(_vault, _secrets);
+
   /// The value before anything has been saved, and after [clear].
   final T initial;
 
