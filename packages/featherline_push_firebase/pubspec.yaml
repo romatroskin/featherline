@@ -1,0 +1,28 @@
+name: featherline_push_firebase
+description: Push notifications for Featherline through Firebase Cloud Messaging. Connects push to the device on iOS, Android and macOS, so a tap opens the right screen.
+version: 0.1.0
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_push_firebase
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - push
+  - notifications
+  - firebase
+  - framework
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.4.4
+  firebase_core: ^5.0.0
+  firebase_messaging: ^17.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

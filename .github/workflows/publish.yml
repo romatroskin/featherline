@@ -13,6 +13,7 @@ on:
       - 'featherline_check-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_notifications-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_plume-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_push_firebase-v[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   publish:

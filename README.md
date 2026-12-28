@@ -115,6 +115,7 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, the server client, saved state, components. |
 | [`packages/featherline_check`](packages/featherline_check) | The check, plus Quill (the inspector for a running app), Preen (the theme designer) and commands for pictures of every screen, a map of an app, the rules, platform files and sizing a migration. |
 | [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications on the device. |
+| [`packages/featherline_push_firebase`](packages/featherline_push_firebase) | Push notifications through Firebase. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
 | [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
 | [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
