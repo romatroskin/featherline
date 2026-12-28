@@ -31,7 +31,6 @@ void main() {
     await tester.pumpWidget(App(home: home, screens: [other]));
     await tester.pump(const Duration(milliseconds: 400));
     quillLook();
-    addTearDown(quillRest);
     await tester.pump(const Duration(milliseconds: 100));
   }
 
@@ -51,6 +50,8 @@ void main() {
     expect(entry('Loud'), containsPair('checked', false));
     // It is JSON an agent can read.
     expect(jsonDecode(quillSee()), isA<List<Object?>>());
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
   });
 
   testWidgets('tap presses a control by its name, whole or in part', (WidgetTester tester) async {
@@ -66,6 +67,8 @@ void main() {
     quillTap('Loud');
     await tester.pump(const Duration(milliseconds: 100));
     expect(loud.peek(), true);
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
   });
 
   testWidgets('a name that is not on screen is a problem, not an error', (WidgetTester tester) async {
@@ -75,6 +78,8 @@ void main() {
     expect(answer['problem'], contains('Delete everything'));
     // A disabled button cannot be pressed either.
     expect(jsonDecode(quillTap('Locked')), containsPair('ok', false));
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
   });
 
   testWidgets('enter types into a field', (WidgetTester tester) async {
@@ -85,6 +90,8 @@ void main() {
     expect(jsonDecode(quillEnter('Name', 'Kestrel')), containsPair('ok', true));
     await tester.pump(const Duration(milliseconds: 100));
     expect(name.peek(), 'Kestrel');
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
   });
 
   testWidgets('where, go and back follow the screens', (WidgetTester tester) async {
@@ -99,5 +106,7 @@ void main() {
     quillBack();
     await tester.pump(const Duration(milliseconds: 600));
     expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
+    // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
   });
 }

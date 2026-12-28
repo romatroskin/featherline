@@ -138,8 +138,11 @@ String quillEnter(String label, String text) {
   }
   for (final SemanticsNode node in _nodes()) {
     final SemanticsData data = node.getSemanticsData();
-    if (data.flagsCollection.isTextField && data.label.contains(label) && data.hasAction(SemanticsAction.tap)) {
-      node.owner!.performAction(node.id, SemanticsAction.tap);
+    final SemanticsAction? wake = data.hasAction(SemanticsAction.focus)
+        ? SemanticsAction.focus
+        : (data.hasAction(SemanticsAction.tap) ? SemanticsAction.tap : null);
+    if (data.flagsCollection.isTextField && data.label.contains(label) && wake != null) {
+      node.owner!.performAction(node.id, wake);
       WidgetsBinding.instance.scheduleFrame();
       return jsonEncode(<String, Object?>{'ok': false, 'again': true});
     }
