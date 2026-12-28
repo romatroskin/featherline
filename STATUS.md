@@ -13,14 +13,8 @@ move it between the sections below, with the evidence.
 * Website: `https://featherline.puffpuff.dev`, built from `docs/` by
   `site/` and served by Cloudflare.
 * Published on pub.dev under the verified publisher `puffpuff.dev`:
-
-  | Package | Version |
-  |---|---|
-  | `featherline` | 0.4.1 |
-  | `featherline_check` | 0.3.1 |
-  | `featherline_notifications` | 0.2.0 |
-  | `featherline_plume` | 0.2.0 |
-
+  `featherline`, `featherline_check`, `featherline_notifications` and
+  `featherline_plume`. Each package's `CHANGELOG.md` has its versions.
 * A release is a version bump merged to `main` and a tag
   `<package>-v<version>` pushed by the owner; `.github/workflows/publish.yml`
   publishes it. `CONTRIBUTING.md` has the steps.
