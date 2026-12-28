@@ -43,8 +43,8 @@ td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top
 td.value { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 28ch; width: 45%; }
 td.name { white-space: nowrap; }
 /* On the Screen tab the name is the long part, not the value. */
-#screen-rows td.value { width: auto; min-width: 0; }
-#screen-rows td:nth-child(2) { width: 50%; }
+#screen-rows td.value { width: 30%; min-width: 18ch; overflow-wrap: break-word; }
+#screen-rows td:nth-child(2) { width: 40%; }
 td.where { color: var(--quiet); white-space: nowrap; max-width: 28ch; overflow: hidden; text-overflow: ellipsis; }
 td.end, th.end { text-align: right; font-variant-numeric: tabular-nums; }
 td.bad { color: var(--danger); }
