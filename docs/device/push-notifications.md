@@ -96,8 +96,8 @@ service.tap(PushMessage.fromData({'open': '/roasts/12'}));         // the user t
 
 | Package | Delivers through | Platforms |
 |---|---|---|
-| [`featherline_push_firebase`](https://pub.dev/packages/featherline_push_firebase) | Firebase Cloud Messaging | iOS, Android, macOS |
-| [`featherline_push_onesignal`](https://pub.dev/packages/featherline_push_onesignal) | OneSignal | iOS, Android |
+| [`featherline_push_firebase`](https://github.com/romatroskin/featherline/tree/main/packages/featherline_push_firebase), not on pub.dev yet | Firebase Cloud Messaging | iOS, Android, macOS |
+| [`featherline_push_onesignal`](https://github.com/romatroskin/featherline/tree/main/packages/featherline_push_onesignal), not on pub.dev yet | OneSignal | iOS, Android |
 | [`featherline_push_apple`](https://pub.dev/packages/featherline_push_apple) | Apple's push service, with no other service in the app | iOS |
 
 Each package's page has the setup its service needs: the project to

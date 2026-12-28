@@ -35,6 +35,12 @@ move it between the sections below, with the evidence.
   which reads and changes an app while it runs.
 * **Plume** (`packages/featherline_plume`), the gallery, and
   **notifications** (`packages/featherline_notifications`).
+* **Push**: `push` is in the framework, with a stand-in for tests. Three
+  carriers deliver it, each its own package: `featherline_push_apple`
+  (seen working on the iOS simulator: a push in front, behind, and one
+  whose tap starts the app; the device token not yet seen),
+  `featherline_push_firebase` and `featherline_push_onesignal` (tests
+  only; held back from pub.dev until a real push is seen through each).
 * **Examples**: Triage (a GitHub client), Todo (the device), Showroom (one
   screen per newer component), and Compare (one feature three ways).
 
@@ -73,7 +79,9 @@ move it between the sections below, with the evidence.
 
 ## Next
 
-1. Push notifications and background work, as a package.
+1. Push: see a real push through the Firebase and OneSignal carriers and
+   publish them; then the web through Firebase, and macOS for the Apple
+   carrier. Background work is not started.
 2. Every component in the Showroom.
 3. An audit of every README, docs page and changelog.
 4. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
