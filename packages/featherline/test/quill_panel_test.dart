@@ -94,6 +94,8 @@ void main() {
     expect(find.text('Opened over /'), findsOneWidget);
     expect(find.text('/roasts/:id'), findsOneWidget);
     await tester.tap(find.text('/other'));
+    // The panel leaves while the screen arrives: let both finish.
+    await settle(tester);
     await settle(tester);
     expect(find.text('Nothing here'), findsOneWidget);
     expect(find.text('Quill'), findsNothing);
