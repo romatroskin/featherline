@@ -1,0 +1,8 @@
+{
+  "Simulator Target Bundle": "dev.puffpuff.pushAppleExample",
+  "aps": {
+    "alert": {"title": "Roast ready", "body": "Kestrel, batch 12"},
+    "sound": "default"
+  },
+  "open": "/roast"
+}

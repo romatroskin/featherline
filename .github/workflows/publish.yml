@@ -15,6 +15,7 @@ on:
       - 'featherline_plume-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_push_firebase-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_push_onesignal-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_push_apple-v[0-9]+.[0-9]+.[0-9]+'
 
 jobs:
   publish:

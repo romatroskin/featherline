@@ -12,6 +12,8 @@ workspace:
   - packages/featherline_plume
   - packages/featherline_push_firebase
   - packages/featherline_push_onesignal
+  - packages/featherline_push_apple
+  - packages/featherline_push_apple/example
   - examples/todo
   - examples/triage
   - examples/showroom

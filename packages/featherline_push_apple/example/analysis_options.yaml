@@ -1,0 +1,10 @@
+# An app, not a library: its names need no doc comments.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+  exclude:
+    - "ios/**"
+
+formatter:
+  page_width: 120

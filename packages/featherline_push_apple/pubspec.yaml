@@ -1,0 +1,32 @@
+name: featherline_push_apple
+description: Push notifications for Featherline straight from Apple's push service, with no other service in the app. Connects push to the device on iOS, so a tap opens the right screen.
+version: 0.1.0
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_push_apple
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - push
+  - notifications
+  - apns
+  - framework
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.4.4
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: FeatherlinePushApplePlugin
