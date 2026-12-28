@@ -310,6 +310,17 @@ export class Quill {
     await this.settle(800);
   }
 
+  /**
+   * Shows the app in a theme being designed: `{light, dark}`, each with
+   * colour names as 0xAARRGGBB numbers and `radius` and `unit`. With null
+   * the app goes back to its own theme.
+   */
+  async theme(design) {
+    const done = await this.json(this.navigation, `quillTheme(${literal(JSON.stringify(design))})`);
+    if (done !== true) throw new QuillProblem('The app could not take the theme. It needs Featherline 0.4.4 or later.');
+    await this.settle(100);
+  }
+
   /** A picture of the app's screen, as the base64 of a PNG. */
   async picture() {
     await this.evaluate(this.screen, 'quillPictureStart()');

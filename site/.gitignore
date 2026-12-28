@@ -7,3 +7,5 @@ src/content/docs/
 # Written by tool/content.mjs from the agent guide.
 public/agents.md
 public/llms.txt
+# Copied by tool/content.mjs from the tools package.
+public/preen/

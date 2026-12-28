@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4
+
+* Preen, the theme designer: a page that shows a theme made from a brand
+  colour in light and dark, lets single colours, corners and spacing be
+  changed, reports contrast, and writes the Dart. It is the Theme tab of
+  Quill's page, where it can show the theme on the running app.
+
 ## 0.3.3
 
 * `quill panel` opens Quill's panel inside the app.

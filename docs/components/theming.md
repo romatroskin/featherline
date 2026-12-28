@@ -19,6 +19,30 @@ void main() => runApp(App(home: home, light: lightTheme, dark: darkTheme));
 `App` follows the device's light or dark setting and switches between
 the two.
 
+## A theme from one colour
+
+`Tokens.from` works a whole theme out of a brand colour: the page, its
+surfaces and borders, the texts, and the brand itself in a form that can
+be read, for light or for dark.
+
+```dart
+final lightTheme = Tokens.from(const Color(0xFF7A3EF0));
+final darkTheme = Tokens.from(const Color(0xFF7A3EF0), dark: true);
+```
+
+The brand keeps its hue. A brand that already reads on white is used as
+it is; one that does not, such as a yellow, is darkened until it does.
+Whatever the colour, every pair that text is written with passes the
+contrast the check asks for. Adjust the result with `copyWith`.
+
+[Preen](https://featherline.puffpuff.dev/preen/) shows the theme as you
+pick the colour, on a sample screen in light and dark, and writes these
+lines for you. It also lets you change single colours, the corners and
+the spacing, and says at once when a change breaks contrast. With an app
+running, the same page is the Theme tab of
+[Quill](../check/quill.md), where a switch shows the theme on the app
+itself as you change it.
+
 ## The tokens
 
 | Token | What it colours or sizes | Default |

@@ -29,6 +29,7 @@ export default defineConfig({
       pagefind: true,
       sidebar: [
         { label: 'Start', items: ['start', 'tutorial', 'gallery', 'overview', 'project-structure'] },
+        { label: 'Tools', items: [{ label: 'Preen: design a theme', link: '/preen/' }] },
         group('State and data', 'state'),
         group('Screens', 'screens'),
         group('Components', 'components'),
