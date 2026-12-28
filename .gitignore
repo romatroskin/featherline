@@ -12,3 +12,6 @@ pubspec_overrides.yaml
 # Folders some agent tools leave behind
 .claude-flow/
 .swarm/
+
+# The DevTools tab is plain files, kept in the repository and published.
+!/packages/featherline_check/extension/devtools/build/

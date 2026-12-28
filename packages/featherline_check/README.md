@@ -62,6 +62,7 @@ dart run featherline_check:quill see                         # what is on screen
 dart run featherline_check:quill picture                     # a PNG of the screen, in build/quill
 dart run featherline_check:quill tap "Save" + state + calls  # several at once
 dart run featherline_check:quill set period Period.month     # set a state to a Dart value
+dart run featherline_check:quill tab                         # the same in a browser, live; also a tab in Flutter DevTools
 ```
 
 Also `where`, `enter`, `go`, `back`, `reload` and `run`; without

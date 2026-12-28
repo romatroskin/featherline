@@ -65,8 +65,16 @@ class QuillPanel extends Component {
   }
 
   List<Widget> _state() {
-    final List<Object?> kept = quillKept();
-    final List<Stored<Object?>> saved = savedForQuill();
+    // Without what the panel itself keeps, and without the framework's own
+    // bookkeeping, whose keys start with an underscore.
+    final List<Object?> all = quillKept();
+    final List<Object?> kept = <Object?>[
+      for (var i = 0; i + 2 < all.length; i += 3)
+        if (all[i + 1] != '/quill') ...all.sublist(i, i + 3),
+    ];
+    final List<Stored<Object?>> saved = savedForQuill()
+        .where((Stored<Object?> one) => !one.key.startsWith('_'))
+        .toList();
     return [
       const Text('Kept by open screens', kind: TextKind.heading),
       if (kept.isEmpty) const Text('Nothing is kept right now.', kind: TextKind.caption),

@@ -46,7 +46,7 @@ move it between the sections below, with the evidence.
 | Publishing | Four releases were published by tag through the workflow. |
 | On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: slider, stepper, date range, date and time, table (sorting, sideways scroll, empty), drawer, toast, segments, a Markdown link. |
 | On the iOS simulator, reported by the owner | Selecting and copying Markdown text; dark mode; pasting into a field. |
-| Quill against a real app | Run against Showroom on the simulator: `state`, `see`, `tap` and `set` worked and the screen followed. |
+| Quill against a real app | On the simulator: `state`, `see`, `tap`, `set`, `picture` and `panel` against Showroom and Triage, the pictures looked at. An agent used it to build and try a feature with nobody watching. |
 | Built by agents from the guide | Runs written up in `docs/agent-runs`. |
 | The two stacks compared | `examples/compare`, with what the numbers do and do not show. |
 
@@ -62,8 +62,10 @@ move it between the sections below, with the evidence.
 * The text field's iOS menu error ("Attempted to show while another
   instance was still visible"): fixed by keeping one menu per field, and
   not seen again by the owner, but never reproduced in a test.
-* `quill picture`, and Quill's list of what open screens keep, through the
-  command against an app on a device.
+* Quill's tab inside Flutter DevTools itself. The page works in a browser
+  and against a stand-in for DevTools.
+* Quill's panel opened by two fingers on a real phone; on the simulator it
+  was opened by the command.
 * The star icon shows as a box in pictures drawn by tests: the test font
   lacks the character.
 
@@ -73,11 +75,9 @@ move it between the sections below, with the evidence.
 
 ## Next
 
-1. Quill's other faces: a panel inside the app, and a tab in Flutter
-   DevTools. Both sit on the core that exists.
-2. Preen, the token designer.
-3. Push notifications and background work, as a package.
-4. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
+1. Preen, the token designer.
+2. Push notifications and background work, as a package.
+3. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
    of large files, a filtered list that loads on.
 
 ## How to run

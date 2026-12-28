@@ -122,6 +122,29 @@ State declared at the top level of a file is not in the panel: its name
 exists in the code, not in the running app, and only the command, which
 reads names through the Dart VM, can list it.
 
+## In a browser, and in Flutter DevTools
+
+For a person at a computer there is a page: a table of the app's state by
+name that follows the app, with a box to set each value and a button to
+fetch each resource again; the calls to servers; and the screen, as a
+picture and as the list of what is on it, with a button to press each
+control and a box to type into each field.
+
+```sh
+dart run featherline_check:quill tab
+```
+
+prints an address to open in any browser. It serves the page from your
+computer only, and stops when you press Ctrl+C. The page talks to the app
+by itself, so it keeps working after the command has printed the address.
+
+The same page is a tab in Flutter DevTools. Open DevTools for the running
+app, as your editor or the link `flutter run` prints does, and look for
+the `featherline_check` tab; DevTools asks once whether to enable it.
+
+The page hides what the command hides: secrets say only whether they are
+set, and a private-looking name hides its text.
+
 ## How it works
 
 `flutter run` opens the Dart VM's service for a debug build and writes
@@ -138,6 +161,9 @@ prints as "A Dart VM Service ... is available at".
 * The warning about older code compares the clock of the computer with
   the clock of the device. On a phone whose clock is off by more than a
   second or two it can be wrong either way.
+* The tab in Flutter DevTools has been tried against a stand-in for
+  DevTools, not yet inside DevTools itself.
 * It works with a debug build only, since a release build has no VM
   service. The app needs Featherline 0.4.1 or later; 0.4.2 for hidden
-  secrets, and 0.4.3 for the warning about older code.
+  secrets, and 0.4.3 for the warning about older code, the picture and
+  the panel.

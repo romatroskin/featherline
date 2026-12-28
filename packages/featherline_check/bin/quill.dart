@@ -42,6 +42,18 @@ Future<void> main(List<String> arguments) async {
         'or pass --uri with the address `flutter run` printed.',
       );
     }
+    if (rest.first == 'tab') {
+      // The page a browser shows; it talks to the app by itself.
+      final HttpServer server = await serveTab(await tabFolder());
+      final String page = tabAddress(server, address);
+      stdout
+        ..writeln('Quill is at $page')
+        ..writeln('Open it in a browser. Press Ctrl+C here to stop serving it.')
+        ..writeln(quillReport(<String, Object?>{'tab': page}));
+      await ProcessSignal.sigint.watch().first;
+      await server.close(force: true);
+      return;
+    }
     quill = await Quill.connect(address, package: package);
     // Files edited after the app last loaded its code are not in it.
     final List<String> changed = await quill.changedSinceLoaded();

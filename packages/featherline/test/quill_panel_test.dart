@@ -75,6 +75,8 @@ void main() {
     await tester.tap(find.text('State'));
     await settle(tester);
     expect(find.text('draft'), findsOneWidget);
+    // What the panel keeps for itself is not the app's.
+    expect(find.text('showing'), findsNothing);
     expect(find.textContaining('"unsent"'), findsOneWidget);
     expect(find.text('volume'), findsOneWidget);
     expect(find.textContaining('stored · 7'), findsOneWidget);

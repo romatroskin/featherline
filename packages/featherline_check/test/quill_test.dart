@@ -57,6 +57,36 @@ void main() {
     );
   });
 
+  test('the tab is served from this computer only, and only its own files', () async {
+    final folder = Directory(
+      Directory('extension/devtools/build').existsSync()
+          ? 'extension/devtools/build'
+          : 'packages/featherline_check/extension/devtools/build',
+    );
+    final HttpServer server = await serveTab(folder);
+    addTearDown(() => server.close(force: true));
+    expect(server.address.isLoopback, true);
+    expect(tabAddress(server, 'http://127.0.0.1:5/Ab=/'), endsWith('/?uri=http%3A%2F%2F127.0.0.1%3A5%2FAb%3D%2F'));
+
+    final client = HttpClient();
+    addTearDown(client.close);
+    Future<(int, String?, String)> get(String path) async {
+      final HttpClientResponse answer = await (await client.get('127.0.0.1', server.port, path)).close();
+      return (answer.statusCode, answer.headers.contentType?.mimeType, await utf8.decodeStream(answer));
+    }
+
+    final (int status, String? kind, String page) = await get('/');
+    expect(status, 200);
+    expect(kind, 'text/html');
+    expect(page, contains('<title>Quill</title>'));
+    expect((await get('/quill_client.js')).$2, 'text/javascript');
+    expect((await get('/quill.css')).$1, 200);
+    // Nothing outside the folder, and nothing that is not a page, script or style.
+    expect((await get('/../../pubspec.yaml')).$1, 404);
+    expect((await get('/%2e%2e/config.yaml')).$1, 404);
+    expect((await get('/nothing.js')).$1, 404);
+  });
+
   test('with no app running, the problem says how to start one', () async {
     await expectLater(
       Quill.connect('http://127.0.0.1:9/'),
@@ -72,6 +102,7 @@ void main() {
         : 'packages/featherline_check/test/fixtures/quill_app.dart';
     Process? program;
     late Quill quill;
+    var address = '';
 
     setUpAll(() async {
       if (dart == null || packages == null) {
@@ -85,15 +116,16 @@ void main() {
         '--packages=$packages',
         fixture,
       ]);
-      final address = Completer<String>();
+      final found = Completer<String>();
       started.stdout.transform(utf8.decoder).transform(const LineSplitter()).listen((String line) {
-        final Match? found = RegExp(r'listening on (http://\S+)').firstMatch(line);
-        if (found != null && !address.isCompleted) {
-          address.complete(found.group(1));
+        final Match? match = RegExp(r'listening on (http://\S+)').firstMatch(line);
+        if (match != null && !found.isCompleted) {
+          found.complete(match.group(1));
         }
       });
       started.stderr.transform(utf8.decoder).listen((_) {});
-      quill = await Quill.connect(await address.future.timeout(const Duration(seconds: 60)));
+      address = await found.future.timeout(const Duration(seconds: 60));
+      quill = await Quill.connect(address);
       // Let the program read its state and get its first answers.
       await Future<void>.delayed(const Duration(seconds: 1));
     });
@@ -208,6 +240,26 @@ void main() {
     test('run evaluates Dart in the program', () async {
       await quill.set('count', '7');
       expect(await quill.run('count() + 100'), '107');
+    }, skip: skip);
+
+    test('the client of the DevTools tab reads and changes the same program', () async {
+      final ProcessResult node;
+      try {
+        node = await Process.run('node', <String>['--version']);
+      } on ProcessException {
+        markTestSkipped('Node is not installed here.');
+        return;
+      }
+      if (node.exitCode != 0 || !RegExp(r'^v(2[2-9]|[3-9]\d)').hasMatch('${node.stdout}')) {
+        markTestSkipped('Node 22 or later is needed, for its web socket.');
+        return;
+      }
+      final String script = File('test/quill_tab_test.mjs').existsSync()
+          ? 'test/quill_tab_test.mjs'
+          : 'packages/featherline_check/test/quill_tab_test.mjs';
+      final ProcessResult run = await Process.run('node', <String>[script, address]);
+      expect('${run.stdout}${run.stderr}', contains('QUILL_TAB_OK'));
+      expect(run.exitCode, 0);
     }, skip: skip);
 
     test('a name the program does not declare is a clear problem', () async {
