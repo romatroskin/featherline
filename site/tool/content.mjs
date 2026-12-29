@@ -50,13 +50,14 @@ const order = {
     'theming',
     'styles-any-look-in-one-value',
     'your-own-components',
+    'cookbook',
     'motion',
     'reaching-raw-flutter',
   ],
   device: ['shapes-json-without-writing-it-twice', 'talking-to-a-server', 'working-offline', 'permissions', 'notifications', 'push-notifications'],
   languages: ['languages', 'dates-numbers-and-money'],
   check: ['testing', 'examples-and-the-check-tool', 'quill', 'accessibility'],
-  project: ['faq', 'known-gaps'],
+  project: ['is-it-right-for-your-app', 'faq', 'known-gaps'],
 };
 
 /** Documents kept beside the code they describe, and `##` sections of them, that become a page. */

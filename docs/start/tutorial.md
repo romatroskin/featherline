@@ -120,7 +120,7 @@ Widget bookDetailView(int id) {
     return Page(title: 'Book', [Message('This book is no longer in the list.')]);
   }
   return Page(title: book.title, [
-    Switch(book.read, label: 'Read', onChanged: (read) => setRead(book, read)),
+    Tile('Read', trailing: Switch(book.read, label: 'Read', onChanged: (read) => setRead(book, read))),
   ]);
 }
 ```

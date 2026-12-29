@@ -38,8 +38,27 @@ fetched only while someone is signed in and is forgotten at sign-out.
 
 Everything else builds on these: forms, guards, tabs, dialogs, the
 signed-in user, saved state and secrets, a server client with a
-stand-in, writes that work offline, permissions, notifications,
+stand-in, writes that work offline, permissions, notifications, push,
 languages, and components drawn from tokens you set.
+
+## Components, and the parts to build your own
+
+The usual components are there: text, buttons, fields, pickers, lists,
+tables, menus, tooltips, swipe actions, badges, avatars, callouts,
+accordions, progress bars and rings. Each is made from a few public
+parts, and so can yours be:
+
+| Part | For |
+|---|---|
+| `Pressable` | touch, keyboard and screen reader, with a full touch target |
+| `Anchored` | a panel that floats beside a control |
+| `Animated` | a number that eases, and stands still under reduced motion |
+| `Pull` | a number that follows a finger |
+| `Draw` | a canvas with paints in the theme's colours |
+| `Box` and `Style` | any look, in one value, with a look for each state |
+
+A component built on them follows the theme and dark mode. See
+[Your own components](https://featherline.puffpuff.dev/components/your-own-components/).
 
 ## Start
 
@@ -74,8 +93,9 @@ FEATHERLINE_CHECK {"ok":true,"screens":7,"cases":200,"problems":[]}
 
 ## Status
 
-Version 0.4. The API can still change. It has been run on the iOS
-simulator and the Android emulator; see
+Version 0.5. The API can still change. Every component has been looked
+at on the iOS simulator in light and dark; Android was run in earlier
+versions and for push notifications; no real phone yet. See
 [what is verified](https://github.com/romatroskin/featherline/blob/main/STATUS.md) and the known gaps before relying on
 it.
 

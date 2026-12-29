@@ -1,6 +1,7 @@
 import 'package:featherline/featherline.dart';
 
 import 'basics.dart';
+import 'cookbook.dart';
 import 'forms.dart';
 import 'layouts.dart';
 import 'looks.dart';
@@ -24,6 +25,7 @@ final List<Screen> allScreens = [
   labelsScreen,
   swipeScreen,
   drawingScreen,
+  cookbookScreen,
   looksScreen,
   rangeScreen,
   datesScreen,
@@ -87,6 +89,11 @@ Widget homeView() => Page(title: 'Showroom', [
   ),
   Tile('Swipe and drag', subtitle: 'Swipe, Pull', onTap: swipeScreen.go()),
   Tile('Drawing', subtitle: 'Ring, Draw', onTap: drawingScreen.go()),
+  Tile(
+    'Cookbook',
+    subtitle: 'Rating, like button, avatar stack, stat card, info hint',
+    onTap: cookbookScreen.go(),
+  ),
   Tile(
     'Styles and your own components',
     subtitle: 'Style, Component, Pressable',

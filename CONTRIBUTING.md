@@ -116,15 +116,40 @@ A release is a version in a `pubspec.yaml`, its notes in the
 3. Tag `main` and push the tag:
 
    ```sh
-   git tag featherline-v0.3.2
-   git push origin featherline-v0.3.2
+   git tag featherline-v0.5.0
+   git push origin featherline-v0.5.0
    ```
 
 The tag is `<package>-v<version>`, and the `Publish` workflow refuses a
-tag whose version is not the one in the `pubspec.yaml`. Publish the
-framework first when another package needs its new version, and give
-pub.dev a few minutes before tagging the next.
+tag whose version is not the one in the `pubspec.yaml`.
 
-A package's first version cannot be published this way; that one is
-`dart pub publish` from a computer.
+**One tag in each push.** GitHub starts no workflow for tags when more
+than three arrive in one push, and says nothing about it. For several
+packages:
+
+```sh
+for t in featherline_check-v0.4.0 featherline_plume-v0.2.1; do
+  git tag "$t"
+  git push origin "$t"
+done
+```
+
+If tags were pushed together and nothing started, take each off GitHub
+and push it again by itself: `git push origin ":refs/tags/$t"`, then
+`git push origin "$t"`.
+
+**The framework first.** When another package needs its new version,
+tag the framework, wait until that version shows on pub.dev, then tag
+the rest.
+
+**A new minor version of the framework** (0.5 after 0.4) is not accepted
+by packages that ask for `^0.4.x`. Each of them needs its constraint
+raised and a release of its own in the same pull request: the check tool,
+notifications, Plume and the push carriers.
+
+**A package's first version** cannot be published by tag. That one is
+`dart pub publish` from a computer. Afterwards, in the package's Admin
+tab on pub.dev, move it to the publisher and turn on automated
+publishing with the repository `romatroskin/featherline` and the tag
+pattern `<package>-v{{version}}`.
 

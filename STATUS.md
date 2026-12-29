@@ -52,9 +52,11 @@ move it between the sections below, with the evidence.
 | What | Evidence |
 |---|---|
 | Tests | Continuous integration runs analysis, every package's tests and the check on each pull request, on Linux. It has passed on every merged pull request. |
-| Publishing | Four releases were published by tag through the workflow. |
-| On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: slider, stepper, date range, date and time, table (sorting, sideways scroll, empty), drawer, toast, segments, a Markdown link. |
-| On the iOS simulator, reported by the owner | Selecting and copying Markdown text; dark mode; pasting into a field. |
+| Publishing | Every release since 0.2 was published by tag through the workflow, the last being `featherline` 0.5.0 with five packages beside it. A package's first version is published by hand. |
+| On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: every screen in dark, and the newer half in light, on an iPhone 18 Pro: text and buttons, rows, lists, fields, choosing, layout, pictures, menus and a panel, accordion, progress, skeleton, badges, avatars, callouts, swipe (both sides, one row open at a time, delete), rings and a drawing, chips, slider, stepper, dates, table, drawer, toast, segments, a Markdown link. |
+| Found by looking, not by any check | Labels missing beside checks and switches, a selected row's highlight cramped and then cut off, a chip's words off-centre, a chip that did not look chosen, a callout's button that read as text, a focus ring on a menu opened by a tap. All fixed in 0.5.0. |
+| Push | Apple's own service: on the iOS simulator, a push in front, behind, and one whose tap starts the app. Firebase: on an Android emulator with a real project, the token, a push in front and behind, and a tap that opens its screen. |
+| On the iOS simulator, reported by the owner | Selecting and copying Markdown text; dark mode; pasting into a field; a tooltip on a long press. |
 | Quill against a real app | On the simulator: `state`, `see`, `tap`, `set`, `picture` and `panel` against Showroom and Triage, the pictures looked at. The tab inside Flutter DevTools: state listed, the screen pictured, a button pressed. An agent used it to build and try a feature with nobody watching. |
 | Built by agents from the guide | Runs written up in `docs/agent-runs`. |
 | The two stacks compared | `examples/compare`, with what the numbers do and do not show. |
@@ -65,8 +67,15 @@ move it between the sections below, with the evidence.
 * VoiceOver and TalkBack. On the simulator, presses made through
   accessibility inside an open sheet once landed on its barrier; raw taps
   worked. Not looked at since.
-* Android since the first versions: the newer components, notifications
-  and the camera permission in Todo.
+* Android since the first versions, apart from Firebase push: the newer
+  components, notifications and the camera permission in Todo.
+* Push through OneSignal at all; Firebase push on iOS; a device token
+  from Apple (the simulator run had no Push Notifications capability).
+* The open `Menu` with a screen reader: pointed at by position through
+  the simulator's accessibility, an item reported the text under the
+  menu. Pressing items by name worked.
+* How a swipe and the animations feel under a finger.
+* Performance. Nothing has been measured.
 * Spanish on a device.
 * The text field's iOS menu error ("Attempted to show while another
   instance was still visible"): fixed by keeping one menu per field, and
@@ -85,20 +94,17 @@ move it between the sections below, with the evidence.
 1. Push: see the Firebase carrier on iOS; see a real push through the
    OneSignal carrier and publish it; then the web through Firebase, and
    macOS for the Apple carrier. Background work is not started.
-2. Building your own components: done and released in 0.5.0. A check for
-   one component (`checkComponents`); the blocks `Anchored`, `Animated`,
-   `Pull` and `Draw`; and twelve components made from them. Seen on the
-   iOS simulator in light and dark; not on Android, not on a real phone,
-   and not with VoiceOver, which the open `Menu` in particular needs.
-   Still to do: a cookbook page of components built from scratch,
-   success and warning colours in the theme, a Showroom screen for
-   `Scroll` and the tab bar.
-3. An audit of every README, docs page and changelog. It adds a page on
-   when Featherline is and is not the right choice against the usual
-   stack, and performance measured on the Compare example (app size,
-   startup, rebuilds, frame times, memory): nothing has been measured
-   yet.
-4. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
+2. Pictures for the docs and the READMEs, in light and dark, with the new
+   components. The tests already draw them on CI (`pictureScreens` for
+   Triage, Todo and the Showroom); they have to be fetched and put in
+   `site/public/gallery`.
+3. Performance, measured on the Compare example on a device: app size,
+   startup, rebuilds, frame times, memory. Nothing has been measured.
+4. Checks that need a person and a device: VoiceOver on the open `Menu`,
+   how a swipe and the animations feel, Android, a real phone.
+5. Success and warning colours in the theme, with tones for `Badge` and
+   `Callout`; a Showroom screen for `Scroll` and the tab bar.
+6. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
    of large files, a filtered list that loads on.
 
 ## How to run

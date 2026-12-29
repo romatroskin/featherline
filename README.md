@@ -68,6 +68,13 @@ together, they fit.
   check draws each at two sizes and in two themes, walks through its
   steps, and reports overflow, contrast, tap targets and missing labels
   as one line of JSON.
+- **Components, and the parts to build your own.** The usual ones are
+  there, from buttons and fields to menus, swipe actions and a progress
+  ring. Each is made from a few public parts: `Pressable` for touch,
+  `Anchored` to float a panel, `Animated` for motion, `Pull` for dragging
+  and `Draw` for a canvas in the theme's colours. A component built on
+  them follows the theme and dark mode, and the check judges it in every
+  state.
 - **Written for agents too.** One guide, short enough to read whole,
   and commands that print an app's structure and where its code breaks
   the rules. Quill lets an agent look at the running app, press what is
@@ -121,14 +128,16 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
 | [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
 | [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
-| [`examples/showroom`](examples/showroom) | One screen for each component that needs a look on a device: sliders, date ranges, a table, toast and drawer, segments, Markdown. |
+| [`examples/showroom`](examples/showroom) | One screen for each kind of component, to look at on a device. |
 | [`examples/compare`](examples/compare) | One feature built with Featherline, with the usual stack, and moved from one to the other by an agent. |
 | [`docs`](docs) | The manual, one file per page. [`site`](site) builds the website from it. |
 
 ## Status
 
-Version 0.4, not yet stable: the API can still change. It has been
-run on the iOS simulator and, in earlier versions, the Android emulator. Read
+Version 0.5, not yet stable: the API can still change. Every component
+has been looked at on the iOS simulator, in light and dark. Android has
+been run in earlier versions and for push notifications; no real phone
+yet. Read
 [the known gaps](docs/project/known-gaps.md) and
 [what is verified](STATUS.md) before relying on it.
 
