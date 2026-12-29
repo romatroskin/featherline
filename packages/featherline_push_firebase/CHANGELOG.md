@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+* Works with `featherline` 0.5.
+
 ## 0.1.0
 
 * The first version: `FirebaseCarrier`, which delivers Featherline's `push`

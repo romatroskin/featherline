@@ -1,6 +1,6 @@
 name: featherline_plume
 description: Plume, the Featherline gallery. Browse every screen and example of an app, at any device size, in light or dark, at any text size.
-version: 0.2.0
+version: 0.2.1
 homepage: https://featherline.puffpuff.dev
 repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_plume
 issue_tracker: https://github.com/romatroskin/featherline/issues
@@ -17,7 +17,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.4.0
+  featherline: ^0.5.0
 
 dev_dependencies:
   flutter_test:

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+* `checkComponents` checks components of your own by themselves: each one
+  at rest, focused, under the pointer and held down, at two widths, two
+  text sizes, light and dark. `componentProblems` returns the problems of
+  one case.
+* A step that taps or types now scrolls its control to the middle of the
+  screen. Brought only just into view, a control was cut at the edge and
+  reported as a tap target that is too small.
+* Works with `featherline` 0.5.
+
 ## 0.3.4
 
 * Preen, the theme designer: a page that shows a theme made from a brand

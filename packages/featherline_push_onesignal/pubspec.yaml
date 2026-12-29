@@ -19,7 +19,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.4.5
+  featherline: ^0.5.0
   onesignal_flutter: ^5.9.0
 
 dev_dependencies:

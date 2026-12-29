@@ -85,14 +85,14 @@ move it between the sections below, with the evidence.
 1. Push: see the Firebase carrier on iOS; see a real push through the
    OneSignal carrier and publish it; then the web through Firebase, and
    macOS for the Apple carrier. Background work is not started.
-2. Building your own components, before the audit so the audit describes
-   the finished thing: a check for one component (`checkComponent`), then
-   building blocks beside `Pressable` in this order: anchoring (tooltip,
-   popover, dropdown menu), an animated value (accordion, progress bar,
-   loading skeleton), badge, avatar and alert banner as built-ins, drag
-   (swipe actions), token-aware drawing (progress ring). Each block ships
-   with a built-in made from it and a cookbook recipe. `Scroll` and the
-   tab bar still need a Showroom screen.
+2. Building your own components: done and released in 0.5.0. A check for
+   one component (`checkComponents`); the blocks `Anchored`, `Animated`,
+   `Pull` and `Draw`; and twelve components made from them. Seen on the
+   iOS simulator in light and dark; not on Android, not on a real phone,
+   and not with VoiceOver, which the open `Menu` in particular needs.
+   Still to do: a cookbook page of components built from scratch,
+   success and warning colours in the theme, a Showroom screen for
+   `Scroll` and the tab bar.
 3. An audit of every README, docs page and changelog. It adds a page on
    when Featherline is and is not the right choice against the usual
    stack, and performance measured on the Compare example (app size,

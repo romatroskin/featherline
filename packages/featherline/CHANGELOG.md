@@ -1,5 +1,73 @@
 # Changelog
 
+## 0.5.0
+
+Building blocks for components of your own, and the common components
+that were missing, each made from one of the blocks.
+
+**New building blocks**
+
+* `Anchored` floats a panel beside a control: above everything, following
+  its anchor, opening on the other side when there is no room, staying on
+  the screen, closing on a tap outside or Escape.
+* `Animated` is a number that eases to where it should be, and
+  `Animated.loop` one that goes round. Both stand still when the device
+  asks for reduced motion.
+* `Pull` is a number that follows a finger between stops and settles on
+  one when let go.
+* `Draw` is a canvas with paints in the theme's colours (`Paints`), for a
+  drawing that follows light and dark.
+
+**New components**
+
+* On `Anchored`: `Tooltip`, and `Menu` with `MenuItem`.
+* On `Animated`: `Unfold` (content that opens by growing), `Accordion`,
+  `Progress` and `Skeleton`.
+* On `Pull`: `Swipe`, a row pulled aside to show `SwipeAction`s, which a
+  screen reader can do by name.
+* On `Draw`: `Ring`, a ring that fills or goes round.
+* `Badge` (a label, a count or a dot, alone or pinned to a corner),
+  `Avatar` (a round picture, or initials when there is none) and `Callout`
+  (a message set apart, with an optional action and close button), with
+  `Tone` for what they are about.
+* The built-in marks are public: `Mark(MarkKind.down)`, and `back`,
+  `forward`, `tick`.
+
+**Changed**
+
+* `Pressable(selected: true)` gives its builder a `press` that is
+  selected, so a style's `selected:` look applies in a component of your
+  own without `press.copyWith(selected: ...)`.
+* A selected `Tile` is drawn a little wider than the row, so its words do
+  not touch the edge of the highlight and stay in line with other rows.
+* A `Page`'s side margins are part of what scrolls. A shadow or a
+  highlight that reaches into them is no longer cut off, and a drag that
+  starts in the margin scrolls the page.
+* A `Box` with `center: true` is as big as its content where nothing
+  stretches it, as a `Button` is. Before, it filled whatever room it was
+  offered.
+* `Axis`, `Canvas`, `Offset`, `Paint`, `Path`, `Radius`, `Rect`, `RRect`
+  and `Size` come with Featherline's import.
+
+**Upgrading from 0.4**
+
+* **Names.** `Accordion`, `Anchored`, `Animated`, `Avatar`, `Badge`,
+  `Callout`, `Draw`, `Mark`, `Menu`, `MenuItem`, `Paints`, `Progress`,
+  `Pull`, `Ring`, `Skeleton`, `Swipe`, `SwipeAction`, `Tone`, `Tooltip`
+  and `Unfold` are new. An app with a class of its own by one of these
+  names, in a file imported beside Featherline, is told the name is
+  defined twice. Use the built-in one, rename yours, or hide ours:
+  `import 'package:featherline/featherline.dart' hide Avatar;`.
+* **Imports.** A file that imports `Size`, `Offset`, `Rect` and the like
+  from Flutter by name may be told that import is unnecessary. Remove it.
+* **Centred boxes.** A `Box(center: true)` that relied on filling a width
+  it was only offered, not given, is now as wide as its content. Put it
+  where it is stretched (a column does that), or give it a width.
+* The packages that work with Featherline need their versions for 0.5:
+  `featherline_check` 0.4.0, `featherline_notifications` 0.2.1,
+  `featherline_plume` 0.2.1, `featherline_push_apple` 0.1.1,
+  `featherline_push_firebase` 0.1.1.
+
 ## 0.4.5
 
 * Push notifications: `push.enable()`, `push.token`, `push.last`, topics,
