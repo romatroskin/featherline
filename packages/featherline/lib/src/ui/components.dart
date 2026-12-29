@@ -182,6 +182,44 @@ class Row extends StatelessWidget {
   }
 }
 
+/// Shows the controls below it as if they were held down, focused from
+/// the keyboard or under the pointer, without anyone doing so.
+///
+/// This is for galleries and pictures, which show every state of a
+/// component at once. Plume's states sheet is made with it. Everything
+/// built on [Pressable] follows it; a control that is switched off does
+/// not, since it has none of these states.
+///
+/// ```dart
+/// PressPreview(hovered: true, child: Chip('Honey', onTap: () {}))
+/// ```
+class PressPreview extends InheritedWidget {
+  /// Shows the controls in [child] in the given states.
+  const PressPreview({
+    super.key,
+    this.pressed = false,
+    this.focused = false,
+    this.hovered = false,
+    required super.child,
+  });
+
+  /// Whether the controls show as held down.
+  final bool pressed;
+
+  /// Whether the controls show as focused from the keyboard.
+  final bool focused;
+
+  /// Whether the controls show as under the pointer.
+  final bool hovered;
+
+  /// The preview in effect at [context], if there is one.
+  static PressPreview? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<PressPreview>();
+
+  @override
+  bool updateShouldNotify(PressPreview old) =>
+      pressed != old.pressed || focused != old.focused || hovered != old.hovered;
+}
+
 /// Something that can be tapped, focused and activated from the keyboard,
 /// with a touch target of at least 48 by 48.
 ///
@@ -260,6 +298,10 @@ class _PressableState extends State<Pressable> {
   }
 
   Widget _detector(BuildContext context, VoidCallback? onTap, bool enabled) {
+    // A gallery can show a control as if it were held, focused or under
+    // the pointer. A control that is switched off shows none of them.
+    final PressPreview? shown = enabled ? PressPreview.maybeOf(context) : null;
+    final bool down = _down || (shown?.pressed ?? false);
     return FocusableActionDetector(
       enabled: enabled,
       mouseCursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -282,16 +324,16 @@ class _PressableState extends State<Pressable> {
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: _minTarget, minHeight: _minTarget),
           child: AnimatedOpacity(
-            opacity: !enabled ? 0.45 : (_down ? 0.6 : 1),
+            opacity: !enabled ? 0.45 : (down ? 0.6 : 1),
             duration: const Duration(milliseconds: 90),
             child: widget.builder(
               context,
               // A control that says it is selected also looks it: its style's
               // `selected:` look applies with nothing more written.
               Press(
-                pressed: _down,
-                focused: _focused,
-                hovered: _hovered,
+                pressed: down,
+                focused: _focused || (shown?.focused ?? false),
+                hovered: _hovered || (shown?.hovered ?? false),
                 enabled: enabled,
                 selected: widget.selected ?? false,
               ),

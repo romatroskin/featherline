@@ -22,6 +22,8 @@ import 'package:featherline/featherline.dart';
 import 'package:flutter/widgets.dart' hide Column, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+export 'src/states.dart';
+
 /// A device size to preview at. A null [size] fills the available space.
 class PlumeSize {
   /// A size called [name]; without [size], the screen fills the window.
