@@ -49,7 +49,7 @@ Widget scrollView() => Page(title: 'One scroll', [
           const Text('250 g', kind: .caption),
         ], outlined: true),
         label: 'Beans',
-        height: 110,
+        height: 120,
         width: 140,
       ),
       const Text('This week', kind: .heading),
