@@ -264,11 +264,24 @@ final class Screen0 extends Screen {
 
   /// Opens this screen. A screen that is a tab is switched to instead of
   /// being put on top, and whatever was open above the tabs is closed.
+  /// When its tabs are not open, they are opened on this tab.
   Future<void> open() {
     final Screen0? host = _tabHost;
     if (host != null) {
-      host._tabSet!.index.set(_tabAt);
-      _navigator?.popUntil((Route<Object?> route) => route.isFirst);
+      final _TabSet tabSet = host._tabSet!;
+      tabSet.index.set(_tabAt);
+      if (tabSet.showing == 0) {
+        // The tabs are not on screen: open them, on this tab. Without a
+        // running app there is nowhere to open them, and the tab chosen
+        // is what they will start on.
+        return _navigator == null ? Future<void>.value() : _push(host._view(), host.path);
+      }
+      // Close what is above the tabs, and nothing below them: tabs are
+      // not always the app's first screen.
+      final Route<Object?>? under = tabSet.route;
+      if (under != null) {
+        _navigator?.popUntil((Route<Object?> route) => route == under || route.isFirst);
+      }
       return Future<void>.value();
     }
     return _push(_view(), path);
@@ -327,6 +340,12 @@ class _TabSet {
 
   final List<TabItem> items;
   final Cell<int> index = Cell<int>(0);
+
+  /// How many times the tabs are on screen now: 0 or 1 in an app.
+  int showing = 0;
+
+  /// The route the tabs are shown in, when they are in one.
+  Route<Object?>? route;
 }
 
 Widget _noBody() => const SizedBox.shrink();
@@ -377,6 +396,26 @@ class _TabsView extends StatefulWidget {
 class _TabsViewState extends State<_TabsView> {
   /// Tabs that have been shown. The others are not built yet.
   final Set<int> _visited = <int>{};
+
+  @override
+  void initState() {
+    super.initState();
+    widget.tabSet.showing += 1;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    widget.tabSet.route = ModalRoute.of(context);
+  }
+
+  @override
+  void dispose() {
+    widget.tabSet
+      ..showing -= 1
+      ..route = null;
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {

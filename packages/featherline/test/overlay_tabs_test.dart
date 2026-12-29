@@ -45,6 +45,12 @@ final Screen0 home = tabs('/', [
   tab(settings, label: () => 'Settings'),
 ]);
 
+final Screen0 cups = screen('/shop/cups', () => Page(title: 'Cups', [const Text('No cups yet')]));
+final Screen1<int> bean = screenOf<int>(
+  '/shop/beans/:id',
+  (int id) => Page(title: 'A bean', [Text('Bean $id'), Button('Its cups', onTap: cups.go())]),
+);
+
 void main() {
   Future<void> settle(WidgetTester tester) async {
     await tester.pump();
@@ -293,6 +299,86 @@ void main() {
       expect(tester.getCenter(find.text('Search')).dx, lessThan(100));
       expect(tester.getCenter(find.text('Settings')).dy, greaterThan(tester.getCenter(find.text('Search')).dy));
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+  });
+  group('tabs that are not the first screen', () {
+    // An app whose first screen is a list, with a tabbed part opened from it.
+    final beans = screen(
+      '/shop/beans',
+      () => Page(title: 'Beans', [
+        const Text('Kestrel'),
+        Button('To cups', onTap: cups.go()),
+        Button('Open a bean', onTap: bean.go(3)),
+      ]),
+    );
+    final shop = tabs('/shop', [tab(beans, label: () => 'Beans'), tab(cups, label: () => 'Cups')]);
+    final start = screen(
+      '/',
+      () => Page(title: 'Start', [
+        Button('Open the shop', onTap: shop.go()),
+        Button('Straight to cups', onTap: cups.go()),
+      ]),
+    );
+
+    Future<void> run(WidgetTester tester) async {
+      tester.view
+        ..physicalSize = const Size(390, 844)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      beans.go()();
+      await tester.pumpWidget(App(home: start, screens: [shop, beans, cups, bean]));
+      await settle(tester);
+    }
+
+    testWidgets('going to a tab switches to it and stays in the tabs', (WidgetTester tester) async {
+      await run(tester);
+      await tester.tap(find.text('Open the shop'));
+      await settle(tester);
+      expect(find.text('Kestrel'), findsOneWidget);
+
+      await tester.tap(find.text('To cups'));
+      await settle(tester);
+      expect(find.text('No cups yet'), findsOneWidget);
+      // Still in the shop: the first screen is under it, not showing.
+      expect(find.text('Open the shop'), findsNothing);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('from a screen above the tabs, it closes that screen and no more', (WidgetTester tester) async {
+      await run(tester);
+      await tester.tap(find.text('Open the shop'));
+      await settle(tester);
+      await tester.tap(find.text('Open a bean'));
+      await settle(tester);
+      expect(find.text('Bean 3'), findsOneWidget);
+
+      await tester.tap(find.text('Its cups'));
+      await settle(tester);
+      expect(find.text('No cups yet'), findsOneWidget);
+      expect(find.text('Bean 3'), findsNothing);
+      expect(find.text('Open the shop'), findsNothing);
+
+      // Back leaves the tabs for the first screen.
+      back();
+      await settle(tester);
+      expect(find.text('Open the shop'), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    });
+
+    testWidgets('when the tabs are not open, going to a tab opens them on it', (WidgetTester tester) async {
+      await run(tester);
+      await tester.tap(find.text('Straight to cups'));
+      await settle(tester);
+      expect(find.text('No cups yet'), findsOneWidget);
+      expect(find.text('Open the shop'), findsNothing);
+
+      back();
+      await settle(tester);
+      expect(find.text('Open the shop'), findsOneWidget);
+
       await tester.pumpWidget(const SizedBox.shrink());
     });
   });
