@@ -89,7 +89,11 @@ Texts texts() => byLanguage<Texts>({
     normal: 'Normal',
     high: 'High',
     tips: 'Tips',
-    tipList: ['Saved state survives a restart.', 'A secret is kept in the keychain.', 'Writes made offline are sent later.'],
+    tipList: [
+      'Saved state survives a restart.',
+      'A secret is kept in the keychain.',
+      'Writes made offline are sent later.',
+    ],
     dueOn: _dueOnEn,
     save: 'Save',
     giveItATitle: 'Give the todo a title',
@@ -144,7 +148,11 @@ Texts texts() => byLanguage<Texts>({
     normal: 'Normal',
     high: 'Alta',
     tips: 'Consejos',
-    tipList: ['El estado guardado sobrevive a un reinicio.', 'Un secreto se guarda en el llavero.', 'Lo escrito sin conexión se envía después.'],
+    tipList: [
+      'El estado guardado sobrevive a un reinicio.',
+      'Un secreto se guarda en el llavero.',
+      'Lo escrito sin conexión se envía después.',
+    ],
     dueOn: _dueOnEs,
     save: 'Guardar',
     giveItATitle: 'Ponle un título a la tarea',
@@ -195,14 +203,18 @@ String _dueOnEn(String date) => 'Due $date';
 String _dueOnEs(String date) => 'Para el $date';
 
 /// How a todo is written as JSON and read back.
-final todoShape = shape<Todo>(Todo.new, {
-  'id': (t) => t.id,
-  'title': (t) => t.title,
-  'done': (t) => t.done,
-  'notes': (t) => t.notes,
-  'due': (t) => t.due,
-  'priority': (t) => t.priority,
-}, using: {'due': date.orNull});
+final todoShape = shape<Todo>(
+  Todo.new,
+  {
+    'id': (t) => t.id,
+    'title': (t) => t.title,
+    'done': (t) => t.done,
+    'notes': (t) => t.notes,
+    'due': (t) => t.due,
+    'priority': (t) => t.priority,
+  },
+  using: {'due': date.orNull},
+);
 
 const List<Todo> sampleTodos = <Todo>[
   Todo(1, 'Buy milk', false, 'Oat, two cartons.'),
@@ -212,7 +224,11 @@ const List<Todo> sampleTodos = <Todo>[
 
 /// The todos as they were last changed on this device. They are saved on
 /// every change and are still there after the app restarts.
-final savedTodos = stored<List<Todo>?>('todos', null, shape: todoShape.list.orNull);
+final savedTodos = stored<List<Todo>?>(
+  'todos',
+  null,
+  shape: todoShape.list.orNull,
+);
 
 /// Stands in for a real backend so the example runs anywhere.
 Future<List<Todo>> fetchTodos() async {
@@ -228,11 +244,15 @@ final query = state('');
 final visibleTodos = computed(() {
   final String text = query().trim().toLowerCase();
   final List<Todo> all = todos.data ?? const <Todo>[];
-  return text.isEmpty ? all : all.where((t) => t.title.toLowerCase().contains(text)).toList();
+  return text.isEmpty
+      ? all
+      : all.where((t) => t.title.toLowerCase().contains(text)).toList();
 });
 
 void toggle(Todo todo) {
-  todos.mutate((all) => <Todo>[for (final t in all) t.id == todo.id ? t.toggled() : t]);
+  todos.mutate(
+    (all) => <Todo>[for (final t in all) t.id == todo.id ? t.toggled() : t],
+  );
   savedTodos.set(todos.data);
 }
 
@@ -249,17 +269,31 @@ final newTime = field<Time?>(null);
 final newPriority = field('normal');
 
 /// The day a todo is due, at the time chosen if there is one.
-DateTime? dueAt(DateTime? day, Time? time) => day == null ? null : (time?.on(day) ?? day);
+DateTime? dueAt(DateTime? day, Time? time) =>
+    day == null ? null : (time?.on(day) ?? day);
 
-final FormGroup newTodoForm = form([newTitle, newNotes, newDue, newTime, newPriority], submit: () async {
-  todos.mutate((all) {
-    final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
-    return <Todo>[...all, Todo(nextId, newTitle().trim(), false, newNotes().trim(), dueAt(newDue(), newTime()), newPriority())];
-  });
-  savedTodos.set(todos.data);
-  newTodoForm.reset();
-  back();
-});
+final FormGroup newTodoForm = form(
+  [newTitle, newNotes, newDue, newTime, newPriority],
+  submit: () async {
+    todos.mutate((all) {
+      final int nextId = all.fold(0, (max, t) => t.id > max ? t.id : max) + 1;
+      return <Todo>[
+        ...all,
+        Todo(
+          nextId,
+          newTitle().trim(),
+          false,
+          newNotes().trim(),
+          dueAt(newDue(), newTime()),
+          newPriority(),
+        ),
+      ];
+    });
+    savedTodos.set(todos.data);
+    newTodoForm.reset();
+    back();
+  },
+);
 
 // --- Screens --------------------------------------------------------------
 
@@ -280,10 +314,9 @@ final Screen0 todoList = screen(
       .gone('Call the dentist'),
     ]),
     // On a phone this opens the todo on top; on a tablet, beside the list.
-    example('open a todo', [todos.withData(sampleTodos)]).then([
-      .tap('Buy milk'),
-      .see('Oat, two cartons.'),
-    ]),
+    example('open a todo', [
+      todos.withData(sampleTodos),
+    ]).then([.tap('Buy milk'), .see('Oat, two cartons.')]),
   ],
   detail: todoDetail,
 );
@@ -295,34 +328,43 @@ Widget todoListView() => Page(
     Button(texts().add, onTap: newTodo.go()),
   ],
   [
-  Input(query, label: texts().search, hint: texts().findATodo),
-  todos.view(
-    // How much of the list is done.
-    (all) => all.isEmpty
-        ? const SizedBox.shrink()
-        : Progress(all.where((t) => t.done).length / all.length, label: texts().done),
-  ),
-  todos.view(
-    (_) => ListOf(
-      visibleTodos(),
-      // Pulled aside, a row offers to mark the todo done or not done; the
-      // check at its end does the same for those who do not pull.
-      (t) => Swipe(
-        end: [
-          SwipeAction(t.done ? texts().notDoneYet : texts().done, onTap: () => toggle(t)),
-        ],
-        child: Tile(
-          t.title,
-          subtitle: t.done ? texts().done : null,
-          trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
-          onTap: todoDetail.go(t.id),
-          // On a wide screen the todo opens beside the list; mark which one.
-          selected: todoDetail.shown() == t.id,
-        ),
+    Input(query, label: texts().search, hint: texts().findATodo),
+    // How much of the list is done. Read from the resource, not shown with a
+    // second `view`: a view takes the space left on the page, and two of them
+    // would share it, leaving the list halfway down.
+    if (todos().data case final all? when all.isNotEmpty)
+      Progress(
+        all.where((t) => t.done).length / all.length,
+        label: texts().done,
       ),
-      empty: texts().noTodosMatch,
+    todos.view(
+      (_) => ListOf(
+        visibleTodos(),
+        // Pulled aside, a row offers to mark the todo done or not done; the
+        // check at its end does the same for those who do not pull.
+        (t) => Swipe(
+          end: [
+            SwipeAction(
+              t.done ? texts().notDoneYet : texts().done,
+              onTap: () => toggle(t),
+            ),
+          ],
+          child: Tile(
+            t.title,
+            subtitle: t.done ? texts().done : null,
+            trailing: Check(
+              t.done,
+              label: texts().doneFor(t.title),
+              onChanged: (_) => toggle(t),
+            ),
+            onTap: todoDetail.go(t.id),
+            // On a wide screen the todo opens beside the list; mark which one.
+            selected: todoDetail.shown() == t.id,
+          ),
+        ),
+        empty: texts().noTodosMatch,
+      ),
     ),
-  ),
   ],
 );
 
@@ -339,12 +381,17 @@ Widget todoDetailView(int id) => Page(title: texts().todo, [
   todos.view((all) {
     final Todo? todo = all.where((t) => t.id == id).firstOrNull;
     if (todo == null) {
-      return Message(texts().noLongerExists, action: texts().backToTheList, onAction: back);
+      return Message(
+        texts().noLongerExists,
+        action: texts().backToTheList,
+        onAction: back,
+      );
     }
     return Column([
       Text(todo.title, kind: .heading),
       if (todo.notes.isNotEmpty) Text(todo.notes),
-      if (todo.due case final DateTime due) Text(texts().dueOn(formatDate(due)), kind: .caption),
+      if (todo.due case final DateTime due)
+        Text(texts().dueOn(formatDate(due)), kind: .caption),
       Row([
         Check(todo.done, label: texts().done, onChanged: (_) => toggle(todo)),
         Text(todo.done ? texts().done : texts().notDoneYet),
@@ -359,14 +406,18 @@ final Screen0 newTodo = screen(
   examples: [
     example('blank'),
     example('invalid', [newTitle.touchedWith('')]),
-    example('filled', [newTitle.withValue('Water the plants'), newNotes.withValue('Sundays')]),
-    example('due and urgent', [newTitle.withValue('File the taxes'), newDue.withValue(DateTime(2027, 4, 15)), newTime.withValue(const Time(9, 30)), newPriority.withValue('high')]),
-    example('choose a priority').then([
-      .tap('Normal'),
-      .tap('High'),
-      .see('High'),
-      .gone('Low'),
+    example('filled', [
+      newTitle.withValue('Water the plants'),
+      newNotes.withValue('Sundays'),
     ]),
+    example('due and urgent', [
+      newTitle.withValue('File the taxes'),
+      newDue.withValue(DateTime(2027, 4, 15)),
+      newTime.withValue(const Time(9, 30)),
+      newPriority.withValue('high'),
+    ]),
+    example('choose a priority')
+        .then([.tap('Normal'), .tap('High'), .see('High'), .gone('Low')]),
     example('save empty').then([
       .tap('Save'),
       .see('Give the todo a title'),
@@ -380,12 +431,22 @@ Widget newTodoView() => Page(title: texts().newTodo, [
   Input(newTitle, label: texts().title, hint: texts().whatNeedsDoing),
   Input(newNotes, label: texts().notes, hint: texts().optional),
   DateInput(newDue, label: texts().due, hint: texts().noDate, clearable: true),
-  TimeInput(newTime, label: texts().atTime, hint: texts().anyTime, step: 15, clearable: true),
-  Select(newPriority, label: texts().priority, options: {
-    'low': texts().low,
-    'normal': texts().normal,
-    'high': texts().high,
-  }),
+  TimeInput(
+    newTime,
+    label: texts().atTime,
+    hint: texts().anyTime,
+    step: 15,
+    clearable: true,
+  ),
+  Select(
+    newPriority,
+    label: texts().priority,
+    options: {
+      'low': texts().low,
+      'normal': texts().normal,
+      'high': texts().high,
+    },
+  ),
   Button(texts().save, onTap: newTodoForm.action),
 ]);
 
@@ -413,8 +474,14 @@ final Screen0 device = screen(
     example('fresh', [cameraAccess.withValue(.denied)]),
     example('camera allowed', [cameraAccess.withValue(.granted)]),
     example('camera blocked', [cameraAccess.withValue(.blocked)]),
-    example('secret saved', [cameraAccess.withValue(.denied), demoSecret.withValue('open sesame')]),
-    example('count up', [cameraAccess.withValue(.denied), tapCount.withValue(0)]).then([
+    example('secret saved', [
+      cameraAccess.withValue(.denied),
+      demoSecret.withValue('open sesame'),
+    ]),
+    example('count up', [
+      cameraAccess.withValue(.denied),
+      tapCount.withValue(0),
+    ]).then([
       .tap('Count up'),
       .see('Count: 1. It is still here after a restart.'),
     ]),
@@ -423,8 +490,11 @@ final Screen0 device = screen(
 
 // Tall enough for three lines, which the longest tip takes in Spanish or
 // with large text.
-Widget tipCard(String tip) =>
-    Box(style: const Style(fill: .surface, radius: 12, padX: .lg), center: true, [Text(tip, maxLines: 4)]);
+Widget tipCard(String tip) => Box(
+  style: const Style(fill: .surface, radius: 12, padX: .lg),
+  center: true,
+  [Text(tip, maxLines: 4)],
+);
 
 Widget deviceView() => Page(title: texts().device, [
   Pager(texts().tipList, tipCard, label: texts().tips, height: 140, peek: 0.12),
@@ -447,13 +517,19 @@ Widget deviceView() => Page(title: texts().device, [
       Text(texts().cameraBlocked),
       Button(texts().openSettings, onTap: cameraAccess.openSettings),
     ],
-    .denied || .unknown => [Button(texts().allowCamera, onTap: cameraAccess.request)],
+    .denied ||
+    .unknown => [Button(texts().allowCamera, onTap: cameraAccess.request)],
   },
 
   Text(texts().notifications, kind: .heading),
   Button(
     texts().notifyNow,
-    onTap: () => notify(texts().reminderTitle, body: texts().reminderBody, id: 'device-now', open: '/todos/1'),
+    onTap: () => notify(
+      texts().reminderTitle,
+      body: texts().reminderBody,
+      id: 'device-now',
+      open: '/todos/1',
+    ),
   ),
   Button(
     texts().notifyInFiveSeconds,
@@ -481,7 +557,11 @@ Widget deviceView() => Page(title: texts().device, [
     Text(texts().serverReachable),
   ]),
   Button(texts().sendAChange, onTap: () => sendChange(1)),
-  Text(outbox.waiting == 0 ? texts().changesSent(changesSent()) : texts().changesWaiting(outbox.waiting)),
+  Text(
+    outbox.waiting == 0
+        ? texts().changesSent(changesSent())
+        : texts().changesWaiting(outbox.waiting),
+  ),
 ]);
 
 // --- App ------------------------------------------------------------------

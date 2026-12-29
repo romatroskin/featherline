@@ -44,6 +44,16 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
 }
 
+/* Each screen comes in light and dark; the site's theme chooses. */
+:root[data-theme='dark'] .shots img.light,
+:root:not([data-theme='dark']) .shots img.dark {
+  display: none;
+}
+
+:root[data-theme='dark'] .shots img.dark {
+  background: #0b0d12;
+}
+
 .shots figcaption {
   margin-top: 0.5rem;
   font-size: var(--sl-text-sm);

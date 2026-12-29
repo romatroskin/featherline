@@ -44,11 +44,12 @@ the next start, is fetched only while someone is signed in, and is
 forgotten at sign-out.
 
 <div align="center">
-<img src="site/public/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client" width="200">
-<img src="site/public/gallery/triage-issue.webp" alt="An issue written in Markdown" width="200">
-<img src="site/public/gallery/todo-invalid.webp" alt="A form with an error under its field" width="200">
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/triage-inbox-dark.webp"><img src="site/public/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client" width="200"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/triage-issue-dark.webp"><img src="site/public/gallery/triage-issue.webp" alt="An issue written in Markdown" width="200"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/showroom-labels-dark.webp"><img src="site/public/gallery/showroom-labels.webp" alt="Badges, avatars and callouts" width="200"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/showroom-drawing-dark.webp"><img src="site/public/gallery/showroom-drawing.webp" alt="Progress rings and a drawing" width="200"></picture>
 <br>
-<sub>The example apps, drawn from their screens' examples by one line of test code.</sub>
+<sub>The example apps, drawn from their screens' examples by one line of test code. Light or dark, as your GitHub theme is.</sub>
 </div>
 
 ## Why
