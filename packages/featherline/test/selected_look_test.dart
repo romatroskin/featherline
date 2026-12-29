@@ -88,11 +88,10 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     final fl.Rect row = tester.getRect(find.byType(Tile));
     final fl.Rect scrolls = tester.getRect(find.byType(fl.SingleChildScrollView));
-    expect(row.left, 16);
     // What scrolls, and so what cuts off, is wider than the row by the
-    // page's margins.
-    expect(scrolls.left, 0);
-    expect(scrolls.right, greaterThanOrEqualTo(row.right + 16));
+    // page's margins on both sides.
+    expect(scrolls.left, row.left - 16);
+    expect(scrolls.right, row.right + 16);
   });
 
   testWidgets('a row with padding of its own is drawn at its own width', (WidgetTester tester) async {
