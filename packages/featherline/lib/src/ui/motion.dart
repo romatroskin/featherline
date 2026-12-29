@@ -410,17 +410,20 @@ class Skeleton extends StatelessWidget {
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
 
-    Widget block({double? width, double fraction = 1}) => FractionallySizedBox(
-      widthFactor: width == null ? fraction : null,
-      alignment: AlignmentDirectional.centerStart,
-      child: SizedBox(
+    Widget block({double? width, double fraction = 1}) {
+      final Widget shape = SizedBox(
         width: width,
         height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(color: tokens.border, borderRadius: BorderRadius.circular(radius ?? tokens.radius)),
         ),
-      ),
-    );
+      );
+      // A column stretches its children; a block with a width of its own
+      // keeps it, and one without takes its share of what there is.
+      return width != null
+          ? Align(alignment: AlignmentDirectional.centerStart, heightFactor: 1, child: shape)
+          : FractionallySizedBox(widthFactor: fraction, alignment: AlignmentDirectional.centerStart, child: shape);
+    }
 
     final Widget shape = lines <= 1
         ? block(width: width)
