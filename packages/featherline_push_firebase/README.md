@@ -9,9 +9,9 @@ Firebase: the same `push` works over
 [other carriers](https://featherline.puffpuff.dev/device/push-notifications/#carriers)
 or one of your own.
 
-> **Not on pub.dev yet.** The carrier is tested with Firebase played by the
-> tests; it is published once a real push has been seen arriving through
-> it. Until then, depend on it from the repository.
+> **Seen working on Android**, with a real Firebase project: the token, a
+> push with the app in front and behind, and a tap that opens its screen.
+> **Not yet seen on iOS or macOS**, where it is covered by tests only.
 
 ## Use
 

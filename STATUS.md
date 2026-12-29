@@ -39,10 +39,11 @@ move it between the sections below, with the evidence.
   carriers deliver it, each its own package: `featherline_push_apple`
   (seen working on the iOS simulator: a push in front, behind, and one
   whose tap starts the app; the device token not yet seen),
-  `featherline_push_firebase` and `featherline_push_onesignal` (tests
-  only; held back from pub.dev until a real push is seen through each).
-* **Examples**: Triage (a GitHub client), Todo (the device), Showroom (one
-  screen per newer component), and Compare (one feature three ways).
+  `featherline_push_firebase` (seen working on an Android emulator with a
+  real Firebase project: token, a push in front and behind, a tap that
+  opens its screen; iOS and macOS not yet seen) and
+  `featherline_push_onesignal` (tests only; held back from pub.dev until
+  a real push is seen through it).
 
 ## What is verified, and how
 
@@ -79,11 +80,22 @@ move it between the sections below, with the evidence.
 
 ## Next
 
-1. Push: see a real push through the Firebase and OneSignal carriers and
-   publish them; then the web through Firebase, and macOS for the Apple
-   carrier. Background work is not started.
-2. Every component in the Showroom.
-3. An audit of every README, docs page and changelog.
+1. Push: see the Firebase carrier on iOS; see a real push through the
+   OneSignal carrier and publish it; then the web through Firebase, and
+   macOS for the Apple carrier. Background work is not started.
+2. Building your own components, before the audit so the audit describes
+   the finished thing: a check for one component (`checkComponent`), then
+   building blocks beside `Pressable` in this order: anchoring (tooltip,
+   popover, dropdown menu), an animated value (accordion, progress bar,
+   loading skeleton), badge, avatar and alert banner as built-ins, drag
+   (swipe actions), token-aware drawing (progress ring). Each block ships
+   with a built-in made from it and a cookbook recipe. `Scroll` and the
+   tab bar still need a Showroom screen.
+3. An audit of every README, docs page and changelog. It adds a page on
+   when Featherline is and is not the right choice against the usual
+   stack, and performance measured on the Compare example (app size,
+   startup, rebuilds, frame times, memory): nothing has been measured
+   yet.
 4. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
    of large files, a filtered list that loads on.
 
