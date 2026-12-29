@@ -43,8 +43,8 @@ Cupertino components.
 * **A settled API.** This is version 0.5. Names can still change between
   minor versions; the changelog says what to do each time.
 * **Coverage of every case.** [The known gaps](known-gaps.md) are real:
-  no background work, no highlighting of code in Markdown, no upload
-  straight from a file.
+  no background work, no upload straight from a file, no text
+  magnifier in a field.
 
 ## What has and has not been checked
 
