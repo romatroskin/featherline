@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.2
+
+* `PlumeStates` shows components of your own in every state at once: at
+  rest, under the pointer, held down and focused, in light and in dark,
+  side by side. It takes the same map as `checkComponents`.
+* Needs `featherline` 0.5.1.
+
 ## 0.2.1
 
 * Works with `featherline` 0.5.

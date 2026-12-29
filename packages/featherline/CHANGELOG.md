@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.1
+
+Success and warning colours. Nothing in an existing app has to change.
+
+* `Tokens` has `success` and `warning`, and `Badge`, `Callout` and
+  `SwipeAction` take `tone: .success` and `tone: .warning`. A theme need
+  not name the colours: left out, they are a green and an amber that read
+  on its page, light or dark. `Tint.success` and `Tint.warning` reach
+  them from a `Style` or a `Draw`.
+* A callout with `tone: .warning` is announced by screen readers when it
+  appears, as one with `.danger` is.
+* `PressPreview` shows the controls below it as if held down, focused or
+  under the pointer, for galleries and pictures. Plume's states sheet is
+  made with it.
+* The agent guide (`AGENTS.md`) has the rule of one `view` or `list` on a
+  page, a tappable component of your own with its pressed and selected
+  looks, and a recipe for a notification from the device.
+
+One thing to check in your code: `Tone` has two more values, so a
+`switch` over every `Tone` with no `default` needs the two new cases.
+
 ## 0.5.0
 
 Building blocks for components of your own, and the common components
