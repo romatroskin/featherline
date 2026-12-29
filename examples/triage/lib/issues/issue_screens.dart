@@ -37,20 +37,22 @@ Widget issueView(IssueRef ref) {
   // The issue, its comments and the draft belong to this visit of the screen.
   final IssueThread thread = keep('thread', () => IssueThread(ref));
   final Account? me = account.data;
+  // Read here so the comments load alongside the issue, not after it.
+  thread.comments();
   return Page(title: '#${ref.number}', [
-    thread.comments.list(commentRow, header: issueHeader(thread), empty: texts().noComments),
+    // One loader for the screen: the issue first, then its comments under
+    // it, which show their own spinner below the issue if they are slower.
+    thread.issue.view(
+      (Issue issue) => thread.comments.list(commentRow, header: issueHeader(issue), empty: texts().noComments),
+    ),
     Input(thread.draft, label: texts().writeAComment, lines: 2),
     Button(texts().comment, onTap: me == null || thread.draft().trim().isEmpty ? null : () => thread.send(me)),
   ]);
 }
 
 /// The issue itself, above its comments.
-Widget issueHeader(IssueThread thread) => Watch(() {
-  final Issue? issue = thread.issue.data;
-  if (issue == null) {
-    return const Spinner();
-  }
-  return Column([
+Widget issueHeader(Issue issue) => Watch(
+  () => Column([
     Text(issue.title, kind: .heading),
     Row([
       StatePill(issue),
@@ -63,8 +65,8 @@ Widget issueHeader(IssueThread thread) => Watch(() {
     else
       Markdown(issue.body!, onLink: openLink),
     Text(texts().comments(issue.comments), kind: .caption),
-  ]);
-});
+  ]),
+);
 
 Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
   Row([

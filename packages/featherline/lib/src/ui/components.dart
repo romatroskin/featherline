@@ -1731,20 +1731,28 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
 
     final Async<List<T>> current = source();
     if (!current.hasData) {
-      if (current case Failed<List<T>>(error: final Object problem)) {
-        return state(
-          'failed',
-          Message(
-            strings.somethingWentWrong,
-            detail: '$problem',
-            action: strings.tryAgain,
-            onAction: () {
-              source.reload();
-            },
-          ),
+      final Widget waiting = switch (current) {
+        Failed<List<T>>(error: final Object problem) => Message(
+          strings.somethingWentWrong,
+          detail: '$problem',
+          action: strings.tryAgain,
+          onAction: () {
+            source.reload();
+          },
+        ),
+        _ => const Center(child: Spinner()),
+      };
+      final String name = current is Failed<List<T>> ? 'failed' : 'loading';
+      // What is above the list does not wait for the list: the header
+      // stays, with the spinner or the failure where the rows will be.
+      if (header != null && !part) {
+        return _fadeBetween(
+          context,
+          'header, $name',
+          ListOf<T>._paged(const <Never>[], item, header: header, whenEmpty: waiting),
         );
       }
-      return state('loading', const Center(child: Spinner()));
+      return state(name, waiting);
     }
     // Starting over with nothing to show yet, as after a change of filter:
     // nothing has been found out, so it is loading, not empty.
@@ -1898,7 +1906,9 @@ extension PagedList<T, C> on Paged<T, C> {
   /// list follows a filter kept in state. When none of them passes and
   /// there are pages left, the list loads a few more by itself, and then
   /// says that nothing was found so far and offers to search further.
-  /// [header] is shown above the first item and scrolls with the list.
+  /// [header] is shown above the first item and scrolls with the list. It
+  /// is there while the list loads and when it has failed, with the
+  /// spinner or the failure below it.
   Widget list(
     Widget Function(T item) item, {
     String? empty,
@@ -1979,12 +1989,19 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
     return Semantics(
       label: FeatherlineStrings.of(context).loading,
       liveRegion: true,
-      child: SizedBox(
-        width: 32,
-        height: 32,
-        child: AnimatedBuilder(
-          animation: _turn,
-          builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
+      // Round wherever it is put: a parent that stretches its children,
+      // as a column or a list's header does, gets a round spinner in the
+      // middle of the space, not an oval across it.
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: AnimatedBuilder(
+            animation: _turn,
+            builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
+          ),
         ),
       ),
     );
