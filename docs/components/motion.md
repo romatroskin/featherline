@@ -62,9 +62,12 @@ own be. Give it where a number should be, and it eases there:
 ```dart
 Animated(
   value: chosen ? 1 : 0,
-  builder: (double t) => Transform.scale(scale: 1 + 0.1 * t, child: star),
+  builder: (double t) => fl.Transform.scale(scale: 1 + 0.1 * t, child: star),
 )
 ```
+
+(`fl.` is raw Flutter, `import 'package:flutter/widgets.dart' as fl;`, for
+what the number is applied to.)
 
 * A change halfway through another sets off from where the number is, so
   nothing jumps.
@@ -79,7 +82,7 @@ something that shows work going on:
 ```dart
 Animated.loop(
   period: const Duration(seconds: 2),
-  builder: (double round) => Opacity(opacity: 0.5 + 0.5 * round, child: dot),
+  builder: (double round) => fl.Opacity(opacity: 0.5 + 0.5 * round, child: dot),
 )
 ```
 
