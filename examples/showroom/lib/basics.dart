@@ -102,9 +102,22 @@ Widget rowsView() => Page(title: 'Rows, checks and switches', [
       onTap: () => openedOrder.set(order),
     ),
   const Text('Checks', kind: .heading),
-  Check(decaf(), label: 'Decaf', onChanged: decaf.set),
-  Check(ground(), label: 'Ground for filter', onChanged: ground.set),
-  const Check(true, label: 'Paid (cannot be changed)', onChanged: null),
+  // Like a switch, a check is only the box: the words are the row's.
+  Tile(
+    'Decaf',
+    leading: Check(decaf(), label: 'Decaf', onChanged: decaf.set),
+    onTap: () => decaf.update((bool on) => !on),
+  ),
+  Tile(
+    'Ground for filter',
+    leading: Check(ground(), label: 'Ground for filter', onChanged: ground.set),
+    onTap: () => ground.update((bool on) => !on),
+  ),
+  const Tile(
+    'Paid',
+    subtitle: 'Cannot be changed',
+    leading: Check(true, label: 'Paid', onChanged: null),
+  ),
   const Text('Switches', kind: .heading),
   // A switch is only the switch: its label is for screen readers, and the
   // words a person sees are the row it sits in.

@@ -57,6 +57,44 @@ void main() {
     expect(tester.getTopLeft(find.text('Order 1042')).dx, row.left);
   });
 
+  testWidgets('a centred box is as wide as its words in a wrapping row, and fills a column', (
+    WidgetTester tester,
+  ) async {
+    await show(
+      tester,
+      Column([
+        const Row(wrap: true, [
+          Box(center: true, [Text('Orange')]),
+          Box(center: true, [Text('Honey')]),
+        ]),
+        const Box(center: true, [Text('Across')]),
+      ]),
+    );
+    final fl.Size orange = tester.getSize(find.ancestor(of: find.text('Orange'), matching: find.byType(Box)));
+    final fl.Size across = tester.getSize(find.ancestor(of: find.text('Across'), matching: find.byType(Box)));
+    expect(orange.width, lessThan(140));
+    expect(across.width, 360);
+    // Both on one line.
+    expect(tester.getTopLeft(find.text('Orange')).dy, tester.getTopLeft(find.text('Honey')).dy);
+    // In the middle of the box that fills.
+    expect(tester.getCenter(find.text('Across')).dx, closeTo(20 + 180, 1));
+  });
+
+  testWidgets('on a page, a selected row\'s highlight reaches into the margin and is not cut off', (
+    WidgetTester tester,
+  ) async {
+    final home = screen('/', () => Page(title: 'Orders', [Tile('Order 1042', selected: true, onTap: () {})]));
+    await tester.pumpWidget(App(home: home));
+    await tester.pump(const Duration(milliseconds: 400));
+    final fl.Rect row = tester.getRect(find.byType(Tile));
+    final fl.Rect scrolls = tester.getRect(find.byType(fl.SingleChildScrollView));
+    expect(row.left, 16);
+    // What scrolls, and so what cuts off, is wider than the row by the
+    // page's margins.
+    expect(scrolls.left, 0);
+    expect(scrolls.right, greaterThanOrEqualTo(row.right + 16));
+  });
+
   testWidgets('a row with padding of its own is drawn at its own width', (WidgetTester tester) async {
     await show(
       tester,

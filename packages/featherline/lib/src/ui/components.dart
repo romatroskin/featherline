@@ -393,7 +393,10 @@ class Box extends StatelessWidget {
       style: look,
       press: press,
       duration: _motion(context),
-      child: center ? Center(child: content) : content,
+      // In the middle of whatever room the box is given, and no bigger than
+      // its content where it is given none: a centred box in a wrapping row
+      // is as wide as its words.
+      child: center ? Center(widthFactor: 1, heightFactor: 1, child: content) : content,
     );
   }
 }
@@ -2020,26 +2023,35 @@ class Page extends StatelessWidget {
             constraints: BoxConstraints(maxWidth: fullWidth ? double.infinity : tokens.contentWidth),
             child: Padding(
               // The bottom inset keeps content above the on-screen keyboard.
-              padding: EdgeInsets.only(left: side, right: side, bottom: MediaQuery.viewInsetsOf(context).bottom),
+              padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
               child: fl.Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
                   SizedBox(height: tokens.size(.sm)),
-                  fl.Row(
-                    children: <Widget>[
-                      if (canGoBack) ...<Widget>[const BackButton(), SizedBox(width: tokens.size(.xs))],
-                      Expanded(
-                        child: Semantics(header: true, child: Text(title, kind: .title, maxLines: 2)),
-                      ),
-                      for (final Widget action in actions) ...<Widget>[SizedBox(width: tokens.size(.sm)), action],
-                    ],
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: side),
+                    child: fl.Row(
+                      children: <Widget>[
+                        if (canGoBack) ...<Widget>[const BackButton(), SizedBox(width: tokens.size(.xs))],
+                        Expanded(
+                          child: Semantics(header: true, child: Text(title, kind: .title, maxLines: 2)),
+                        ),
+                        for (final Widget action in actions) ...<Widget>[SizedBox(width: tokens.size(.sm)), action],
+                      ],
+                    ),
                   ),
                   SizedBox(height: tokens.size(.md)),
                   Expanded(
                     child: fills
-                        ? content
+                        ? Padding(
+                            padding: EdgeInsets.symmetric(horizontal: side),
+                            child: content,
+                          )
+                        // The margins at the sides are part of what scrolls,
+                        // so a shadow or a highlight that reaches into them
+                        // is not cut off, and a drag there scrolls.
                         : SingleChildScrollView(
-                            padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+                            padding: EdgeInsets.only(left: side, right: side, bottom: tokens.size(.lg)),
                             child: content,
                           ),
                   ),

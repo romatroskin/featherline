@@ -388,9 +388,12 @@ class _TooltipState extends State<Tooltip> {
 /// Gives the keyboard to the first control inside [child] once it is on
 /// screen, and keeps the arrow keys and Tab among its controls.
 class _FocusFirst extends StatefulWidget {
-  const _FocusFirst({required this.child});
+  const _FocusFirst({required this.child, required this.takeFocus});
 
   final Widget child;
+
+  /// Whether to take the keyboard when shown.
+  final bool takeFocus;
 
   @override
   State<_FocusFirst> createState() => _FocusFirstState();
@@ -405,8 +408,13 @@ class _FocusFirstState extends State<_FocusFirst> {
     // The controls can take the keyboard only once they have been built.
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (mounted && _scope.context != null) {
+        // The list as a whole has the keyboard either way, so Escape and
+        // the arrow keys reach it. Only when the keyboard opened it does
+        // the first item take it, and show that it has.
         _scope.requestFocus();
-        _scope.nextFocus();
+        if (widget.takeFocus) {
+          _scope.nextFocus();
+        }
       }
     });
   }
@@ -506,14 +514,26 @@ class Menu extends StatefulWidget {
 class _MenuState extends State<Menu> {
   bool _open = false;
 
+  /// Whether the opener has the keyboard.
+  bool _openerFocused = false;
+
+  /// Whether the list was opened from the keyboard, which then goes on to
+  /// its first item. Opened by a tap or a click, nothing is given a focus
+  /// ring.
+  bool _byKeyboard = false;
+
   void _set(bool open) {
     if (mounted && _open != open) {
-      setState(() => _open = open);
+      setState(() {
+        _open = open;
+        _byKeyboard = open && _openerFocused;
+      });
     }
   }
 
   Widget _list() {
     return _FocusFirst(
+      takeFocus: _byKeyboard,
       child: Semantics(
         container: true,
         label: widget.label,
@@ -572,7 +592,12 @@ class _MenuState extends State<Menu> {
       side: widget.side,
       align: widget.align,
       panel: _list,
-      child: opener == null ? Button(widget.label, kind: widget.kind, onTap: toggle) : opener(toggle, _open),
+      child: Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (bool focused) => _openerFocused = focused,
+        child: opener == null ? Button(widget.label, kind: widget.kind, onTap: toggle) : opener(toggle, _open),
+      ),
     );
   }
 }
