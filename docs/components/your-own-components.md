@@ -15,6 +15,7 @@ class Chip extends Component {
     onTap: onTap,
     builder: (context, press) => Box(
       press: press,
+      center: true,
       style: const Style(radius: 999, hovered: Style(fill: .primary, ink: .onPrimary)),
       [Text(label, kind: .caption)],
     ),
@@ -31,6 +32,12 @@ class Chip extends Component {
   with `label:` an announcement as a button. It tells the builder what is
   going on (`press`).
 * `Box` draws a `Style` and lays its children out in a column.
+  `center: true` puts them in its middle, which a small control needs:
+  `Pressable` makes it at least 48 tall, and its words would otherwise sit
+  at the top.
+* `Pressable(selected: chosen, ...)` tells screen readers the control is
+  selected and gives `press` the same, so the style's `selected:` look
+  applies.
 * `Anchored` floats a panel beside a control: see
   [Tooltips and menus](tooltips-and-menus.md).
 * `Animated` is a number that eases to where it should be, for a

@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart' as fl;
 
 import 'components.dart';
 import 'strings.dart';
+import 'style.dart';
 import 'tokens.dart';
 
 /// What a [Badge] or a [Callout] is about, which decides its colours.
@@ -336,7 +337,14 @@ class Callout extends StatelessWidget {
                       SizedBox(height: tokens.size(.sm)),
                       Align(
                         alignment: AlignmentDirectional.centerStart,
-                        child: Button(action, kind: .secondary, onTap: onAction),
+                        // On the background colour, so it shows as a button
+                        // against the callout's surface.
+                        child: Button(
+                          action,
+                          kind: .secondary,
+                          style: const Style(fill: Tint.background, border: Tint.border),
+                          onTap: onAction,
+                        ),
                       ),
                     ],
                   ],

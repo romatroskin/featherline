@@ -495,6 +495,7 @@ A push whose data has `open` opens that screen on a tap. In a test,
 `Swipe(end: [SwipeAction(label, onTap:)], child: Tile(...))`,
 `Accordion(title, [...])`, `Unfold([...], open:)`, `Progress(0.4, label:)`, `Ring(0.4, label:, child:)`, `Skeleton(height:)`, `Skeleton.text(lines:)`,
 `confirm`, `alert`, `sheet`, `drawer`, `toast`. A disabled control is `onTap: null`.
+`Switch` shows no words of its own (its `label:` is for screen readers): put it in a row, `Tile(text, trailing: Switch(...))`. `Check` shows its label.
 A panel of your own that floats beside a control: `Anchored(open:, onClose:, panel:, child:)`.
 A number that eases, for a component of your own that animates: `Animated(value:, builder: (t) => ...)`,
 `Animated.loop(builder:)`; both already respect reduced motion.

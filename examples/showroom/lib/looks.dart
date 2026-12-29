@@ -18,6 +18,7 @@ class Chip extends Component {
     builder: (context, press) => Box(
       press: press,
       padding: .sm,
+      center: true,
       style: const Style(
         radius: 999,
         border: .border,

@@ -85,11 +85,16 @@ void main() {
   });
 
   group('Tile', () {
-    Finder dressing(String title) => find.ancestor(of: find.text(title), matching: find.byType(DecoratedBox)).first;
+    /// What is drawn behind the row called [title]: around its words, or,
+    /// for a highlight wider than the row, beside them in the same tile.
+    Finder dressing(String title) => find
+        .descendant(
+          of: find.ancestor(of: find.text(title), matching: find.byType(Tile)),
+          matching: find.byType(DecoratedBox),
+        )
+        .first;
 
-    testWidgets('a plain row has nothing around it, a selected one is highlighted as before', (
-      WidgetTester tester,
-    ) async {
+    testWidgets('a plain row has nothing around it, a selected one is highlighted', (WidgetTester tester) async {
       await open(tester, () => Column([const Tile('Plain'), const Tile('Chosen', selected: true)]));
       expect(find.descendant(of: find.byType(Tile).first, matching: find.byType(DecoratedBox)), findsNothing);
       final BoxDecoration chosen = tester.widget<DecoratedBox>(dressing('Chosen')).decoration as BoxDecoration;
