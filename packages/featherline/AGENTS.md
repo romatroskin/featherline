@@ -254,6 +254,11 @@ does; two share it, and the second starts halfway down. For a small extra
 above the list, read the value in the page's children instead:
 `if (todos().data case final all?) Progress(all.where((t) => t.done).length / all.length, label: texts().done),`.
 
+Files: `server.upload(path, Upload.file(file.path), onProgress: sent.set)`
+sends one from the disk as a form; `server.download(path, to: filePath,
+onProgress: got.set)` saves an answer to the disk. Neither holds the file
+in memory.
+
 Failures: a GET that fails throws `ServerError(status, ...)`, also on
 404. A write the server refuses for good (400, 403, 404, 409, 410, 422)
 throws `Rejected`. 401 is always `Unauthorized`, no connection is always

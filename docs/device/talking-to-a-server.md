@@ -92,14 +92,52 @@ sent, from 0 to 1; set a piece of state with it and a screen that reads
 that state shows the progress:
 
 ```dart
-Slider(sent, label: texts().uploading, enabled: false)
+Progress(sent(), label: texts().uploading)
 ```
 
 `cancel:` stops an upload. The api's timeout covers the wait for the
-answer, not the sending, which takes as long as the file is large. The
-file is held in memory while it is sent, so this suits photos and
-documents rather than long videos.
+answer, not the sending, which takes as long as the file is large.
+
+`Upload(bytes, ...)` holds the file in memory, which suits a photo or a
+document. For a large one, name the file and it is read from the disk as
+it is sent:
+
+```dart
+Upload.file(video.path, contentType: 'video/mp4')        // the server is told the file's own name
+Upload.stream(open, length: size, filename: 'clip.mov')  // pieces from somewhere else; `open` gives the stream
+```
 
 A stand-in route receives the file as `call.request.upload`, with its
-`bytes`, `filename` and `fields`.
+`filename` and `fields`; `await upload.read()` gives its contents,
+however it was given.
+
+## Saving an answer to a file
+
+```dart
+final got = state(0.0);
+
+await server.download('/exports/7', to: '$folder/export.zip', onProgress: got.set);
+```
+
+The answer is written to the disk as it arrives, so a large file is never
+held in memory.
+
+* The file appears under its name only when all of it is there. Until
+  then it is `export.zip.part`, which is removed when the download is
+  cancelled, the connection is lost or the server refuses. A file already
+  at that path stays as it was until a whole new one takes its place.
+* `onProgress` is told how much has arrived, from 0 to 1, when the server
+  says how large the file is, and 1 at the end either way.
+* `cancel:` stops it. The timeout covers the wait for the answer to
+  begin, not the download.
+* A refusal fails like any other call (`ServerError`, `Unauthorized`),
+  with the server's message.
+* Where the file goes is yours to say; the `path_provider` package names
+  the folders a device offers. Missing folders on the way are made.
+
+In a stand-in, the route answers with the contents (bytes, text or JSON)
+and they are saved the same way.
+
+Files by path need a file system: `Upload.file` and `download` are not
+available on the web.
 

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
 
+import 'files_none.dart' if (dart.library.io) 'files_io.dart';
 import 'outbox.dart';
 import 'paged.dart';
 import 'reactive.dart';
@@ -24,6 +25,7 @@ class Request {
     this.headers = const <String, String>{},
     this.body,
     this.upload,
+    this.saveTo,
     this.cancel,
     this.onProgress,
   });
@@ -32,10 +34,15 @@ class Request {
   /// then left out.
   final Upload? upload;
 
+  /// The path of the file the answer is saved to as it arrives, when it is
+  /// a download. See [Api.download].
+  final String? saveTo;
+
   /// What stops the request early, when the caller gave one.
   final Cancel? cancel;
 
-  /// Told how much of an [upload] has been sent, from 0 to 1.
+  /// Told how much of an [upload] has been sent, or of a download has
+  /// arrived, from 0 to 1.
   final void Function(double sent)? onProgress;
 
   /// `GET`, `POST` and so on.
@@ -167,17 +174,84 @@ class Upload {
   /// along with the other [fields].
   const Upload(
     this.bytes, {
-    required this.filename,
+    required String filename,
     this.field = 'file',
     this.contentType,
     this.fields = const <String, String>{},
-  });
+  }) : _filename = filename,
+       path = null,
+       _open = null,
+       _length = null;
 
-  /// The contents of the file.
+  /// The file at [path] on the device, read as it is sent, so a large one
+  /// is never held in memory. The server is told its own name unless
+  /// [filename] gives another.
+  ///
+  /// ```dart
+  /// await server.upload('/videos', Upload.file(picked.path, contentType: 'video/mp4'), onProgress: sent.set);
+  /// ```
+  ///
+  /// Not available on the web, which has no files by path: send bytes
+  /// there.
+  const Upload.file(
+    String this.path, {
+    String? filename,
+    this.field = 'file',
+    this.contentType,
+    this.fields = const <String, String>{},
+  }) : bytes = const <int>[],
+       _filename = filename,
+       _open = null,
+       _length = null;
+
+  /// A file that arrives in pieces from somewhere else, such as the camera
+  /// or another server. [open] is called each time it is sent, and
+  /// [length] is how many bytes it will give.
+  const Upload.stream(
+    Stream<List<int>> Function() open, {
+    required int length,
+    required String filename,
+    this.field = 'file',
+    this.contentType,
+    this.fields = const <String, String>{},
+  }) : bytes = const <int>[],
+       _filename = filename,
+       path = null,
+       _open = open,
+       _length = length;
+
+  /// The contents of the file, when it was given as bytes. Empty for a
+  /// file by path or in pieces: [read] gives the contents of any of them.
   final List<int> bytes;
 
+  /// Where the file is on the device, when it was given by path.
+  final String? path;
+
+  final String? _filename;
+  final Stream<List<int>> Function()? _open;
+  final int? _length;
+
   /// The name the server is told the file has, such as `photo.jpg`.
-  final String filename;
+  String get filename => _filename ?? path!.split(RegExp(r'[/\\]')).last;
+
+  /// The contents, from the start, as they are asked for.
+  Stream<List<int>> open() {
+    final String? path = this.path;
+    if (path != null) {
+      return openFile(path);
+    }
+    return _open?.call() ?? Stream<List<int>>.value(bytes);
+  }
+
+  /// How many bytes the file holds.
+  Future<int> size() async {
+    final String? path = this.path;
+    return path != null ? fileLength(path) : _length ?? bytes.length;
+  }
+
+  /// The whole contents at once. For a stand-in server and for tests; over
+  /// the network the file is sent piece by piece.
+  Future<List<int>> read() async => <int>[await for (final List<int> chunk in open()) ...chunk];
 
   /// The name of the form field that carries the file.
   final String field;
@@ -196,9 +270,10 @@ final http.Client _client = http.Client();
 Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(seconds: 30)}) async {
   final Future<void>? stop = request.cancel?._done.future;
   final Upload? upload = request.upload;
+  final String? saveTo = request.saveTo;
   final http.BaseRequest call;
   if (upload != null) {
-    call = _uploadOf(request, upload, stop);
+    call = await _uploadOf(request, upload, stop);
   } else {
     final http.AbortableRequest plain = http.AbortableRequest(request.method, request.url, abortTrigger: stop)
       ..headers.addAll(request.headers);
@@ -210,17 +285,50 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
     call = plain;
   }
   final http.Response response;
+  FileTarget? file;
   try {
-    // An upload takes as long as the file is large; only the wait for the
-    // answer after it is held to the timeout.
-    final Future<http.Response> answer = http.Response.fromStream(await _client.send(call));
-    response = upload == null ? await answer.timeout(timeout) : await answer;
+    if (saveTo != null) {
+      // A download takes as long as the file is large; only the wait for
+      // the answer to begin is held to the timeout.
+      final http.StreamedResponse begun = await _client.send(call).timeout(timeout);
+      if (begun.statusCode >= 300) {
+        // A refusal is read like any other answer, and nothing is saved.
+        response = await http.Response.fromStream(begun).timeout(timeout);
+      } else {
+        final FileTarget target = file = startFile(saveTo);
+        final int? total = begun.contentLength;
+        int arrived = 0;
+        await for (final List<int> chunk in begun.stream) {
+          await target.add(chunk);
+          arrived += chunk.length;
+          if (total != null && total > 0) {
+            request.onProgress?.call(arrived / total);
+          }
+        }
+        await target.commit();
+        file = null;
+        request.onProgress?.call(1);
+        return Reply(begun.statusCode, null, begun.headers);
+      }
+    } else {
+      // An upload takes as long as the file is large; only the wait for the
+      // answer after it is held to the timeout.
+      final Future<http.Response> answer = http.Response.fromStream(await _client.send(call));
+      response = upload == null ? await answer.timeout(timeout) : await answer;
+    }
   } on http.RequestAbortedException {
+    await file?.abort();
     throw const Cancelled();
   } on http.ClientException catch (error) {
+    await file?.abort();
     throw Offline(error);
   } on TimeoutException catch (error) {
+    await file?.abort();
     throw Offline(error);
+  } on Object {
+    // The disk, most likely: full, or the folder cannot be written.
+    await file?.abort();
+    rethrow;
   }
   final String text = utf8.decode(response.bodyBytes, allowMalformed: true);
   Object? decoded = text.isEmpty ? null : text;
@@ -236,14 +344,16 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
 
 /// The form request for [upload], which reports to `onProgress` as its
 /// bytes are handed to the connection.
-http.BaseRequest _uploadOf(Request request, Upload upload, Future<void>? stop) {
+Future<http.BaseRequest> _uploadOf(Request request, Upload upload, Future<void>? stop) async {
   final String? kind = upload.contentType;
   final http.MultipartRequest form = http.MultipartRequest(request.method, request.url)
     ..fields.addAll(upload.fields)
     ..files.add(
-      http.MultipartFile.fromBytes(
+      // Read as it is sent: a file by path is never whole in memory.
+      http.MultipartFile(
         upload.field,
-        upload.bytes,
+        upload.open(),
+        await upload.size(),
         filename: upload.filename,
         contentType: kind == null ? null : MediaType.parse(kind),
       ),
@@ -346,6 +456,7 @@ class Api {
     Map<String, String>? headers,
     Cancel? cancel,
     Upload? upload,
+    String? saveTo,
     void Function(double sent)? onProgress,
   }) async {
     // In a debug build the call is noted for Quill, the inspector.
@@ -356,10 +467,10 @@ class Api {
     }());
     final QuillCall? noted = note;
     if (noted == null) {
-      return _send(method, path, query, body, headers, cancel, upload, onProgress, null);
+      return _send(method, path, query, body, headers, cancel, upload, saveTo, onProgress, null);
     }
     try {
-      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, onProgress, noted);
+      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, saveTo, onProgress, noted);
       noted.done(reply.status);
       return reply;
     } on Object catch (error) {
@@ -376,6 +487,7 @@ class Api {
     Map<String, String>? headers,
     Cancel? cancel,
     Upload? upload,
+    String? saveTo,
     void Function(double sent)? onProgress,
     QuillCall? note,
   ) async {
@@ -397,11 +509,12 @@ class Api {
       },
       body: body,
       upload: upload,
+      saveTo: saveTo,
       cancel: cancel,
       onProgress: onProgress,
     );
     final Transport? transport = _transport;
-    final Reply reply;
+    Reply reply;
     try {
       final Future<Reply> answer = transport == null ? overNetwork(request, timeout: timeout) : transport(request);
       // A stand-in does not know about cancelling, so the wait is ended here
@@ -415,6 +528,25 @@ class Api {
     if (upload != null && transport != null) {
       // A stand-in takes the file at once.
       onProgress?.call(1);
+    }
+    if (saveTo != null && transport != null && reply.status < 300) {
+      // A stand-in answers with the contents; they are saved here.
+      final Object? contents = reply.body;
+      final FileTarget file = startFile(saveTo);
+      try {
+        await file.add(switch (contents) {
+          null => const <int>[],
+          final List<int> bytes => bytes,
+          final String text => utf8.encode(text),
+          _ => utf8.encode(jsonEncode(contents)),
+        });
+        await file.commit();
+      } on Object {
+        await file.abort();
+        rethrow;
+      }
+      onProgress?.call(1);
+      reply = Reply(reply.status, null, reply.headers);
     }
     if (reply.status < 300) {
       return reply;
@@ -494,6 +626,45 @@ class Api {
     Cancel? cancel,
   }) async =>
       _read(await send(method, path, query: query, upload: file, onProgress: onProgress, cancel: cancel), shape);
+
+  /// Saves what [path] answers with to the file [to] on the device, as it
+  /// arrives, so a large one is never held in memory.
+  ///
+  /// ```dart
+  /// final got = state(0.0);
+  ///
+  /// await server.download('/exports/7', to: '$folder/export.zip', onProgress: got.set);
+  /// ```
+  ///
+  /// [onProgress] is told how much has arrived, from 0 to 1, when the
+  /// server says how large the file is, and 1 at the end either way.
+  /// [cancel] stops it. The file appears under its name only when all of
+  /// it is there: until then it is `<to>.part`, which is removed if the
+  /// download stops or fails. The api's timeout covers the wait for the
+  /// answer to begin, not the download itself.
+  ///
+  /// Where the file goes is the app's to say; `path_provider` names the
+  /// folders a device offers. Not available on the web.
+  Future<void> download(
+    String path, {
+    required String to,
+    String method = 'GET',
+    Map<String, Object?>? query,
+    Map<String, String>? headers,
+    void Function(double arrived)? onProgress,
+    Cancel? cancel,
+  }) async {
+    await send(
+      method,
+      path,
+      query: query,
+      // Whatever the file is, not only JSON.
+      headers: <String, String>{'accept': '*/*', ...?headers},
+      saveTo: to,
+      onProgress: onProgress,
+      cancel: cancel,
+    );
+  }
 
   /// Fetches one page of a list, for [paged].
   ///

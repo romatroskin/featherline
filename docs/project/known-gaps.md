@@ -8,8 +8,8 @@ What this version does not do. Read it before relying on Featherline for an app.
 * No background work. Push notifications are delivered on iOS, Android and
   macOS; not yet on the web or Windows, and a push is not handled while
   the app is closed until the user taps it.
-* An upload is held in memory while it is sent, and there is no download
-  to a file with progress.
+* A download or an upload that stops starts over; it does not go on from
+  where it stopped. Neither goes on while the app is in the background.
 
 ## By design
 
