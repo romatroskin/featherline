@@ -5,7 +5,6 @@ import '../samples.dart';
 import '../session/session.dart';
 import '../session/session_screens.dart';
 import '../texts.dart';
-import '../widgets.dart';
 import 'settings.dart';
 
 final Screen0 profileScreen = screen(
@@ -28,7 +27,7 @@ Widget profileView() {
       const Spinner()
     else ...[
       Row([
-        Avatar(me.avatarUrl, size: 56),
+        Avatar(me.name ?? me.login, image: me.avatarUrl, size: 56),
         Column(gap: .xs, [
           Text(me.name ?? me.login, kind: .heading),
           Text('@${me.login}', kind: .caption),

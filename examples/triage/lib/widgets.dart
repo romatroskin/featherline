@@ -7,18 +7,6 @@ import 'github/models.dart';
 import 'icons.dart';
 import 'texts.dart';
 
-/// A round picture of a user.
-class Avatar extends Component {
-  const Avatar(this.url, {super.key, this.size = 28});
-
-  final String url;
-  final double size;
-
-  @override
-  Widget build() =>
-      Image(url, label: null, width: size, height: size, radius: size / 2);
-}
-
 /// A small rounded label in a fixed colour, with text that stays readable on
 /// it.
 class Pill extends Component {

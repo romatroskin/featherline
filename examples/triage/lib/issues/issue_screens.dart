@@ -54,7 +54,7 @@ Widget issueHeader(IssueThread thread) => Watch(() {
     Text(issue.title, kind: .heading),
     Row([
       StatePill(issue),
-      Avatar(issue.authorAvatar, size: 20),
+      Avatar(issue.author, image: issue.authorAvatar, size: 20),
       Text(texts().openedBy(issue.author, ago(issue.createdAt)), kind: .caption),
     ]),
     if (issue.labels.isNotEmpty) Row(wrap: true, [for (final Label label in issue.labels) LabelPill(label)]),
@@ -68,7 +68,7 @@ Widget issueHeader(IssueThread thread) => Watch(() {
 
 Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
   Row([
-    Avatar(comment.authorAvatar, size: 24),
+    Avatar(comment.author, image: comment.authorAvatar, size: 24),
     Text(comment.author, kind: .caption),
     Text(comment.waiting ? texts().waitingToSend : ago(comment.createdAt), kind: .caption),
   ]),
