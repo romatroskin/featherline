@@ -30,7 +30,10 @@ void main() {
         return Box(press: press, center: true, [Text(label)]);
       },
     );
-    await show(tester, Row([chip('Chosen', selected: true), chip('Not chosen', selected: false), chip('Plain')]));
+    await show(
+      tester,
+      Row(wrap: true, [chip('Chosen', selected: true), chip('Not chosen', selected: false), chip('Plain')]),
+    );
     expect(seen, <String, bool>{'Chosen': true, 'Not chosen': false, 'Plain': false});
   });
 
