@@ -490,7 +490,9 @@ A push whose data has `open` opens that screen on a tap. In a test,
 `Markdown`, `Input(field, label:)`, `Button(text, onTap:)`,
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
+`Tooltip(message, child:)`, `Menu(label, items: [MenuItem(label, onTap:)])`,
 `confirm`, `alert`, `sheet`, `drawer`, `toast`. A disabled control is `onTap: null`.
+A panel of your own that floats beside a control: `Anchored(open:, onClose:, panel:, child:)`.
 
 Arguments used most: `Page(title:, actions: [...], [children])`,
 `Input(field, label:, hint:, kind: .password)`, `Button(text, onTap:,

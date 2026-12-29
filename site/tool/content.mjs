@@ -41,6 +41,7 @@ const order = {
     'sliders-and-steppers',
     'tables',
     'carousels-and-strips-of-cards',
+    'tooltips-and-menus',
     'pictures-and-icons',
     'markdown',
     'theming',

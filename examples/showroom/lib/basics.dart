@@ -229,3 +229,76 @@ Widget shareSheet() => Column([
       },
     ),
 ]);
+
+// --- Tooltips and menus -----------------------------------------------------
+
+final Cell<String> lastChoice = state('Nothing chosen yet');
+final Cell<bool> showNote = state(false);
+
+final Screen0 floatingScreen = screen(
+  '/floating',
+  floatingView,
+  examples: [
+    example('as it starts'),
+    example('the menu open').then([.tap('More'), .see('Duplicate')]),
+    example('chosen')
+        .then([.tap('More'), .tap('Rename'), .see('Rename chosen')]),
+    example('a panel of your own', [showNote.withValue(true)]),
+  ],
+);
+
+Widget floatingView() => Page(title: 'Tooltips and menus', [
+  const Text('Tooltip', kind: .heading),
+  const Text('Rest the pointer on a button, or hold it down.', kind: .caption),
+  Row([
+    Tooltip(
+      'Sends the roast log by mail',
+      child: Button('Share', kind: .secondary, onTap: () => toast('Shared')),
+    ),
+    Tooltip(
+      'Opens under the button',
+      side: .below,
+      child: Button('Print', kind: .secondary, onTap: () => toast('Printed')),
+    ),
+  ]),
+  const Text('Menu', kind: .heading),
+  Text(lastChoice()),
+  Row([
+    Menu(
+      'More',
+      items: [
+        MenuItem('Rename', onTap: () => lastChoice.set('Rename chosen')),
+        MenuItem('Duplicate', onTap: () => lastChoice.set('Duplicate chosen')),
+        MenuItem(
+          'Delete',
+          danger: true,
+          onTap: () => lastChoice.set('Delete chosen'),
+        ),
+        const MenuItem('Archive', onTap: null),
+      ],
+    ),
+    Menu(
+      'Sort by',
+      kind: .primary,
+      align: .end,
+      items: [
+        for (final String way in const ['Newest first', 'Oldest first', 'Name'])
+          MenuItem(way, onTap: () => lastChoice.set('Sorted: $way')),
+      ],
+    ),
+  ]),
+  const Text('A panel of your own', kind: .heading),
+  Anchored(
+    open: showNote(),
+    onClose: () => showNote.set(false),
+    panel: () => const Box([
+      Text('Why wait a week?', kind: .heading),
+      Text('Fresh coffee gives off gas that spoils the first cups.'),
+    ], style: Style(fill: .surface, border: .border, radius: 12, shadow: 6)),
+    child: Button(
+      'Why wait?',
+      kind: .secondary,
+      onTap: () => showNote.update((bool on) => !on),
+    ),
+  ),
+]);

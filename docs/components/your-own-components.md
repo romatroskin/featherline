@@ -31,6 +31,8 @@ class Chip extends Component {
   with `label:` an announcement as a button. It tells the builder what is
   going on (`press`).
 * `Box` draws a `Style` and lays its children out in a column.
+* `Anchored` floats a panel beside a control: see
+  [Tooltips and menus](tooltips-and-menus.md).
 * `tokens` gives the design tokens while building: `tokens.size(.md)`,
   `tokens.primary`, `tokens.textStyle(.body)`.
 

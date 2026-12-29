@@ -19,6 +19,7 @@ final List<Screen> allScreens = [
   layoutScreen,
   picturesScreen,
   questionsScreen,
+  floatingScreen,
   looksScreen,
   rangeScreen,
   datesScreen,
@@ -64,6 +65,11 @@ Widget homeView() => Page(title: 'Showroom', [
     'Questions and sheets',
     subtitle: 'confirm, alert, sheet',
     onTap: questionsScreen.go(),
+  ),
+  Tile(
+    'Tooltips and menus',
+    subtitle: 'Tooltip, Menu, Anchored',
+    onTap: floatingScreen.go(),
   ),
   Tile(
     'Styles and your own components',
