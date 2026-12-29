@@ -2,7 +2,7 @@
 
 ## 0.5.4
 
-Three fixes found by using the example apps on the iOS simulator.
+Four fixes found by using the example apps on the iOS simulator.
 
 * A paged list's `header:` stays on screen while the list loads and when
   it has failed, with the spinner or the failure below it, where the rows
@@ -14,6 +14,8 @@ Three fixes found by using the example apps on the iOS simulator.
   first screen no longer closes the tabs and everything else down to the
   first screen: it closes only what is above the tabs. When the tabs are
   not open, it opens them on that tab.
+* In a code block, a version inside a longer word (`v0.5.4`) is no longer
+  half-coloured as a number.
 
 ## 0.5.3
 

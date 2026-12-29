@@ -61,6 +61,11 @@ void main() {
     expect(marked('1.5 + 2.toString() + 0xFF + a1', 'dart'), ['number(1.5)', 'number(2)', 'number(0xFF)']);
   });
 
+  test('a version inside a longer word is not half a number', () {
+    expect(marked('git tag featherline-v0.5.4 && git push', 'sh'), isEmpty);
+    expect(marked('open file.2 and x = .5 and 0.5.4', 'sh'), ['number(5)', 'number(0.5.4)']);
+  });
+
   test('JSON: keys are names, other strings are strings', () {
     expect(marked('{"name": "Ana", "age": 31, "admin": true, "tags": ["a"]}', 'json'), [
       'name("name")',
