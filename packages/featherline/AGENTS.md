@@ -491,8 +491,11 @@ A push whose data has `open` opens that screen on a tap. In a test,
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
 `Tooltip(message, child:)`, `Menu(label, items: [MenuItem(label, onTap:)])`,
+`Accordion(title, [...])`, `Unfold([...], open:)`, `Progress(0.4, label:)`, `Skeleton(height:)`, `Skeleton.text(lines:)`,
 `confirm`, `alert`, `sheet`, `drawer`, `toast`. A disabled control is `onTap: null`.
 A panel of your own that floats beside a control: `Anchored(open:, onClose:, panel:, child:)`.
+A number that eases, for a component of your own that animates: `Animated(value:, builder: (t) => ...)`,
+`Animated.loop(builder:)`; both already respect reduced motion.
 
 Arguments used most: `Page(title:, actions: [...], [children])`,
 `Input(field, label:, hint:, kind: .password)`, `Button(text, onTap:,
