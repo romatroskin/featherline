@@ -297,15 +297,28 @@ Widget todoListView() => Page(
   [
   Input(query, label: texts().search, hint: texts().findATodo),
   todos.view(
+    // How much of the list is done.
+    (all) => all.isEmpty
+        ? const SizedBox.shrink()
+        : Progress(all.where((t) => t.done).length / all.length, label: texts().done),
+  ),
+  todos.view(
     (_) => ListOf(
       visibleTodos(),
-      (t) => Tile(
-        t.title,
-        subtitle: t.done ? texts().done : null,
-        trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
-        onTap: todoDetail.go(t.id),
-        // On a wide screen the todo opens beside the list; mark which one.
-        selected: todoDetail.shown() == t.id,
+      // Pulled aside, a row offers to mark the todo done or not done; the
+      // check at its end does the same for those who do not pull.
+      (t) => Swipe(
+        end: [
+          SwipeAction(t.done ? texts().notDoneYet : texts().done, onTap: () => toggle(t)),
+        ],
+        child: Tile(
+          t.title,
+          subtitle: t.done ? texts().done : null,
+          trailing: Check(t.done, label: texts().doneFor(t.title), onChanged: (_) => toggle(t)),
+          onTap: todoDetail.go(t.id),
+          // On a wide screen the todo opens beside the list; mark which one.
+          selected: todoDetail.shown() == t.id,
+        ),
       ),
       empty: texts().noTodosMatch,
     ),

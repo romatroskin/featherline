@@ -40,12 +40,19 @@ Widget profileView() {
       'en': 'English',
       'es': 'Español',
     }),
-    Text(outbox.waiting == 0 ? texts().allSynced : texts().waitingToSync(outbox.waiting), kind: .caption),
+    // Changes made offline: a quiet line when all is sent, a callout while
+    // some wait, and one for each that the server refused.
+    if (outbox.waiting == 0)
+      Text(texts().allSynced, kind: .caption)
+    else
+      Callout(texts().waitingToSync(outbox.waiting), tone: .neutral),
     for (final FailedWrite failed in outbox.failed)
-      Tile(
+      Callout(
         failed.error,
-        subtitle: texts().couldNotSend,
-        trailing: Button(texts().discard, kind: .secondary, onTap: () => outbox.discard(failed)),
+        title: texts().couldNotSend,
+        tone: .danger,
+        action: texts().discard,
+        onAction: () => outbox.discard(failed),
       ),
     Button(texts().signOut, kind: .secondary, onTap: confirmSignOut),
   ]);

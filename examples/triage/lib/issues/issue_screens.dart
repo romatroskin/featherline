@@ -70,7 +70,8 @@ Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
   Row([
     Avatar(comment.author, image: comment.authorAvatar, size: 24),
     Text(comment.author, kind: .caption),
-    Text(comment.waiting ? texts().waitingToSend : ago(comment.createdAt), kind: .caption),
+    // A comment written offline is marked until it has been sent.
+    if (comment.waiting) Badge(texts().waitingToSend) else Text(ago(comment.createdAt), kind: .caption),
   ]),
   Markdown(comment.body, onLink: openLink),
 ]);
