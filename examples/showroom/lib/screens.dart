@@ -428,6 +428,10 @@ tap: [roast log](https://featherline.puffpuff.dev).
 charge 195 °C · turn 1:10 · first crack 7:55 · drop 9:40
 ```
 
+```json
+{"bean": "Kestrel", "charge": 195, "washed": true}
+```
+
 | Cup | Score |
 |---|--:|
 | Aroma | 8.5 |

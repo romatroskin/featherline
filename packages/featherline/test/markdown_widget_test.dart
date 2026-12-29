@@ -45,6 +45,8 @@ Future<void> show(WidgetTester tester, Widget child, {double width = 390}) async
 }
 
 void main() {
+  group('highlighting', highlighting);
+
   testWidgets('shows every kind of block without marks left over', (WidgetTester tester) async {
     await show(tester, const Markdown(sample));
     expect(tester.takeException(), isNull);
@@ -108,5 +110,70 @@ void main() {
   testWidgets('empty text takes no room', (WidgetTester tester) async {
     await show(tester, const Markdown(''));
     expect(tester.getSize(find.byType(Markdown)).height, 0);
+  });
+}
+
+/// The colours the code block containing [text] is written in, by what is
+/// written in each.
+Map<String, fl.Color?> codeColours(WidgetTester tester, String text) {
+  final fl.RichText block = tester.widget<fl.RichText>(
+    find.byWidgetPredicate((fl.Widget w) => w is fl.RichText && w.text.toPlainText().contains(text)),
+  );
+  final Map<String, fl.Color?> colours = <String, fl.Color?>{};
+  block.text.visitChildren((fl.InlineSpan span) {
+    if (span is fl.TextSpan && span.text != null) {
+      colours[span.text!] = span.style?.color;
+    }
+    return true;
+  });
+  return colours;
+}
+
+void highlighting() {
+  const String code = '```dart\nfinal count = state(0); // a value\nprint("hi");\n```';
+
+  testWidgets('code in a language it knows is written in the theme\'s colours', (WidgetTester tester) async {
+    await show(tester, const Markdown(code));
+    final Map<String, fl.Color?> colours = codeColours(tester, 'final count');
+    expect(colours['final'], Tokens.light.primary);
+    expect(colours['0'], Tokens.light.warning);
+    expect(colours['"hi"'], Tokens.light.success);
+    expect(colours['// a value'], Tokens.light.muted);
+    // What is copied is the code as written.
+    expect(find.textContaining('final count = state(0); // a value\nprint("hi");', findRichText: true), findsOneWidget);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+  });
+
+  testWidgets('it can be read in the dark theme too', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const Preview(
+        tokens: Tokens.dark,
+        child: fl.Padding(padding: fl.EdgeInsets.all(16), child: Markdown(code)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(codeColours(tester, 'final count')['final'], Tokens.dark.primary);
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+  });
+
+  testWidgets('a colour that cannot be read on the block is not used', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      Preview(
+        // A primary that reads on white only just, and not on the block.
+        tokens: Tokens.light.copyWith(primary: const fl.Color(0xFF767676), success: const fl.Color(0xFFB8F5CF)),
+        child: const fl.Padding(padding: fl.EdgeInsets.all(16), child: Markdown(code)),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    final Map<String, fl.Color?> colours = codeColours(tester, 'final count');
+    expect(colours['final'], isNull);
+    expect(colours['"hi"'], isNull);
+    expect(colours['0'], Tokens.light.warning);
+  });
+
+  testWidgets('code with no language, or one it does not know, is left as it was', (WidgetTester tester) async {
+    await show(tester, const Markdown('```\nfinal a = 1;\n```\n\n```klingon\nfinal b = 2;\n```'));
+    expect(codeColours(tester, 'final a').values.whereType<fl.Color>().toSet(), hasLength(1));
+    expect(codeColours(tester, 'final b').values.whereType<fl.Color>().toSet(), hasLength(1));
   });
 }

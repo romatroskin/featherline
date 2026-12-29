@@ -15,6 +15,23 @@ means (another screen, or the browser).
 A line end inside a paragraph starts a new line, as in comments and chat.
 Pass `lineBreaks: false` for a document whose lines are wrapped by hand.
 
+A code block that names its language is coloured by what its parts are:
+comments, strings, numbers and the words the language reserves, in the
+theme's own colours, so it follows light and dark.
+
+````text
+```dart
+final count = state(0); // a value
+```
+````
+
+It knows Dart, JavaScript and TypeScript, JSON, YAML, shell, Python,
+Swift, Kotlin, Java, C and C++, C#, Go, Rust, SQL, Ruby, TOML, CSS, HTML
+and XML, and diffs, by their usual short names (`js`, `ts`, `sh`, `py`,
+`kt`, `yml`). It is a reading aid, not a parser: code in another
+language, or with no language named, is shown plain. A colour that could
+not be read on the block's background is not used.
+
 The text can be selected and copied: a long press selects a word and
 shows handles and a menu with Copy and Select all where text is selected
 by touch, and a mouse drags to select. A selection reaches across

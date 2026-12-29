@@ -1,6 +1,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
+import '../core/contrast.dart';
+import '../core/highlight.dart';
 import '../core/markdown.dart';
 import 'strings.dart';
 import 'text_selection.dart';
@@ -142,16 +144,30 @@ class _MarkdownState extends State<Markdown> {
           );
         }
         return _text(tokens, spans, base);
-      case MdCode(:final String text):
+      case MdCode(:final String text, :final String? language):
+        final Color wash = tokens.muted.withValues(alpha: 0.12);
+        // The parts are worked out once for a block, not on every build.
+        final List<CodePart> parts = _codeParts[block] ??= highlightCode(text, language);
         return DecoratedBox(
-          decoration: BoxDecoration(
-            color: tokens.muted.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(tokens.radius),
-          ),
+          decoration: BoxDecoration(color: wash, borderRadius: BorderRadius.circular(tokens.radius)),
           child: SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: EdgeInsets.all(tokens.size(Gap.md)),
-            child: Text(text, style: _mono(base), softWrap: false),
+            child: parts.length == 1 && parts.single.kind == CodeKind.plain
+                ? Text(text, style: _mono(base), softWrap: false)
+                : Text.rich(
+                    TextSpan(
+                      style: _mono(base),
+                      children: <InlineSpan>[
+                        for (final CodePart part in parts)
+                          TextSpan(
+                            text: part.text,
+                            style: _codeStyle(part.kind, tokens, base, Color.alphaBlend(wash, tokens.background)),
+                          ),
+                      ],
+                    ),
+                    softWrap: false,
+                  ),
           ),
         );
       case MdQuote(:final List<MdBlock> blocks):
@@ -275,6 +291,27 @@ class _MarkdownState extends State<Markdown> {
         ),
       ),
     );
+  }
+
+  /// The parts of each code block shown so far, by the block itself.
+  static final Expando<List<CodePart>> _codeParts = Expando<List<CodePart>>();
+
+  /// How a part of some code is written: in a colour of the theme, when
+  /// that colour can be read on the block's background ([under]), and as
+  /// the rest of the code otherwise.
+  static TextStyle? _codeStyle(CodeKind kind, Tokens tokens, TextStyle base, Color under) {
+    final Color? colour = switch (kind) {
+      CodeKind.plain => null,
+      CodeKind.comment => tokens.muted,
+      CodeKind.string || CodeKind.added => tokens.success,
+      CodeKind.number => tokens.warning,
+      CodeKind.keyword || CodeKind.name => tokens.primary,
+      CodeKind.removed => tokens.danger,
+    };
+    if (colour == null || contrastRatio(colour.toARGB32(), under.toARGB32()) < minimumTextContrast) {
+      return null;
+    }
+    return TextStyle(color: colour);
   }
 
   static TextStyle _mono(TextStyle base) => base.copyWith(
