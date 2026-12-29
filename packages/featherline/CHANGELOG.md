@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.2
+
+Two known gaps closed. Nothing in an existing app has to change.
+
+* A list filtered with `where:` no longer stops dead when nothing loaded
+  so far passes the filter and there are pages left. It loads up to three
+  more pages by itself, then says "Nothing found so far" and offers to
+  search further; `empty:` shows only when the pages have run out. The two
+  texts are `nothingFoundSoFar` and `searchFurther` in
+  `FeatherlineStrings`, in English and Spanish.
+* `Markdown` colours a code block that names its language: comments,
+  strings, numbers and reserved words, in the theme's own colours, light
+  and dark. It knows Dart, JavaScript and TypeScript, JSON, YAML, shell,
+  Python, Swift, Kotlin, Java, C and C++, C#, Go, Rust, SQL, Ruby, TOML,
+  CSS, HTML and XML, and diffs. Code in another language, or with none
+  named, is shown as before.
+
 ## 0.5.1
 
 Success and warning colours. Nothing in an existing app has to change.
