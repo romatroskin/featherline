@@ -56,5 +56,5 @@ in every state, width, text size and theme; see
 [Checking a component of your own](../check/checking-a-component-of-your-own.md).
 To look at those states yourself, side by side in light and dark, give the
 same components to `PlumeStates`; see
-[Plume, the gallery](../check/plume-the-gallery.md). A small piece with no state of its own
+[Plume, the gallery](../../packages/featherline_plume/README.md). A small piece with no state of its own
 can also be a plain function that returns a widget.
