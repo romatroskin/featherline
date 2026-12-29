@@ -28,7 +28,7 @@ Widget profileView() {
       const Spinner()
     else ...[
       Row([
-        Avatar(me.avatarUrl, size: 56),
+        Avatar(me.name ?? me.login, image: me.avatarUrl, size: 56),
         Column(gap: .xs, [
           Text(me.name ?? me.login, kind: .heading),
           Text('@${me.login}', kind: .caption),
