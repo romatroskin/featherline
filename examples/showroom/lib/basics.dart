@@ -528,3 +528,68 @@ Widget swipeView() => Page(title: 'Swipe and drag', [
     onTap: () => tray.set(tray() == 0 ? -120 : 0),
   ),
 ]);
+
+// --- Drawing --------------------------------------------------------------------
+
+final Cell<double> filled = state(0.4);
+
+final Screen0 drawingScreen = screen(
+  '/drawing',
+  drawingView,
+  examples: [
+    example('as it starts'),
+    example('full', [filled.withValue(1)]),
+    example('empty', [filled.withValue(0)]),
+  ],
+);
+
+/// A drawing of the app's own: a bean hopper, filled to [amount].
+Widget hopper(double amount) => Draw(
+  width: 96,
+  height: 72,
+  label: 'Hopper, ${(amount * 100).round()}% full',
+  (Canvas canvas, Size size, Paints paints) {
+    final Path shape = Path()
+      ..moveTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..lineTo(size.width * 0.62, size.height)
+      ..lineTo(size.width * 0.38, size.height)
+      ..close();
+    canvas.drawPath(shape, paints.fill(.surface));
+    canvas.save();
+    canvas.clipPath(shape);
+    final double level = size.height * (1 - amount);
+    canvas.drawRect(
+      Rect.fromLTRB(0, level, size.width, size.height),
+      paints.fill(.primary),
+    );
+    canvas.restore();
+    canvas.drawPath(shape, paints.stroke(.border, width: 2));
+  },
+);
+
+Widget drawingView() => Page(title: 'Drawing', [
+  const Text('Ring', kind: .heading),
+  Row(wrap: true, [
+    Ring(filled(), label: 'Roasting'),
+    Ring(
+      filled(),
+      label: 'Roasting',
+      size: 96,
+      child: Text('${(filled() * 100).round()}%'),
+    ),
+    Ring(filled(), label: 'Roasting', size: 64, thickness: 12, tint: .danger),
+    const Ring(null, label: 'Cooling'),
+  ]),
+  Row([
+    Button(
+      'More',
+      kind: .secondary,
+      onTap: () => filled.update((double v) => v >= 1 ? 0 : v + 0.2),
+    ),
+    Button('Empty', kind: .secondary, onTap: () => filled.set(0)),
+  ]),
+  const Text('Draw: a drawing of your own', kind: .heading),
+  const Text('A hopper drawn with the theme\'s colours.', kind: .caption),
+  Row([hopper(filled()), hopper(1), hopper(0.1)]),
+]);

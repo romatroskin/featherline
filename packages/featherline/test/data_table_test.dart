@@ -1,5 +1,4 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show Offset, Size;
 import 'package:flutter_test/flutter_test.dart';
 
 class const Order(final int id, final String customer, final double total);

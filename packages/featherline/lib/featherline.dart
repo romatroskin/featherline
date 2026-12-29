@@ -9,10 +9,18 @@ export 'package:flutter/widgets.dart'
         Axis,
         BoxFit,
         BuildContext,
+        Canvas,
         Color,
         CrossAxisAlignment,
         Expanded,
         IconData,
+        Offset,
+        Paint,
+        Path,
+        RRect,
+        Radius,
+        Rect,
+        Size,
         SizedBox,
         Spacer,
         ValueChanged,
@@ -24,6 +32,7 @@ export 'core.dart';
 export 'src/ui/anchored.dart';
 export 'src/ui/components.dart';
 export 'src/ui/data_table.dart';
+export 'src/ui/draw.dart';
 export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
 export 'src/ui/labels.dart';

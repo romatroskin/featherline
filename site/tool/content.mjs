@@ -44,6 +44,7 @@ const order = {
     'tooltips-and-menus',
     'badges-avatars-and-callouts',
     'swipe-and-drag',
+    'drawing',
     'pictures-and-icons',
     'markdown',
     'theming',
