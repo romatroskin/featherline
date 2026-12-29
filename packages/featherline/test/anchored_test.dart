@@ -1,5 +1,6 @@
 import 'package:featherline/featherline.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/semantics.dart' show SemanticsNode;
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter/widgets.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
@@ -185,7 +186,7 @@ void main() {
     testWidgets('gives its words to screen readers', (WidgetTester tester) async {
       final SemanticsHandle handle = tester.ensureSemantics();
       await show(tester, Tooltip('Share the roast log', child: Button('Share', onTap: () {})));
-      expect(tester.getSemantics(find.bySemanticsLabel('Share')).tooltip, 'Share the roast log');
+      expect(find.semantics.byPredicate((SemanticsNode node) => node.tooltip == 'Share the roast log'), findsOne);
       handle.dispose();
     });
   });

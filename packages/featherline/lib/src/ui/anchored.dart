@@ -383,6 +383,42 @@ class _TooltipState extends State<Tooltip> {
   }
 }
 
+/// Gives the keyboard to the first control inside [child] once it is on
+/// screen, and keeps the arrow keys and Tab among its controls.
+class _FocusFirst extends StatefulWidget {
+  const _FocusFirst({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_FocusFirst> createState() => _FocusFirstState();
+}
+
+class _FocusFirstState extends State<_FocusFirst> {
+  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'Menu');
+
+  @override
+  void initState() {
+    super.initState();
+    // The controls can take the keyboard only once they have been built.
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _scope.context != null) {
+        _scope.requestFocus();
+        _scope.nextFocus();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scope.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FocusScope(node: _scope, child: widget.child);
+}
+
 /// One thing a [Menu] offers.
 class MenuItem {
   /// An item saying [label] that calls [onTap] when chosen. A null [onTap]
@@ -467,33 +503,15 @@ class Menu extends StatefulWidget {
 
 class _MenuState extends State<Menu> {
   bool _open = false;
-  final FocusScopeNode _scope = FocusScopeNode(debugLabel: 'Menu');
 
   void _set(bool open) {
-    if (!mounted || _open == open) {
-      return;
+    if (mounted && _open != open) {
+      setState(() => _open = open);
     }
-    setState(() => _open = open);
-    if (open) {
-      // Once the list is on screen, the keyboard starts at its first item.
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _open) {
-          _scope.requestFocus();
-          _scope.nextFocus();
-        }
-      });
-    }
-  }
-
-  @override
-  void dispose() {
-    _scope.dispose();
-    super.dispose();
   }
 
   Widget _list() {
-    return FocusScope(
-      node: _scope,
+    return _FocusFirst(
       child: Semantics(
         container: true,
         label: widget.label,
