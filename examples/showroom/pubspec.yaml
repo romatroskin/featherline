@@ -11,9 +11,9 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.5.0
+  featherline: ^0.5.1
   cupertino_icons: ^1.0.8
-  featherline_plume: ^0.2.1
+  featherline_plume: ^0.2.2
 
 dev_dependencies:
   flutter_test:

@@ -52,7 +52,7 @@ move it between the sections below, with the evidence.
 | What | Evidence |
 |---|---|
 | Tests | Continuous integration runs analysis, every package's tests and the check on each pull request, on Linux. It has passed on every merged pull request. |
-| Publishing | Every release since 0.2 was published by tag through the workflow, the last being `featherline` 0.5.0 with five packages beside it. A package's first version is published by hand. |
+| Publishing | Every release since 0.2 was published by tag through the workflow, the last full set being `featherline` 0.5.0 with five packages beside it. A package's first version is published by hand. |
 | On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: every screen in dark, and the newer half in light, on an iPhone 18 Pro: text and buttons, rows, lists, fields, choosing, layout, pictures, menus and a panel, accordion, progress, skeleton, badges, avatars, callouts, swipe (both sides, one row open at a time, delete), rings and a drawing, chips, slider, stepper, dates, table, drawer, toast, segments, a Markdown link. |
 | Found by looking, not by any check | Labels missing beside checks and switches, a selected row's highlight cramped and then cut off, a chip's words off-centre, a chip that did not look chosen, a callout's button that read as text, a focus ring on a menu opened by a tap. All fixed in 0.5.0. |
 | Push | Apple's own service: on the iOS simulator, a push in front, behind, and one whose tap starts the app. Firebase: on an Android emulator with a real project, the token, a push in front and behind, and a tap that opens its screen. |
