@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:featherline/featherline.dart';
+import 'package:flutter/widgets.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> settle(WidgetTester tester) async {
@@ -66,6 +67,22 @@ void main() {
     expect(find.text('Input loses focus'), findsOneWidget);
     expect(find.text('First comment'), findsOneWidget);
     feed.dispose();
+  });
+
+  testWidgets('a spinner stays round where its parent stretches it', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      const Preview(
+        tokens: Tokens.light,
+        // A column's children are as wide as the column.
+        child: Column([Spinner(), Text('Loading the issue')]),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    final Size drawn = tester.getSize(find.descendant(of: find.byType(Spinner), matching: find.byType(fl.CustomPaint)));
+    expect(drawn, const Size(32, 32));
+    // In the middle of the width it was given.
+    final double middle = tester.getCenter(find.byType(fl.CustomPaint).first).dx;
+    expect(middle, closeTo(tester.getCenter(find.byType(Column)).dx, 1));
   });
 
   testWidgets('a list with nothing above it loads as before, with the spinner in the middle', (

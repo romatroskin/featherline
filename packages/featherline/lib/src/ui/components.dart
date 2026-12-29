@@ -1989,12 +1989,19 @@ class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
     return Semantics(
       label: FeatherlineStrings.of(context).loading,
       liveRegion: true,
-      child: SizedBox(
-        width: 32,
-        height: 32,
-        child: AnimatedBuilder(
-          animation: _turn,
-          builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
+      // Round wherever it is put: a parent that stretches its children,
+      // as a column or a list's header does, gets a round spinner in the
+      // middle of the space, not an oval across it.
+      child: Center(
+        widthFactor: 1,
+        heightFactor: 1,
+        child: SizedBox(
+          width: 32,
+          height: 32,
+          child: AnimatedBuilder(
+            animation: _turn,
+            builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
+          ),
         ),
       ),
     );
