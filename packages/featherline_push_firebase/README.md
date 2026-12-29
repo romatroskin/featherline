@@ -9,9 +9,9 @@ Firebase: the same `push` works over
 [other carriers](https://featherline.puffpuff.dev/device/push-notifications/#carriers)
 or one of your own.
 
-> **Not on pub.dev yet.** The carrier is tested with Firebase played by the
-> tests; it is published once a real push has been seen arriving through
-> it. Until then, depend on it from the repository.
+> **Seen working on Android**, with a real Firebase project: the token, a
+> push with the app in front and behind, and a tap that opens its screen.
+> **Not yet seen on iOS or macOS**, where it is covered by tests only.
 
 ## Use
 
@@ -77,8 +77,15 @@ Once per app. None of it can be done from Dart.
    Notifications service* ticked, and upload its `.p8` file in the Firebase
    console under *Project settings → Cloud Messaging*. Keep that file out of
    the repository.
-4. **Android.** Nothing more. Firebase needs Android 7 (`minSdk 24`) or
-   newer.
+4. **Android.** Firebase needs Android 7 (`minSdk 24`) or newer, and the
+   app has to compile against Android 37: in
+   `android/app/build.gradle.kts`, `compileSdk = 37`.
+   `dart run featherline_check:doctor` reports this and the other platform
+   settings.
+
+If `flutterfire configure` stops at iOS with `unknown ISA
+XCLocalSwiftPackageReference`, the `xcodeproj` Ruby gem on the Mac is older
+than Flutter's Swift packages: `sudo gem install xcodeproj` updates it.
 
 ## Token or installation ID
 
