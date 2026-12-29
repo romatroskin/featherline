@@ -444,3 +444,87 @@ Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
     onAction: () => toast('Another card'),
   ),
 ]);
+
+// --- Swipe and drag -----------------------------------------------------------
+
+final Cell<List<String>> swipeOrders = state(const [
+  'Order 1042',
+  'Order 1043',
+  'Order 1044',
+  'Order 1045',
+]);
+final Cell<String> swipeDone = state('Pull a row to the left, or to the right');
+final Cell<double> tray = state(0.0);
+
+final Screen0 swipeScreen = screen(
+  '/swipe',
+  swipeView,
+  examples: [
+    example('as it starts'),
+    example('the tray pulled out', [tray.withValue(-120)]),
+    example('nothing left', [swipeOrders.withValue(const [])]),
+  ],
+);
+
+Widget swipeView() => Page(title: 'Swipe and drag', [
+  const Text('Swipe', kind: .heading),
+  Text(swipeDone(), kind: .caption),
+  for (final String order in swipeOrders())
+    Swipe(
+      start: [
+        SwipeAction(
+          'Pin',
+          tone: .neutral,
+          onTap: () => swipeDone.set('$order pinned'),
+        ),
+      ],
+      end: [
+        SwipeAction('Archive', onTap: () => swipeDone.set('$order archived')),
+        SwipeAction(
+          'Delete',
+          tone: .danger,
+          onTap: () {
+            swipeOrders.update(
+              (List<String> all) => [
+                for (final String other in all)
+                  if (other != order) other,
+              ],
+            );
+            swipeDone.set('$order deleted');
+          },
+        ),
+      ],
+      child: Tile(
+        order,
+        subtitle: 'Kestrel, two bags',
+        onTap: () => swipeDone.set('$order opened'),
+      ),
+    ),
+  if (swipeOrders().isEmpty)
+    Message(
+      'No orders left',
+      action: 'Bring them back',
+      onAction: () => swipeOrders.set(const [
+        'Order 1042',
+        'Order 1043',
+        'Order 1044',
+        'Order 1045',
+      ]),
+    ),
+  const Text('Pull: a number that follows a finger', kind: .heading),
+  Text(tray() == 0 ? 'The tray is in' : 'The tray is out', kind: .caption),
+  Pull(
+    axis: Axis.horizontal,
+    stops: const [-120, 0],
+    at: tray,
+    builder: (double pulled) => Box([
+      Text('Pulled ${pulled.round().abs()} of 120'),
+      Progress(pulled.abs() / 120, label: 'How far the tray is out'),
+    ], outlined: true),
+  ),
+  Button(
+    tray() == 0 ? 'Pull it out' : 'Push it back',
+    kind: .secondary,
+    onTap: () => tray.set(tray() == 0 ? -120 : 0),
+  ),
+]);

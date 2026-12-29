@@ -6,6 +6,7 @@ library;
 
 export 'package:flutter/widgets.dart'
     show
+        Axis,
         BoxFit,
         BuildContext,
         Color,
@@ -31,6 +32,7 @@ export 'src/ui/marks.dart';
 export 'src/ui/motion.dart';
 export 'src/ui/pager.dart';
 export 'src/ui/pickers.dart';
+export 'src/ui/pull.dart';
 export 'src/ui/range.dart';
 export 'src/ui/segments.dart';
 // The inspector's functions are reached by the tool, not by apps.

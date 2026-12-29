@@ -35,6 +35,8 @@ class Chip extends Component {
   [Tooltips and menus](tooltips-and-menus.md).
 * `Animated` is a number that eases to where it should be, for a
   component that moves: see [Motion](motion.md).
+* `Pull` is a number that follows a finger, for a component that is
+  dragged: see [Swipe and drag](swipe-and-drag.md).
 * `tokens` gives the design tokens while building: `tokens.size(.md)`,
   `tokens.primary`, `tokens.textStyle(.body)`.
 

@@ -18,7 +18,7 @@ import 'watch.dart';
 /// ```dart
 /// Animated(
 ///   value: open ? 1 : 0,
-///   builder: (double shown) => Opacity(opacity: shown, child: panel),
+///   builder: (double shown) => fl.Opacity(opacity: shown, child: panel),
 /// )
 /// ```
 ///
