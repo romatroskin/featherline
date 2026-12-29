@@ -106,22 +106,28 @@ Widget looksView() => Page(title: 'Styles and your own components', [
     ),
     onTap: () => starred.update((bool on) => !on),
   ),
-  Check(
-    starred(),
-    label: 'A round check that fills red',
-    style: const Style(
-      radius: 12,
-      selected: Style(fill: .danger, border: .danger),
+  Tile(
+    'A round check that fills red',
+    leading: Check(
+      starred(),
+      label: 'A round check that fills red',
+      style: const Style(
+        radius: 12,
+        selected: Style(fill: .danger, border: .danger),
+      ),
+      onChanged: starred.set,
     ),
-    onChanged: starred.set,
   ),
-  Switch(
-    starred(),
-    label: 'A switch that turns dark',
-    style: const Style(
-      selected: Style(fill: .text, border: .text),
+  Tile(
+    'A switch that turns dark',
+    trailing: Switch(
+      starred(),
+      label: 'A switch that turns dark',
+      style: const Style(
+        selected: Style(fill: .text, border: .text),
+      ),
+      onChanged: starred.set,
     ),
-    onChanged: starred.set,
   ),
   const Text('Boxes with a style', kind: .heading),
   const Box([

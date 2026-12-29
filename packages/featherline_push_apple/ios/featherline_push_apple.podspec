@@ -1,6 +1,6 @@
 Pod::Spec.new do |s|
   s.name             = 'featherline_push_apple'
-  s.version          = '0.1.0'
+  s.version          = '0.1.1'
   s.summary          = 'Push notifications for Featherline straight from Apple.'
   s.description      = <<-DESC
 Registers the device with Apple's push service and reports the device token,

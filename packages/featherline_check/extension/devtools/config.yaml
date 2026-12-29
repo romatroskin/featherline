@@ -1,5 +1,5 @@
 name: featherline_check
 issueTracker: https://github.com/romatroskin/featherline/issues
-version: 0.3.4
+version: 0.4.0
 materialIconCodePoint: '0xe315'
 requiresConnection: true
