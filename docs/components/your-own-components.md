@@ -34,7 +34,8 @@ class Chip extends Component {
 * `Box` draws a `Style` and lays its children out in a column.
   `center: true` puts them in its middle, which a small control needs:
   `Pressable` makes it at least 48 tall, and its words would otherwise sit
-  at the top.
+  at the top. A centred box is still only as big as its content unless
+  something stretches it.
 * `Pressable(selected: chosen, ...)` tells screen readers the control is
   selected and gives `press` the same, so the style's `selected:` look
   applies.

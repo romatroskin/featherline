@@ -36,7 +36,7 @@ drags to select and the usual keyboard shortcuts work.
 
 ```dart
 Tile(texts().wifi, trailing: Switch(wifi(), label: texts().wifi, onChanged: wifi.set))
-Check(todo.done, label: todo.title, onChanged: (done) => setDone(todo, done))
+Tile(todo.title, leading: Check(todo.done, label: todo.title, onChanged: (done) => setDone(todo, done)))
 
 Choose(sort, label: texts().sortBy, options: {
   Sort.newest: texts().newestFirst,
@@ -44,10 +44,10 @@ Choose(sort, label: texts().sortBy, options: {
 })
 ```
 
-`Switch` is a setting that takes effect at once. It shows only the switch;
-its label is for screen readers, and the words a person sees come from the
-row it sits in. `Check` marks an item done or chosen, and shows its label
-beside the box. `Choose` shows a few options side by side with the
+`Switch` is a setting that takes effect at once. `Check` marks an item
+done or chosen. Both show only the control itself: the label is for
+screen readers, and the words a person sees come from the row it sits in,
+as in `Tile(title, leading: Check(...))`. `Choose` shows a few options side by side with the
 chosen one marked, bound to state like `Input`.
 
 ## A few choices side by side

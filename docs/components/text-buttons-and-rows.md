@@ -75,11 +75,11 @@ A `Check` marks one of many as done or chosen. A `Switch` is a setting
 that takes effect at once. Both need a label, which is what a screen
 reader says.
 
-The two differ in what they show. A `Check` shows its label beside the
-box. A `Switch` shows only the switch: its label is for screen readers
-alone, and the words a person sees come from the row it sits in.
+Both show only the control itself. The label is for screen readers alone,
+and the words a person sees come from the row the control sits in:
 
 ```dart
+Tile(todo.title, leading: Check(todo.done, label: todo.title, onChanged: (done) => setDone(todo, done)))
 Tile(texts().wifi, trailing: Switch(wifi(), label: texts().wifi, onChanged: wifi.set))
 ```
 

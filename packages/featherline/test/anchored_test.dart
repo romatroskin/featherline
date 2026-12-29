@@ -282,6 +282,24 @@ void main() {
       expect(find.text('Rename'), findsNothing);
     });
 
+    testWidgets('opened by a tap, no item is given the keyboard; from the keyboard, the first is', (
+      WidgetTester tester,
+    ) async {
+      await show(tester, menu());
+      await tester.tap(find.text('More'));
+      await settle(tester);
+      expect(fl.FocusManager.instance.primaryFocus, isA<fl.FocusScopeNode>(), reason: 'the list, not an item');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await settle(tester);
+      expect(find.text('Rename'), findsNothing);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await settle(tester);
+      expect(find.text('Rename'), findsOneWidget);
+      expect(fl.FocusManager.instance.primaryFocus, isNot(isA<fl.FocusScopeNode>()), reason: 'the first item');
+    });
+
     testWidgets('an opener of your own opens it and is told when it is open', (WidgetTester tester) async {
       await show(
         tester,
