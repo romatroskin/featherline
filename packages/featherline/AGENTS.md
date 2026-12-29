@@ -491,6 +491,7 @@ A push whose data has `open` opens that screen on a tap. In a test,
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
 `Tooltip(message, child:)`, `Menu(label, items: [MenuItem(label, onTap:)])`,
+`Badge(text)`, `Badge.count(n, label:, child:)`, `Avatar(name, image:)`, `Callout(text, title:, tone: .danger, action:, onAction:, onDismiss:)`,
 `Accordion(title, [...])`, `Unfold([...], open:)`, `Progress(0.4, label:)`, `Skeleton(height:)`, `Skeleton.text(lines:)`,
 `confirm`, `alert`, `sheet`, `drawer`, `toast`. A disabled control is `onTap: null`.
 A panel of your own that floats beside a control: `Anchored(open:, onClose:, panel:, child:)`.

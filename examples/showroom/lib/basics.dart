@@ -368,3 +368,79 @@ Widget movingView() => Page(title: 'Things that move', [
     Box([Text('Orange, honey, and a long clean finish.')], outlined: true),
   ],
 ]);
+
+// --- Badges, avatars and callouts ---------------------------------------------
+
+final Cell<int> unread = state(3);
+final Cell<bool> trialSeen = state(false);
+
+final Screen0 labelsScreen = screen(
+  '/labels',
+  labelsView,
+  examples: [
+    example('as it starts'),
+    example('many unread, callout closed', [
+      unread.withValue(250),
+      trialSeen.withValue(true),
+    ]),
+    example('closing a callout').then([.tap('Close'), .see('Closed')]),
+  ],
+);
+
+Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
+  const Text('Badge', kind: .heading),
+  const Row(wrap: true, [
+    Badge('Draft'),
+    Badge('New', tone: .primary),
+    Badge('Overdue', tone: .danger),
+    Badge.dot(label: 'Online'),
+    Badge.dot(tone: .danger, label: 'Offline'),
+  ]),
+  Row([
+    Badge.count(
+      unread(),
+      label: '${unread()} unread',
+      child: const Icon(Icons.inbox, label: 'Inbox', size: 32),
+    ),
+    const SizedBox(width: 8),
+    Button(
+      'One more',
+      kind: .secondary,
+      onTap: () => unread.update((int n) => n + 1),
+    ),
+    Button('Read all', kind: .secondary, onTap: () => unread.set(0)),
+  ]),
+  const Text('Avatar', kind: .heading),
+  const Row([
+    Avatar('Ada Lovelace'),
+    Avatar('Grace Hopper', size: 56),
+    Avatar('Plato', size: 72),
+    Avatar('The farm', image: 'assets/farm_noon.png', size: 56),
+    Avatar('No Picture', image: 'assets/missing.png', size: 56),
+  ]),
+  const Tile(
+    'Ada Lovelace',
+    subtitle: 'Roaster',
+    leading: Avatar('Ada Lovelace'),
+    trailing: Badge('Owner'),
+  ),
+  const Text('Callout', kind: .heading),
+  const Callout('Orders placed today are roasted on Monday.', tone: .neutral),
+  if (!trialSeen())
+    Callout(
+      'Your trial ends on Friday.',
+      title: 'Heads up',
+      action: 'See the plans',
+      onAction: () => toast('Plans'),
+      onDismiss: () => trialSeen.set(true),
+    )
+  else
+    const Text('Closed', kind: .caption),
+  Callout(
+    'The card ending in 4242 was declined.',
+    title: 'Payment failed',
+    tone: .danger,
+    action: 'Try another card',
+    onAction: () => toast('Another card'),
+  ),
+]);

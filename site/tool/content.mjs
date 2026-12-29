@@ -42,6 +42,7 @@ const order = {
     'tables',
     'carousels-and-strips-of-cards',
     'tooltips-and-menus',
+    'badges-avatars-and-callouts',
     'pictures-and-icons',
     'markdown',
     'theming',
