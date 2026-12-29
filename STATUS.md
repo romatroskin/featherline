@@ -102,7 +102,7 @@ move it between the sections below, with the evidence.
    how a swipe and the animations feel, Android, a real phone.
 5. A Showroom screen for `Scroll` and the tab bar.
 6. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
-   of large files, a filtered list that loads on.
+   of large files.
 
 ## How to run
 

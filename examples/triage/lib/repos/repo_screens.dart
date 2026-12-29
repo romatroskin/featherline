@@ -58,34 +58,55 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
   '/repos/:owner/:repo',
   repoView,
   requires: signedIn,
-  fromPath: (Map<String, String> path) => RepoRef(path['owner']!, path['repo']!),
+  fromPath: (Map<String, String> path) =>
+      RepoRef(path['owner']!, path['repo']!),
   toPath: (RepoRef repo) => {'owner': repo.owner, 'repo': repo.name},
   examples: [
-    example('open issues', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')),
-    example('show closed', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+    example(
+      'open issues',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'featherline'),
+    ),
+    example(
+      'show closed',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'featherline'),
+    ).then([
       .tap('Closed'),
       .see('Text in a row overflows in Spanish'),
       .gone('Add a date picker'),
     ]),
-    example('star it', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
-      .tap('Star'),
-      .see('Unstar'),
-    ]),
+    example(
+      'star it',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'featherline'),
+    ).then([.tap('Star'), .see('Unstar')]),
     // The sample user has starred this one already.
     example('starred', signedInOnSamples(), const RepoRef('puffpuff', 'plume')),
     // The star is the screen's own state, made when it opens; `kept` reaches
     // it by the name the screen keeps it under.
     example(
       'star not known yet',
-      signedInOnSamples([kept<RepoStar>('star', (star) => [star.starred.pending()])]),
+      signedInOnSamples([
+        kept<RepoStar>('star', (star) => [star.starred.pending()]),
+      ]),
       const RepoRef('puffpuff', 'featherline'),
     ),
     example(
       'issues failed',
-      signedInOnSamples([kept<RepoIssues>('issues', (issues) => [issues.list.failing(const Offline())])]),
+      signedInOnSamples([
+        kept<RepoIssues>(
+          'issues',
+          (issues) => [issues.list.failing(const Offline())],
+        ),
+      ]),
       const RepoRef('puffpuff', 'featherline'),
     ),
-    example('search', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+    example(
+      'search',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'featherline'),
+    ).then([
       .enter('Search', 'IN'),
       .see('Input loses focus when the keyboard language changes'),
       .gone('Add a date picker'),
@@ -97,29 +118,38 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
       .see('Text in a row overflows in Spanish'),
       .gone('Add a date picker'),
     ]),
-    example('search finds nothing', signedInOnSamples(), const RepoRef('puffpuff', 'featherline')).then([
+    example(
+      'search finds nothing',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'featherline'),
+    ).then([
       .enter('Search', 'zebra'),
       .see('No title contains that text'),
       .gone('Nothing here'),
-      .gone('Search older issues'),
+      .gone('Search further'),
       .enter('Search', ''),
       .see('Add a date picker'),
     ]),
     example(
       'nothing found so far',
       signedInOnSamples([
-        kept<RepoIssues>('issues', (issues) => [
-          issues.search.withValue('zebra'),
-          issues.list.withData([for (final json in sampleIssuesJson) issueShape.fromJson(json)], hasMore: true),
-        ]),
+        kept<RepoIssues>(
+          'issues',
+          (issues) => [
+            issues.search.withValue('zebra'),
+            issues.list.withData([
+              for (final json in sampleIssuesJson) issueShape.fromJson(json),
+            ], hasMore: true),
+          ],
+        ),
       ]),
       const RepoRef('puffpuff', 'featherline'),
-    ).then([.see('Search older issues')]),
-    example('take the star away', signedInOnSamples(), const RepoRef('puffpuff', 'plume')).then([
-      .tap('Unstar'),
-      .see('Star'),
-      .gone('Unstar'),
-    ]),
+    ).then([.see('Nothing found so far'), .see('Search further')]),
+    example(
+      'take the star away',
+      signedInOnSamples(),
+      const RepoRef('puffpuff', 'plume'),
+    ).then([.tap('Unstar'), .see('Star'), .gone('Unstar')]),
   ],
 );
 
@@ -133,23 +163,27 @@ Widget repoView(RepoRef repo) {
     Scroll(onRefresh: issues.list.reload, [
       Text(repo.owner, kind: .caption),
       starButton(star),
-      Segments(issues.filter, label: texts().show, options: {
-        IssueFilter.open: texts().open,
-        IssueFilter.closed: texts().closed,
-        IssueFilter.all: texts().all,
-      }),
-      Input(issues.search, label: texts().searchIssues, hint: texts().searchIssuesHint),
+      Segments(
+        issues.filter,
+        label: texts().show,
+        options: {
+          IssueFilter.open: texts().open,
+          IssueFilter.closed: texts().closed,
+          IssueFilter.all: texts().all,
+        },
+      ),
+      Input(
+        issues.search,
+        label: texts().searchIssues,
+        hint: texts().searchIssuesHint,
+      ),
       issues.list.list(
         (Issue issue) => issueRow(repo, issue),
         where: issues.matches,
-        empty: issues.nothingFound ? texts().noMatchingIssues : texts().noIssues,
+        empty: issues.nothingFound
+            ? texts().noMatchingIssues
+            : texts().noIssues,
       ),
-      if (issues.canSearchOlder)
-        Button(
-          texts().searchOlderIssues,
-          kind: .secondary,
-          onTap: issues.list.isLoadingMore ? null : issues.list.loadMore,
-        ),
     ]),
   ]);
 }
@@ -167,7 +201,8 @@ Widget starButton(RepoStar star) {
 
 Widget issueRow(RepoRef repo, Issue issue) => Tile(
   issue.title,
-  subtitle: '#${issue.number} · ${texts().openedBy(issue.author, ago(issue.createdAt))}',
+  subtitle:
+      '#${issue.number} · ${texts().openedBy(issue.author, ago(issue.createdAt))}',
   leading: IssueIcon(issue),
   trailing: issue.comments == 0
       ? null

@@ -17,18 +17,20 @@ final Screen0 home = tabs(
   '/',
   [
     tab(inboxScreen, label: inboxLabel, icon: AppIcons.inbox),
-    tab(reposScreen, label: () => texts().repositories, icon: AppIcons.repositories),
+    tab(
+      reposScreen,
+      label: () => texts().repositories,
+      icon: AppIcons.repositories,
+    ),
     tab(profileScreen, label: () => texts().profile, icon: AppIcons.profile),
   ],
   requires: signedIn,
-  examples: [
-    example('signed in', signedInOnSamples()),
-    example('signed out'),
-  ],
+  examples: [example('signed in', signedInOnSamples()), example('signed out')],
 );
 
 /// The inbox tab says how much is unread.
-String inboxLabel() => unreadCount() == 0 ? texts().inbox : '${texts().inbox} (${unreadCount()})';
+String inboxLabel() =>
+    unreadCount() == 0 ? texts().inbox : '${texts().inbox} (${unreadCount()})';
 
 /// Every screen, for the root, the check tool and the gallery.
 final List<Screen> allScreens = <Screen>[

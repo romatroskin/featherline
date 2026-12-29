@@ -42,7 +42,6 @@ class const Texts({
   required final String searchIssues,
   required final String searchIssuesHint,
   required final String noMatchingIssues,
-  required final String searchOlderIssues,
   required final String Function(String author, String when) openedBy,
   required final String Function(int count) comments,
   required final String noDescription,
@@ -118,7 +117,6 @@ Texts texts() => byLanguage<Texts>({
     searchIssues: 'Search',
     searchIssuesHint: 'Words in the title',
     noMatchingIssues: 'No title contains that text',
-    searchOlderIssues: 'Search older issues',
     openedBy: (author, when) => '$author · $when',
     comments: (count) => count == 1 ? '1 comment' : '$count comments',
     noDescription: 'No description.',
@@ -126,10 +124,13 @@ Texts texts() => byLanguage<Texts>({
     writeAComment: 'Write a comment',
     comment: 'Comment',
     waitingToSend: 'Waiting to send',
-    counts: (repos, followers) => '$repos public repositories · $followers followers',
+    counts: (repos, followers) =>
+        '$repos public repositories · $followers followers',
     language: 'Language',
     followDevice: 'Same as the device',
-    waitingToSync: (count) => count == 1 ? '1 change waiting to sync' : '$count changes waiting to sync',
+    waitingToSync: (count) => count == 1
+        ? '1 change waiting to sync'
+        : '$count changes waiting to sync',
     allSynced: 'Everything is synced',
     couldNotSend: 'Could not be sent',
     discard: 'Discard',
@@ -171,7 +172,8 @@ Texts texts() => byLanguage<Texts>({
       _ => 'Novedad',
     },
     cannotOpenHere: 'Esto se abre en GitHub',
-    cannotOpenDetail: 'Por ahora aquí solo se leen incidencias y pull requests.',
+    cannotOpenDetail:
+        'Por ahora aquí solo se leen incidencias y pull requests.',
     filter: 'Filtrar',
     filterHint: 'Nombre o descripción',
     noRepositories: 'Sin repositorios',
@@ -189,7 +191,6 @@ Texts texts() => byLanguage<Texts>({
     searchIssues: 'Buscar',
     searchIssuesHint: 'Palabras del título',
     noMatchingIssues: 'Ningún título contiene ese texto',
-    searchOlderIssues: 'Buscar en las más antiguas',
     openedBy: (author, when) => '$author · $when',
     comments: (count) => count == 1 ? '1 comentario' : '$count comentarios',
     noDescription: 'Sin descripción.',
@@ -197,10 +198,13 @@ Texts texts() => byLanguage<Texts>({
     writeAComment: 'Escribe un comentario',
     comment: 'Comentar',
     waitingToSend: 'Pendiente de enviar',
-    counts: (repos, followers) => '$repos repositorios públicos · $followers seguidores',
+    counts: (repos, followers) =>
+        '$repos repositorios públicos · $followers seguidores',
     language: 'Idioma',
     followDevice: 'El del dispositivo',
-    waitingToSync: (count) => count == 1 ? '1 cambio por sincronizar' : '$count cambios por sincronizar',
+    waitingToSync: (count) => count == 1
+        ? '1 cambio por sincronizar'
+        : '$count cambios por sincronizar',
     allSynced: 'Todo está sincronizado',
     couldNotSend: 'No se pudo enviar',
     discard: 'Descartar',
@@ -239,6 +243,12 @@ String ago(DateTime moment, {DateTime? now}) {
 /// yesterday or earlier.
 String dayOf(DateTime moment, {DateTime? now}) {
   final DateTime at = now ?? DateTime.now();
-  final int days = DateTime(at.year, at.month, at.day).difference(DateTime(moment.year, moment.month, moment.day)).inDays;
-  return days <= 0 ? texts().today : (days == 1 ? texts().yesterday : texts().earlier);
+  final int days = DateTime(
+    at.year,
+    at.month,
+    at.day,
+  ).difference(DateTime(moment.year, moment.month, moment.day)).inDays;
+  return days <= 0
+      ? texts().today
+      : (days == 1 ? texts().yesterday : texts().earlier);
 }
