@@ -24,6 +24,11 @@ Widget todosView() => Page(title: texts().todos, [
 button, and your content once there is a value. During a refresh the
 old value stays on screen.
 
+A `view` takes the space left on the page, as a list does. Use one for
+the part that needs the data. For a small extra above it, read the value
+instead: `if (todos().data case final all?) Progress(...)`. Two views on
+one page share the space, and the second starts halfway down.
+
 ## In logic
 
 ```dart

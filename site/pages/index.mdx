@@ -58,16 +58,82 @@ fetched only while someone is signed in and forgotten when they sign out.
   </Card>
 </CardGrid>
 
+## Components, and the parts to build your own
+
+Featherline draws its own components: text, buttons, rows, fields, date
+and time, tables, menus, tooltips, an accordion, progress, skeletons,
+badges, avatars, callouts, swipe actions and more, all from tokens you
+set. The parts they are made of are yours to use:
+
+```dart
+class Chip extends Component {
+  const Chip(this.label, {super.key, required this.onTap});
+
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build() => Pressable(
+    label: label,
+    onTap: onTap,
+    builder: (context, press) => Box(
+      press: press,
+      center: true,
+      style: const Style(radius: 999, hovered: Style(fill: .primary, ink: .onPrimary)),
+      [Text(label, kind: .caption)],
+    ),
+  );
+}
+```
+
+That chip has a full touch target, works from the keyboard, is announced
+as a button and follows the theme. `Anchored` floats a panel beside a
+control, `Animated` moves a number, `Pull` follows a finger and `Draw`
+paints in the theme's colours. The
+[cookbook](/components/cookbook/) builds five components from them, and
+the check judges yours in every state like a built-in one.
+
+## On the device
+
+Saved state, secrets in the keychain, permissions, offline writes that
+are sent later, local notifications, and
+[push](/device/push-notifications/) through Apple's own service or
+Firebase behind one name. A OneSignal carrier is written and not yet
+published.
+
+## Tools
+
+<CardGrid>
+  <Card title="The check" icon="approve-check">
+    Draws every example of every screen and reports what is wrong as one
+    line of JSON. [The check tool](/check/the-check-tool/).
+  </Card>
+  <Card title="Plume" icon="open-book">
+    A gallery of every screen in every state, and a sheet of every
+    component at rest, hovered, pressed and focused, in light and dark.
+    [Plume](/check/plume-the-gallery/).
+  </Card>
+  <Card title="Quill" icon="pencil">
+    Lets an agent, or you, look at the running app and press what is on
+    screen from the command line. [Quill](/check/quill/).
+  </Card>
+  <Card title="Preen" icon="seti:css">
+    Design a theme in the browser from one brand colour and copy the
+    tokens. [Preen](/preen/).
+  </Card>
+</CardGrid>
+
+
 ## What it looks like
 
 <div class="shots">
-  <figure><img src="/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client, grouped by day" width="585" height="1266" /></figure>
-  <figure><img src="/gallery/triage-issue.webp" alt="An issue written in Markdown, with labels and a comment field" width="585" height="1266" /></figure>
-  <figure><img src="/gallery/todo-invalid.webp" alt="A form with an error under its title field" width="585" height="1266" /></figure>
-  <figure><img src="/gallery/todo-device.webp" alt="A screen with a carousel and device features" width="585" height="1266" /></figure>
+  <figure><img class="light" src="/gallery/triage-inbox.webp" alt="The inbox of the example GitHub client, grouped by day" width="585" height="1266" /><img class="dark" src="/gallery/triage-inbox-dark.webp" alt="" aria-hidden="true" width="585" height="1266" /></figure>
+  <figure><img class="light" src="/gallery/triage-issue.webp" alt="An issue written in Markdown, with labels and a comment field" width="585" height="1266" /><img class="dark" src="/gallery/triage-issue-dark.webp" alt="" aria-hidden="true" width="585" height="1266" /></figure>
+  <figure><img class="light" src="/gallery/showroom-labels.webp" alt="Badges, avatars and callouts" width="585" height="1266" /><img class="dark" src="/gallery/showroom-labels-dark.webp" alt="" aria-hidden="true" width="585" height="1266" /></figure>
+  <figure><img class="light" src="/gallery/showroom-drawing.webp" alt="Progress rings and a drawing in the theme colours" width="585" height="1266" /><img class="dark" src="/gallery/showroom-drawing-dark.webp" alt="" aria-hidden="true" width="585" height="1266" /></figure>
 </div>
 
-Screens of the two example apps, drawn from their examples.
+Screens of the example apps, drawn from their examples, in this site's light or dark theme.
 [More, and how they were made](/gallery/).
 
 ## The same feature, both ways
@@ -84,6 +150,12 @@ offline cache, sign out) was built twice against the same tests.
 
 ## Where it stands
 
-Featherline is at version 0.3. It sits on Flutter's `widgets` layer and
-draws its own components; it does not use Material or Cupertino. Read
-[the known gaps](/project/known-gaps/) before relying on it.
+Featherline is at version 0.5. It sits on Flutter's `widgets` layer and
+draws its own components; it does not use Material or Cupertino.
+
+Every component has been looked at on the iOS simulator in light and
+dark, and earlier versions on Android. It has not been run on a real
+phone or with a screen reader, and its performance has not been measured.
+[Is Featherline right for your app?](/project/is-it-right-for-your-app/)
+says what you get and what you give up, and
+[the known gaps](/project/known-gaps/) are listed.
