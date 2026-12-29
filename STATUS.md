@@ -101,7 +101,8 @@ move it between the sections below, with the evidence.
 4. Checks that need a person and a device: VoiceOver on the open `Menu`,
    how a swipe and the animations feel, Android, a real phone.
 5. A look on a device at the Showroom's One scroll and Tabs screens.
-6. Smaller gaps: the text magnifier, uploads of large files.
+6. Smaller gaps: the text magnifier; going on with a download or an
+   upload that stopped.
 
 ## How to run
 
