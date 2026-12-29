@@ -106,13 +106,29 @@ Widget rowsView() => Page(title: 'Rows, checks and switches', [
   Check(ground(), label: 'Ground for filter', onChanged: ground.set),
   const Check(true, label: 'Paid (cannot be changed)', onChanged: null),
   const Text('Switches', kind: .heading),
-  Switch(
-    reminders(),
-    label: 'Remind me to rest a batch',
-    onChanged: reminders.set,
+  // A switch is only the switch: its label is for screen readers, and the
+  // words a person sees are the row it sits in.
+  Tile(
+    'Remind me to rest a batch',
+    trailing: Switch(
+      reminders(),
+      label: 'Remind me to rest a batch',
+      onChanged: reminders.set,
+    ),
   ),
-  Switch(wholesale(), label: 'Wholesale prices', onChanged: wholesale.set),
-  const Switch(false, label: 'Sync (not available)', onChanged: null),
+  Tile(
+    'Wholesale prices',
+    trailing: Switch(
+      wholesale(),
+      label: 'Wholesale prices',
+      onChanged: wholesale.set,
+    ),
+  ),
+  const Tile(
+    'Sync',
+    subtitle: 'Not available',
+    trailing: Switch(false, label: 'Sync', onChanged: null),
+  ),
 ]);
 
 // --- Lists and their states ------------------------------------------------
@@ -356,7 +372,14 @@ Widget movingView() => Page(title: 'Things that move', [
   ]),
   const Progress(null, label: 'Cooling'),
   const Text('Skeleton', kind: .heading),
-  Switch(loadingCard(), label: 'Still loading', onChanged: loadingCard.set),
+  Tile(
+    'Still loading',
+    trailing: Switch(
+      loadingCard(),
+      label: 'Still loading',
+      onChanged: loadingCard.set,
+    ),
+  ),
   if (loadingCard()) ...const [
     Row([
       Skeleton(width: 48, height: 48, radius: 24),

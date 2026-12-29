@@ -150,7 +150,9 @@ class _AnchoredState extends State<Anchored> {
           tween: Tween<double>(begin: 0, end: 1),
           duration: reduced ? Duration.zero : tokens.motion,
           builder: (BuildContext context, double shown, Widget? panel) => Opacity(opacity: shown, child: panel),
-          child: widget.panel(),
+          // As wide as what is in it, and no wider than the screen: a box
+          // would otherwise stretch across all the room there is.
+          child: IntrinsicWidth(child: widget.panel()),
         ),
       ),
     );

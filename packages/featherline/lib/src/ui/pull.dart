@@ -340,39 +340,43 @@ class _SwipeState extends State<Swipe> {
         final bool showsEnd = pulled * towardStart > 0;
         final List<SwipeAction> behind = !open ? const <SwipeAction>[] : (showsEnd ? widget.end : widget.start);
         final bool resting = stops.contains(pulled);
-        return Stack(
-          children: <Widget>[
-            if (behind.isNotEmpty)
-              Positioned.fill(
-                child: fl.Row(
-                  mainAxisAlignment: showsEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: <Widget>[
-                    for (final SwipeAction action in behind) _action(context, action, reachable: resting),
-                  ],
+        // What slides aside is cut at the row's own edges, so it does not
+        // show over what is beside the row.
+        return ClipRect(
+          child: Stack(
+            children: <Widget>[
+              if (behind.isNotEmpty)
+                Positioned.fill(
+                  child: fl.Row(
+                    mainAxisAlignment: showsEnd ? MainAxisAlignment.end : MainAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      for (final SwipeAction action in behind) _action(context, action, reachable: resting),
+                    ],
+                  ),
                 ),
-              ),
-            Transform.translate(
-              offset: Offset(pulled, 0),
-              child: Semantics(
-                // A screen reader does these by name, without pulling.
-                customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
-                  for (final SwipeAction action in <SwipeAction>[...widget.start, ...widget.end])
-                    CustomSemanticsAction(label: action.label): () => _choose(action),
-                },
-                child: GestureDetector(
-                  // While open, a tap on the row closes it and does nothing
-                  // else.
-                  behavior: open ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
-                  onTap: open ? _close : null,
-                  child: IgnorePointer(
-                    ignoring: open,
-                    child: ColoredBox(color: tokens.background, child: widget.child),
+              Transform.translate(
+                offset: Offset(pulled, 0),
+                child: Semantics(
+                  // A screen reader does these by name, without pulling.
+                  customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+                    for (final SwipeAction action in <SwipeAction>[...widget.start, ...widget.end])
+                      CustomSemanticsAction(label: action.label): () => _choose(action),
+                  },
+                  child: GestureDetector(
+                    // While open, a tap on the row closes it and does nothing
+                    // else.
+                    behavior: open ? HitTestBehavior.opaque : HitTestBehavior.deferToChild,
+                    onTap: open ? _close : null,
+                    child: IgnorePointer(
+                      ignoring: open,
+                      child: ColoredBox(color: tokens.background, child: widget.child),
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         );
       },
     );
