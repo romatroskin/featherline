@@ -23,6 +23,7 @@ final List<Screen> allScreens = [
   movingScreen,
   labelsScreen,
   swipeScreen,
+  drawingScreen,
   looksScreen,
   rangeScreen,
   datesScreen,
@@ -85,6 +86,7 @@ Widget homeView() => Page(title: 'Showroom', [
     onTap: labelsScreen.go(),
   ),
   Tile('Swipe and drag', subtitle: 'Swipe, Pull', onTap: swipeScreen.go()),
+  Tile('Drawing', subtitle: 'Ring, Draw', onTap: drawingScreen.go()),
   Tile(
     'Styles and your own components',
     subtitle: 'Style, Component, Pressable',

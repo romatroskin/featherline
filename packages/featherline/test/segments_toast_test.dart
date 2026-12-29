@@ -1,5 +1,4 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show Size;
 import 'package:flutter_test/flutter_test.dart';
 
 enum Filter { open, closed, all }

@@ -37,6 +37,8 @@ class Chip extends Component {
   component that moves: see [Motion](motion.md).
 * `Pull` is a number that follows a finger, for a component that is
   dragged: see [Swipe and drag](swipe-and-drag.md).
+* `Draw` is a canvas with paints in the theme's colours: see
+  [Drawing](drawing.md).
 * `tokens` gives the design tokens while building: `tokens.size(.md)`,
   `tokens.primary`, `tokens.textStyle(.body)`.
 

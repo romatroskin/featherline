@@ -1,5 +1,4 @@
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show Size, SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
