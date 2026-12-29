@@ -19,9 +19,12 @@ Narrowing what is shown
 
 `repos.list(row, where: (r) => r.name.contains(filter()))` shows only the
 loaded items that pass. It narrows what has been loaded so far, not what
-the server has: the next page is asked for when the user scrolls near the
-end of the rows, so a filter that leaves no rows leaves nothing to scroll
-and no further page is loaded by itself. With more pages to come
-(`repos.hasMore`), say so and offer a button that calls
-`repos.loadMore()`, or let the server do the search.
+the server has. When nothing loaded so far passes and there are pages
+left, the list goes on by itself: it loads up to three more pages, and
+if still nothing passes it says "Nothing found so far" with a "Search
+further" button for the next three. It shows `empty:` only once the
+pages have run out. A page that fails stops it, with Try again.
+
+For a long list, let the server do the search instead: a filter in the
+app has to fetch every page to say that nothing matches.
 

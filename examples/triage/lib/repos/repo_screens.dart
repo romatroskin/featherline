@@ -101,7 +101,7 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
       .enter('Search', 'zebra'),
       .see('No title contains that text'),
       .gone('Nothing here'),
-      .gone('Search older issues'),
+      .gone('Search further'),
       .enter('Search', ''),
       .see('Add a date picker'),
     ]),
@@ -114,7 +114,7 @@ final Screen1<RepoRef> repoScreen = screenOf<RepoRef>(
         ]),
       ]),
       const RepoRef('puffpuff', 'featherline'),
-    ).then([.see('Search older issues')]),
+    ).then([.see('Nothing found so far'), .see('Search further')]),
     example('take the star away', signedInOnSamples(), const RepoRef('puffpuff', 'plume')).then([
       .tap('Unstar'),
       .see('Star'),
@@ -144,12 +144,6 @@ Widget repoView(RepoRef repo) {
         where: issues.matches,
         empty: issues.nothingFound ? texts().noMatchingIssues : texts().noIssues,
       ),
-      if (issues.canSearchOlder)
-        Button(
-          texts().searchOlderIssues,
-          kind: .secondary,
-          onTap: issues.list.isLoadingMore ? null : issues.list.loadMore,
-        ),
     ]),
   ]);
 }

@@ -1365,7 +1365,26 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     this.reveal,
     this.section,
     this.sectionHeader,
-  });
+  }) : _whenEmpty = null;
+
+  /// A list for [PagedList.list], which may have something of its own to
+  /// show in place of the message of an empty list.
+  const ListOf._paged(
+    this.items,
+    this.item, {
+    this.empty,
+    this.onRefresh,
+    this.onEndReached,
+    this.header,
+    this.footer,
+    this.reveal,
+    this.section,
+    this.sectionHeader,
+    Widget? whenEmpty,
+  }) : _whenEmpty = whenEmpty;
+
+  /// Shown in place of [empty] when there are no items.
+  final Widget? _whenEmpty;
 
   /// Names the section an item belongs to. Items next to each other with
   /// the same name form a section under a heading that stays at the top
@@ -1425,11 +1444,14 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
           header,
           Padding(
             padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
-            child: Center(child: Text(empty ?? strings.nothingHere, color: tokens.muted)),
+            child: Center(child: _whenEmpty ?? Text(empty ?? strings.nothingHere, color: tokens.muted)),
           ),
         ],
       );
       return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
+    }
+    if (list.isEmpty && _whenEmpty != null) {
+      return Center(child: _whenEmpty);
     }
     if (list.isEmpty) {
       final String empty = this.empty ?? strings.nothingHere;
@@ -1564,7 +1586,9 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
           SliverToBoxAdapter(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
-              child: Center(child: Text(empty ?? FeatherlineStrings.of(context).nothingHere, color: tokens.muted)),
+              child: Center(
+                child: _whenEmpty ?? Text(empty ?? FeatherlineStrings.of(context).nothingHere, color: tokens.muted),
+              ),
             ),
           ),
         ],
@@ -1753,9 +1777,15 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
           )
         : null;
     final bool Function(T item)? where = this.where;
-    final ListOf<T> list = ListOf<T>(
-      where == null ? current.data! : current.data!.where(where).toList(growable: false),
+    final List<T> shown = where == null ? current.data! : current.data!.where(where).toList(growable: false);
+    // Nothing loaded so far passes the filter, and there are pages left: it
+    // is not known to be empty. With no rows there is no end to scroll to,
+    // so the list goes on by itself for a few pages and then offers to.
+    final bool searchingOn = where != null && shown.isEmpty && source.hasMore;
+    final ListOf<T> list = ListOf<T>._paged(
+      shown,
       item,
+      whenEmpty: searchingOn ? _SearchOn<T, C>(source, failed: moreFailed) : null,
       empty: empty,
       header: header,
       // Inside a larger scroll, that scroll is what gets pulled.
@@ -1776,6 +1806,80 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
   }
 }
 
+/// Shown in place of a filtered list's rows when nothing loaded so far
+/// passes the filter and there are pages left: loads a few more by itself,
+/// then offers to go on.
+class _SearchOn<T, C> extends StatefulWidget {
+  const _SearchOn(this.source, {required this.failed});
+
+  final Paged<T, C> source;
+
+  /// Whether the last page asked for failed to load.
+  final bool failed;
+
+  @override
+  State<_SearchOn<T, C>> createState() => _SearchOnState<T, C>();
+}
+
+class _SearchOnState<T, C> extends State<_SearchOn<T, C>> {
+  /// How many pages are loaded without asking, each time.
+  static const int _atOnce = 3;
+
+  int _left = _atOnce;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Not during the build this was made in: loading changes state.
+    scheduleMicrotask(_go);
+  }
+
+  void _go() {
+    if (!mounted || _busy || _left == 0) {
+      return;
+    }
+    _left -= 1;
+    _busy = true;
+    widget.source.loadMore().whenComplete(() {
+      if (!mounted) {
+        // Something passed the filter, or the pages ran out.
+        return;
+      }
+      setState(() => _busy = false);
+      if (widget.source.moreError == null) {
+        _go();
+      }
+    });
+  }
+
+  void _again() {
+    setState(() => _left = _atOnce);
+    _go();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final FeatherlineStrings strings = FeatherlineStrings.of(context);
+    final Tokens tokens = TokenTheme.of(context);
+    if (!widget.failed && (_busy || _left > 0)) {
+      return const Spinner();
+    }
+    return fl.Column(
+      mainAxisSize: MainAxisSize.min,
+      children: <Widget>[
+        Text(widget.failed ? strings.couldNotLoadMore : strings.nothingFoundSoFar, kind: .caption),
+        SizedBox(height: tokens.size(.sm)),
+        Button(
+          widget.failed ? strings.tryAgain : strings.searchFurther,
+          kind: .secondary,
+          onTap: _busy ? null : _again,
+        ),
+      ],
+    );
+  }
+}
+
 /// Shows a page-by-page list on screen.
 extension PagedList<T, C> on Paged<T, C> {
   /// A scrolling list that loads the next page as its end comes into view,
@@ -1791,8 +1895,10 @@ extension PagedList<T, C> on Paged<T, C> {
   /// the top while their section scrolls; see [ListOf.section].
   ///
   /// [where] shows only the loaded items it accepts; it is tracked, so the
-  /// list follows a filter kept in state. [header] is shown above the first
-  /// item and scrolls with the list.
+  /// list follows a filter kept in state. When none of them passes and
+  /// there are pages left, the list loads a few more by itself, and then
+  /// says that nothing was found so far and offers to search further.
+  /// [header] is shown above the first item and scrolls with the list.
   Widget list(
     Widget Function(T item) item, {
     String? empty,

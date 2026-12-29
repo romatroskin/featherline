@@ -279,7 +279,7 @@ void main() {
     });
   });
 
-  test('when no loaded title matches, older issues can still be searched', () async {
+  test('a search that finds nothing in the loaded issues can find it in older ones', () async {
     await signIn();
     final all = sampleIssuesJson.where((i) => i['state'] == 'open').toList();
     final paged = stub({
@@ -291,15 +291,12 @@ void main() {
     final issues = RepoIssues(const RepoRef('puffpuff', 'featherline'));
     show(() => issues.list());
     await settle();
-    expect(issues.canSearchOlder, false);
     issues.search.set('outbox');
     expect(issues.nothingFound, true);
-    expect(issues.canSearchOlder, true);
     await issues.list.loadMore();
     expect(issues.nothingFound, false);
     issues.search.set('zebra');
     expect(issues.nothingFound, true);
-    expect(issues.canSearchOlder, false);
     issues.dispose();
   });
 

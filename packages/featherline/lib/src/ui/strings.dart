@@ -35,7 +35,16 @@ class FeatherlineStrings {
     this.search = 'Search',
     this.ascending = 'Ascending',
     this.descending = 'Descending',
+    this.nothingFoundSoFar = 'Nothing found so far',
+    this.searchFurther = 'Search further',
   });
+
+  /// Shown by a filtered list when nothing loaded so far passes the filter
+  /// and there are pages left.
+  final String nothingFoundSoFar;
+
+  /// The button under [nothingFoundSoFar] that loads further pages.
+  final String searchFurther;
 
   /// Said for a table column that is sorted from low to high.
   final String ascending;
@@ -155,6 +164,8 @@ class FeatherlineStrings {
     search: 'Buscar',
     ascending: 'Ascendente',
     descending: 'Descendente',
+    nothingFoundSoFar: 'Nada encontrado hasta ahora',
+    searchFurther: 'Seguir buscando',
   );
 
   /// The built-in languages.
