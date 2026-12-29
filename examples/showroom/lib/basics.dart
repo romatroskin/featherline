@@ -317,6 +317,55 @@ Widget floatingView() => Page(title: 'Tooltips and menus', [
       onTap: () => showNote.update((bool on) => !on),
     ),
   ),
+  const Text('A menu in every row', kind: .heading),
+  const Text(
+    'Near the bottom of the screen a menu opens upward.',
+    kind: .caption,
+  ),
+  for (final String order in const [
+    'Order 1042',
+    'Order 1043',
+    'Order 1044',
+    'Order 1045',
+    'Order 1046',
+    'Order 1047',
+    'Order 1048',
+  ])
+    Tile(
+      order,
+      subtitle: 'Kestrel, two bags',
+      trailing: Menu(
+        'Actions for $order',
+        align: .end,
+        items: [
+          MenuItem('Open', onTap: () => lastChoice.set('$order opened')),
+          MenuItem('Archive', onTap: () => lastChoice.set('$order archived')),
+          MenuItem(
+            'Delete',
+            danger: true,
+            onTap: () => lastChoice.set('$order deleted'),
+          ),
+        ],
+        // An opener of the row's own: three dots, named for screen readers.
+        opener: (VoidCallback toggle, bool open) => Pressable(
+          label: 'Actions for $order',
+          selected: open,
+          onTap: toggle,
+          builder: (context, press) => Box(
+            press: press,
+            padding: .sm,
+            center: true,
+            fill: .none,
+            style: const Style(
+              radius: 999,
+              hovered: Style(fill: .surface),
+              selected: Style(fill: .surface),
+            ),
+            const [Text('•••', kind: .caption)],
+          ),
+        ),
+      ),
+    ),
 ]);
 
 // --- Things that move --------------------------------------------------------

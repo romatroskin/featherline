@@ -286,7 +286,15 @@ class _PressableState extends State<Pressable> {
             duration: const Duration(milliseconds: 90),
             child: widget.builder(
               context,
-              Press(pressed: _down, focused: _focused, hovered: _hovered, enabled: enabled),
+              // A control that says it is selected also looks it: its style's
+              // `selected:` look applies with nothing more written.
+              Press(
+                pressed: _down,
+                focused: _focused,
+                hovered: _hovered,
+                enabled: enabled,
+                selected: widget.selected ?? false,
+              ),
             ),
           ),
         ),
@@ -947,8 +955,36 @@ class Tile extends StatelessWidget {
     final bool plain = fill == null && line == null && padX == null && padY == null && (look.shadow ?? 0) == 0;
     // An unstyled row that is not selected is drawn as it is, with nothing
     // around it.
+    // A look with a fill or an outline and no padding of its own, as when a
+    // row is selected, is drawn a little wider than the row. The row's
+    // words stay in line with the rows around it, and do not touch the
+    // edge of what is drawn behind them.
+    final bool wider = !plain && padX == null && (fill != null || line != null);
     final Widget dressed = plain
         ? row
+        : wider
+        ? Stack(
+            clipBehavior: Clip.none,
+            children: <Widget>[
+              PositionedDirectional(
+                start: -tokens.size(.sm),
+                end: -tokens.size(.sm),
+                top: 0,
+                bottom: 0,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: fill,
+                    borderRadius: BorderRadius.circular(look.radius ?? tokens.radius),
+                    border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 1),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: padY == null ? 0 : tokens.size(padY)),
+                child: row,
+              ),
+            ],
+          )
         : DecoratedBox(
             decoration: BoxDecoration(
               color: fill,
