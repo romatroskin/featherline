@@ -9,6 +9,7 @@ import { colourNames, contrastProblems, dartFor, designed, hex, parseHex } from 
 const labels = {
   background: 'Page', surface: 'Surface', text: 'Text', muted: 'Quiet text',
   primary: 'Brand', onPrimary: 'On the brand', danger: 'Danger', border: 'Border',
+  success: 'Success', warning: 'Warning',
 };
 
 function el(tag, attributes = {}, ...children) {
@@ -36,6 +37,9 @@ function preview(title) {
     el('div', { class: 'p-tile' },
       el('div', {}, el('div', { class: 'p-body', text: 'Kestrel' }), el('div', { class: 'p-caption', text: 'Nyeri, Kenya' })),
       el('span', { class: 'p-switch' }, el('span', {}))),
+    el('div', { class: 'p-badges' },
+      el('span', { class: 'p-badge success', text: 'Paid' }), el('span', { class: 'p-badge warning', text: 'Due soon' }),
+      el('span', { class: 'p-badge danger', text: 'Overdue' })),
     el('div', { class: 'p-danger', text: 'Could not save. Try again.' }),
     el('div', { class: 'p-button', text: 'Save' }),
     el('div', { class: 'p-button second', text: 'Cancel' }),
