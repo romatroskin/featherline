@@ -86,10 +86,11 @@ class _PlumeStatesState extends State<PlumeStates> {
 
   @override
   void dispose() {
-    if (_sheet.mounted) {
-      _sheet.remove();
-    }
-    _sheet.dispose();
+    // The overlay it was in may already be gone; it still has to be taken
+    // out of it before it can be let go.
+    _sheet
+      ..remove()
+      ..dispose();
     super.dispose();
   }
 
