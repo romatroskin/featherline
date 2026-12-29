@@ -20,6 +20,7 @@ export 'package:flutter/widgets.dart'
         runApp;
 
 export 'core.dart';
+export 'src/ui/anchored.dart';
 export 'src/ui/components.dart';
 export 'src/ui/data_table.dart';
 export 'src/ui/device_permissions.dart';
