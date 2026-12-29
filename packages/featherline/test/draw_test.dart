@@ -17,10 +17,12 @@ void main() {
   group('Draw', () {
     testWidgets('draws in a box of the size asked for, with the theme\'s colours', (WidgetTester tester) async {
       final sizes = <Size>[];
-      final primaries = <Color>[];
+      // A paint keeps its colour in its own form, so colours are compared
+      // as numbers.
+      final primaries = <int>[];
       Widget drawing() => Draw(width: 48, height: 32, label: 'Half full', (Canvas canvas, Size size, Paints paints) {
         sizes.add(size);
-        primaries.add(paints.fill(.primary).color);
+        primaries.add(paints.fill(.primary).color.toARGB32());
         canvas.drawRect(Offset.zero & size, paints.fill(.surface));
         canvas.drawLine(Offset.zero, Offset(size.width, size.height), paints.stroke(.border, width: 3));
       });
@@ -28,11 +30,11 @@ void main() {
       await show(tester, drawing());
       expect(tester.getSize(find.byType(Draw)), const Size(48, 32));
       expect(sizes.last, const Size(48, 32));
-      expect(primaries.last, Tokens.light.primary);
+      expect(primaries.last, Tokens.light.primary.toARGB32());
 
       // The same drawing under another theme is made again in its colours.
       await show(tester, drawing(), tokens: Tokens.dark);
-      expect(primaries.last, Tokens.dark.primary);
+      expect(primaries.last, Tokens.dark.primary.toARGB32());
     });
 
     test('paints stand for the theme\'s colours', () {
