@@ -186,21 +186,14 @@ class Tokens {
   ///
   /// When the theme gives none, a green that reads on [background]: a dark
   /// one on a light page, a light one on a dark page.
-  Color get success => _success ?? _readable(const Color(0xFF176F3A), const Color(0xFF7EE2A8));
+  Color get success => _success ?? Color(successFor(background.toARGB32()));
 
   /// Something needs care but is not wrong yet: a trial about to end, a
   /// field worth a second look.
   ///
   /// When the theme gives none, an amber that reads on [background]: a dark
   /// one on a light page, a light one on a dark page.
-  Color get warning => _warning ?? _readable(const Color(0xFF8A5A00), const Color(0xFFFFD479));
-
-  /// Whichever of the two reads better on the page: [onLight] on a light
-  /// page, [onDark] on a dark one.
-  Color _readable(Color onLight, Color onDark) {
-    final int page = background.toARGB32();
-    return contrastRatio(onLight.toARGB32(), page) >= contrastRatio(onDark.toARGB32(), page) ? onLight : onDark;
-  }
+  Color get warning => _warning ?? Color(warningFor(background.toARGB32()));
 
   /// Lines and outlines.
   final Color border;

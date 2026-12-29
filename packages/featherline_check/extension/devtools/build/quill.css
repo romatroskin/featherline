@@ -79,6 +79,11 @@ figcaption { font-size: 12px; margin-top: 4px; }
 .p-caption, .p-label { font-size: 13px; color: var(--muted); }
 .p-label { margin-bottom: calc(var(--unit) * -2); }
 .p-danger { font-size: 13px; color: var(--danger); }
+.p-badges { display: flex; gap: calc(var(--unit) * 2); flex-wrap: wrap; }
+.p-badge { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; color: var(--background); }
+.p-badge.success { background: var(--success); }
+.p-badge.warning { background: var(--warning); }
+.p-badge.danger { background: var(--danger); }
 .p-segments { display: flex; gap: calc(var(--unit) * 2); }
 .p-segment { flex: 1; text-align: center; padding: calc(var(--unit) * 2.5); border-radius: 999px; background: var(--surface); }
 .p-segment.on { background: var(--primary); color: var(--onPrimary); }

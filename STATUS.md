@@ -94,8 +94,8 @@ move it between the sections below, with the evidence.
 1. Push: see the Firebase carrier on iOS; see a real push through the
    OneSignal carrier and publish it; then the web through Firebase, and
    macOS for the Apple carrier. Background work is not started.
-2. Preen does not show or set the success and warning colours yet; a
-   theme takes them through `copyWith`.
+2. Preen's colours for success and warning have been seen in a browser,
+   not on a running app through Quill's Theme tab.
 3. Performance, measured on the Compare example on a device: app size,
    startup, rebuilds, frame times, memory. Nothing has been measured.
 4. Checks that need a person and a device: VoiceOver on the open `Menu`,

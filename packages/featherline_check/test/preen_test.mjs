@@ -54,4 +54,16 @@ assert.equal(designed({ brand: 0x7a3ef0, light: { muted: 0x445566 }, dark: {} },
 const faint = designed({ brand: 0x7a3ef0, light: { muted: 0xdddddd }, dark: {} }, false);
 assert.deepEqual(contrastProblems(faint).map((pair) => `${pair.a} on ${pair.b}`), ['muted on background', 'muted on surface']);
 
+// Success and warning follow the page, also one changed by hand, unless
+// they were changed themselves.
+const night = designed({ brand: 0x7a3ef0, light: { background: 0x101216 }, dark: {} }, false);
+assert.equal(night.success, 0x7ee2a8);
+assert.equal(night.warning, 0xffd479);
+assert.equal(designed({ brand: 0x7a3ef0, light: { success: 0x0b6b4f }, dark: {} }, false).success, 0x0b6b4f);
+assert.equal(
+  dartFor({ brand: 0x7a3ef0, radius: 12, unit: 4, light: { success: 0x0b6b4f }, dark: {} }),
+  'final lightTheme = Tokens.from(const Color(0xFF7A3EF0)).copyWith(\n  success: const Color(0xFF0B6B4F),\n);\n' +
+    'final darkTheme = Tokens.from(const Color(0xFF7A3EF0), dark: true);\n',
+);
+
 console.log(`PREEN_OK ${tried}`);

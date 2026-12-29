@@ -8,7 +8,9 @@
 // Copyright 2026 The Featherline Authors. BSD 3-Clause; see LICENSE.
 
 /** The names of a theme's colours, in the order `Tokens` lists them. */
-export const colourNames = ['background', 'surface', 'text', 'muted', 'primary', 'onPrimary', 'danger', 'border'];
+export const colourNames = [
+  'background', 'surface', 'text', 'muted', 'primary', 'onPrimary', 'danger', 'border', 'success', 'warning',
+];
 
 /** `#rrggbb` as a number, or null when it is not a colour. */
 export function parseHex(text) {
@@ -92,6 +94,16 @@ function readable(hue, saturation, from, step, against) {
 }
 
 /** The theme for a brand colour: light, or with `dark` dark. */
+/** Whichever of the two reads better on `page`. */
+const better = (onLight, onDark, page) =>
+  (contrastRatio(onLight, page) >= contrastRatio(onDark, page) ? onLight : onDark);
+
+/** The green a theme gets for what went well when it names none. */
+export const successFor = (page) => better(0x176f3a, 0x7ee2a8, page);
+
+/** The amber a theme gets for what needs care when it names none. */
+export const warningFor = (page) => better(0x8a5a00, 0xffd479, page);
+
 export function brandTheme(brand, dark = false) {
   const [hue, saturation, lightness] = hslOf(brand);
   const trace = Math.min(saturation, 16);
@@ -113,6 +125,8 @@ export function brandTheme(brand, dark = false) {
       onPrimary: contrastRatio(white, primary) >= contrastRatio(ink, primary) ? white : ink,
       danger: 0xb3261e,
       border: hsl(hue, trace, 85),
+      success: successFor(background),
+      warning: warningFor(background),
     };
   }
   const background = hsl(hue, trace, 7);
@@ -130,6 +144,8 @@ export function brandTheme(brand, dark = false) {
     onPrimary: contrastRatio(ink, primary) >= contrastRatio(white, primary) ? ink : white,
     danger: 0xffb4ab,
     border: hsl(hue, trace, 26),
+    success: successFor(background),
+    warning: warningFor(background),
   };
 }
 
@@ -137,6 +153,7 @@ export function brandTheme(brand, dark = false) {
 export const contrastPairs = [
   ['text', 'background'], ['text', 'surface'], ['muted', 'background'], ['muted', 'surface'],
   ['onPrimary', 'primary'], ['primary', 'background'], ['danger', 'background'],
+  ['success', 'background'], ['warning', 'background'],
 ];
 
 /** The pairs of a theme that fail contrast, each with its ratio. */
@@ -173,5 +190,11 @@ export function dartFor(design) {
 
 /** The designed theme, light or dark: generated, then changed by hand. */
 export function designed(design, dark) {
-  return { ...brandTheme(design.brand, dark), ...((dark ? design.dark : design.light) ?? {}) };
+  const changed = (dark ? design.dark : design.light) ?? {};
+  const theme = { ...brandTheme(design.brand, dark), ...changed };
+  // As in the framework: left alone, the two follow the page, also a page
+  // changed by hand.
+  if (changed.success == null) theme.success = successFor(theme.background);
+  if (changed.warning == null) theme.warning = warningFor(theme.background);
+  return theme;
 }

@@ -15,6 +15,8 @@ List<String> problems(BrandTheme t) {
     ('onPrimary on primary', t.onPrimary, t.primary),
     ('primary on background', t.primary, t.background),
     ('danger on background', t.danger, t.background),
+    ('success on background', t.success, t.background),
+    ('warning on background', t.warning, t.background),
   ];
   return [
     for (final (String name, int a, int b) in pairs)
@@ -33,6 +35,8 @@ Map<String, String> written(BrandTheme t) => {
   'onPrimary': hex(t.onPrimary),
   'danger': hex(t.danger),
   'border': hex(t.border),
+  'success': hex(t.success),
+  'warning': hex(t.warning),
 };
 
 /// The brands the examples cover: the corners, greys, and a spread of hues

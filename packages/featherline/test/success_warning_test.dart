@@ -1,4 +1,5 @@
 import 'package:featherline/featherline.dart';
+import 'package:featherline/src/core/brand.dart';
 import 'package:flutter/widgets.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +23,17 @@ void main() {
     // Dark ones on a light page, light ones on a dark page.
     expect(Tokens.light.success, isNot(Tokens.dark.success));
     expect(Tokens.light.warning, isNot(Tokens.dark.warning));
+  });
+
+  test('a theme from a brand has the ones Preen shows for it', () {
+    for (final int brand in <int>[0xFF7A3EF0, 0xFFFFE600, 0xFF000000]) {
+      for (final bool dark in <bool>[false, true]) {
+        final BrandTheme made = brandTheme(brand, dark: dark);
+        final Tokens theme = Tokens.from(Color(brand), dark: dark);
+        expect(theme.success, Color(made.success));
+        expect(theme.warning, Color(made.warning));
+      }
+    }
   });
 
   test('they follow the page when only the page is changed', () {

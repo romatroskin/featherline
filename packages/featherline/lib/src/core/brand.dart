@@ -29,7 +29,23 @@ class const BrandTheme({
   required final int danger,
   // ignore: public_member_api_docs
   required final int border,
+  // ignore: public_member_api_docs
+  required final int success,
+  // ignore: public_member_api_docs
+  required final int warning,
 });
+
+/// The green a theme gets for what went well when it names none: a dark
+/// one on a light [page], a light one on a dark page, whichever reads
+/// better there.
+int successFor(int page) => _better(0xFF176F3A, 0xFF7EE2A8, page);
+
+/// The amber a theme gets for what needs care when it names none, chosen
+/// like [successFor].
+int warningFor(int page) => _better(0xFF8A5A00, 0xFFFFD479, page);
+
+int _better(int onLight, int onDark, int page) =>
+    contrastRatio(onLight, page) >= contrastRatio(onDark, page) ? onLight : onDark;
 
 /// The hue (0 to 360), saturation and lightness (0 to 100) of [argb].
 (double, double, double) hslOf(int argb) {
@@ -117,6 +133,8 @@ BrandTheme brandTheme(int brand, {bool dark = false}) {
       onPrimary: contrastRatio(white, primary) >= contrastRatio(ink, primary) ? white : ink,
       danger: 0xFFB3261E,
       border: hsl(hue, trace, 85),
+      success: successFor(background),
+      warning: warningFor(background),
     );
   }
   final int background = hsl(hue, trace, 7);
@@ -141,5 +159,7 @@ BrandTheme brandTheme(int brand, {bool dark = false}) {
     onPrimary: contrastRatio(ink, primary) >= contrastRatio(white, primary) ? ink : white,
     danger: 0xFFFFB4AB,
     border: hsl(hue, trace, 26),
+    success: successFor(background),
+    warning: warningFor(background),
   );
 }
