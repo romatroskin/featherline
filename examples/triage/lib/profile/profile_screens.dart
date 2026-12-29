@@ -5,7 +5,6 @@ import '../samples.dart';
 import '../session/session.dart';
 import '../session/session_screens.dart';
 import '../texts.dart';
-import '../widgets.dart';
 import 'settings.dart';
 
 final Screen0 profileScreen = screen(
