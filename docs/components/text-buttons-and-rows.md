@@ -71,6 +71,8 @@ Check(todo.done, label: todo.title, onChanged: (done) => setDone(todo, done))
 Switch(wifi(), label: texts().wifi, onChanged: wifi.set)
 ```
 
+(Each goes in a row, as shown below.)
+
 A `Check` marks one of many as done or chosen. A `Switch` is a setting
 that takes effect at once. Both need a label, which is what a screen
 reader says.

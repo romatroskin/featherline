@@ -95,7 +95,9 @@ its path. No notification has been shown on a real device yet.
 * Scheduled times on Android are approximate, to avoid asking for the
   exact-alarm permission.
 * One-off notifications only; nothing repeats.
-* No push. That will be a package of its own.
+* These are notifications the app schedules itself. A message sent by a
+  server is a push, which is part of Featherline with its own packages:
+  see [push notifications](https://featherline.puffpuff.dev/device/push-notifications/).
 
 ## Licence
 
