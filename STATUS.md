@@ -44,6 +44,8 @@ move it between the sections below, with the evidence.
   opens its screen; iOS and macOS not yet seen) and
   `featherline_push_onesignal` (tests only; held back from pub.dev until
   a real push is seen through it).
+* **Examples**: Triage (a GitHub client), Todo (the device), Showroom (one
+  screen per kind of component), and Compare (one feature three ways).
 
 ## What is verified, and how
 
