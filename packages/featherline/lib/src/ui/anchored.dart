@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
@@ -117,7 +118,14 @@ class _AnchoredState extends State<Anchored> {
   void didUpdateWidget(Anchored old) {
     super.didUpdateWidget(old);
     if (widget.open != old.open) {
-      widget.open ? _portal.show() : _portal.hide();
+      // Flutter does not let an overlay be shown or hidden while widgets
+      // are being built, which is when this runs, so it is done right
+      // after this frame.
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && widget.open != _portal.isShowing) {
+          widget.open ? _portal.show() : _portal.hide();
+        }
+      });
     }
   }
 
