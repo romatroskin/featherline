@@ -302,6 +302,9 @@ class Callout extends StatelessWidget {
 
     return Semantics(
       container: true,
+      // The message, the action and the close button are each their own
+      // thing to a screen reader, not one run of words.
+      explicitChildNodes: true,
       liveRegion: tone == Tone.danger,
       child: DecoratedBox(
         decoration: BoxDecoration(

@@ -132,10 +132,12 @@ void main() {
       await tester.tap(find.text('Upgrade'));
       expect(acted, 1);
 
-      final Finder close = find.bySemanticsLabel('Close');
+      final Finder close = find.byWidgetPredicate((fl.Widget widget) => widget is Pressable && widget.label == 'Close');
       expect(tester.getSize(close), const fl.Size(48, 48));
       await tester.tap(close);
       expect(closed, 1);
+      expect(find.semantics.byLabel('Close'), findsOne);
+      expect(find.semantics.byLabel('Upgrade'), findsOne);
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       handle.dispose();
     });

@@ -396,7 +396,7 @@ Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
     Badge.dot(label: 'Online'),
     Badge.dot(tone: .danger, label: 'Offline'),
   ]),
-  Row([
+  Row(wrap: true, [
     Badge.count(
       unread(),
       label: '${unread()} unread',
@@ -411,7 +411,7 @@ Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
     Button('Read all', kind: .secondary, onTap: () => unread.set(0)),
   ]),
   const Text('Avatar', kind: .heading),
-  const Row([
+  const Row(wrap: true, [
     Avatar('Ada Lovelace'),
     Avatar('Grace Hopper', size: 56),
     Avatar('Plato', size: 72),
