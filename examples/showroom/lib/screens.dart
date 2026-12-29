@@ -5,6 +5,7 @@ import 'cookbook.dart';
 import 'forms.dart';
 import 'layouts.dart';
 import 'looks.dart';
+import 'places.dart';
 
 // A coffee roastery's back room: one screen for each component that needs
 // a look on a device. Every text is written in place, since this app has
@@ -33,6 +34,11 @@ final List<Screen> allScreens = [
   overlaysScreen,
   segmentsScreen,
   markdownScreen,
+  scrollScreen,
+  tabsScreen,
+  beansTab,
+  cupsTab,
+  youTab,
 ];
 
 // --- Home -----------------------------------------------------------------
@@ -121,6 +127,12 @@ Widget homeView() => Page(title: 'Showroom', [
     subtitle: 'Select and copy text',
     onTap: markdownScreen.go(),
   ),
+  Tile(
+    'One scroll',
+    subtitle: 'Scroll: a strip, a grid and a paged list together',
+    onTap: scrollScreen.go(),
+  ),
+  Tile('Tabs', subtitle: 'tabs, tab', onTap: tabsScreen.go()),
 ]);
 
 // --- Sliders and steppers -------------------------------------------------
