@@ -13,6 +13,7 @@ dependencies:
     sdk: flutter
   featherline: ^0.5.0
   cupertino_icons: ^1.0.8
+  featherline_plume: ^0.2.1
 
 dev_dependencies:
   flutter_test:

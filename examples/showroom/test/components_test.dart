@@ -1,11 +1,6 @@
 import 'package:featherline_check/featherline_check.dart';
-import 'package:showroom_example/looks.dart';
+import 'package:showroom_example/states.dart';
 
-// The Showroom's own component, checked by itself.
-void main() {
-  checkComponents({
-    'Chip': () => Chip('Honey', onTap: () {}),
-    'Chip, chosen': () => Chip('Honey', chosen: true, onTap: () {}),
-    'Chip, switched off': () => const Chip('Honey', onTap: null),
-  });
-}
+// The same components the states sheet shows (lib/states.dart), each
+// checked by itself in every state, width, text size and theme.
+void main() => checkComponents(components);

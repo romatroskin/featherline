@@ -154,6 +154,9 @@ void main() => checkComponents({
   'Chip': () => Chip('Honey', onTap: () {}),
   'Chip, switched off': () => const Chip('Honey', onTap: null),
 });
+
+// lib/states.dart: the same map, for a person to look at
+void main() => runApp(PlumeStates(components));   // package:featherline_plume
 ```
 
 ```dart
