@@ -249,6 +249,11 @@ orElse: signInScreen);`.
 | act | `repos.reload()` (a refresh that fails keeps what is shown), `repos.loadMore()`, `repos.mutate(...)` |
 | in an example | `withData(items, hasMore:)`, `pending()`, `failing()`, and for a list `loadingMore(items)`, `failingMore(items)` |
 
+One `view` or `list` on a page. Each takes the space left, as a list
+does; two share it, and the second starts halfway down. For a small extra
+above the list, read the value in the page's children instead:
+`if (todos().data case final all?) Progress(all.where((t) => t.done).length / all.length, label: texts().done),`.
+
 Failures: a GET that fails throws `ServerError(status, ...)`, also on
 404. A write the server refuses for good (400, 403, 404, 409, 410, 422)
 throws `Rejected`. 401 is always `Unauthorized`, no connection is always
@@ -368,7 +373,34 @@ class Pill extends Component {
 }
 ```
 
-Something tappable is built on `Pressable(label:, onTap:, builder:)`.
+Something tappable is built on `Pressable`, which gives the touch target,
+the keyboard and the screen reader; `press` says what is going on:
+
+```dart
+class Chip extends Component {
+  const Chip(this.label, {super.key, this.chosen = false, required this.onTap});
+  final String label;
+  final bool chosen;
+  final VoidCallback? onTap;                       // null switches it off
+  @override
+  Widget build() => Pressable(
+    label: label,
+    selected: chosen,
+    onTap: onTap,
+    builder: (context, press) => Box(
+      press: press,
+      center: true,                                // or its words sit at the top of the 48 px target
+      style: const Style(radius: 999, selected: Style(fill: .primary, ink: .onPrimary)),
+      [Text(label, kind: .caption)],
+    ),
+  );
+}
+```
+
+Every component of your own goes in the map that `checkComponents` reads
+(see the files every app has), so it is judged in every state. Five more
+built from `Pressable`, `Anchored`, `Animated` and `Draw` are in the
+manual's cookbook (`docs/components/cookbook.md`).
 
 ### Texts
 
@@ -486,6 +518,13 @@ effect(() { final m = push.last(); if (m != null) toast(m.title ?? ''); });   //
 A push whose data has `open` opens that screen on a tap. In a test,
 `final service = MemoryPush(); await usePush(service);` then
 `service.deliver(...)` and `service.tap(...)` play the server and the user.
+
+### A notification from the device itself
+
+```dart
+await useDeviceNotifications();                   // main, once; package:featherline_notifications
+await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // a tap opens that screen
+```
 
 ## Components at a glance
 
