@@ -42,7 +42,7 @@ Draw(
 
 * `paints.fill(tint)` and `paints.stroke(tint, width:)` are paints in the
   theme's colours, named as in a `Style`: `.primary`, `.surface`,
-  `.border`, `.text`, `.muted`, `.danger`, or `Tint.color(...)` for an
+  `.border`, `.text`, `.muted`, `.danger`, `.success`, `.warning`, or `Tint.color(...)` for an
   exact one. `paints.color(tint)` is the colour itself.
 * The drawing is made again when the theme changes, so it follows light
   and dark with nothing written for it.

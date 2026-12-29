@@ -61,9 +61,21 @@ appears.
 ## Tone
 
 `tone:` says what a badge or a callout is about, and that decides its
-colours: `.neutral` (the quiet colours of the surface), `.primary` (worth
-noticing) and `.danger` (something is wrong or will be lost). Each uses a
-pair of theme colours that the check tool holds to a readable contrast.
+colours:
 
-The theme has no colours for success or warning yet, so there are no
-tones for them.
+| Tone | For |
+|---|---|
+| `.neutral` | nothing in particular: the quiet colours of the surface |
+| `.primary` | worth noticing |
+| `.success` | went well or is in order: paid, saved, online |
+| `.warning` | needs care but is not wrong yet: due soon, a trial about to end |
+| `.danger` | wrong, or will be lost |
+
+Each uses a pair of theme colours that the check tool holds to a readable
+contrast. A theme need not name `success` and `warning`: left out, they
+are a green and an amber that read on its page, light or dark. A callout
+with `.danger` or `.warning` is announced by screen readers when it
+appears.
+
+Colour is never the only sign: a badge has its words and a callout its
+text, so say "Paid" or "Due soon", not only green or amber.

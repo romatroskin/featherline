@@ -70,7 +70,13 @@ void main() {
       for (final Tokens tokens in <Tokens>[Tokens.light, Tokens.dark]) {
         await show(
           tester,
-          const Row([Badge('Draft'), Badge('New', tone: .primary), Badge('Overdue', tone: .danger)]),
+          const Row(wrap: true, [
+            Badge('Draft'),
+            Badge('New', tone: .primary),
+            Badge('Overdue', tone: .danger),
+            Badge('Paid', tone: .success),
+            Badge('Due soon', tone: .warning),
+          ]),
           tokens: tokens,
         );
         await expectLater(tester, meetsGuideline(textContrastGuideline));
@@ -155,6 +161,8 @@ void main() {
             Callout('Roasted on Monday.', tone: .neutral),
             Callout('Your trial ends on Friday.', title: 'Heads up'),
             Callout('The card was declined.', title: 'Payment failed', tone: .danger),
+            Callout('On this device and on the server.', title: 'Saved', tone: .success),
+            Callout('Two days of the trial are left.', title: 'Almost over', tone: .warning),
           ]),
           tokens: tokens,
         );

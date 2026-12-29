@@ -1250,6 +1250,8 @@ String quillTheme(String json) {
       onPrimary: colour('onPrimary'),
       danger: colour('danger'),
       border: colour('border'),
+      success: colour('success'),
+      warning: colour('warning'),
       radius: (changes['radius'] as num?)?.toDouble(),
       unit: (changes['unit'] as num?)?.toDouble(),
     );

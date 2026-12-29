@@ -47,6 +47,12 @@ class Tint {
   /// The colour of outlines and dividers.
   static const Tint border = Tint._(8);
 
+  /// The colour of something that went well.
+  static const Tint success = Tint._(9);
+
+  /// The colour of something that needs care.
+  static const Tint warning = Tint._(10);
+
   /// The colour under [tokens], or null for [none].
   Color? of(Tokens tokens) =>
       _color ??
@@ -59,6 +65,8 @@ class Tint {
         6 => tokens.muted,
         7 => tokens.danger,
         8 => tokens.border,
+        9 => tokens.success,
+        10 => tokens.warning,
         _ => null,
       };
 }
