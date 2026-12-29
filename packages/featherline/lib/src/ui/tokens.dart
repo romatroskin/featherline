@@ -143,13 +143,16 @@ class Tokens {
     required this.onPrimary,
     required this.danger,
     required this.border,
+    Color? success,
+    Color? warning,
     this.unit = 4,
     this.radius = 12,
     this.contentWidth = 640,
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
     this.styles = const Styles(),
-  });
+  }) : _success = success,
+       _warning = warning;
 
   /// The app's own look for the built-in components, laid over theirs.
   final Styles styles;
@@ -172,8 +175,32 @@ class Tokens {
   /// Text and icons drawn on [primary].
   final Color onPrimary;
 
-  /// Errors and destructive actions.
+  /// Errors and destructive actions. Also `success` and `warning`, which
+  /// a theme may leave out.
   final Color danger;
+
+  final Color? _success;
+  final Color? _warning;
+
+  /// Something went well or is in order: a saved change, a paid invoice.
+  ///
+  /// When the theme gives none, a green that reads on [background]: a dark
+  /// one on a light page, a light one on a dark page.
+  Color get success => _success ?? _readable(const Color(0xFF176F3A), const Color(0xFF7EE2A8));
+
+  /// Something needs care but is not wrong yet: a trial about to end, a
+  /// field worth a second look.
+  ///
+  /// When the theme gives none, an amber that reads on [background]: a dark
+  /// one on a light page, a light one on a dark page.
+  Color get warning => _warning ?? _readable(const Color(0xFF8A5A00), const Color(0xFFFFD479));
+
+  /// Whichever of the two reads better on the page: [onLight] on a light
+  /// page, [onDark] on a dark one.
+  Color _readable(Color onLight, Color onDark) {
+    final int page = background.toARGB32();
+    return contrastRatio(onLight.toARGB32(), page) >= contrastRatio(onDark.toARGB32(), page) ? onLight : onDark;
+  }
 
   /// Lines and outlines.
   final Color border;
@@ -261,6 +288,8 @@ class Tokens {
     Color? onPrimary,
     Color? danger,
     Color? border,
+    Color? success,
+    Color? warning,
     double? unit,
     double? radius,
     double? contentWidth,
@@ -277,6 +306,9 @@ class Tokens {
       onPrimary: onPrimary ?? this.onPrimary,
       danger: danger ?? this.danger,
       border: border ?? this.border,
+      // Left out, they stay left out, and follow the new background.
+      success: success ?? _success,
+      warning: warning ?? _warning,
       unit: unit ?? this.unit,
       radius: radius ?? this.radius,
       contentWidth: contentWidth ?? this.contentWidth,
@@ -323,6 +355,8 @@ class Tokens {
       ('onPrimary', onPrimary, 'primary', primary),
       ('primary', primary, 'background', background),
       ('danger', danger, 'background', background),
+      ('success', success, 'background', background),
+      ('warning', warning, 'background', background),
     ];
     return <String>[
       for (final (String a, Color ca, String b, Color cb) in pairs)

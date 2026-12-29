@@ -94,16 +94,13 @@ move it between the sections below, with the evidence.
 1. Push: see the Firebase carrier on iOS; see a real push through the
    OneSignal carrier and publish it; then the web through Firebase, and
    macOS for the Apple carrier. Background work is not started.
-2. Pictures for the docs and the READMEs, in light and dark, with the new
-   components. The tests already draw them on CI (`pictureScreens` for
-   Triage, Todo and the Showroom); they have to be fetched and put in
-   `site/public/gallery`.
+2. Preen does not show or set the success and warning colours yet; a
+   theme takes them through `copyWith`.
 3. Performance, measured on the Compare example on a device: app size,
    startup, rebuilds, frame times, memory. Nothing has been measured.
 4. Checks that need a person and a device: VoiceOver on the open `Menu`,
    how a swipe and the animations feel, Android, a real phone.
-5. Success and warning colours in the theme, with tones for `Badge` and
-   `Callout`; a Showroom screen for `Scroll` and the tab bar.
+5. A Showroom screen for `Scroll` and the tab bar.
 6. Smaller gaps: Markdown code highlighting, the text magnifier, uploads
    of large files, a filtered list that loads on.
 

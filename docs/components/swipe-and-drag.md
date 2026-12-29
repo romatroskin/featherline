@@ -24,7 +24,8 @@ language read right to left the sides swap by themselves.
 * It closes when an action is chosen, when the row is tapped, and when
   another row is opened.
 * Closed, the row works as usual: its own tap still opens it.
-* `tone: .danger` is for an action that destroys something.
+* `tone: .danger` is for an action that destroys something; `.success`
+  and `.warning` are there too, as for a badge.
 
 A screen reader offers the same actions on the row itself, by name, with
 no pulling. The keyboard cannot pull, so on a screen that is used with one

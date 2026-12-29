@@ -286,6 +286,8 @@ class _SwipeState extends State<Swipe> {
       Tone.neutral => (tokens.surface, tokens.text),
       Tone.primary => (tokens.primary, tokens.onPrimary),
       Tone.danger => (tokens.danger, tokens.background),
+      Tone.success => (tokens.success, tokens.background),
+      Tone.warning => (tokens.warning, tokens.background),
     };
     return SizedBox(
       width: widget.actionWidth,

@@ -16,6 +16,12 @@ enum Tone {
 
   /// Something is wrong or will be lost: the theme's danger colour.
   danger,
+
+  /// Something went well or is in order: the theme's success colour.
+  success,
+
+  /// Something needs care but is not wrong yet: the theme's warning colour.
+  warning,
 }
 
 /// A small label that marks something: a status, a count, or just a dot.
@@ -75,6 +81,8 @@ class Badge extends StatelessWidget {
       Tone.neutral => (tokens.surface, tokens.text, tokens.border),
       Tone.primary => (tokens.primary, tokens.onPrimary, null),
       Tone.danger => (tokens.danger, tokens.background, null),
+      Tone.success => (tokens.success, tokens.background, null),
+      Tone.warning => (tokens.warning, tokens.background, null),
     };
 
     Widget? mark;
@@ -249,12 +257,13 @@ class Avatar extends StatelessWidget {
 /// Callout('Orders placed today are roasted on Monday.')
 /// Callout('The card was declined.', title: 'Payment failed', tone: .danger,
 ///     action: 'Try another card', onAction: changeCard)
-/// Callout('Your trial ends on Friday.', onDismiss: () => seen.set(true))
+/// Callout('Your trial ends on Friday.', tone: .warning, onDismiss: () => seen.set(true))
+/// Callout('Saved on this device and on the server.', tone: .success)
 /// ```
 ///
 /// For something that happened and needs no answer, use `toast`; for a
-/// question, `confirm`. A callout that reports a problem is announced by
-/// screen readers when it appears.
+/// question, `confirm`. A callout that reports a problem or a warning is
+/// announced by screen readers when it appears.
 class Callout extends StatelessWidget {
   /// A callout saying [text].
   const Callout(
@@ -294,6 +303,8 @@ class Callout extends StatelessWidget {
       Tone.neutral => tokens.border,
       Tone.primary => tokens.primary,
       Tone.danger => tokens.danger,
+      Tone.success => tokens.success,
+      Tone.warning => tokens.warning,
     };
     final String? title = this.title;
     final String? action = this.action;
@@ -306,7 +317,7 @@ class Callout extends StatelessWidget {
       // The message, the action and the close button are each their own
       // thing to a screen reader, not one run of words.
       explicitChildNodes: true,
-      liveRegion: tone == Tone.danger,
+      liveRegion: tone == Tone.danger || tone == Tone.warning,
       child: DecoratedBox(
         decoration: BoxDecoration(
           color: tokens.surface,
@@ -328,7 +339,14 @@ class Callout extends StatelessWidget {
                         title,
                         style: tokens
                             .textStyle(.body)
-                            .copyWith(fontWeight: FontWeight.w600, color: tone == Tone.danger ? tokens.danger : null),
+                            .copyWith(
+                              fontWeight: FontWeight.w600,
+                              // A title in the tone's colour, where the tone has one of its own.
+                              color: switch (tone) {
+                                Tone.danger || Tone.success || Tone.warning => accent,
+                                Tone.neutral || Tone.primary => null,
+                              },
+                            ),
                       ),
                       SizedBox(height: tokens.size(.xs)),
                     ],

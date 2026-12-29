@@ -478,7 +478,9 @@ Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
     Badge('Draft'),
     Badge('New', tone: .primary),
     Badge('Overdue', tone: .danger),
-    Badge.dot(label: 'Online'),
+    Badge('Paid', tone: .success),
+    Badge('Due soon', tone: .warning),
+    Badge.dot(tone: .success, label: 'Online'),
     Badge.dot(tone: .danger, label: 'Offline'),
   ]),
   Row(wrap: true, [
@@ -527,6 +529,16 @@ Widget labelsView() => Page(title: 'Badges, avatars and callouts', [
     tone: .danger,
     action: 'Try another card',
     onAction: () => toast('Another card'),
+  ),
+  const Callout(
+    'On this device and on the server.',
+    title: 'Saved',
+    tone: .success,
+  ),
+  const Callout(
+    'Two days of the trial are left.',
+    title: 'Almost over',
+    tone: .warning,
   ),
 ]);
 

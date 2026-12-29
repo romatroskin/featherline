@@ -54,6 +54,8 @@ itself as you change it.
 | `primary` | the main button, links, what is chosen, the focus ring | |
 | `onPrimary` | text on `primary` | |
 | `danger` | errors and destructive buttons | |
+| `success` | what went well: a `Badge`, `Callout` or `SwipeAction` with `tone: .success` | a green that reads on `background` |
+| `warning` | what needs care: the same with `tone: .warning` | an amber that reads on `background` |
 | `border` | outlines and dividers | |
 | `unit` | one spacing unit in pixels | 4 |
 | `radius` | corners | 12 |

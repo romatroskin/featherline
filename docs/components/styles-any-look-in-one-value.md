@@ -19,7 +19,7 @@ It covers fill, a gradient, text colour, outline (all round or underneath),
 corner radius, padding, shadow and opacity, each optionally different while
 hovered, selected, focused, pressed, invalid or disabled. Changes between
 looks are animated. Colours are the app's own (`.primary`, `.surface`,
-`.danger` and so on), which follow light and dark mode, or an exact one
+`.danger`, `.success`, `.warning` and so on), which follow light and dark mode, or an exact one
 with `Tint.color(...)`.
 
 A style says only what it changes, so styles layer. A built-in component

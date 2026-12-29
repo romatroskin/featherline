@@ -533,7 +533,7 @@ await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // 
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
 `Tooltip(message, child:)`, `Menu(label, items: [MenuItem(label, onTap:)])`,
-`Badge(text)`, `Badge.count(n, label:, child:)`, `Avatar(name, image:)`, `Callout(text, title:, tone: .danger, action:, onAction:, onDismiss:)`,
+`Badge(text)`, `Badge.count(n, label:, child:)`, `Avatar(name, image:)`, `Callout(text, title:, tone: .danger, action:, onAction:, onDismiss:)` (tones: `.neutral`, `.primary`, `.success`, `.warning`, `.danger`),
 `Swipe(end: [SwipeAction(label, onTap:)], child: Tile(...))`,
 `Accordion(title, [...])`, `Unfold([...], open:)`, `Progress(0.4, label:)`, `Ring(0.4, label:, child:)`, `Skeleton(height:)`, `Skeleton.text(lines:)`,
 `confirm`, `alert`, `sheet`, `drawer`, `toast`. A disabled control is `onTap: null`.
