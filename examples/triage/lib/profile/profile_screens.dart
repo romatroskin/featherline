@@ -13,10 +13,10 @@ final Screen0 profileScreen = screen(
   requires: signedIn,
   examples: [
     example('loaded', signedInOnSamples()),
-    example(
-      'sign out asks first',
-      signedInOnSamples(),
-    ).then([.tap('Sign out'), .see('Sign out?')]),
+    example('sign out asks first', signedInOnSamples()).then([
+      .tap('Sign out'),
+      .see('Sign out?'),
+    ]),
   ],
 );
 
@@ -35,11 +35,11 @@ Widget profileView() {
       ]),
       Text(texts().counts(me.publicRepos, me.followers), kind: .caption),
     ],
-    Choose<String?>(
-      language,
-      label: texts().language,
-      options: {null: texts().followDevice, 'en': 'English', 'es': 'Español'},
-    ),
+    Choose<String?>(language, label: texts().language, options: {
+      null: texts().followDevice,
+      'en': 'English',
+      'es': 'Español',
+    }),
     // Changes made offline: a quiet line when all is sent, a callout while
     // some wait, and one for each that the server refused.
     if (outbox.waiting == 0)

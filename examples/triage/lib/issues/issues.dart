@@ -32,15 +32,14 @@ class RepoIssues implements Disposable {
   /// One list for each filter, each kept on the device under its own name, so
   /// that what was saved for one is never shown for another. A list loads
   /// when it is first shown.
-  late final Map<IssueFilter, Paged<Issue, String>> _lists =
-      <IssueFilter, Paged<Issue, String>>{
-        for (final IssueFilter each in IssueFilter.values)
-          each: session.paged<Issue, String>(
-            (String? cursor) => api.fetchIssues(repo, cursor, state: each.name),
-            cache: 'issues.${repo.path}.${each.name}',
-            shape: issueShape,
-          ),
-      };
+  late final Map<IssueFilter, Paged<Issue, String>> _lists = <IssueFilter, Paged<Issue, String>>{
+    for (final IssueFilter each in IssueFilter.values)
+      each: session.paged<Issue, String>(
+        (String? cursor) => api.fetchIssues(repo, cursor, state: each.name),
+        cache: 'issues.${repo.path}.${each.name}',
+        shape: issueShape,
+      ),
+  };
 
   /// The list for the chosen filter.
   Paged<Issue, String> get list => _lists[filter()]!;
@@ -98,14 +97,7 @@ class IssueThread implements Disposable {
     comments.mutate(
       (List<Comment> all) => <Comment>[
         ...all,
-        Comment(
-          -DateTime.now().microsecondsSinceEpoch,
-          author.login,
-          author.avatarUrl,
-          body,
-          DateTime.now(),
-          true,
-        ),
+        Comment(-DateTime.now().microsecondsSinceEpoch, author.login, author.avatarUrl, body, DateTime.now(), true),
       ],
     );
     // Bring what the user just wrote into view.

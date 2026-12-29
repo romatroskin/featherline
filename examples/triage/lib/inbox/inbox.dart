@@ -21,18 +21,11 @@ final unreadOnly = session.state(false);
 /// What the inbox shows.
 final shownThreads = computed<List<Thread>>(() {
   final List<Thread> all = threads.data ?? const <Thread>[];
-  return unreadOnly()
-      ? <Thread>[
-          for (final Thread t in all)
-            if (t.unread) t,
-        ]
-      : all;
+  return unreadOnly() ? <Thread>[for (final Thread t in all) if (t.unread) t] : all;
 });
 
 /// How many of the loaded notifications are unread.
-final unreadCount = computed<int>(
-  () => (threads.data ?? const <Thread>[]).where((Thread t) => t.unread).length,
-);
+final unreadCount = computed<int>(() => (threads.data ?? const <Thread>[]).where((Thread t) => t.unread).length);
 
 final _markRead = session.queued<String>('markRead', api.markThreadRead);
 
@@ -41,10 +34,6 @@ void markRead(Thread thread) {
   if (!thread.unread) {
     return;
   }
-  threads.mutate(
-    (List<Thread> all) => <Thread>[
-      for (final Thread t in all) t.id == thread.id ? t.read() : t,
-    ],
-  );
+  threads.mutate((List<Thread> all) => <Thread>[for (final Thread t in all) t.id == thread.id ? t.read() : t]);
   _markRead(thread.id);
 }

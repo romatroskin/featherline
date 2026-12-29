@@ -14,14 +14,10 @@ void main() => checkScreens(
   locales: appLocales,
   shapes: [
     accountShape.sample(accountShape.fromJson(sampleAccountJson)),
-    for (final json in sampleReposJson)
-      repoShape.sample(repoShape.fromJson(json)),
-    for (final json in sampleIssuesJson)
-      issueShape.sample(issueShape.fromJson(json)),
-    for (final json in sampleCommentsJson)
-      commentShape.sample(commentShape.fromJson(json)),
-    for (final json in sampleThreadsJson)
-      threadShape.sample(threadShape.fromJson(json)),
+    for (final json in sampleReposJson) repoShape.sample(repoShape.fromJson(json)),
+    for (final json in sampleIssuesJson) issueShape.sample(issueShape.fromJson(json)),
+    for (final json in sampleCommentsJson) commentShape.sample(commentShape.fromJson(json)),
+    for (final json in sampleThreadsJson) threadShape.sample(threadShape.fromJson(json)),
     starChangeShape.sample(const StarChange('puffpuff', 'featherline', true)),
     starChangeShape.sample(const StarChange('puffpuff', 'plume', false)),
   ],

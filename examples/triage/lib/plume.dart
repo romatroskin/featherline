@@ -6,6 +6,4 @@ import 'texts.dart';
 import 'theme.dart';
 
 /// The gallery for this app: `flutter run -t lib/plume.dart`.
-void main() => runApp(
-  Plume(allScreens, light: lightTheme, dark: darkTheme, locales: appLocales),
-);
+void main() => runApp(Plume(allScreens, light: lightTheme, dark: darkTheme, locales: appLocales));

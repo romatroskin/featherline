@@ -15,10 +15,8 @@ final Screen1<IssueRef> issueScreen = screenOf<IssueRef>(
   '/repos/:owner/:repo/issues/:number',
   issueView,
   requires: signedIn,
-  fromPath: (Map<String, String> path) => IssueRef(
-    RepoRef(path['owner']!, path['repo']!),
-    int.parse(path['number']!),
-  ),
+  fromPath: (Map<String, String> path) =>
+      IssueRef(RepoRef(path['owner']!, path['repo']!), int.parse(path['number']!)),
   toPath: (IssueRef issue) => {
     'owner': issue.repo.owner,
     'repo': issue.repo.name,
@@ -26,11 +24,7 @@ final Screen1<IssueRef> issueScreen = screenOf<IssueRef>(
   },
   examples: [
     example('with comments', signedInOnSamples(), _sampleIssue),
-    example(
-      'no comments',
-      signedInOnSamples(),
-      const IssueRef(RepoRef('puffpuff', 'featherline'), 121),
-    ),
+    example('no comments', signedInOnSamples(), const IssueRef(RepoRef('puffpuff', 'featherline'), 121)),
     example('write a comment', signedInOnSamples(), _sampleIssue).then([
       .enter('Write a comment', 'Fixed in the next release.'),
       .tap('Comment'),
@@ -44,18 +38,9 @@ Widget issueView(IssueRef ref) {
   final IssueThread thread = keep('thread', () => IssueThread(ref));
   final Account? me = account.data;
   return Page(title: '#${ref.number}', [
-    thread.comments.list(
-      commentRow,
-      header: issueHeader(thread),
-      empty: texts().noComments,
-    ),
+    thread.comments.list(commentRow, header: issueHeader(thread), empty: texts().noComments),
     Input(thread.draft, label: texts().writeAComment, lines: 2),
-    Button(
-      texts().comment,
-      onTap: me == null || thread.draft().trim().isEmpty
-          ? null
-          : () => thread.send(me),
-    ),
+    Button(texts().comment, onTap: me == null || thread.draft().trim().isEmpty ? null : () => thread.send(me)),
   ]);
 }
 
@@ -70,15 +55,9 @@ Widget issueHeader(IssueThread thread) => Watch(() {
     Row([
       StatePill(issue),
       Avatar(issue.author, image: issue.authorAvatar, size: 20),
-      Text(
-        texts().openedBy(issue.author, ago(issue.createdAt)),
-        kind: .caption,
-      ),
+      Text(texts().openedBy(issue.author, ago(issue.createdAt)), kind: .caption),
     ]),
-    if (issue.labels.isNotEmpty)
-      Row(wrap: true, [
-        for (final Label label in issue.labels) LabelPill(label),
-      ]),
+    if (issue.labels.isNotEmpty) Row(wrap: true, [for (final Label label in issue.labels) LabelPill(label)]),
     if (issue.body == null || issue.body!.trim().isEmpty)
       Text(texts().noDescription, color: tokens.muted)
     else
@@ -92,10 +71,7 @@ Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
     Avatar(comment.author, image: comment.authorAvatar, size: 24),
     Text(comment.author, kind: .caption),
     // A comment written offline is marked until it has been sent.
-    if (comment.waiting)
-      Badge(texts().waitingToSend)
-    else
-      Text(ago(comment.createdAt), kind: .caption),
+    if (comment.waiting) Badge(texts().waitingToSend) else Text(ago(comment.createdAt), kind: .caption),
   ]),
   Markdown(comment.body, onLink: openLink),
 ]);

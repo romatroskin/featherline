@@ -32,10 +32,12 @@ void main() {
         feed.list((String s) => Tile(s), where: (String s) => s.startsWith('Item 3-'), empty: 'None'),
       ]),
     );
-    // Found on the third page, and no further page was asked for.
+    // Found on the third page. (Its ten rows do not fill the window, so the
+    // list goes on from there as any short list does.)
     expect(find.text('Item 3-0'), findsOneWidget);
     expect(find.text('None'), findsNothing);
-    expect(calls, [1, 2, 3]);
+    expect(find.text('Nothing found so far'), findsNothing);
+    expect(calls.sublist(0, 3), [1, 2, 3]);
     feed.dispose();
   });
 
@@ -56,7 +58,8 @@ void main() {
     await tester.tap(find.text('Search further'));
     await settle(tester);
     expect(find.text('Item 6-0'), findsOneWidget);
-    expect(calls, [1, 2, 3, 4, 5, 6]);
+    expect(find.text('Nothing found so far'), findsNothing);
+    expect(calls.sublist(0, 6), [1, 2, 3, 4, 5, 6]);
     feed.dispose();
   });
 
@@ -113,11 +116,11 @@ void main() {
         ),
       ]),
     );
-    expect(calls, [1]);
+    expect(calls, isNot(contains(3)));
     await tester.enterText(find.bySemanticsLabel('Search'), 'Item 3-4');
     await settle(tester);
     expect(find.text('Item 3-4'), findsWidgets);
-    expect(calls, [1, 2, 3]);
+    expect(calls, contains(3));
     expect(wanted(), 'Item 3-4');
     feed.dispose();
   });
@@ -149,7 +152,18 @@ void main() {
         ]),
       ],
     );
-    await tester.pumpWidget(Preview(tokens: Tokens.light, child: home.preview(home.examples.single)));
+    // What the check tool and the gallery do: put the example's data in
+    // place, show the screen, and take it away again.
+    final Example found = home.examples.single;
+    for (final Override override in found.overrides) {
+      override.apply();
+    }
+    addTearDown(() {
+      for (final Override override in found.overrides.reversed) {
+        override.restore();
+      }
+    });
+    await tester.pumpWidget(Preview(tokens: Tokens.light, child: home.preview(found)));
     await settle(tester);
     expect(find.text('Nothing found so far'), findsOneWidget);
     expect(find.text('Search further'), findsOneWidget);

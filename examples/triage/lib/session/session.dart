@@ -16,11 +16,7 @@ final token = secret('token');
 final session = scope('session', token.call);
 
 /// The signed-in user. Kept on the device, so the profile shows offline.
-final account = session.resource(
-  () => api.fetchAccount(session.key),
-  cache: 'account',
-  shape: accountShape,
-);
+final account = session.resource(() => api.fetchAccount(session.key), cache: 'account', shape: accountShape);
 
 // --- Signing in ------------------------------------------------------------
 
@@ -28,17 +24,14 @@ final tokenField = field('', [
   (String value) => value.trim().isEmpty ? texts().pasteYourToken : null,
 ]);
 
-final FormGroup signInForm = form(
-  [tokenField],
-  submit: () async {
-    final String candidate = tokenField().trim();
-    // Asking who the token belongs to is how it is checked.
-    final Account who = await api.fetchAccount(candidate);
-    token.set(candidate);
-    account.set(who);
-    tokenField.reset();
-  },
-);
+final FormGroup signInForm = form([tokenField], submit: () async {
+  final String candidate = tokenField().trim();
+  // Asking who the token belongs to is how it is checked.
+  final Account who = await api.fetchAccount(candidate);
+  token.set(candidate);
+  account.set(who);
+  tokenField.reset();
+});
 
 /// What went wrong with the last attempt, in words for the user, or null.
 String? signInProblem() => switch (signInForm.submitError) {

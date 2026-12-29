@@ -20,30 +20,18 @@ final github = api(
 
 /// Who [token] belongs to. This is how a token is checked before it is
 /// kept, so it is sent explicitly and not taken from the session.
-Future<Account> fetchAccount(String token) => github.get(
-  '/user',
-  shape: accountShape,
-  headers: {'Authorization': 'Bearer $token'},
-);
+Future<Account> fetchAccount(String token) =>
+    github.get('/user', shape: accountShape, headers: {'Authorization': 'Bearer $token'});
 
 /// A page of the notifications inbox, newest first.
-Future<Chunk<Thread>> fetchThreads(String? cursor) => github.page(
-  '/notifications',
-  cursor,
-  shape: threadShape,
-  query: const {'all': true, 'per_page': 30},
-);
+Future<Chunk<Thread>> fetchThreads(String? cursor) =>
+    github.page('/notifications', cursor, shape: threadShape, query: const {'all': true, 'per_page': 30});
 
-Future<void> markThreadRead(String id) =>
-    github.patch<Object?>('/notifications/threads/$id');
+Future<void> markThreadRead(String id) => github.patch<Object?>('/notifications/threads/$id');
 
 /// A page of the user's repositories, most recently pushed first.
-Future<Chunk<Repo>> fetchRepos(String? cursor) => github.page(
-  '/user/repos',
-  cursor,
-  shape: repoShape,
-  query: const {'sort': 'pushed', 'per_page': 30},
-);
+Future<Chunk<Repo>> fetchRepos(String? cursor) =>
+    github.page('/user/repos', cursor, shape: repoShape, query: const {'sort': 'pushed', 'per_page': 30});
 
 /// Whether the signed-in user has starred [repo]. GitHub answers 204 when
 /// they have and 404 when they have not.
@@ -67,29 +55,22 @@ Future<void> setStarred(StarChange change) => change.starred
 
 /// A page of a repository's issues and pull requests. [state] is `open`,
 /// `closed` or `all`.
-Future<Chunk<Issue>> fetchIssues(
-  RepoRef repo,
-  String? cursor, {
-  String state = 'open',
-}) => github.page(
+Future<Chunk<Issue>> fetchIssues(RepoRef repo, String? cursor, {String state = 'open'}) => github.page(
   '/repos/${repo.path}/issues',
   cursor,
   shape: issueShape,
   query: {'state': state, 'per_page': 30},
 );
 
-Future<Issue> fetchIssue(IssueRef issue) => github.get(
-  '/repos/${issue.repo.path}/issues/${issue.number}',
-  shape: issueShape,
-);
+Future<Issue> fetchIssue(IssueRef issue) =>
+    github.get('/repos/${issue.repo.path}/issues/${issue.number}', shape: issueShape);
 
-Future<Chunk<Comment>> fetchComments(IssueRef issue, String? cursor) =>
-    github.page(
-      '/repos/${issue.repo.path}/issues/${issue.number}/comments',
-      cursor,
-      shape: commentShape,
-      query: const {'per_page': 30},
-    );
+Future<Chunk<Comment>> fetchComments(IssueRef issue, String? cursor) => github.page(
+  '/repos/${issue.repo.path}/issues/${issue.number}/comments',
+  cursor,
+  shape: commentShape,
+  query: const {'per_page': 30},
+);
 
 Future<void> postComment(NewComment comment) => github.post<Object?>(
   '/repos/${comment.owner}/${comment.repo}/issues/${comment.number}/comments',

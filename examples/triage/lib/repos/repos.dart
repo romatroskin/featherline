@@ -26,9 +26,7 @@ final shownRepos = computed<List<Repo>>(() {
   }
   return <Repo>[
     for (final Repo r in all)
-      if (r.name.toLowerCase().contains(text) ||
-          (r.description ?? '').toLowerCase().contains(text))
-        r,
+      if (r.name.toLowerCase().contains(text) || (r.description ?? '').toLowerCase().contains(text)) r,
   ];
 });
 
@@ -85,12 +83,7 @@ class RepoStar implements Disposable {
     final bool next = !now;
     starred.set(next);
     // The list counts the star too.
-    repos.mutate(
-      (List<Repo> all) => <Repo>[
-        for (final Repo r in all)
-          r.ref == repo ? r.withStars(next ? 1 : -1) : r,
-      ],
-    );
+    repos.mutate((List<Repo> all) => <Repo>[for (final Repo r in all) r.ref == repo ? r.withStars(next ? 1 : -1) : r]);
     _setStar(StarChange(repo.owner, repo.name, next));
   }
 }

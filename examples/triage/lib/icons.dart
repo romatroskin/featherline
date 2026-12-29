@@ -10,34 +10,10 @@ const String _font = 'CupertinoIcons';
 const String _package = 'cupertino_icons';
 
 abstract final class AppIcons {
-  static const IconData inbox = IconData(
-    0xf871,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
-  static const IconData repositories = IconData(
-    0xf434,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
-  static const IconData profile = IconData(
-    0xf419,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
-  static const IconData issue = IconData(
-    0xf7df,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
-  static const IconData pullRequest = IconData(
-    0xf4e8,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
-  static const IconData comments = IconData(
-    0xf3fb,
-    fontFamily: _font,
-    fontPackage: _package,
-  );
+  static const IconData inbox = IconData(0xf871, fontFamily: _font, fontPackage: _package);
+  static const IconData repositories = IconData(0xf434, fontFamily: _font, fontPackage: _package);
+  static const IconData profile = IconData(0xf419, fontFamily: _font, fontPackage: _package);
+  static const IconData issue = IconData(0xf7df, fontFamily: _font, fontPackage: _package);
+  static const IconData pullRequest = IconData(0xf4e8, fontFamily: _font, fontPackage: _package);
+  static const IconData comments = IconData(0xf3fb, fontFamily: _font, fontPackage: _package);
 }

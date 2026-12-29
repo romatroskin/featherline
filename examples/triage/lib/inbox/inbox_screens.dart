@@ -40,8 +40,7 @@ Widget inboxView() => Page(title: texts().inbox, [
 
 Widget threadRow(Thread thread) => Tile(
   thread.title,
-  subtitle:
-      '${thread.repo} · ${texts().reason(thread.reason)} · ${ago(thread.updatedAt)}',
+  subtitle: '${thread.repo} · ${texts().reason(thread.reason)} · ${ago(thread.updatedAt)}',
   leading: UnreadDot(thread.unread),
   onTap: () => openThread(thread),
 );

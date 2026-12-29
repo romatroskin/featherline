@@ -33,8 +33,7 @@ class const RepoRef(final String owner, final String name) {
   }
 
   @override
-  bool operator ==(Object other) =>
-      other is RepoRef && other.owner == owner && other.name == name;
+  bool operator ==(Object other) => other is RepoRef && other.owner == owner && other.name == name;
 
   @override
   int get hashCode => Object.hash(owner, name);
@@ -57,17 +56,8 @@ class const Repo(
   RepoRef get ref => RepoRef(owner, name);
 
   /// The same repository with [stars] changed by [by].
-  Repo withStars(int by) => Repo(
-    id,
-    owner,
-    name,
-    description,
-    stars + by < 0 ? 0 : stars + by,
-    language,
-    openIssues,
-    private,
-    pushedAt,
-  );
+  Repo withStars(int by) =>
+      Repo(id, owner, name, description, stars + by < 0 ? 0 : stars + by, language, openIssues, private, pushedAt);
 }
 
 final repoShape = shape<Repo>(
@@ -88,11 +78,7 @@ final repoShape = shape<Repo>(
 
 /// A star given to a repository on this device, or taken away, on its way
 /// to GitHub.
-class const StarChange(
-  final String owner,
-  final String repo,
-  final bool starred,
-) {
+class const StarChange(final String owner, final String repo, final bool starred) {
   RepoRef get ref => RepoRef(owner, repo);
 }
 
@@ -105,8 +91,7 @@ final starChangeShape = shape<StarChange>(StarChange.new, {
 /// Names an issue or pull request: a repository and a number.
 class const IssueRef(final RepoRef repo, final int number) {
   @override
-  bool operator ==(Object other) =>
-      other is IssueRef && other.repo == repo && other.number == number;
+  bool operator ==(Object other) => other is IssueRef && other.repo == repo && other.number == number;
 
   @override
   int get hashCode => Object.hash(repo, number);
@@ -117,10 +102,7 @@ class const IssueRef(final RepoRef repo, final int number) {
 
 class const Label(final String name, final String color);
 
-final labelShape = shape<Label>(Label.new, {
-  'name': (l) => l.name,
-  'color': (l) => l.color,
-});
+final labelShape = shape<Label>(Label.new, {'name': (l) => l.name, 'color': (l) => l.color});
 
 /// An issue or a pull request. GitHub lists both as issues; a pull request
 /// is one that carries a `pull_request` field.
@@ -153,11 +135,7 @@ final issueShape = shape<Issue>(
     'body': (i) => i.body,
     'pull_request': (i) => i.isPull,
   },
-  using: {
-    'labels': labelShape.list,
-    'created_at': date,
-    'pull_request': present,
-  },
+  using: {'labels': labelShape.list, 'created_at': date, 'pull_request': present},
 );
 
 class const Comment(
@@ -166,7 +144,6 @@ class const Comment(
   final String authorAvatar,
   final String body,
   final DateTime createdAt, [
-
   /// True while the comment is written here but not yet on GitHub.
   final bool waiting = false,
 ]);
@@ -205,8 +182,7 @@ class const Thread(
     return number == null ? null : IssueRef(RepoRef.parse(repo), number);
   }
 
-  Thread read() =>
-      Thread(id, repo, title, kind, subjectUrl, reason, false, updatedAt);
+  Thread read() => Thread(id, repo, title, kind, subjectUrl, reason, false, updatedAt);
 }
 
 final threadShape = shape<Thread>(
@@ -225,12 +201,7 @@ final threadShape = shape<Thread>(
 );
 
 /// A comment written on this device, on its way to GitHub.
-class const NewComment(
-  final String owner,
-  final String repo,
-  final int number,
-  final String body,
-) {
+class const NewComment(final String owner, final String repo, final int number, final String body) {
   IssueRef get issue => IssueRef(RepoRef(owner, repo), number);
 }
 

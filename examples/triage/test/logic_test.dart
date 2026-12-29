@@ -23,9 +23,7 @@ Future<void> settle() async {
 }
 
 Object? fixture(String name) {
-  final String here = File('test/fixtures/$name').existsSync()
-      ? 'test/fixtures'
-      : 'examples/triage/test/fixtures';
+  final String here = File('test/fixtures/$name').existsSync() ? 'test/fixtures' : 'examples/triage/test/fixtures';
   return jsonDecode(File('$here/$name').readAsStringSync());
 }
 
@@ -61,28 +59,20 @@ void main() {
   }
 
   group('real responses', () {
-    test(
-      'issues, as GitHub sent them, read into the app\'s types and back',
-      () {
-        final List<Issue> issues = issueShape.list.fromJson(
-          fixture('issues_page.json'),
-        );
-        expect(issues.length, 3);
-        expect(issues.every((i) => i.isPull), true);
-        expect(issues.first.author, 'romatroskin');
-        expect(
-          issues.first.authorAvatar,
-          startsWith('https://avatars.githubusercontent.com/'),
-        );
-        expect(issues.first.createdAt.isBefore(DateTime.now()), true);
-        for (final Issue issue in issues) {
-          expect(issueShape.problemWith(issue), null);
-        }
-        final Issue one = issueShape.fromJson(fixture('issue.json'));
-        expect(one.number, 31);
-        expect(one.body, contains('hot reload'));
-      },
-    );
+    test('issues, as GitHub sent them, read into the app\'s types and back', () {
+      final List<Issue> issues = issueShape.list.fromJson(fixture('issues_page.json'));
+      expect(issues.length, 3);
+      expect(issues.every((i) => i.isPull), true);
+      expect(issues.first.author, 'romatroskin');
+      expect(issues.first.authorAvatar, startsWith('https://avatars.githubusercontent.com/'));
+      expect(issues.first.createdAt.isBefore(DateTime.now()), true);
+      for (final Issue issue in issues) {
+        expect(issueShape.problemWith(issue), null);
+      }
+      final Issue one = issueShape.fromJson(fixture('issue.json'));
+      expect(one.number, 31);
+      expect(one.body, contains('hot reload'));
+    });
 
     test('a repository, as GitHub sent it', () {
       final Repo repo = repoShape.fromJson(fixture('repo.json'));
@@ -119,10 +109,7 @@ void main() {
       expect(sample.calls, isEmpty);
       await signIn();
       expect(account.data!.login, 'ana-dev');
-      expect(
-        sample.calls,
-        containsAll(['GET /user', 'GET /notifications', 'GET /user/repos']),
-      );
+      expect(sample.calls, containsAll(['GET /user', 'GET /notifications', 'GET /user/repos']));
     });
 
     test('signing out forgets the user, on screen and on the device', () async {
@@ -168,41 +155,30 @@ void main() {
       show(() => threads());
       await signIn();
       await threads.loadMore();
-      final Map<String, Thread> byId = {
-        for (final Thread t in threads.data!) t.id: t,
-      };
-      expect(
-        byId['t1']!.issue,
-        const IssueRef(RepoRef('puffpuff', 'featherline'), 128),
-      );
-      expect(
-        byId['t2']!.issue,
-        const IssueRef(RepoRef('puffpuff', 'featherline'), 126),
-      );
+      final Map<String, Thread> byId = {for (final Thread t in threads.data!) t.id: t};
+      expect(byId['t1']!.issue, const IssueRef(RepoRef('puffpuff', 'featherline'), 128));
+      expect(byId['t2']!.issue, const IssueRef(RepoRef('puffpuff', 'featherline'), 126));
       // A release is not something this app opens.
       expect(byId['t4']!.issue, null);
     });
 
-    test(
-      'marking as read without a connection waits, then reaches GitHub',
-      () async {
-        show(() => threads());
-        await signIn();
-        sample.reachable = false;
-        markRead(threads.data!.first);
-        await settle();
-        expect(threads.data!.first.unread, false);
-        expect(unreadCount(), 1);
-        expect(outbox.waiting, 1);
-        expect(sample.calls.where((c) => c.startsWith('PATCH')), isEmpty);
+    test('marking as read without a connection waits, then reaches GitHub', () async {
+      show(() => threads());
+      await signIn();
+      sample.reachable = false;
+      markRead(threads.data!.first);
+      await settle();
+      expect(threads.data!.first.unread, false);
+      expect(unreadCount(), 1);
+      expect(outbox.waiting, 1);
+      expect(sample.calls.where((c) => c.startsWith('PATCH')), isEmpty);
 
-        sample.reachable = true;
-        await outbox.flush();
-        await settle();
-        expect(outbox.waiting, 0);
-        expect(sample.calls, contains('PATCH /notifications/threads/t1'));
-      },
-    );
+      sample.reachable = true;
+      await outbox.flush();
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(sample.calls, contains('PATCH /notifications/threads/t1'));
+    });
   });
 
   group('repositories', () {
@@ -257,21 +233,18 @@ void main() {
         if (issues.matches(i)) i.number,
     ];
 
-    test(
-      'only titles that contain the text are left, whatever the capitals',
-      () async {
-        await signIn();
-        final issues = RepoIssues(featherline);
-        show(() => issues.list());
-        await settle();
-        expect(found(issues), [128, 127, 126, 121]);
-        issues.search.set('  DATE ');
-        expect(found(issues), [127]);
-        issues.search.set('');
-        expect(found(issues), [128, 127, 126, 121]);
-        issues.dispose();
-      },
-    );
+    test('only titles that contain the text are left, whatever the capitals', () async {
+      await signIn();
+      final issues = RepoIssues(featherline);
+      show(() => issues.list());
+      await settle();
+      expect(found(issues), [128, 127, 126, 121]);
+      issues.search.set('  DATE ');
+      expect(found(issues), [127]);
+      issues.search.set('');
+      expect(found(issues), [128, 127, 126, 121]);
+      issues.dispose();
+    });
 
     test('the text and the chosen filter both narrow the list', () async {
       await signIn();
@@ -287,26 +260,23 @@ void main() {
       issues.dispose();
     });
 
-    test(
-      'a search that finds nothing is told from a repository without issues',
-      () async {
-        await signIn();
-        final issues = RepoIssues(featherline);
-        show(() => issues.list());
-        await settle();
-        expect(issues.nothingFound, false);
-        issues.search.set('zebra');
-        expect(issues.nothingFound, true);
-        // Only spaces is not a search.
-        issues.search.set('  ');
-        expect(issues.nothingFound, false);
-        // Without issues there is nothing to search, so the usual words stay.
-        issues.search.set('zebra');
-        issues.list.mutate((all) => const <Issue>[]);
-        expect(issues.nothingFound, false);
-        issues.dispose();
-      },
-    );
+    test('a search that finds nothing is told from a repository without issues', () async {
+      await signIn();
+      final issues = RepoIssues(featherline);
+      show(() => issues.list());
+      await settle();
+      expect(issues.nothingFound, false);
+      issues.search.set('zebra');
+      expect(issues.nothingFound, true);
+      // Only spaces is not a search.
+      issues.search.set('  ');
+      expect(issues.nothingFound, false);
+      // Without issues there is nothing to search, so the usual words stay.
+      issues.search.set('zebra');
+      issues.list.mutate((all) => const <Issue>[]);
+      expect(issues.nothingFound, false);
+      issues.dispose();
+    });
   });
 
   test('a search that finds nothing in the loaded issues can find it in older ones', () async {
@@ -315,9 +285,7 @@ void main() {
     final paged = stub({
       'GET /repos/:owner/:repo/issues': (call) => call.query('page') == '2'
           ? all.sublist(2)
-          : Reply(200, all.sublist(0, 2), const {
-              'link': '<https://api.github.com/repos/puffpuff/featherline/issues?page=2>; rel="next"',
-            }),
+          : Reply(200, all.sublist(0, 2), const {'link': '<https://api.github.com/repos/puffpuff/featherline/issues?page=2>; rel="next"'}),
     });
     api.github.use(paged.answer);
     final issues = RepoIssues(const RepoRef('puffpuff', 'featherline'));
@@ -336,8 +304,7 @@ void main() {
     const featherline = RepoRef('puffpuff', 'featherline');
     const plume = RepoRef('puffpuff', 'plume');
 
-    int starsOf(RepoRef ref) =>
-        repos.data!.firstWhere((r) => r.ref == ref).stars;
+    int starsOf(RepoRef ref) => repos.data!.firstWhere((r) => r.ref == ref).stars;
 
     test('a repository knows whether the user starred it', () async {
       await signIn();
@@ -373,12 +340,7 @@ void main() {
       expect(outbox.waiting, 0);
       expect(sample.calls, contains('PUT /user/starred/puffpuff/featherline'));
       // Asked again after sending, GitHub agrees.
-      expect(
-        sample.calls
-            .where((c) => c == 'GET /user/starred/puffpuff/featherline')
-            .length,
-        2,
-      );
+      expect(sample.calls.where((c) => c == 'GET /user/starred/puffpuff/featherline').length, 2);
       expect(star.starred.data, true);
       expect(starsOf(featherline), 1281);
 
@@ -386,10 +348,7 @@ void main() {
       expect(star.starred.data, false);
       expect(starsOf(featherline), 1280);
       await settle();
-      expect(
-        sample.calls,
-        contains('DELETE /user/starred/puffpuff/featherline'),
-      );
+      expect(sample.calls, contains('DELETE /user/starred/puffpuff/featherline'));
       expect(star.starred.data, false);
       expect(starsOf(featherline), 1280);
       star.dispose();
@@ -443,35 +402,29 @@ void main() {
       sample.reachable = true;
       await outbox.flush();
       await settle();
-      expect(
-        sample.calls.where(
-          (c) => c.contains('/user/starred/') && !c.startsWith('GET'),
-        ),
-        ['DELETE /user/starred/puffpuff/plume'],
-      );
+      expect(sample.calls.where((c) => c.contains('/user/starred/') && !c.startsWith('GET')), [
+        'DELETE /user/starred/puffpuff/plume',
+      ]);
       expect(star.starred.data, false);
       star.dispose();
     });
 
-    test(
-      'a star GitHub refuses is set aside, and what is shown goes back',
-      () async {
-        await signIn();
-        // Not among the samples: the stand-in answers 404, as GitHub does for a
-        // repository that is not there.
-        final star = RepoStar(const RepoRef('nobody', 'nothing'));
-        show(() => star.starred());
-        await settle();
-        expect(star.starred.data, false);
-        star.toggle();
-        expect(star.starred.data, true);
-        await settle();
-        expect(outbox.waiting, 0);
-        expect(outbox.failed.single.error, 'Not Found');
-        expect(star.starred.data, false);
-        star.dispose();
-      },
-    );
+    test('a star GitHub refuses is set aside, and what is shown goes back', () async {
+      await signIn();
+      // Not among the samples: the stand-in answers 404, as GitHub does for a
+      // repository that is not there.
+      final star = RepoStar(const RepoRef('nobody', 'nothing'));
+      show(() => star.starred());
+      await settle();
+      expect(star.starred.data, false);
+      star.toggle();
+      expect(star.starred.data, true);
+      await settle();
+      expect(outbox.waiting, 0);
+      expect(outbox.failed.single.error, 'Not Found');
+      expect(star.starred.data, false);
+      star.dispose();
+    });
 
     test('a star waiting when the user signs out is never sent', () async {
       await signIn();
@@ -492,40 +445,25 @@ void main() {
     test('a change of star is saved and read back as it was', () {
       const change = StarChange('puffpuff', 'featherline', true);
       expect(starChangeShape.problemWith(change), null);
-      expect(
-        starChangeShape.fromJson(starChangeShape.toJson(change)).ref,
-        featherline,
-      );
+      expect(starChangeShape.fromJson(starChangeShape.toJson(change)).ref, featherline);
     });
   });
 
-  test(
-    'a moment is today, yesterday or earlier, by the calendar and not by hours',
-    () {
-      final now = DateTime(2026, 12, 25, 0, 30);
-      expect(dayOf(DateTime(2026, 12, 25, 0, 5), now: now), 'Today');
-      // Under an hour ago, but on the day before.
-      expect(dayOf(DateTime(2026, 12, 24, 23, 50), now: now), 'Yesterday');
-      expect(dayOf(DateTime(2026, 12, 23, 12), now: now), 'Earlier');
-      // A clock that is ahead does not make a section of its own.
-      expect(dayOf(DateTime(2026, 12, 26), now: now), 'Today');
-    },
-  );
+  test('a moment is today, yesterday or earlier, by the calendar and not by hours', () {
+    final now = DateTime(2026, 12, 25, 0, 30);
+    expect(dayOf(DateTime(2026, 12, 25, 0, 5), now: now), 'Today');
+    // Under an hour ago, but on the day before.
+    expect(dayOf(DateTime(2026, 12, 24, 23, 50), now: now), 'Yesterday');
+    expect(dayOf(DateTime(2026, 12, 23, 12), now: now), 'Earlier');
+    // A clock that is ahead does not make a section of its own.
+    expect(dayOf(DateTime(2026, 12, 26), now: now), 'Today');
+  });
 
   group('links', () {
     test('a link to an issue or a pull request leads to it in the app', () {
-      expect(
-        issueInLink('https://github.com/puffpuff/featherline/issues/119'),
-        const IssueRef(RepoRef('puffpuff', 'featherline'), 119),
-      );
-      expect(
-        issueInLink('https://github.com/a/b/pull/7#issuecomment-1'),
-        const IssueRef(RepoRef('a', 'b'), 7),
-      );
-      expect(
-        issueInLink('https://github.com/a/b/pull/7/files'),
-        const IssueRef(RepoRef('a', 'b'), 7),
-      );
+      expect(issueInLink('https://github.com/puffpuff/featherline/issues/119'), const IssueRef(RepoRef('puffpuff', 'featherline'), 119));
+      expect(issueInLink('https://github.com/a/b/pull/7#issuecomment-1'), const IssueRef(RepoRef('a', 'b'), 7));
+      expect(issueInLink('https://github.com/a/b/pull/7/files'), const IssueRef(RepoRef('a', 'b'), 7));
     });
 
     test('any other link does not', () {
@@ -538,14 +476,8 @@ void main() {
     test('the sample texts read as markdown', () {
       final body = sampleIssuesJson.first['body']! as String;
       final kinds = parseMarkdown(body).map((b) => b.runtimeType).toSet();
-      expect(
-        kinds,
-        containsAll(<Type>[MdHeading, MdParagraph, MdList, MdCode]),
-      );
-      expect(
-        plainText(body),
-        startsWith('What happens Switching the keyboard'),
-      );
+      expect(kinds, containsAll(<Type>[MdHeading, MdParagraph, MdList, MdCode]));
+      expect(plainText(body), startsWith('What happens Switching the keyboard'));
     });
   });
 
@@ -566,36 +498,30 @@ void main() {
       thread.dispose();
     });
 
-    test(
-      'a comment written without a connection shows at once and is sent later',
-      () async {
-        show(() => account());
-        await signIn();
-        final thread = IssueThread(ref);
-        show(() => thread.comments());
-        await settle();
-        sample.reachable = false;
-        thread.draft.set('  Fixed in the next release.  ');
-        thread.send(account.data!);
-        await settle();
-        final Comment mine = thread.comments.data!.last;
-        expect(mine.body, 'Fixed in the next release.');
-        expect(mine.author, 'ana-dev');
-        expect(mine.waiting, true);
-        expect(thread.draft(), '');
-        expect(waitingComments(), 1);
+    test('a comment written without a connection shows at once and is sent later', () async {
+      show(() => account());
+      await signIn();
+      final thread = IssueThread(ref);
+      show(() => thread.comments());
+      await settle();
+      sample.reachable = false;
+      thread.draft.set('  Fixed in the next release.  ');
+      thread.send(account.data!);
+      await settle();
+      final Comment mine = thread.comments.data!.last;
+      expect(mine.body, 'Fixed in the next release.');
+      expect(mine.author, 'ana-dev');
+      expect(mine.waiting, true);
+      expect(thread.draft(), '');
+      expect(waitingComments(), 1);
 
-        sample.reachable = true;
-        await outbox.flush();
-        await settle();
-        expect(waitingComments(), 0);
-        expect(
-          sample.calls,
-          contains('POST /repos/puffpuff/featherline/issues/128/comments'),
-        );
-        thread.dispose();
-      },
-    );
+      sample.reachable = true;
+      await outbox.flush();
+      await settle();
+      expect(waitingComments(), 0);
+      expect(sample.calls, contains('POST /repos/puffpuff/featherline/issues/128/comments'));
+      thread.dispose();
+    });
 
     test('an empty comment is not sent', () async {
       show(() => account());
