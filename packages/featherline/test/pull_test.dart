@@ -95,9 +95,15 @@ void main() {
 
     testWidgets('a flick carries on to the next stop that way', (WidgetTester tester) async {
       await show(tester, handle());
-      await tester.fling(find.text('Card'), const fl.Offset(-40, 0), 1500);
+      // Too short a move to reach the stop by distance: it stops 42 along,
+      // nearer to 0 than to -160. Only its speed takes it on.
+      await tester.fling(find.text('Card'), const fl.Offset(-60, 0), 1500);
       await settle(tester);
       expect(seen.last, -160);
+
+      await tester.fling(find.text('Card'), const fl.Offset(60, 0), 1500);
+      await settle(tester);
+      expect(seen.last, 0, reason: 'one stop at a time');
     });
 
     testWidgets('goes where its state is set from outside', (WidgetTester tester) async {
@@ -188,7 +194,10 @@ void main() {
       await show(tester, row('Order 1042'));
       await tester.drag(find.text('Order 1042'), const fl.Offset(-140, 0));
       await settle(tester);
-      await tester.tap(find.text('Order 1042'), warnIfMissed: false);
+      // The row has moved aside by its two actions; this is on what is
+      // left of it.
+      final double middle = tester.getCenter(find.byType(Swipe)).dy;
+      await tester.tapAt(fl.Offset(100, middle));
       await settle(tester);
       expect(done, isEmpty);
       expect(find.text('Delete'), findsNothing);
