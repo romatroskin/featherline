@@ -147,6 +147,13 @@ void main() => checkScreens(allScreens,
 // test/pictures_test.dart
 import 'package:featherline_check/pictures.dart';
 void main() => pictureScreens(allScreens);
+
+// test/components_test.dart: a component of your own, by itself, in every
+// state (rest, focused, hovered, pressed), width, text size and theme
+void main() => checkComponents({
+  'Chip': () => Chip('Honey', onTap: () {}),
+  'Chip, switched off': () => const Chip('Honey', onTap: null),
+});
 ```
 
 ```dart

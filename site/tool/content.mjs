@@ -59,6 +59,7 @@ const order = {
 const documents = [
   { from: 'packages/featherline_check/README.md', group: 'check', title: 'The check tool', until: '## Licence', order: 20 },
   { from: 'packages/featherline_check/README.md', section: 'Pictures of every screen', group: 'check', order: 21 },
+  { from: 'packages/featherline_check/README.md', section: 'Checking a component of your own', group: 'check', order: 21.5 },
   { from: 'packages/featherline_check/README.md', section: 'Keeping the rules of the guide', group: 'check', order: 22 },
   { from: 'packages/featherline_check/README.md', section: 'A map of the app', group: 'check', order: 23 },
   { from: 'packages/featherline_check/README.md', section: 'Checking the platform files', group: 'check', order: 26 },

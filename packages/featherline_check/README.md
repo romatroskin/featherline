@@ -45,6 +45,47 @@ first language only.
 
 BSD 3-Clause. See [LICENSE](https://github.com/romatroskin/featherline/blob/main/packages/featherline_check/LICENSE).
 
+## Checking a component of your own
+
+A component you build can be checked by itself, with no screen around it:
+
+```dart
+// test/components_test.dart
+import 'package:featherline_check/featherline_check.dart';
+
+void main() {
+  checkComponents({
+    'Chip': () => Chip('Honey', onTap: () {}),
+    'Chip, chosen': () => Chip('Honey', chosen: true, onTap: () {}),
+    'Chip, switched off': () => const Chip('Honey', onTap: null),
+  });
+}
+```
+
+Each entry is one way the component can look. Every one is put through:
+
+* **each state a person can put it in**: at rest, focused from the
+  keyboard, under the pointer, and held down;
+* **two widths**, 320 and 600, and **two text sizes**, normal and one and
+  a half times (`widths:` and `textScales:` change them);
+* **light and dark**.
+
+It reports the same problems as the screen check (`exception`, `overflow`,
+`tap-target`, `label`, `contrast`), each with the `component`, `width`,
+`textScale`, `theme` and `state` it was found in, on one
+`FEATHERLINE_CHECK` line:
+
+```json
+{"ok":false,"components":3,"cases":24,"problems":[
+  {"kind":"contrast","component":"Chip","width":320.0,"textScale":1.0,
+   "theme":"dark","state":"hovered","message":"..."}]}
+```
+
+Holding a component down does not count as a tap, so nothing it does is
+set off, and whatever it changes is undone. To assert on one case yourself,
+`componentProblems(tester, () => Chip('Honey', onTap: () {}))` returns the
+list.
+
 ## Quill: the app while it runs
 
 Everything above reads the code or draws screens in a test. Quill
