@@ -26,6 +26,8 @@ export 'src/ui/data_table.dart';
 export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
 export 'src/ui/markdown.dart';
+export 'src/ui/marks.dart';
+export 'src/ui/motion.dart';
 export 'src/ui/pager.dart';
 export 'src/ui/pickers.dart';
 export 'src/ui/range.dart';

@@ -20,6 +20,7 @@ final List<Screen> allScreens = [
   picturesScreen,
   questionsScreen,
   floatingScreen,
+  movingScreen,
   looksScreen,
   rangeScreen,
   datesScreen,
@@ -70,6 +71,11 @@ Widget homeView() => Page(title: 'Showroom', [
     'Tooltips and menus',
     subtitle: 'Tooltip, Menu, Anchored',
     onTap: floatingScreen.go(),
+  ),
+  Tile(
+    'Things that move',
+    subtitle: 'Accordion, Unfold, Progress, Skeleton',
+    onTap: movingScreen.go(),
   ),
   Tile(
     'Styles and your own components',

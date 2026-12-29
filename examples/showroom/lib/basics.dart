@@ -302,3 +302,69 @@ Widget floatingView() => Page(title: 'Tooltips and menus', [
     ),
   ),
 ]);
+
+// --- Things that move --------------------------------------------------------
+
+final Cell<double> roasted = state(0.4);
+final Cell<bool> moreDetails = state(false);
+final Cell<bool> loadingCard = state(true);
+
+final Screen0 movingScreen = screen(
+  '/moving',
+  movingView,
+  examples: [
+    example('as it starts'),
+    example('a section open')
+        .then([.tap('Shipping'), .see('Sent on Thursdays, by post.')]),
+    example('loaded and done', [
+      roasted.withValue(1),
+      moreDetails.withValue(true),
+      loadingCard.withValue(false),
+    ]),
+  ],
+);
+
+Widget movingView() => Page(title: 'Things that move', [
+  const Text('Accordion', kind: .heading),
+  const Accordion('Shipping', [Text('Sent on Thursdays, by post.')]),
+  const Accordion('Returns', subtitle: 'Within 30 days', [
+    Text('Unopened bags can come back for a refund.'),
+    Text('Opened ones cannot, but tell us what was wrong.'),
+  ]),
+  const Accordion('Grinding', startOpen: true, [
+    Text('We grind on the day we send.'),
+  ]),
+  const Text('Unfold', kind: .heading),
+  Button(
+    moreDetails() ? 'Fewer details' : 'More details',
+    kind: .secondary,
+    onTap: () => moreDetails.update((bool on) => !on),
+  ),
+  Unfold(open: moreDetails(), const [
+    Text('Roasted on Monday'),
+    Text('Rest it a week before opening the bag.'),
+  ]),
+  const Text('Progress', kind: .heading),
+  Progress(roasted(), label: 'Roasting'),
+  Row([
+    Button(
+      'Roast more',
+      kind: .secondary,
+      onTap: () => roasted.update((double v) => v >= 1 ? 0 : v + 0.2),
+    ),
+    Text('${(roasted() * 100).round()}%', kind: .caption),
+  ]),
+  const Progress(null, label: 'Cooling'),
+  const Text('Skeleton', kind: .heading),
+  Switch(loadingCard(), label: 'Still loading', onChanged: loadingCard.set),
+  if (loadingCard()) ...const [
+    Row([
+      Skeleton(width: 48, height: 48, radius: 24),
+      Expanded(child: Skeleton.text(lines: 2)),
+    ]),
+    Skeleton(height: 120),
+  ] else ...const [
+    Tile('Kestrel', subtitle: 'Huila, washed'),
+    Box([Text('Orange, honey, and a long clean finish.')], outlined: true),
+  ],
+]);

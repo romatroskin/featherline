@@ -33,6 +33,8 @@ class Chip extends Component {
 * `Box` draws a `Style` and lays its children out in a column.
 * `Anchored` floats a panel beside a control: see
   [Tooltips and menus](tooltips-and-menus.md).
+* `Animated` is a number that eases to where it should be, for a
+  component that moves: see [Motion](motion.md).
 * `tokens` gives the design tokens while building: `tokens.size(.md)`,
   `tokens.primary`, `tokens.textStyle(.body)`.
 
