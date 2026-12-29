@@ -15,7 +15,23 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show EditableText, Scrollable, Size;
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
+import 'package:flutter/widgets.dart'
+    show
+        Align,
+        Alignment,
+        EdgeInsets,
+        EditableText,
+        FocusHighlightStrategy,
+        FocusManager,
+        Offset,
+        Padding,
+        Scrollable,
+        SingleChildScrollView,
+        Size,
+        SizedBox,
+        Widget;
 import 'package:flutter_test/flutter_test.dart';
 
 /// A screen size to check, in logical pixels.
@@ -57,6 +73,232 @@ Map<String, Object?> _problem(
   'theme': ?theme,
   'message': message,
 };
+
+/// Everything the tool checks about what is on screen now: whether it
+/// threw or overflowed, and the accessibility guidelines. [contrast] is
+/// left out where a control is dimmed on purpose, as while it is pressed.
+Future<void> _inspect(
+  WidgetTester tester,
+  void Function(String kind, String message) report, {
+  bool contrast = true,
+}) async {
+  final Object? thrown = tester.takeException();
+  if (thrown != null) {
+    final String text = thrown.toString();
+    report(text.contains('overflowed') ? 'overflow' : 'exception', text);
+  }
+  final guidelines = <(String, AccessibilityGuideline)>[
+    ('tap-target', androidTapTargetGuideline),
+    ('label', labeledTapTargetGuideline),
+    if (contrast) ('contrast', textContrastGuideline),
+  ];
+  for (final (String kind, AccessibilityGuideline guideline) in guidelines) {
+    final Evaluation result = await guideline.evaluate(tester);
+    if (!result.passed) {
+      report(kind, result.reason ?? guideline.description);
+    }
+  }
+}
+
+/// Lets what is moving come to rest, so that a control is not judged
+/// halfway through a fade. Gives up after half a second, because a spinner
+/// never rests.
+Future<void> _rest(WidgetTester tester) async {
+  await tester.pump(const Duration(milliseconds: 300));
+  for (var i = 0; i < 5 && tester.binding.transientCallbackCount > 0; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+/// What is wrong with one component, built by [build], at one [width],
+/// text size and theme.
+///
+/// The component is looked at as it rests and then in each state a person
+/// can put it in: focused from the keyboard, under the pointer, and held
+/// down. Each problem is a map with `kind` (`exception`, `overflow`,
+/// `tap-target`, `label` or `contrast`), `state` (`rest`, `focused`,
+/// `hovered` or `pressed`) and `message`. An empty list means nothing was
+/// found.
+///
+/// The component gets [width] to lay out in and may be as tall as it
+/// likes. Whatever it changes is undone afterwards. [checkComponents] calls
+/// this for every combination; call it yourself to assert on one.
+Future<List<Map<String, Object?>>> componentProblems(
+  WidgetTester tester,
+  Widget Function() build, {
+  double width = 360,
+  double textScale = 1,
+  Tokens tokens = Tokens.light,
+}) async {
+  final found = <Map<String, Object?>>[];
+  var state = 'rest';
+  void report(String kind, String message) =>
+      found.add(<String, Object?>{'kind': kind, 'state': state, 'message': message});
+
+  final SemanticsHandle semantics = tester.ensureSemantics();
+  tester.view.devicePixelRatio = 1;
+  tester.view.physicalSize = Size(width, 800);
+  final FocusHighlightStrategy strategy = FocusManager.instance.highlightStrategy;
+  // The focus ring shows only once the keyboard is in use.
+  FocusManager.instance.highlightStrategy = FocusHighlightStrategy.alwaysTraditional;
+  final Journal journal = openJournal();
+  try {
+    Widget content;
+    try {
+      content = build();
+    } catch (error) {
+      report('exception', '$error');
+      content = const SizedBox.shrink();
+    }
+    await tester.pumpWidget(
+      Preview(
+        tokens: tokens,
+        textScale: textScale,
+        child: SingleChildScrollView(
+          child: Align(
+            alignment: Alignment.topLeft,
+            child: Padding(padding: const EdgeInsets.all(16), child: content),
+          ),
+        ),
+      ),
+    );
+    await _rest(tester);
+    await _inspect(tester, report);
+
+    final Finder controls = find.byType(Pressable);
+    final int count = controls.evaluate().length;
+    if (count > 0) {
+      // Focused: Tab reaches each control in turn.
+      state = 'focused';
+      for (var i = 0; i < count; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.tab);
+        await _rest(tester);
+        await _inspect(tester, report);
+      }
+      FocusManager.instance.primaryFocus?.unfocus();
+      await _rest(tester);
+
+      for (var i = 0; i < count; i++) {
+        final Offset middle = tester.getCenter(controls.at(i));
+
+        state = 'hovered';
+        final TestGesture mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+        await mouse.addPointer(location: Offset.zero);
+        await mouse.moveTo(middle);
+        await _rest(tester);
+        await _inspect(tester, report);
+        await mouse.removePointer();
+
+        // Held down, and let go without it counting as a tap, so nothing
+        // the control does is set off. A pressed control is dimmed on
+        // purpose, so its contrast is not judged.
+        state = 'pressed';
+        final TestGesture finger = await tester.startGesture(middle);
+        await _rest(tester);
+        await _inspect(tester, report, contrast: false);
+        await finger.cancel();
+        await _rest(tester);
+      }
+    }
+  } finally {
+    await tester.pumpWidget(const SizedBox.shrink());
+    journal.rollback();
+    FocusManager.instance.highlightStrategy = strategy;
+    tester.view.reset();
+    semantics.dispose();
+  }
+  return found;
+}
+
+/// Registers one test per component, width, text size and theme, for
+/// components of your own.
+///
+/// ```dart
+/// void main() {
+///   checkComponents({
+///     'Chip': () => Chip('Honey', onTap: () {}),
+///     'Chip, chosen': () => Chip('Honey', chosen: true, onTap: () {}),
+///     'Chip, switched off': () => const Chip('Honey', onTap: null),
+///   });
+/// }
+/// ```
+///
+/// Each entry is one way the component can look, under a name for the
+/// report. Every one is checked as [componentProblems] describes: at rest,
+/// focused, under the pointer and held down, at each of [widths] and
+/// [textScales], in [light] and [dark].
+///
+/// The report is printed on one line starting with [checkMarker], like the
+/// one from [checkScreens], with `components` in place of `screens`, and
+/// each problem names its `component`, `width`, `textScale`, `theme` and
+/// `state`. When [reportPath] is set it is written to that file too.
+void checkComponents(
+  Map<String, Widget Function()> components, {
+  List<double> widths = const <double>[320, 600],
+  List<double> textScales = const <double>[1, 1.5],
+  Tokens light = Tokens.light,
+  Tokens dark = Tokens.dark,
+  String? reportPath = 'build/featherline_components.json',
+}) {
+  final problems = <Map<String, Object?>>[];
+  var cases = 0;
+  final themes = <(String, Tokens)>[('light', light), ('dark', dark)];
+
+  tearDownAll(() {
+    final report = <String, Object?>{
+      'ok': problems.isEmpty,
+      'components': components.length,
+      'cases': cases,
+      'problems': problems,
+    };
+    // ignore: avoid_print
+    print('$checkMarker${jsonEncode(report)}');
+    if (reportPath != null) {
+      File(reportPath)
+        ..createSync(recursive: true)
+        ..writeAsStringSync(const JsonEncoder.withIndent('  ').convert(report));
+    }
+  });
+
+  group('featherline components', () {
+    for (final MapEntry<String, Widget Function()> component in components.entries) {
+      for (final double width in widths) {
+        for (final double textScale in textScales) {
+          for (final (String themeName, Tokens tokens) in themes) {
+            testWidgets('${component.key} ${width.round()} wide, text x$textScale, $themeName', (
+              WidgetTester tester,
+            ) async {
+              cases++;
+              final List<Map<String, Object?>> found = <Map<String, Object?>>[
+                for (final Map<String, Object?> problem in await componentProblems(
+                  tester,
+                  component.value,
+                  width: width,
+                  textScale: textScale,
+                  tokens: tokens,
+                ))
+                  <String, Object?>{
+                    'kind': problem['kind'],
+                    'component': component.key,
+                    'width': width,
+                    'textScale': textScale,
+                    'theme': themeName,
+                    'state': problem['state'],
+                    'message': problem['message'],
+                  },
+              ];
+              problems.addAll(found);
+              expect(
+                found.map((Map<String, Object?> p) => '${p['kind']} while ${p['state']}: ${p['message']}').toList(),
+                isEmpty,
+              );
+            });
+          }
+        }
+      }
+    }
+  });
+}
 
 /// Registers one test per screen, example, size and theme.
 ///
@@ -204,24 +446,7 @@ void checkScreens(
                 }
 
                 /// Everything the tool checks about what is on screen now.
-                Future<void> inspect() async {
-                  final Object? thrown = tester.takeException();
-                  if (thrown != null) {
-                    final String text = thrown.toString();
-                    report(text.contains('overflowed') ? 'overflow' : 'exception', text);
-                  }
-                  final guidelines = <(String, AccessibilityGuideline)>[
-                    ('tap-target', androidTapTargetGuideline),
-                    ('label', labeledTapTargetGuideline),
-                    ('contrast', textContrastGuideline),
-                  ];
-                  for (final (String kind, AccessibilityGuideline guideline) in guidelines) {
-                    final Evaluation result = await guideline.evaluate(tester);
-                    if (!result.passed) {
-                      report(kind, result.reason ?? guideline.description);
-                    }
-                  }
-                }
+                Future<void> inspect() => _inspect(tester, report);
 
                 /// Scrolls so that [target] is in the middle of what scrolls.
                 /// Brought only just into view, the text of a control sits
