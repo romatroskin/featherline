@@ -434,7 +434,10 @@ development time ran a little long.
 
 Long-press a word to select it, then drag the handles across the
 paragraphs. The menu has Copy and Select all. The link still opens on a
-tap: [roast log](https://featherline.puffpuff.dev).
+tap: [roast log].[^1]
+
+[roast log]: https://featherline.puffpuff.dev
+[^1]: A link by name, and a footnote: both are said once, down here.
 
 ```
 charge 195 °C · turn 1:10 · first crack 7:55 · drop 9:40
