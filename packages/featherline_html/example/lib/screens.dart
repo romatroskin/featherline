@@ -1,7 +1,7 @@
-// A small catalogue, written once. In the app these are Featherline's
-// widgets; `dart run example/tool/site.dart` writes the same screens out
-// as a website. Nothing here knows which.
-import 'package:featherline_portable/portable.dart';
+// A small catalogue: ordinary Featherline screens, as in any app.
+// `dart run featherline_html:site example/tool/site.dart` writes the same
+// file out as a website.
+import 'package:featherline/featherline.dart';
 
 class Kite {
   const Kite(this.id, this.name, this.line, this.notes);

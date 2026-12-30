@@ -1,11 +1,12 @@
 // Writes the example's screens out as a website:
 //
-//   dart run example/tool/site.dart [folder]
+//   dart run featherline_html:site example/tool/site.dart [folder]
 //
-// A plain Dart program, so `portable.dart` gives it the HTML side.
+// That command runs this file with `package:featherline` meaning the HTML
+// twins, so the screens it imports are compiled against them.
 import 'dart:io';
 
-import 'package:featherline_portable/html.dart';
+import 'package:featherline_html/site.dart';
 
 import '../lib/screens.dart';
 

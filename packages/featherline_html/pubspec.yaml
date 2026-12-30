@@ -1,5 +1,5 @@
-name: featherline_portable
-description: An experiment. Screens written once in Featherline's own components, shown by Flutter in an app and written out as plain HTML for the web.
+name: featherline_html
+description: An experiment. Writes screens made of Featherline's components out as plain HTML, from the same code the app is built from.
 version: 0.0.1
 publish_to: none
 

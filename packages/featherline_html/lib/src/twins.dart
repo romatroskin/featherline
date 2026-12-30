@@ -1,5 +1,5 @@
-// The HTML side of `portable.dart`: the same names as Featherline's
-// components, taking the same arguments, that write HTML.
+// The same names as Featherline's components, taking the same arguments,
+// that write HTML.
 //
 // This is the prototype's whole answer to "what does a twin cost": each
 // component below is its twin, and the stylesheet at the end is the theme.
@@ -421,7 +421,16 @@ typedef Site = Map<String, String>;
 ///
 /// [base] is put before every address, for a site that is not at the root
 /// of its host.
-Site renderSite(Screen0 home, {String base = '', String? name}) {
+///
+/// [home] is the app's home screen. It is taken as an [Object] because
+/// where this is written the name `Screen0` means Featherline's, and where
+/// it runs it means the one here.
+Site renderSite(Object home, {String base = '', String? name}) {
+  if (home is! Screen0) {
+    throw ArgumentError(
+      'renderSite needs to run through `dart run featherline_html:site`, which builds against the HTML twins.',
+    );
+  }
   final Site site = <String, String>{};
   final List<String> waiting = <String>[home.path];
   final Map<String, String> cameFrom = <String, String>{};
