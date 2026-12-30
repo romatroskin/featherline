@@ -27,15 +27,31 @@ class QuillProblem implements Exception {
   String toString() => message;
 }
 
-/// The web socket address of the VM service at [address], which is what
-/// `flutter run` prints: `http://127.0.0.1:53211/AbCd=/`.
+/// The web socket address of the VM service at [address], which is any of
+/// the addresses `flutter run` prints: the VM service's own
+/// (`http://127.0.0.1:53211/AbCd=/`), its web socket, or the link to
+/// Flutter DevTools, which carries the service's address inside it
+/// (`http://127.0.0.1:9100?uri=http://127.0.0.1:53211/AbCd=/` or
+/// `http://127.0.0.1:53211/AbCd=/devtools/?uri=ws://…/ws`).
 String serviceSocket(String address) {
-  final Uri given = Uri.parse(address.trim());
+  Uri given = Uri.parse(address.trim());
+  final String? inside = given.queryParameters['uri'];
+  if (inside != null && inside.isNotEmpty) {
+    // A DevTools link: the app is the address it was given.
+    given = Uri.parse(inside);
+  } else if (given.pathSegments.contains('devtools')) {
+    // DevTools as the app itself serves it, under the service's path.
+    final List<String> before = given.pathSegments.takeWhile((String part) => part != 'devtools').toList();
+    given = given.replace(pathSegments: <String>[...before, ''], query: '');
+  }
   if (given.scheme == 'ws' || given.scheme == 'wss') {
-    return given.toString();
+    return given.replace(query: '').toString().replaceFirst(RegExp(r'\?$'), '');
   }
   final String path = given.path.endsWith('/') ? given.path : '${given.path}/';
-  return given.replace(scheme: given.scheme == 'https' ? 'wss' : 'ws', path: '${path}ws').toString();
+  return given
+      .replace(scheme: given.scheme == 'https' ? 'wss' : 'ws', path: '${path}ws', query: '')
+      .toString()
+      .replaceFirst(RegExp(r'\?$'), '');
 }
 
 /// One thing the app declares at the top level of a file.

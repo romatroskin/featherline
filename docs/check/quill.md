@@ -138,6 +138,30 @@ prints an address to open in any browser. It serves the page from your
 computer only, and passes the page's connection on to the app, so leave
 it running while you use the page; Ctrl+C stops it.
 
+An app started with a plain `flutter run` works too: give the command
+any address `flutter run` printed, the VM service's or the link to
+Flutter DevTools.
+
+```sh
+dart run featherline_check:quill tab --uri "http://127.0.0.1:60704/EyhL…=/devtools/?uri=ws://127.0.0.1:60704/EyhL…=/ws"
+```
+
+### For an agent that has a browser but no shell
+
+An agent that can open pages on the computer, and cannot run commands
+there, asks for the address `quill tab` printed and opens it. The page
+has the same commands as a script, on `quill`:
+
+```js
+await quill.see()                      // what is on screen, in reading order
+await quill.tap('Show: Closed')        // press by name
+await quill.enter('Search', 'melos')   // type into a field
+await quill.picture()                  // the screen, as a PNG in base64
+```
+
+Pressing by name does not depend on where a control is, which a click on
+a picture of a simulator does.
+
 The same page is a tab in Flutter DevTools. Open DevTools for the running
 app, as your editor or the link `flutter run` prints does, and look for
 the `featherline_check` tab; DevTools asks once whether to enable it.

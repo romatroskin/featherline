@@ -7,9 +7,22 @@
 /** Something Quill could not do, with words for the person who asked. */
 export class QuillProblem extends Error {}
 
-/** The web socket address of the VM service at `address`. */
+/**
+ * The web socket address of the VM service at `address`, which is any of
+ * the addresses `flutter run` prints: the service's own, its web socket,
+ * or the link to Flutter DevTools, which carries the service's address
+ * inside it.
+ */
 export function serviceSocket(address) {
-  const given = new URL(address.trim());
+  let given = new URL(address.trim());
+  const inside = given.searchParams.get('uri');
+  if (inside) {
+    given = new URL(inside);
+  } else if (given.pathname.split('/').includes('devtools')) {
+    given.pathname = given.pathname.slice(0, given.pathname.indexOf('/devtools')) + '/';
+  }
+  given.search = '';
+  given.hash = '';
   if (given.protocol === 'ws:' || given.protocol === 'wss:') return given.toString();
   given.protocol = given.protocol === 'https:' ? 'wss:' : 'ws:';
   given.pathname = (given.pathname.endsWith('/') ? given.pathname : given.pathname + '/') + 'ws';

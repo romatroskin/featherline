@@ -38,6 +38,26 @@ void main() {
     expect(serviceSocket(' http://127.0.0.1:8181/\n'), 'ws://127.0.0.1:8181/ws');
   });
 
+  test('the DevTools link flutter run prints leads to the same app', () {
+    const String socket = 'ws://127.0.0.1:60704/EyhLNvzl-OI=/ws';
+    // As the app serves DevTools itself, with the socket inside.
+    expect(
+      serviceSocket('http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/?uri=ws://127.0.0.1:60704/EyhLNvzl-OI=/ws'),
+      socket,
+    );
+    // The same link, with the address inside written as a browser does.
+    expect(
+      serviceSocket(
+        'http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/home?uri=ws%3A%2F%2F127.0.0.1%3A60704%2FEyhLNvzl-OI%3D%2Fws&compiler=wasm',
+      ),
+      socket,
+    );
+    // DevTools on a port of its own, given the service's address.
+    expect(serviceSocket('http://127.0.0.1:9100?uri=http://127.0.0.1:60704/EyhLNvzl-OI=/'), socket);
+    // With nothing inside it, the path still says where the app is.
+    expect(serviceSocket('http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/'), socket);
+  });
+
   test('commands typed with + between them are split', () {
     expect(splitCommands(['tap', 'Save', '+', 'state', '+', 'set', 'count', '5']), [
       ['tap', 'Save'],
