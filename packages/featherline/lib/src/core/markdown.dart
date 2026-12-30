@@ -253,6 +253,11 @@ final RegExp _task = RegExp(r'^\[([ xX])\][ \t]+');
 final RegExp _tableRule = RegExp(r'^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$');
 final RegExp _blank = RegExp(r'^[ \t]*$');
 
+/// `[name]: address`, with an optional title after it, alone on a line.
+final RegExp _referenceLine = RegExp(
+  r'''^ {0,3}\[[^\]\n]+\]:[ \t]*<?[^\s>]+>?([ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$''',
+);
+
 // --- HTML ---------------------------------------------------------------------
 
 /// A tag: `<name attributes>`, `</name>` or `<name/>`.
@@ -386,6 +391,13 @@ class _Blocks {
     while (at < lines.length) {
       final String line = lines[at];
       if (_blank.hasMatch(line)) {
+        at++;
+        continue;
+      }
+      // A line that names an address for links elsewhere in the text
+      // (`[name]: https://...`) shows nothing itself. Bots also keep their
+      // own data in such lines.
+      if (_referenceLine.hasMatch(line)) {
         at++;
         continue;
       }
@@ -992,7 +1004,12 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
             out.add(const MdSpan.lineBreak());
           } else if (name == 'img') {
             final String? source = _attribute(attributes, 'src');
-            if (source != null && source.isNotEmpty) {
+            // A small picture with an empty description is an icon beside
+            // words that already say it (a tick before "Build succeeded");
+            // its address would only be noise.
+            final int? side = int.tryParse(_attribute(attributes, 'width') ?? _attribute(attributes, 'height') ?? '');
+            final bool icon = _attribute(attributes, 'alt') == '' && side != null && side <= 48;
+            if (source != null && source.isNotEmpty && !icon) {
               flush();
               out.add(MdSpan(_attribute(attributes, 'alt') ?? '', image: source));
             }

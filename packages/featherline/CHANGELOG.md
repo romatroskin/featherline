@@ -11,6 +11,11 @@
   dropped and its words kept, where before every tag was shown as
   written. Angle brackets that are not HTML (`List<T>`) and HTML inside
   code are left alone.
+* `Markdown` leaves out two things that are not for reading: a line that
+  names an address for links (`[name]: https://...`), where bots also
+  keep their own data, and a small picture with an empty description
+  beside words. Both were found on a bot's comment in Triage, which
+  showed a block of letters and a bare address.
 
 ## 0.5.4
 
