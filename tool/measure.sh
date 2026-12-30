@@ -38,6 +38,11 @@ limited() {
     echo
     echo "Stopped: this step failed or took more than $seconds seconds. The end of $log:"
     tail -n 12 "$log" | sed 's/^/    /'
+    if grep -q "Waited for\|Expected:" "$log"; then
+      echo
+      echo "What the test said:"
+      grep "Waited for\|Expected:\|Actual:\|Which:" "$log" | sed 's/^flutter: */    /' | head -n 6
+    fi
     if grep -q "connect to the VM Service" "$log"; then
       echo
       echo "The computer could not talk to the app on the device. With an iPhone"

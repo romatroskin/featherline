@@ -2,16 +2,33 @@
 // scroll the list to its end and back, open a repository and come back.
 import 'package:compare_featherline/samples.dart';
 import 'package:featherline/featherline.dart';
-import 'package:flutter/widgets.dart' show EditableText;
+import 'package:flutter/widgets.dart' show EditableText, Element, RichText;
 import 'package:flutter_test/flutter_test.dart';
 
 typedef Settle = Future<void> Function(WidgetTester tester);
 
+/// Waits, a settle at a time, until [finder] finds something. A phone's
+/// own storage and its first frames take as long as they take, so a fixed
+/// wait that is enough in a test is not always enough on a device. When it
+/// never comes, the failure says what the screen showed instead.
+Future<void> until(WidgetTester tester, Finder finder, Settle settle) async {
+  for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+    await settle(tester);
+  }
+  if (finder.evaluate().isEmpty) {
+    final Iterable<String> shown = find
+        .byType(RichText)
+        .evaluate()
+        .map((Element element) => (element.widget as RichText).text.toPlainText())
+        .where((String text) => text.trim().isNotEmpty);
+    fail('Waited for $finder and it never came. On the screen: ${shown.take(30).join(' | ')}');
+  }
+}
+
 Future<void> signIn(WidgetTester tester, Settle settle) async {
   await tester.enterText(find.byType(EditableText), sampleToken);
   await tester.tap(find.text('Sign in').last);
-  await settle(tester);
-  expect(find.text('featherline'), findsOneWidget);
+  await until(tester, find.text('featherline'), settle);
 }
 
 Future<void> journey(WidgetTester tester, Settle settle) async {
@@ -29,9 +46,9 @@ Future<void> journey(WidgetTester tester, Settle settle) async {
   // A repository, and back, three times.
   for (var i = 0; i < 3; i++) {
     await tester.tap(find.text('featherline'));
-    await settle(tester);
-    expect(find.text('A small, declarative layer on top of Flutter.'), findsOneWidget);
+    await until(tester, find.text('A small, declarative layer on top of Flutter.'), settle);
     await tester.tap(find.byType(BackButton));
     await settle(tester);
+    await until(tester, find.text('featherline').hitTestable(), settle);
   }
 }

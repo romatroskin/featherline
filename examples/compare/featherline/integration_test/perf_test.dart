@@ -18,8 +18,8 @@ void main() {
 
   testWidgets('scroll the list and open a repository', (WidgetTester tester) async {
     await tester.pumpWidget(benchApp());
-    await settle(tester);
     // An earlier run on this device may have left it signed in.
+    await until(tester, find.textContaining(RegExp(r'^(Token|featherline)$')), settle);
     if (find.text('Token').evaluate().isNotEmpty) {
       await signIn(tester, settle);
     }
