@@ -1,9 +1,14 @@
+import 'dart:math' as math;
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
 import '../core/contrast.dart';
 import '../core/highlight.dart';
 import '../core/markdown.dart';
+import 'components.dart' as kit show Pressable;
+import 'marks.dart';
+import 'motion.dart' as kit show Unfold;
 import 'strings.dart';
 import 'text_selection.dart';
 import 'tokens.dart';
@@ -179,6 +184,14 @@ class _MarkdownState extends State<Markdown> {
             padding: EdgeInsetsDirectional.only(start: tokens.size(Gap.md)),
             child: _column(context, tokens, blocks, base.copyWith(color: tokens.muted), tokens.size(Gap.sm)),
           ),
+        );
+      case MdDetails(:final List<MdSpan> summary, :final List<MdBlock> blocks, :final bool open):
+        return _Fold(
+          label: summary.map((MdSpan s) => s.text).join(),
+          summary: _text(tokens, summary, base.copyWith(fontWeight: FontWeight.w600)),
+          startOpen: open,
+          gap: tokens.size(Gap.sm),
+          child: _column(context, tokens, blocks, base, tokens.size(Gap.sm)),
         );
       case MdList(:final List<MdItem> items, :final bool ordered, :final int start):
         final double gap = tokens.size(Gap.sm);
@@ -392,4 +405,63 @@ class _TickPainter extends CustomPainter {
   @override
   bool shouldRepaint(_TickPainter old) =>
       old.checked != checked || old.fill != fill || old.outline != outline || old.mark != mark;
+}
+
+/// A part of the text that folds away under a line that is always shown.
+class _Fold extends StatefulWidget {
+  const _Fold({
+    required this.label,
+    required this.summary,
+    required this.startOpen,
+    required this.gap,
+    required this.child,
+  });
+
+  /// The summary's words, for a screen reader.
+  final String label;
+  final Widget summary;
+  final bool startOpen;
+  final double gap;
+  final Widget child;
+
+  @override
+  State<_Fold> createState() => _FoldState();
+}
+
+class _FoldState extends State<_Fold> {
+  late bool _open = widget.startOpen;
+
+  void _toggle() => setState(() => _open = !_open);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    mainAxisSize: MainAxisSize.min,
+    children: <Widget>[
+      Semantics(
+        button: true,
+        expanded: _open,
+        label: widget.label,
+        onTap: _toggle,
+        excludeSemantics: true,
+        child: kit.Pressable(
+          onTap: _toggle,
+          builder: (BuildContext context, _) => Row(
+            children: <Widget>[
+              // The arrow points along the line when shut, and down when open.
+              Transform.rotate(angle: _open ? 0 : -math.pi / 2, child: const Mark(MarkKind.down)),
+              SizedBox(width: widget.gap),
+              Expanded(child: widget.summary),
+            ],
+          ),
+        ),
+      ),
+      kit.Unfold(open: _open, <Widget>[
+        Padding(
+          padding: EdgeInsetsDirectional.only(start: 14 + widget.gap, top: widget.gap),
+          child: widget.child,
+        ),
+      ]),
+    ],
+  );
 }

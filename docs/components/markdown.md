@@ -32,6 +32,26 @@ and XML, and diffs, by their usual short names (`js`, `ts`, `sh`, `py`,
 language, or with no language named, is shown plain. A colour that could
 not be read on the block's background is not used.
 
+## HTML in the text
+
+People put HTML in Markdown, and bots write whole comments in it. The
+common kinds are read:
+
+| Written | Shown as |
+|---|---|
+| `<table>` with `<tr>`, `<th>`, `<td>` | a table |
+| `<details>` with `<summary>` | a part that folds away under its summary; `open` starts it unfolded |
+| `<ul>`, `<ol>`, `<li>`, `<blockquote>`, `<pre>`, `<h1>` to `<h6>`, `<hr>` | what Markdown would give |
+| `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<kbd>` | bold, italics, struck through, code |
+| `<a href>`, `<img src alt>`, `<br>` | a link, a picture's link, a line break |
+| `&amp;`, `&lt;`, `&nbsp;`, `&#39;` and their kind | what they stand for |
+
+Markdown inside these is still read. A tag with no look of its own
+(`<sub>`, `<span>`, `<div align="center">`) is dropped and its words
+kept; `<script>` and `<style>` are left out with what is in them. Sizes,
+colours and alignment are not followed. Angle brackets that are not HTML,
+as in `List<T>`, stay as written, and so does HTML inside code.
+
 The text can be selected and copied: a long press selects a word and
 shows handles and a menu with Copy and Select all where text is selected
 by touch, and a mouse drags to select. A selection reaches across
