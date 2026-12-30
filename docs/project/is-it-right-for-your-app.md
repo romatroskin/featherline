@@ -51,14 +51,13 @@ Cupertino components.
 * Every package's tests and the check run on each change.
 * Every component has been looked at on the iOS simulator, in light and
   dark. Android was run in earlier versions and for push notifications.
-* **Not on a real phone**, of either kind. **Not with VoiceOver or
+* **On a real phone only for the performance run** (an iPhone), not as a pass through the screens, and not on an Android phone. **Not with VoiceOver or
   TalkBack.** Not on the web or on desktop.
-* **Performance has not been measured.** There are reasons to expect it
-  to be good: a screen rebuilds only the parts that read a changed value,
-  and there is no Material layer underneath. But no startup time, frame
-  time, memory or app size has been taken for this project against the
-  usual stack, so nothing is claimed here. [How it is
-  measured](performance.md) is written down, and the script is in the
+* **Performance has been measured once, on one phone.** Against the same
+  feature built with the usual stack: the app was about a tenth smaller,
+  frames were as smooth, and which starts faster is not settled. Memory
+  and Android phones have not been measured. [The numbers and how they
+  were taken](performance.md) are written down, and the script is in the
   repository.
 
 ## A fit
