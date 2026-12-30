@@ -15,3 +15,7 @@ pubspec_overrides.yaml
 
 # The DevTools tab is plain files, kept in the repository and published.
 !/packages/featherline_check/extension/devtools/build/
+
+# What tool/measure.sh makes in the comparison, to build it for a device.
+/examples/compare/*/android/
+/examples/compare/*/ios/
