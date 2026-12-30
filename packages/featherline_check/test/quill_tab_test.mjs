@@ -7,6 +7,15 @@ import { Quill, QuillProblem, serviceSocket } from '../extension/devtools/build/
 
 assert.equal(serviceSocket('http://127.0.0.1:53211/AbCd=/'), 'ws://127.0.0.1:53211/AbCd=/ws');
 assert.equal(serviceSocket('http://127.0.0.1:53211/AbCd='), 'ws://127.0.0.1:53211/AbCd=/ws');
+// The DevTools link flutter run prints leads to the same app.
+for (const link of [
+  'http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/?uri=ws://127.0.0.1:60704/EyhLNvzl-OI=/ws',
+  'http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/home?uri=ws%3A%2F%2F127.0.0.1%3A60704%2FEyhLNvzl-OI%3D%2Fws&compiler=wasm',
+  'http://127.0.0.1:9100?uri=http://127.0.0.1:60704/EyhLNvzl-OI=/',
+  'http://127.0.0.1:60704/EyhLNvzl-OI=/devtools/',
+]) {
+  assert.equal(serviceSocket(link), 'ws://127.0.0.1:60704/EyhLNvzl-OI=/ws', link);
+}
 
 const quill = await Quill.connect(process.argv[2]);
 try {

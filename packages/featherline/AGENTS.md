@@ -47,7 +47,11 @@ Each answer ends with a line starting with `FEATHERLINE_QUILL`, holding
 JSON; `"ok": false` means it could not be done. Starting the tool is the
 slow part: give several commands at once with `+` between them, as in
 `quill enter "Search" "date" + state + calls`. `tap` and `enter` already
-give the screen back. The manual page is `docs/check/quill.md`.
+give the screen back. With a browser on that computer and no shell, ask
+for `quill tab --uri <any address flutter run printed>` to be started and
+open the address it prints: the page's `quill` has `see()`, `tap(name)`,
+`enter(name, text)` and `picture()`. The manual page is
+`docs/check/quill.md`.
 
 Look at the pictures of a screen you built or changed before you report
 it done. The check proves a screen fits and can be used; only a picture

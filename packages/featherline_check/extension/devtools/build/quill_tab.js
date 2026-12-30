@@ -63,6 +63,10 @@ async function connect(address) {
   try {
     quill?.close();
     quill = await Quill.connect(address);
+    // For whoever drives the page with a script and not a mouse: an agent
+    // in a browser can `await quill.see()`, `quill.tap('Save')`,
+    // `quill.enter('Search', 'melos')` from the page's console.
+    window.quill = quill;
     quill.onClose = () => {
       if (quill) disconnected('The app went away.');
     };
