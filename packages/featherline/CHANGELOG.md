@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.4
+
+Four fixes found by using the example apps on the iOS simulator.
+
+* A paged list's `header:` stays on screen while the list loads and when
+  it has failed, with the spinner or the failure below it, where the rows
+  will be. Before, the header appeared only once the rows had arrived.
+* `Spinner` stays round where its parent stretches it (a column, a list's
+  header): it sits in the middle of the space, where before it was drawn
+  as an oval across it.
+* Going to a tab (`cups.go()`) when the tabbed screen is not the app's
+  first screen no longer closes the tabs and everything else down to the
+  first screen: it closes only what is above the tabs. When the tabs are
+  not open, it opens them on that tab.
+* In a code block, a version inside a longer word (`v0.5.4`) is no longer
+  half-coloured as a number.
+
 ## 0.5.3
 
 Files: sending one from the disk and saving an answer to the disk.

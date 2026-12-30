@@ -397,7 +397,10 @@ List<CodePart> _parts(String code, _Language language) {
       continue;
     }
 
-    if (_isDigit(unit) && (i == 0 || !_inWord(code.codeUnitAt(i - 1)))) {
+    // A digit starts a number unless it is inside a longer token: after a
+    // letter (`a1`), or after a dot that follows one (`v0.5.4`, `file.2`).
+    final bool afterDottedWord = i >= 2 && code[i - 1] == '.' && _inWord(code.codeUnitAt(i - 2));
+    if (_isDigit(unit) && (i == 0 || !_inWord(code.codeUnitAt(i - 1))) && !afterDottedWord) {
       var end = i + 1;
       while (end < code.length && (_inWord(code.codeUnitAt(end)) || code[end] == '.')) {
         // A dot belongs to the number only before another digit: `1.5`,

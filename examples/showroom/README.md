@@ -10,8 +10,7 @@ dates, a table, toast and drawer, segments, Markdown text that can be
 selected and copied, different content in one scroll, and tabs.
 
 Everything here has been looked at on the iOS simulator, in light and in
-dark, except the two newest screens, One scroll and Tabs, which so far
-have only passed the check. That look found what no check had: labels that were missing, a
+dark; the two newest screens, One scroll and Tabs, in light only so far. That look found what no check had: labels that were missing, a
 highlight that was cramped, words off-centre in a pill. It is why the
 Showroom exists.
 

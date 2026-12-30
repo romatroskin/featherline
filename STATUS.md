@@ -100,7 +100,9 @@ move it between the sections below, with the evidence.
    startup, rebuilds, frame times, memory. Nothing has been measured.
 4. Checks that need a person and a device: VoiceOver on the open `Menu`,
    how a swipe and the animations feel, Android, a real phone.
-5. A look on a device at the Showroom's One scroll and Tabs screens.
+5. A look in dark at what 0.5.1 to 0.5.4 added (seen in light on the iOS
+   simulator: tones, code colours, One scroll, Tabs), and at Triage's
+   search that loads on.
 6. Smaller gaps: the text magnifier; going on with a download or an
    upload that stopped.
 
