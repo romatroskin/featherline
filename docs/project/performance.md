@@ -5,25 +5,32 @@ them, so that they can be checked and so that anyone can take their own.
 
 ## The numbers
 
-30 December 2026. An iPhone on iOS 27.3.1, connected by cable; Flutter
-3.50.4, profile mode. Ten starts and three journeys on each side, the two
-sides in turn. The app size is the Android arm64 release APK.
+30 December 2026. An iPhone with a 120 a second screen, on iOS 27.3.1,
+connected by cable; Flutter 3.50.4, profile mode. Ten starts and three
+journeys on each side, the two sides in turn. The app size is the Android
+arm64 release APK.
 
 | | Featherline | Riverpod, dio, go_router, Material |
 |---|---|---|
 | App size | 16.6 MB | 18.4 MB |
 | Start-up to first frame, median of 10 | 45 ms | 51 ms |
 | Start-up, the middle half of the runs | 37 to 55 ms | 44 to 58 ms |
-| Start-up, fastest to slowest | 33 to 91 ms | 39 to 96 ms |
-| Frames in a journey | 376 | 436 |
-| Building a frame, average | 1.9 ms | 2.2 ms |
-| Building a frame, 9 in 10 under | 5.9 ms | 6.4 ms |
-| Building a frame, worst of the three runs | 9.7 ms | 20.2 ms |
-| Building, a whole journey | 0.70 s | 0.96 s |
-| Drawing a frame, average | 1.0 ms | 1.0 ms |
-| Drawing a frame, worst of the three runs | 4.9 ms | 46.7 ms |
-| Frames late at 60 a second, three runs | 0 | 5 |
-| Frames too slow to build for 120 a second, three runs | 14 | 28 |
+| Frames in a journey | 2,116 | 2,286 |
+| Building a frame, average | 0.74 ms | 1.03 ms |
+| Building a frame, 99 in 100 under | 2.2 ms | 2.5 ms |
+| Building a frame, worst of the three runs | 4.1 ms | 21.8 ms |
+| Drawing a frame, average | 0.78 ms | 0.70 ms |
+| Drawing a frame, worst of the three runs | 5.3 ms | 31.4 ms |
+| Frames over 8.3 ms, the time a frame has at 120 a second, three runs | 0 | 7 |
+| Frames over 16.7 ms, the time at 60 a second, three runs | 0 | 4 |
+
+By step, the building in one journey:
+
+| | Featherline | Riverpod, dio, go_router, Material |
+|---|---|---|
+| Ten flings down the list, 900 frames each side | 0.80 s | 1.10 s |
+| Opening a repository, three times | 0.07 s | 0.16 s |
+| Going back, three times | 0.09 s | 0.16 s |
 
 What can be said from them:
 
@@ -31,21 +38,27 @@ What can be said from them:
   run.
 * **Start-up: no difference that can be told.** Featherline's median was
   5 ms lower and it was the faster of the two in six rounds of ten; the
-  runs on each side spread over more than that. An earlier set, five
-  starts of one side and then five of the other, pointed the other way,
-  which is what taking them in turn was for.
-* **Frames: both are smooth, and Featherline does less work.** The three
-  journeys on each side agree with each other closely: a frame took about
-  a seventh less to build, there were fewer frames, and a journey cost
-  about a quarter less building in all. Featherline was never late for 60
-  frames a second. The other side had one frame in every journey that
-  took about 45 ms to draw, and one built late once.
-* On a phone that draws 120 times a second a frame has 8.3 ms, and about
-  five frames in a journey of 376 took longer than that to build. That is
-  the next thing to look at.
+  runs on each side spread over more than that.
+* **Frames: Featherline was never late, and does less work.** In 6,347
+  frames over three journeys, none took longer than 8.3 ms to build or to
+  draw; the slowest took 5.3 ms. A frame took about a quarter less to
+  build than on the other side, and the three runs on each side agree to
+  within two parts in a hundred.
+* **The other side hitched once a journey**, the first time a repository
+  was opened: a frame of 12 to 22 ms to build and then one of about 30 ms
+  to draw, in every run. Apart from that it was smooth too.
+* Drawing costs the same on both sides; the difference is in building.
 
-What is still to do: an Android phone, memory, and an older phone, where
-the same work takes longer and differences show more.
+Two earlier sets of numbers stood on this page for a few hours and were
+replaced. The first took one side's starts and then the other's, and
+pointed to a slower start-up that was only the order. The second measured
+frames while the test drew only the frames it pumped itself, a tenth of a
+second apart in a fling, each building half a screen at once: fair
+between the two sides, but not the frames a person gets, and it showed a
+few frames over 8.3 ms that were the test's own doing.
+
+What is still to do: an Android phone, an older phone, where the same
+work takes longer and differences show more, and memory.
 
 ## What is compared
 
@@ -64,7 +77,7 @@ hundred repositories, so the numbers do not depend on a connection.
 |---|---|
 | App size | The release APK for Android arm64, of the app as it ships (`lib/main.dart`). Optionally the unsigned iOS app. |
 | Start-up | `flutter run --profile --trace-startup`: the time from the engine starting to the first frame, five times, the median. |
-| Frame times | A journey on the device in profile mode: sign in, fling the list down through ten pages and back, open a repository and come back three times. The test records how long each frame took to build and to draw, summarized with Flutter's own `FrameTimingSummarizer`. |
+| Frame times | A journey on the device in profile mode: sign in, fling the list down through ten pages and back, open a repository and come back three times. The phone draws every frame it would draw for a person (`benchmarkLive`); the test records how long each took to build and to draw, and which step it belonged to, summarized with Flutter's own `FrameTimingSummarizer`. |
 
 The journey is the same code on both sides apart from how each finds its
 own controls, and it runs without a device in each side's tests, so it

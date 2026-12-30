@@ -56,7 +56,7 @@ Cupertino components.
 * **Performance has been measured on one phone.** Against the same
   feature built with the usual stack: the app was about a tenth smaller,
   it started as fast, and its frames took about a quarter less work to
-  build, with none late. Memory and Android phones have not been measured. [The numbers and how they
+  build, with none over the 8.3 ms a 120 a second screen allows. Memory and Android phones have not been measured. [The numbers and how they
   were taken](performance.md) are written down, and the script is in the
   repository.
 
