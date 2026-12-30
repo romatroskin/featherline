@@ -2,8 +2,9 @@
 
 What this version does not do. Read it before relying on Featherline for an app.
 
-* `Markdown` does not read HTML tags, footnotes and `@name` or `#123`
-  references.
+* `Markdown` reads the common HTML but does not follow sizes, colours or
+  alignment, show `<sub>` and `<sup>` lowered and raised, or read
+  footnotes and `@name` or `#123` references.
 * `Input` has no magnifier while dragging a handle or the caret.
 * No background work. Push notifications are delivered on iOS, Android and
   macOS; not yet on the web or Windows, and a push is not handled while

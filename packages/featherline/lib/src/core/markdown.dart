@@ -7,7 +7,10 @@
 /// headings, paragraphs, bold, italic, strike-through, inline code, links,
 /// images, bare web addresses, bulleted, numbered and task lists (nested),
 /// quotes, fenced and indented code, rules and tables. HTML comments are
-/// left out; other HTML is shown as written.
+/// left out. The HTML people put in Markdown is read too: tables, a part
+/// that folds away, lists, line breaks, links, pictures and the tags for
+/// bold, italics and code; a tag with no look of its own (`<sub>`,
+/// `<span>`, `<div>`) is dropped and its words kept.
 library;
 
 /// A run of text with one look.
@@ -157,6 +160,22 @@ class MdRule extends MdBlock {
   const MdRule();
 }
 
+/// A part that folds away under a line of [summary], as HTML's
+/// `<details>` does.
+class MdDetails extends MdBlock {
+  /// [blocks] folded away under [summary].
+  const MdDetails(this.summary, this.blocks, {this.open = false});
+
+  /// The line that is always shown.
+  final List<MdSpan> summary;
+
+  /// What it folds away.
+  final List<MdBlock> blocks;
+
+  /// Whether it starts unfolded.
+  final bool open;
+}
+
 /// A table.
 class MdTable extends MdBlock {
   /// A table with a [header] row and [rows] under it.
@@ -196,6 +215,11 @@ String plainText(String markdown) {
             ..write(' ');
         case MdQuote(:final List<MdBlock> blocks):
           walk(blocks);
+        case MdDetails(:final List<MdSpan> summary, :final List<MdBlock> blocks):
+          out
+            ..write(summary.map((MdSpan s) => s.text).join())
+            ..write(' ');
+          walk(blocks);
         case MdList(:final List<MdItem> items):
           for (final MdItem item in items) {
             walk(item.blocks);
@@ -229,6 +253,127 @@ final RegExp _task = RegExp(r'^\[([ xX])\][ \t]+');
 final RegExp _tableRule = RegExp(r'^ {0,3}\|?[ \t]*:?-+:?[ \t]*(\|[ \t]*:?-+:?[ \t]*)*\|?[ \t]*$');
 final RegExp _blank = RegExp(r'^[ \t]*$');
 
+// --- HTML ---------------------------------------------------------------------
+
+/// A tag: `<name attributes>`, `</name>` or `<name/>`.
+final RegExp _tag = RegExp(r'^<(/?)([A-Za-z][A-Za-z0-9-]*)((?:\s[^<>]*)?)\s*(/?)>');
+final RegExp _anyTag = RegExp(r'</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?\s*/?>');
+
+/// A line that opens a block written in HTML.
+final RegExp _htmlBlock = RegExp(
+  r'^ {0,3}<(table|details|pre|ul|ol|blockquote|h[1-6]|hr)(?:\s[^<>]*)?/?>',
+  caseSensitive: false,
+);
+
+final RegExp _blockOpens = RegExp(
+  r'(?<=\S)\s*<(?:table|details|pre|ul|ol|blockquote|h[1-6]|hr)(?:\s[^<>]*)?/?>',
+  caseSensitive: false,
+);
+final RegExp _blockCloses = RegExp(
+  r'</(?:table|details|pre|ul|ol|blockquote|h[1-6])\s*>(?=\s*\S)',
+  caseSensitive: false,
+);
+
+/// A line that holds nothing but the tags of wrappers with no look.
+final RegExp _wrapperLine = RegExp(
+  r'^\s*(?:</?(?:p|div|center|section|article|header|footer|main|nav|figure|picture|html|body)(?:\s[^<>]*)?>\s*)+$',
+  caseSensitive: false,
+);
+final RegExp _row = RegExp(r'<tr(?:\s[^<>]*)?>(.*?)(?=</tr\s*>|<tr[\s>]|$)', caseSensitive: false, dotAll: true);
+final RegExp _cell = RegExp(
+  r'<(t[hd])(?:\s[^<>]*)?>(.*?)(?=</t[hd]\s*>|<t[hd][\s>]|$)',
+  caseSensitive: false,
+  dotAll: true,
+);
+final RegExp _summary = RegExp(r'<summary(?:\s[^<>]*)?>(.*?)</summary\s*>', caseSensitive: false, dotAll: true);
+final RegExp _preCode = RegExp(r'^\s*<code((?:\s[^<>]*)?)>(.*?)</code\s*>\s*$', caseSensitive: false, dotAll: true);
+final RegExp _li = RegExp(r'<li(?:\s[^<>]*)?>', caseSensitive: false);
+final RegExp _entity = RegExp(r'&(#[0-9]{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,10});');
+
+/// The tags HTML has. Only these are read as tags: `List<T>` and `<int>`
+/// in a sentence about code are left as written. A name with a dash in it
+/// is an element of somebody's own (`<relative-time>`), and counts.
+const Set<String> _htmlNames = <String>{
+  'a', 'abbr', 'article', 'audio', 'b', 'bdi', 'bdo', 'big', 'blockquote', 'body', 'br', 'button', 'caption', //
+  'center', 'cite', 'code', 'col', 'colgroup', 'dd', 'del', 'details', 'dfn', 'div', 'dl', 'dt', 'em', 'figcaption',
+  'figure', 'font', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hr', 'html', 'i',
+  'iframe', 'img', 'input', 'ins', 'kbd', 'label', 'li', 'link', 'main', 'mark', 'meta', 'nav', 'nobr', 'ol', 'p',
+  'picture', 'pre', 'q', 's', 'samp', 'script', 'section', 'small', 'source', 'span', 'strike', 'strong', 'style',
+  'sub', 'summary', 'sup', 'svg', 'table', 'tbody', 'td', 'template', 'tfoot', 'th', 'thead', 'time', 'title', 'tr',
+  'tt', 'u', 'ul', 'var', 'video', 'wbr',
+};
+
+/// Tags that stand alone, with nothing to close.
+const Set<String> _voidNames = <String>{'br', 'hr', 'img', 'wbr', 'input', 'source', 'col', 'meta', 'link'};
+
+/// Tags whose contents are not for reading.
+const Set<String> _unseenNames = <String>{
+  'script',
+  'style',
+  'svg',
+  'iframe',
+  'video',
+  'audio',
+  'head',
+  'title',
+  'template',
+};
+
+const Map<String, String> _entityNames = <String, String>{
+  'amp': '&', 'lt': '<', 'gt': '>', 'quot': '"', 'apos': "'", 'nbsp': '\u00A0', 'copy': '©', 'reg': '®', //
+  'trade': '™', 'hellip': '…', 'mdash': '—', 'ndash': '–', 'larr': '←', 'rarr': '→', 'uarr': '↑', 'darr': '↓',
+  'middot': '·', 'bull': '•', 'times': '×', 'laquo': '«', 'raquo': '»', 'deg': '°', 'lsquo': '‘', 'rsquo': '’',
+  'ldquo': '“', 'rdquo': '”', 'check': '✓', 'euro': '€', 'pound': '£', 'yen': '¥', 'sect': '§', 'para': '¶',
+};
+
+bool _isHtml(String name) => _htmlNames.contains(name) || name.contains('-');
+
+/// What `&name;` or `&#number;` stands for, or null when it is no entity.
+String? _entityOf(String body) {
+  if (body.startsWith('#')) {
+    final bool hex = body[1] == 'x' || body[1] == 'X';
+    final int? point = int.tryParse(body.substring(hex ? 2 : 1), radix: hex ? 16 : 10);
+    return point == null || point == 0 || point > 0x10FFFF || (point >= 0xD800 && point <= 0xDFFF)
+        ? null
+        : String.fromCharCode(point);
+  }
+  return _entityNames[body];
+}
+
+/// [text] with its entities turned into what they stand for.
+String _entities(String text) => text.replaceAllMapped(_entity, (Match m) => _entityOf(m[1]!) ?? m[0]!);
+
+/// [text] as HTML reads it: line ends and runs of spaces are one space.
+String _oneLine(String text) => text.replaceAll(RegExp(r'\s+'), ' ').trim();
+
+/// The value of the attribute [name] among [attributes], or null.
+String? _attribute(String attributes, String name) {
+  final RegExpMatch? found = RegExp(
+    '(?:^|\\s)$name\\s*=\\s*(?:"([^"]*)"|\'([^\']*)\'|([^\\s"\'=<>`]+))',
+    caseSensitive: false,
+  ).firstMatch(attributes);
+  final String? value = found == null ? null : found[1] ?? found[2] ?? found[3];
+  return value == null ? null : _entities(value);
+}
+
+/// Where the tag that closes [name] is, searching from [from] and stepping
+/// over the same tag opened again inside, or null.
+({int start, int end})? _closingTag(String text, int from, String name) {
+  final RegExp either = RegExp('<(/?)$name(?:\\s[^<>]*)?>', caseSensitive: false);
+  int depth = 0;
+  for (final RegExpMatch found in either.allMatches(text, from)) {
+    if (found[1] == '/') {
+      if (depth == 0) {
+        return (start: found.start, end: found.end);
+      }
+      depth--;
+    } else if (!found[0]!.endsWith('/>')) {
+      depth++;
+    }
+  }
+  return null;
+}
+
 class _Blocks {
   _Blocks(this.lines, this.lineBreaks);
 
@@ -244,9 +389,27 @@ class _Blocks {
         at++;
         continue;
       }
+      // A line that is only the tags of a wrapper with no look of its own
+      // (`<div align="center">`, `</p>`) is a gap between blocks.
+      if (_wrapperLine.hasMatch(line)) {
+        at++;
+        continue;
+      }
       final MdBlock? block =
-          _fenced(line) ?? _headingAt(line) ?? _ruleAt(line) ?? _quoteAt() ?? _listAt() ?? _tableAt() ?? _indented();
-      out.add(block ?? _paragraph());
+          _fenced(line) ??
+          _htmlAt(line) ??
+          _headingAt(line) ??
+          _ruleAt(line) ??
+          _quoteAt() ??
+          _listAt() ??
+          _tableAt() ??
+          _indented();
+      final MdBlock found = block ?? _paragraph();
+      // Nothing to read: a paragraph that was only tags.
+      if (found is MdParagraph && found.spans.every((MdSpan s) => s.image == null && s.text.trim().isEmpty)) {
+        continue;
+      }
+      out.add(found);
     }
     return out;
   }
@@ -272,6 +435,160 @@ class _Blocks {
       at++;
     }
     return MdCode(body.join('\n'), language: language.isEmpty ? null : language);
+  }
+
+  /// A block written in HTML: a table, a part that folds away, a list, a
+  /// quote, code, a heading or a rule.
+  MdBlock? _htmlAt(String line) {
+    final RegExpMatch? open = _htmlBlock.firstMatch(line);
+    if (open == null) {
+      return null;
+    }
+    final String name = open[1]!.toLowerCase();
+    if (name == 'hr') {
+      _keepRest(line.substring(open.end));
+      return const MdRule();
+    }
+    // Everything up to the tag that closes this one, over as many lines as
+    // it takes.
+    final String rest = lines.sublist(at).join('\n');
+    final int from = rest.indexOf(open[0]!) + open[0]!.length;
+    final ({int start, int end})? close = _closingTag(rest, from, name);
+    if (close == null) {
+      return null;
+    }
+    final String inner = rest.substring(from, close.start);
+    final MdBlock? block = switch (name) {
+      'table' => _htmlTable(inner),
+      'details' => _htmlDetails(inner, open[0]!),
+      'pre' => _htmlPre(inner),
+      'ul' || 'ol' => _htmlList(inner, ordered: name == 'ol'),
+      'blockquote' => MdQuote(_inside(inner)),
+      _ => MdHeading(int.parse(name.substring(1)), _inline(_oneLine(inner), false)),
+    };
+    if (block == null) {
+      return null;
+    }
+    // Go on after the closing tag; what follows it on its line is kept.
+    final int linesUsed = '\n'.allMatches(rest.substring(0, close.end)).length;
+    final int lineEnd = rest.indexOf('\n', close.end);
+    at += linesUsed;
+    _keepRest(rest.substring(close.end, lineEnd == -1 ? rest.length : lineEnd));
+    return block;
+  }
+
+  /// Leaves [rest], the end of the line at [at], to be read next, or moves
+  /// on when nothing is left of it.
+  void _keepRest(String rest) {
+    if (_blank.hasMatch(rest)) {
+      at++;
+    } else {
+      lines[at] = rest;
+    }
+  }
+
+  /// The blocks of [text] that was inside a tag, read as markdown.
+  List<MdBlock> _inside(String text) {
+    // A block that starts in the middle of a line (`<li>a<ul>`) gets a
+    // line of its own, as the reader expects of a block. Not inside a code
+    // fence, where a line is as written.
+    final List<String> inner = <String>[];
+    var fenced = false;
+    for (final String line in text.split('\n')) {
+      if (_fence.hasMatch(line)) {
+        fenced = !fenced;
+      }
+      inner.addAll(
+        fenced
+            ? <String>[line]
+            : line
+                  .replaceAllMapped(_blockOpens, (Match m) => '\n${m[0]}')
+                  .replaceAllMapped(_blockCloses, (Match m) => '${m[0]}\n')
+                  .split('\n'),
+      );
+    }
+    // HTML is often indented to show its nesting; that is not code.
+    final int indent = inner
+        .where((String l) => !_blank.hasMatch(l))
+        .map(_indentOf)
+        .fold<int>(1 << 20, (int least, int n) => n < least ? n : least);
+    return _Blocks(<String>[
+      for (final String l in inner) _blank.hasMatch(l) ? '' : _dropIndent(l, indent),
+    ], lineBreaks).parse();
+  }
+
+  MdBlock? _htmlTable(String inner) {
+    final List<List<List<MdSpan>>> rows = <List<List<MdSpan>>>[];
+    var headed = false;
+    for (final RegExpMatch row in _row.allMatches(inner)) {
+      final List<List<MdSpan>> cells = <List<MdSpan>>[];
+      for (final RegExpMatch cell in _cell.allMatches(row[1]!)) {
+        if (rows.isEmpty && cell[1]!.toLowerCase() == 'th') {
+          headed = true;
+        }
+        cells.add(_inline(_oneLine(cell[2]!), false));
+      }
+      if (cells.isNotEmpty) {
+        rows.add(cells);
+      }
+    }
+    if (rows.isEmpty) {
+      return null;
+    }
+    // Every row as wide as the widest, so the table has no holes.
+    final int width = rows.map((List<List<MdSpan>> r) => r.length).reduce((int a, int b) => a > b ? a : b);
+    for (final List<List<MdSpan>> row in rows) {
+      while (row.length < width) {
+        row.add(const <MdSpan>[]);
+      }
+    }
+    // A table needs a first row to stand above the others; one with no
+    // heading cells gives its first row.
+    return MdTable(rows.first, headed || rows.length > 1 ? rows.sublist(1) : const <List<List<MdSpan>>>[]);
+  }
+
+  MdBlock _htmlDetails(String inner, String tag) {
+    final RegExpMatch? summary = _summary.firstMatch(inner);
+    final String body = summary == null ? inner : inner.replaceRange(summary.start, summary.end, '');
+    return MdDetails(
+      summary == null ? const <MdSpan>[MdSpan('Details')] : _inline(_oneLine(summary[1]!), false),
+      _inside(body),
+      open: RegExp(r'\sopen\b', caseSensitive: false).hasMatch(tag),
+    );
+  }
+
+  MdBlock _htmlPre(String inner) {
+    final RegExpMatch? code = _preCode.firstMatch(inner);
+    String text = code == null ? inner : code[2]!;
+    final String? language = code == null ? null : _attribute(code[1]!, 'class')?.replaceFirst('language-', '');
+    text = _entities(text.replaceAll(_anyTag, ''));
+    if (text.startsWith('\n')) {
+      text = text.substring(1);
+    }
+    return MdCode(text.trimRight(), language: language == null || language.isEmpty ? null : language);
+  }
+
+  MdBlock? _htmlList(String inner, {required bool ordered}) {
+    final List<MdItem> items = <MdItem>[];
+    int from = 0;
+    while (true) {
+      final RegExpMatch? item = _li.firstMatch(inner.substring(from));
+      if (item == null) {
+        break;
+      }
+      final int start = from + item.end;
+      // To the tag that closes it, or to the next item, or to the end.
+      final ({int start, int end})? close = _closingTag(inner, start, 'li');
+      final int next = inner.indexOf(RegExp('<li\\b', caseSensitive: false), start);
+      final int end =
+          close != null &&
+              (next == -1 || close.start < next || _closingTag(inner, next, 'li') != null && close.start > next)
+          ? close.start
+          : (next == -1 ? inner.length : next);
+      items.add(MdItem(_inside(inner.substring(start, end))));
+      from = close != null && end == close.start ? close.end : end;
+    }
+    return items.isEmpty ? null : MdList(items, ordered: ordered);
   }
 
   MdBlock? _headingAt(String line) {
@@ -474,12 +791,23 @@ class _Blocks {
       body.add(line);
       at++;
     }
-    return MdParagraph(_inline(body.map((String l) => l.trimLeft()).join('\n').trimRight(), lineBreaks));
+    final List<MdSpan> spans = _inline(body.map((String l) => l.trimLeft()).join('\n').trimRight(), lineBreaks);
+    // A tag that was left out can leave a line break at either end.
+    while (spans.isNotEmpty && spans.first.lineBreak) {
+      spans.removeAt(0);
+    }
+    while (spans.isNotEmpty && spans.last.lineBreak) {
+      spans.removeLast();
+    }
+    return MdParagraph(spans);
   }
 
   /// Whether this line ends the paragraph before it.
   bool _startsBlock(String line) {
     if (_heading.hasMatch(line) || _fence.hasMatch(line) || _rule.hasMatch(line) || _quote.hasMatch(line)) {
+      return true;
+    }
+    if (_htmlBlock.hasMatch(line) || _wrapperLine.hasMatch(line)) {
       return true;
     }
     final marker = _marker(line);
@@ -630,9 +958,77 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
       }
     }
 
-    // A web or mail address in angle brackets.
+    // What `&amp;` and its kind stand for.
+    if (c == '&') {
+      final RegExpMatch? entity = _entity.matchAsPrefix(text, i) as RegExpMatch?;
+      final String? stands = entity == null ? null : _entityOf(entity[1]!);
+      if (stands != null) {
+        plain.write(stands);
+        i = entity!.end;
+        continue;
+      }
+    }
+
+    // A web or mail address in angle brackets, or a tag.
     if (c == '<') {
       final String rest = text.substring(i);
+      final RegExpMatch? tag = _tag.firstMatch(rest);
+      final String name = tag == null ? '' : tag[2]!.toLowerCase();
+      if (tag != null && _isHtml(name)) {
+        final int after = i + tag.end;
+        final String attributes = tag[3] ?? '';
+        if (tag[1] == '/') {
+          // A closing tag with nothing open: left out.
+          i = after;
+          continue;
+        }
+        if (_voidNames.contains(name) || tag[4] == '/' || attributes.trimRight().endsWith('/')) {
+          if (name == 'br') {
+            final String kept = plain.toString().trimRight();
+            plain
+              ..clear()
+              ..write(kept);
+            flush();
+            out.add(const MdSpan.lineBreak());
+          } else if (name == 'img') {
+            final String? source = _attribute(attributes, 'src');
+            if (source != null && source.isNotEmpty) {
+              flush();
+              out.add(MdSpan(_attribute(attributes, 'alt') ?? '', image: source));
+            }
+          }
+          i = after;
+          continue;
+        }
+        final ({int start, int end})? close = _closingTag(text, after, name);
+        if (close == null) {
+          // Never closed: the tag is left out and its words stay.
+          i = after;
+          continue;
+        }
+        final String inner = text.substring(after, close.start);
+        flush();
+        if (_unseenNames.contains(name)) {
+          // Not for reading.
+        } else if (name == 'code' || name == 'kbd' || name == 'tt' || name == 'samp') {
+          out.add(MdSpan(_entities(inner.replaceAll(_anyTag, '')).replaceAll('\n', ' '), code: true));
+        } else {
+          final String? href = name == 'a' ? _attribute(attributes, 'href') : null;
+          for (final MdSpan span in _inline(inner, lineBreaks)) {
+            out.add(switch (name) {
+              'b' || 'strong' => span._with(bold: true),
+              'i' || 'em' => span._with(italic: true),
+              's' || 'del' || 'strike' => span._with(strike: true),
+              'a' when href != null && href.isNotEmpty && span.link == null && span.image == null => span._with(
+                link: href,
+              ),
+              _ => span,
+            });
+          }
+        }
+        i = close.end;
+        continue;
+      }
       final RegExpMatch? web = _angleLink.firstMatch(rest);
       if (web != null) {
         flush();

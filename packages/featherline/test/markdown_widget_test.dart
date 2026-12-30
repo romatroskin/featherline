@@ -46,6 +46,7 @@ Future<void> show(WidgetTester tester, Widget child, {double width = 390}) async
 
 void main() {
   group('highlighting', highlighting);
+  group('html', html);
 
   testWidgets('shows every kind of block without marks left over', (WidgetTester tester) async {
     await show(tester, const Markdown(sample));
@@ -175,5 +176,53 @@ void highlighting() {
     await show(tester, const Markdown('```\nfinal a = 1;\n```\n\n```klingon\nfinal b = 2;\n```'));
     expect(codeColours(tester, 'final a').values.whereType<fl.Color>().toSet(), hasLength(1));
     expect(codeColours(tester, 'final b').values.whereType<fl.Color>().toSet(), hasLength(1));
+  });
+}
+
+void html() {
+  testWidgets('a part that folds away opens on a tap and shuts on another', (WidgetTester tester) async {
+    await show(
+      tester,
+      const Markdown('<details>\n<summary>Stack trace</summary>\n\nLine **42** threw.\n\n</details>\n\nAfter it'),
+    );
+    expect(find.textContaining('Stack trace', findRichText: true), findsOneWidget);
+    expect(find.textContaining('After it', findRichText: true), findsOneWidget);
+    // Shut: what is inside takes no room.
+    final double shut = tester.getTopLeft(find.textContaining('After it', findRichText: true)).dy;
+
+    await tester.tap(find.textContaining('Stack trace', findRichText: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.textContaining('Line 42 threw.', findRichText: true).hitTestable(), findsOneWidget);
+    expect(tester.getTopLeft(find.textContaining('After it', findRichText: true)).dy, greaterThan(shut));
+    await expectLater(tester, meetsGuideline(textContrastGuideline));
+    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+
+    await tester.tap(find.textContaining('Stack trace', findRichText: true));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.getTopLeft(find.textContaining('After it', findRichText: true)).dy, shut);
+  });
+
+  testWidgets('one written open starts open, and says so to a screen reader', (WidgetTester tester) async {
+    await show(tester, const Markdown('<details open><summary>Notes</summary>Already here</details>'));
+    expect(find.textContaining('Already here', findRichText: true).hitTestable(), findsOneWidget);
+    expect(tester.getSemantics(find.bySemanticsLabel('Notes')).flagsCollection.isExpanded.toBoolOrNull(), isTrue);
+  });
+
+  testWidgets('a table written in HTML is a table, with its links', (WidgetTester tester) async {
+    final List<String> opened = <String>[];
+    await show(
+      tester,
+      Markdown(
+        '<table><tr><th>Name</th><th>Status</th></tr>'
+        '<tr><td><a href="https://x.dev/site">site</a></td><td>Build<br><sub>succeeded</sub></td></tr></table>',
+        onLink: opened.add,
+      ),
+    );
+    expect(find.byType(fl.Table), findsOneWidget);
+    expect(find.textContaining('<', findRichText: true), findsNothing);
+    await tester.tapOnText(find.textRange.ofSubstring('site'));
+    expect(opened, ['https://x.dev/site']);
   });
 }

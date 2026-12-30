@@ -444,6 +444,14 @@ charge 195 °C · turn 1:10 · first crack 7:55 · drop 9:40
 {"bean": "Kestrel", "charge": 195, "washed": true}
 ```
 
+<details>
+<summary>The curve, written out</summary>
+
+Dry end at **4:30**, first crack at 7:55.<br>
+Dropped at 9:40 with H<sub>2</sub>O at 11&nbsp;%.
+
+</details>
+
 | Cup | Score |
 |---|--:|
 | Aroma | 8.5 |
