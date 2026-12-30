@@ -65,6 +65,7 @@ async function connect(address) {
     quill = await Quill.connect(address);
     // For whoever drives the page with a script and not a mouse: an agent
     // in a browser can `await quill.see()`, `quill.tap('Save')`,
+    // `quill.scrollTo('Markdown')`, `quill.look('dark')`, `quill.picture()`,
     // `quill.enter('Search', 'melos')` from the page's console.
     window.quill = quill;
     quill.onClose = () => {

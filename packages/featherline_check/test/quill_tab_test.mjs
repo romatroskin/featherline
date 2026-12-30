@@ -19,6 +19,8 @@ for (const link of [
 
 const quill = await Quill.connect(process.argv[2]);
 try {
+  // A look that is none of the three is said so before the app is asked.
+  await assert.rejects(quill.look('pink'), (problem) => problem instanceof QuillProblem && /dark, light or system/.test(problem.message));
   let { state } = await quill.state();
   // The Dart tests before this one may have changed the period.
   assert.ok(['week', 'month'].includes(state.period.value));

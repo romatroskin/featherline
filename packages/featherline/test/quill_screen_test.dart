@@ -166,4 +166,43 @@ void main() {
     // Flutter wants the description of the screen given up before a test ends.
     quillRest();
   });
+
+  testWidgets('scroll moves the page the way the user wants to look', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      App(
+        home: screen('/', () => Page(title: 'Long', [for (int i = 1; i <= 40; i++) Tile('Row $i', onTap: () {})])),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    quillLook();
+    await tester.pump(const Duration(milliseconds: 100));
+    bool shows(String label) => quillSeen().any((Map<String, Object?> e) => e['label'] == label);
+    expect(shows('Row 1'), isTrue);
+    expect(shows('Row 40'), isFalse);
+
+    // Down until the end: the last row comes, the first goes.
+    for (int i = 0; i < 20 && !shows('Row 40'); i++) {
+      expect(jsonDecode(quillScroll('down')), containsPair('ok', true));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(shows('Row 40'), isTrue);
+    expect(shows('Row 1'), isFalse);
+
+    // And back.
+    for (int i = 0; i < 20 && !shows('Row 1'); i++) {
+      quillScroll('up');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(shows('Row 1'), isTrue);
+
+    // A way nothing scrolls, and a word that is no direction, are problems.
+    expect(jsonDecode(quillScroll('left')), containsPair('ok', false));
+    expect(jsonDecode(quillScroll('sideways')), containsPair('ok', false));
+    quillRest();
+  });
 }

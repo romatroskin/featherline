@@ -474,6 +474,68 @@ class Quill {
     return first is Map<String, Object?> && first['again'] == true ? _act(ask) : first;
   }
 
+  /// Scrolls the screen: `down` shows what is further down.
+  Future<Object?> scroll(String direction) async {
+    try {
+      return await _act('quillScroll(${_literal(direction)})');
+    } on QuillProblem {
+      throw const QuillProblem('The app cannot scroll for Quill. It needs featherline 0.5.6 or later.');
+    }
+  }
+
+  /// Scrolls down, then up, until something named [label] is on screen.
+  Future<Object?> scrollTo(String label) async {
+    bool onScreen(Object? screen) =>
+        screen is List<Object?> &&
+        screen.any((Object? one) => one is Map<String, Object?> && '${one['label']}'.contains(label));
+    for (final String direction in <String>['down', 'up']) {
+      String before = '';
+      for (var tries = 0; tries < 40; tries++) {
+        final Object? screen = await see();
+        if (onScreen(screen)) {
+          return <String, Object?>{'ok': true, 'label': label};
+        }
+        // Nothing moved since the last try: this is the end of the page.
+        final String now = jsonEncode(screen);
+        if (now == before) {
+          break;
+        }
+        before = now;
+        final Object? done = await scroll(direction);
+        if (done is Map<String, Object?> && done['ok'] != true) {
+          break;
+        }
+      }
+    }
+    return <String, Object?>{'ok': false, 'problem': 'Scrolled to both ends and found nothing named "$label".'};
+  }
+
+  /// Shows the app as on a phone set to [look]: `dark`, `light`, or
+  /// `system` for what the device itself says. Only this run of the app
+  /// changes, not the device.
+  Future<Object?> look(String look) async {
+    final String? value = switch (look) {
+      'dark' => 'Brightness.dark',
+      'light' => 'Brightness.light',
+      'system' => '',
+      _ => null,
+    };
+    if (value == null) {
+      throw QuillProblem('The look is dark, light or system, not "$look".');
+    }
+    try {
+      await _service.callServiceExtension(
+        'ext.flutter.brightnessOverride',
+        isolateId: _isolate,
+        args: <String, Object?>{'value': value},
+      );
+    } on RPCError catch (error) {
+      throw QuillProblem('The app could not change its look: ${error.details ?? error.message}');
+    }
+    await _settle();
+    return <String, Object?>{'look': look};
+  }
+
   Future<Object?> _act(String expression) async {
     // The screen has to be described before something on it can be found.
     await _evaluate(_screen, 'quillLook()');
@@ -602,6 +664,9 @@ Then, from the app's folder:
   dart run featherline_check:quill picture [file]   save a picture of the screen (build/quill/screen.png)
   dart run featherline_check:quill tap "<label>"    press a control, then show the screen
   dart run featherline_check:quill enter "<label>" "<text>"
+  dart run featherline_check:quill scroll down      or up, left, right: move the screen, then show it
+  dart run featherline_check:quill scroll to "<label>"   scroll until something with that name is on screen
+  dart run featherline_check:quill look dark        or light, or system: how the app is drawn, for this run only
   dart run featherline_check:quill go <path>        open a screen by its path
   dart run featherline_check:quill back
   dart run featherline_check:quill panel            open Quill's panel inside the app
@@ -644,6 +709,14 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
         'did': _done(await quill.enter(need(1, 'the name of a field'), need(2, 'the text to type'))),
         'screen': await quill.see(),
       };
+    case 'scroll':
+      final String how = need(1, 'down, up, left or right, or `to "<label>"`');
+      return <String, Object?>{
+        'did': _done(how == 'to' ? await quill.scrollTo(need(2, 'the name to look for')) : await quill.scroll(how)),
+        'screen': await quill.see(),
+      };
+    case 'look':
+      return quill.look(need(1, 'dark, light or system'));
     case 'picture':
       return quill.picture(arguments.length > 1 ? arguments[1] : 'build/quill/screen.png');
     case 'go':
