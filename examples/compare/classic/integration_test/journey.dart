@@ -7,11 +7,28 @@ import '../test/fake_github.dart';
 
 typedef Settle = Future<void> Function(WidgetTester tester);
 
+/// Waits, a settle at a time, until [finder] finds something. A phone's
+/// own storage and its first frames take as long as they take, so a fixed
+/// wait that is enough in a test is not always enough on a device. When it
+/// never comes, the failure says what the screen showed instead.
+Future<void> until(WidgetTester tester, Finder finder, Settle settle) async {
+  for (var i = 0; i < 40 && finder.evaluate().isEmpty; i++) {
+    await settle(tester);
+  }
+  if (finder.evaluate().isEmpty) {
+    final Iterable<String> shown = find
+        .byType(RichText)
+        .evaluate()
+        .map((Element element) => (element.widget as RichText).text.toPlainText())
+        .where((String text) => text.trim().isNotEmpty);
+    fail('Waited for $finder and it never came. On the screen: ${shown.take(30).join(' | ')}');
+  }
+}
+
 Future<void> signIn(WidgetTester tester, Settle settle) async {
   await tester.enterText(find.byType(TextFormField), sampleToken);
   await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
-  await settle(tester);
-  expect(find.text('featherline'), findsOneWidget);
+  await until(tester, find.text('featherline'), settle);
 }
 
 Future<void> journey(WidgetTester tester, Settle settle) async {
@@ -29,9 +46,13 @@ Future<void> journey(WidgetTester tester, Settle settle) async {
   // A repository, and back, three times.
   for (var i = 0; i < 3; i++) {
     await tester.tap(find.text('featherline'));
+    // The row shows the same description, so the way back is what says the
+    // repository's screen is up.
     await settle(tester);
-    expect(find.text('A small, declarative layer on top of Flutter.'), findsOneWidget);
+    await until(tester, find.byType(BackButton), settle);
+    expect(find.text('A small, declarative layer on top of Flutter.'), findsWidgets);
     await tester.pageBack();
     await settle(tester);
+    await until(tester, find.text('featherline').hitTestable(), settle);
   }
 }
