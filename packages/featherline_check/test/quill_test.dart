@@ -316,6 +316,13 @@ void main() {
 
     test('a command without what it needs says so', () async {
       await expectLater(runQuill(quill, <String>['tap']), throwsA(isA<QuillProblem>()));
+      await expectLater(runQuill(quill, <String>['scroll']), throwsA(isA<QuillProblem>()));
+      await expectLater(
+        runQuill(quill, <String>['look', 'pink']),
+        throwsA(
+          isA<QuillProblem>().having((QuillProblem p) => p.message, 'message', contains('dark, light or system')),
+        ),
+      );
       await expectLater(runQuill(quill, <String>['bogus']), throwsA(isA<QuillProblem>()));
     }, skip: skip);
   });

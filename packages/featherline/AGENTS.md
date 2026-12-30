@@ -40,6 +40,8 @@ dart run featherline_check:quill calls          # the server calls it made, with
 dart run featherline_check:quill see            # what is on screen, in reading order
 dart run featherline_check:quill picture        # a PNG of the screen in build/quill, to look at
 dart run featherline_check:quill tap "Save"     # press, and get the screen back; also enter, go, back
+dart run featherline_check:quill scroll to "Markdown"   # a row further down is not built until scrolled to; also scroll down
+dart run featherline_check:quill look dark      # the app in dark or light, for this run, without touching the device
 dart run featherline_check:quill set count 5    # set a state to a Dart value; also reload <name>
 ```
 
@@ -50,7 +52,7 @@ slow part: give several commands at once with `+` between them, as in
 give the screen back. With a browser on that computer and no shell, ask
 for `quill tab --uri <any address flutter run printed>` to be started and
 open the address it prints: the page's `quill` has `see()`, `tap(name)`,
-`enter(name, text)` and `picture()`. The manual page is
+`enter(name, text)`, `scrollTo(name)`, `look('dark')` and `picture()`. The manual page is
 `docs/check/quill.md`.
 
 Look at the pictures of a screen you built or changed before you report

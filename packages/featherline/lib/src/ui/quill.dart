@@ -131,6 +131,38 @@ String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? 
 /// name is tried first, then a part of it.
 String quillTap(String label) => _did(_named(label, SemanticsAction.tap), SemanticsAction.tap, label);
 
+/// Scrolls the screen as a screen reader's swipe would: [direction] is
+/// where the user wants to look, so `down` shows what is further down.
+/// The largest thing that can scroll that way is the one scrolled, which
+/// is the page and not a strip inside it.
+String quillScroll(String direction) {
+  final SemanticsAction? action = switch (direction) {
+    'down' => SemanticsAction.scrollUp,
+    'up' => SemanticsAction.scrollDown,
+    'right' => SemanticsAction.scrollLeft,
+    'left' => SemanticsAction.scrollRight,
+    _ => null,
+  };
+  if (action == null) {
+    return jsonEncode(<String, Object?>{'ok': false, 'problem': 'Scroll down, up, left or right, not "$direction".'});
+  }
+  SemanticsNode? largest;
+  for (final SemanticsNode node in _nodes()) {
+    if (!node.getSemanticsData().hasAction(action)) {
+      continue;
+    }
+    if (largest == null || node.rect.width * node.rect.height > largest.rect.width * largest.rect.height) {
+      largest = node;
+    }
+  }
+  if (largest == null) {
+    return jsonEncode(<String, Object?>{'ok': false, 'end': true, 'problem': 'Nothing on screen scrolls $direction.'});
+  }
+  largest.owner!.performAction(largest.id, action);
+  WidgetsBinding.instance.scheduleFrame();
+  return jsonEncode(<String, Object?>{'ok': true});
+}
+
 /// Types [text] into the field named [label], in place of what it held.
 ///
 /// A field takes text only while it has the keyboard. One that does not is

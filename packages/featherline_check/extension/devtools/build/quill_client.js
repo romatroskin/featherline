@@ -287,6 +287,52 @@ export class Quill {
     return first?.again ? this.act(ask) : first;
   }
 
+  /** Scrolls the screen: `down` shows what is further down. */
+  async scroll(direction) {
+    try {
+      return await this.act(`quillScroll(${literal(direction)})`);
+    } catch (problem) {
+      // An app from before 0.5.6 has no such function to run.
+      if (/could not run|failed in the app/.test(problem.message)) {
+        throw new QuillProblem('The app cannot scroll for Quill. It needs featherline 0.5.6 or later.');
+      }
+      throw problem;
+    }
+  }
+
+  /** Scrolls down, then up, until something named `label` is on screen. */
+  async scrollTo(label) {
+    for (const direction of ['down', 'up']) {
+      let before = '';
+      for (let tries = 0; tries < 40; tries++) {
+        const screen = await this.see();
+        if (screen.some((one) => `${one.label ?? ''}`.includes(label))) return { ok: true, label };
+        const now = JSON.stringify(screen);
+        if (now === before) break;
+        before = now;
+        try {
+          await this.scroll(direction);
+        } catch (problem) {
+          if (/scrolls/.test(problem.message)) break;
+          throw problem;
+        }
+      }
+    }
+    throw new QuillProblem(`Scrolled to both ends and found nothing named "${label}".`);
+  }
+
+  /**
+   * Shows the app as on a phone set to `dark` or `light`, or `system` for
+   * what the device says. Only this run of the app changes.
+   */
+  async look(look) {
+    const value = { dark: 'Brightness.dark', light: 'Brightness.light', system: '' }[look];
+    if (value === undefined) throw new QuillProblem(`The look is dark, light or system, not "${look}".`);
+    await this.rpc('ext.flutter.brightnessOverride', { isolateId: this.isolate, value });
+    await this.settle();
+    return { look };
+  }
+
   async go(path) {
     await this.evaluate(this.navigation, `quillGo(${literal(path)})`);
     await this.settle();
