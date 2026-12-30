@@ -23,6 +23,9 @@ arm64 release APK.
 | Drawing a frame, worst of the three runs | 5.3 ms | 31.4 ms |
 | Frames over 8.3 ms, the time a frame has at 120 a second, three runs | 0 | 7 |
 | Frames over 16.7 ms, the time at 60 a second, three runs | 0 | 4 |
+| Memory with the list on screen | 75 MB | 84 MB |
+| Memory after the journey | 86 MB | 98 MB |
+| Memory, the most it was | 90 MB | 105 MB |
 
 By step, the building in one journey:
 
@@ -48,6 +51,11 @@ What can be said from them:
   was opened: a frame of 12 to 22 ms to build and then one of about 30 ms
   to draw, in every run. Apart from that it was smooth too.
 * Drawing costs the same on both sides; the difference is in building.
+* **Memory: about a tenth less.** 9 MB less with the list on screen and
+  15 MB less at the most, the same in each of three runs to within a
+  megabyte or two. This is the whole app as the phone counts it, engine
+  included, taken in a later run of three journeys whose frame times
+  matched the ones above.
 
 Two earlier sets of numbers stood on this page for a few hours and were
 replaced. The first took one side's starts and then the other's, and
@@ -57,8 +65,8 @@ second apart in a fling, each building half a screen at once: fair
 between the two sides, but not the frames a person gets, and it showed a
 few frames over 8.3 ms that were the test's own doing.
 
-What is still to do: an Android phone, an older phone, where the same
-work takes longer and differences show more, and memory.
+What is still to do: an Android phone, and an older phone, where the same
+work takes longer and differences show more.
 
 ## What is compared
 
