@@ -1,47 +1,51 @@
 # Performance
 
-One set of numbers has been taken, on one phone, once. It is below, with
-how it was measured, so that it can be checked and so that anyone can
-take their own.
+The numbers below were taken on one phone. How they were measured follows
+them, so that they can be checked and so that anyone can take their own.
 
-## The first numbers
+## The numbers
 
 30 December 2026. An iPhone on iOS 27.3.1, connected by cable; Flutter
-3.50.4, profile mode. The app size is the Android arm64 release APK.
+3.50.4, profile mode. Ten starts and three journeys on each side, the two
+sides in turn. The app size is the Android arm64 release APK.
 
 | | Featherline | Riverpod, dio, go_router, Material |
 |---|---|---|
 | App size | 16.6 MB | 18.4 MB |
-| Start-up to first frame, median of 5 | 79 ms | 48 ms |
-| Start-up, the five runs | 40 to 124 ms | 42 to 98 ms |
-| Frames in the journey | 376 | 437 |
-| Building a frame, average | 2.0 ms | 2.5 ms |
-| Building a frame, 9 in 10 under | 6.1 ms | 7.3 ms |
-| Building a frame, worst | 12.4 ms | 14.9 ms |
-| Drawing a frame, average | 1.1 ms | 1.1 ms |
-| Drawing a frame, worst | 5.1 ms | 44.3 ms |
-| Frames late at 60 a second | 0 | 1 |
+| Start-up to first frame, median of 10 | 45 ms | 51 ms |
+| Start-up, the middle half of the runs | 37 to 55 ms | 44 to 58 ms |
+| Start-up, fastest to slowest | 33 to 91 ms | 39 to 96 ms |
+| Frames in a journey | 376 | 436 |
+| Building a frame, average | 1.9 ms | 2.2 ms |
+| Building a frame, 9 in 10 under | 5.9 ms | 6.4 ms |
+| Building a frame, worst of the three runs | 9.7 ms | 20.2 ms |
+| Building, a whole journey | 0.70 s | 0.96 s |
+| Drawing a frame, average | 1.0 ms | 1.0 ms |
+| Drawing a frame, worst of the three runs | 4.9 ms | 46.7 ms |
+| Frames late at 60 a second, three runs | 0 | 5 |
+| Frames too slow to build for 120 a second, three runs | 14 | 28 |
 
 What can be said from them:
 
-* **Size: 1.8 MB smaller, about a tenth.** This one does not vary from
-  run to run.
-* **Frames: both are smooth here.** Neither side built a frame late.
-  Featherline's frames took a little less to build, and there were fewer
-  of them, so the journey cost about 0.75 s of building against 1.1 s.
-  The journey ran once on each side, so a difference of this size is a
-  hint, not a result. The one late frame on the other side is a single
-  frame in a single run.
-* **Start-up: not settled.** The other side's median was lower, and the
-  runs on each side spread over more than the gap between them. Five runs,
-  one side after the other, are too few to say which starts faster, and
-  this page does not say it.
-* On a phone that draws 120 times a second a frame has 8.3 ms. By that
-  measure 17 of Featherline's frames and 22 of the other side's took too
-  long to build.
+* **Size: 1.8 MB smaller, about a tenth.** This does not vary from run to
+  run.
+* **Start-up: no difference that can be told.** Featherline's median was
+  5 ms lower and it was the faster of the two in six rounds of ten; the
+  runs on each side spread over more than that. An earlier set, five
+  starts of one side and then five of the other, pointed the other way,
+  which is what taking them in turn was for.
+* **Frames: both are smooth, and Featherline does less work.** The three
+  journeys on each side agree with each other closely: a frame took about
+  a seventh less to build, there were fewer frames, and a journey cost
+  about a quarter less building in all. Featherline was never late for 60
+  frames a second. The other side had one frame in every journey that
+  took about 45 ms to draw, and one built late once.
+* On a phone that draws 120 times a second a frame has 8.3 ms, and about
+  five frames in a journey of 376 took longer than that to build. That is
+  the next thing to look at.
 
-What is still to do: more runs, taken in turn so that a warm or busy
-phone affects both sides alike; an Android phone; memory.
+What is still to do: an Android phone, memory, and an older phone, where
+the same work takes longer and differences show more.
 
 ## What is compared
 

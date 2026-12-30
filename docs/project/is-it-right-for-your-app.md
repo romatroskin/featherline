@@ -53,10 +53,10 @@ Cupertino components.
   dark. Android was run in earlier versions and for push notifications.
 * **On a real phone only for the performance run** (an iPhone), not as a pass through the screens, and not on an Android phone. **Not with VoiceOver or
   TalkBack.** Not on the web or on desktop.
-* **Performance has been measured once, on one phone.** Against the same
+* **Performance has been measured on one phone.** Against the same
   feature built with the usual stack: the app was about a tenth smaller,
-  frames were as smooth, and which starts faster is not settled. Memory
-  and Android phones have not been measured. [The numbers and how they
+  it started as fast, and its frames took about a quarter less work to
+  build, with none late. Memory and Android phones have not been measured. [The numbers and how they
   were taken](performance.md) are written down, and the script is in the
   repository.
 

@@ -75,7 +75,7 @@ move it between the sections below, with the evidence.
   the simulator's accessibility, an item reported the text under the
   menu. Pressing items by name worked.
 * How a swipe and the animations feel under a finger.
-* Performance beyond one run on one iPhone: more runs, an Android phone, memory.
+* Performance beyond one iPhone: an Android phone, an older phone, memory.
 * Spanish on a device.
 * The text field's iOS menu error ("Attempted to show while another
   instance was still visible"): fixed by keeping one menu per field, and
@@ -97,8 +97,9 @@ move it between the sections below, with the evidence.
 2. Preen's colours for success and warning have been seen in a browser,
    not on a running app through Quill's Theme tab.
 3. Performance: the first numbers are in
-   `docs/project/performance.md` (one iPhone, one run). Still to do: more
-   runs taken in turn, an Android phone, memory.
+   `docs/project/performance.md` (one iPhone). Still to do: an Android
+   phone, an older phone, memory, and the few frames too slow for 120 a
+   second.
 4. Checks that need a person and a device: VoiceOver on the open `Menu`,
    how a swipe and the animations feel, Android, a real phone.
 5. A look in dark at what 0.5.1 to 0.5.4 added (seen in light on the iOS
