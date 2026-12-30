@@ -42,26 +42,32 @@ Future<void> signInWithoutTyping(WidgetTester tester, Settle settle) async {
   await until(tester, find.text('featherline'), settle);
 }
 
-Future<void> journey(WidgetTester tester, Settle settle) async {
+/// [mark] is told the name of each step as it starts: `down 3`, `up 1`,
+/// `open 2`, `back 2`.
+Future<void> journey(WidgetTester tester, Settle settle, {void Function(String step)? mark}) async {
   final Offset middle = tester.getCenter(find.byType(App));
   // Down through the pages.
   for (var i = 0; i < 10; i++) {
+    mark?.call('down ${i + 1}');
     await tester.flingFrom(middle, const Offset(0, -500), 4000);
     await settle(tester);
   }
   // And back to the first row.
   for (var i = 0; i < 30 && find.text('featherline').hitTestable().evaluate().isEmpty; i++) {
+    mark?.call('up ${i + 1}');
     await tester.flingFrom(middle, const Offset(0, 500), 4000);
     await settle(tester);
   }
   // A repository, and back, three times.
   for (var i = 0; i < 3; i++) {
+    mark?.call('open ${i + 1}');
     await tester.tap(find.text('featherline'));
     // The row shows the same description, so the way back is what says the
     // repository's screen is up.
     await settle(tester);
     await until(tester, find.byType(BackButton), settle);
     expect(find.text('A small, declarative layer on top of Flutter.'), findsWidgets);
+    mark?.call('back ${i + 1}');
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     await until(tester, find.text('featherline').hitTestable(), settle);

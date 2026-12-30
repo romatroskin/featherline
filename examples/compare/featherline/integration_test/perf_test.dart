@@ -8,6 +8,7 @@ import 'package:integration_test/integration_test.dart';
 
 import 'bench_app.dart';
 import 'journey.dart';
+import 'steps.dart';
 
 Future<void> settle(WidgetTester tester) async {
   for (var i = 0; i < 5; i++) {
@@ -32,10 +33,14 @@ void main() {
     void collect(List<FrameTiming> timings) => frames.addAll(timings);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     binding.addTimingsCallback(collect);
-    await journey(tester, settle);
+    final Steps steps = Steps();
+    await journey(tester, settle, mark: steps.mark);
     // The engine hands timings over in batches, a second apart at most.
     await Future<void>.delayed(const Duration(milliseconds: 1200));
     binding.removeTimingsCallback(collect);
-    binding.reportData = <String, dynamic>{'journey': FrameTimingSummarizer(frames).summary};
+    binding.reportData = <String, dynamic>{
+      'journey': FrameTimingSummarizer(frames).summary,
+      'steps': steps.report(frames),
+    };
   });
 }

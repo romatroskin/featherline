@@ -36,7 +36,9 @@ def quartiles(values):
 
 
 def journey(path):
-    frames = json.load(open(path)).get('journey', {})
+    whole = json.load(open(path))
+    frames = whole.get('journey', {})
+    steps = whole.get('steps', {})
     build = [t / 1000 for t in frames.get('frame_build_times', [])]
     draw = [t / 1000 for t in frames.get('frame_rasterizer_times', [])]
     return {
@@ -55,6 +57,9 @@ def journey(path):
         'raster_worst_ms': frames.get('worst_frame_rasterizer_time_millis'),
         'raster_missed': frames.get('missed_frame_rasterizer_budget_count'),
         'raster_over_8ms': sum(t > 8.333 for t in draw) if draw else None,
+        # Which kind of step the frames belonged to, and each slow frame.
+        'kinds': steps.get('kinds', {}),
+        'slow': steps.get('slow', []),
     }
 
 
@@ -76,7 +81,7 @@ def side(name):
     first = each('timeToFirstFrameMicros')
     # What every run has, in the middle run's terms; the worst is the worst
     # of any run, and the counts are added up.
-    frames = {key: middle([j[key] for j in journeys], 3) for key in (journeys[0] if journeys else {})}
+    frames = {key: middle([j[key] for j in journeys], 3) for key in (journeys[0] if journeys else {}) if key not in ('kinds', 'slow')}
     for key in ('build_worst_ms', 'raster_worst_ms'):
         if journeys:
             frames[key] = max(j[key] for j in journeys)
@@ -167,4 +172,36 @@ print('| | Featherline | Usual stack |')
 print('|---|---|---|')
 for name, ours, theirs in rows:
     print(f'| {name} | {ours} | {theirs} |')
+
+def kinds(report_side):
+    total = {}
+    for run in report_side['frames_each']:
+        for kind, numbers in run['kinds'].items():
+            mine = total.setdefault(kind, {'frames': 0, 'build_total_ms': 0, 'build_worst_ms': 0, 'build_over_8ms': 0, 'draw_over_8ms': 0})
+            for key, value in numbers.items():
+                mine[key] = max(mine[key], value) if key == 'build_worst_ms' else mine[key] + value
+    return total
+
+
+ours, theirs = kinds(a), kinds(b)
+if ours or theirs:
+    print('\nWhere the frames were, all runs: frames / building in all / frames too slow for 120 a second (to build + to draw)\n')
+    print('| Step | Featherline | Usual stack |')
+    print('|---|---|---|')
+
+    def cell(numbers):
+        if not numbers:
+            return '—'
+        return f"{numbers['frames']} / {round(numbers['build_total_ms'])} ms / {numbers['build_over_8ms']} + {numbers['draw_over_8ms']}"
+
+    for kind in ('before', 'down', 'up', 'open', 'back'):
+        if kind in ours or kind in theirs:
+            print(f'| {kind} | {cell(ours.get(kind))} | {cell(theirs.get(kind))} |')
+    for name, report_side in (('Featherline', a), ('Usual stack', b)):
+        slow = [(n + 1, f) for n, run in enumerate(report_side['frames_each']) for f in run['slow']]
+        if slow:
+            print(f'\n{name}: every frame over 8.3 ms (run, step, ms into the step, building, drawing)')
+            for run, frame in slow:
+                print(f"  run {run}  {frame['step']:<8} +{frame['after_ms']:>5} ms   build {frame['build_ms']:.1f}   draw {frame['draw_ms']:.1f}")
+
 print(f"\nEvery number: {os.path.relpath(os.path.join(out, 'report.json'), root)}")

@@ -24,7 +24,11 @@ void main() {
     await tester.pumpWidget(benchApp(store: MemoryStore(), secrets: MemoryStore()));
     await settle(tester);
     await signIn(tester, settle);
-    await journey(tester, settle);
+    final List<String> steps = <String>[];
+    await journey(tester, settle, mark: steps.add);
+
+    expect(steps.take(2), <String>['down 1', 'down 2']);
+    expect(steps, containsAll(<String>['down 10', 'up 1', 'open 3', 'back 3']));
 
     // Scrolling fetched further pages, and each visit fetched the repository.
     expect(sample.calls.where((String call) => call == 'GET /user/repos').length, greaterThan(3));
