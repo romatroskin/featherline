@@ -10,6 +10,7 @@ workspace:
   - packages/featherline_check
   - packages/featherline_notifications
   - packages/featherline_plume
+  - packages/featherline_portable
   - packages/featherline_push_firebase
   - packages/featherline_push_firebase/example
   - packages/featherline_push_onesignal

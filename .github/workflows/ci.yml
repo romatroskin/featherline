@@ -42,6 +42,10 @@ jobs:
       - name: Test
         run: dart run melos run test
 
+      - name: Write the portable example as a website
+        working-directory: packages/featherline_portable
+        run: dart run example/tool/site.dart build/site
+
       - name: Check the example app
         run: dart run melos run check
 

@@ -1,0 +1,19 @@
+name: featherline_portable
+description: An experiment. Screens written once in Featherline's own components, shown by Flutter in an app and written out as plain HTML for the web.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.5.7
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

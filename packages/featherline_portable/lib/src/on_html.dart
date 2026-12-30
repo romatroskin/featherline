@@ -1,0 +1,521 @@
+// The HTML side of `portable.dart`: the same names as Featherline's
+// components, taking the same arguments, that write HTML.
+//
+// This is the prototype's whole answer to "what does a twin cost": each
+// component below is its twin, and the stylesheet at the end is the theme.
+import 'dart:convert';
+
+import 'package:featherline/core.dart' as core;
+
+/// What a screen builds. Here, something that can write itself as HTML.
+abstract class View {
+  const View();
+
+  void _write(_Page page);
+}
+
+/// The spacing steps, as in Featherline.
+enum Gap {
+  none(0),
+  xs(1),
+  sm(2),
+  md(4),
+  lg(6),
+  xl(8);
+
+  const Gap(this.units);
+  final int units;
+}
+
+/// The roles of text, as in Featherline.
+enum TextKind { title, heading, body, caption }
+
+/// The roles of a button, as in Featherline.
+enum ButtonKind { primary, secondary, danger }
+
+const HtmlEscape _escape = HtmlEscape(HtmlEscapeMode.element);
+const HtmlEscape _attribute = HtmlEscape(HtmlEscapeMode.attribute);
+String _e(String text) => _escape.convert(text);
+String _a(String text) => _attribute.convert(text);
+
+/// One page while it is written: its text so far, and the taps whose
+/// meaning is found out afterwards.
+class _Page {
+  final StringBuffer out = StringBuffer();
+  final List<void Function()> taps = <void Function()>[];
+  String title = '';
+
+  /// A place in the text to put the address a tap leads to, once known.
+  String tap(void Function() onTap) {
+    taps.add(onTap);
+    return '\u0000tap${taps.length - 1}\u0000';
+  }
+}
+
+class Text extends View {
+  const Text(this.data, {this.kind = TextKind.body, this.maxLines});
+
+  final String data;
+  final TextKind kind;
+  final int? maxLines;
+
+  @override
+  void _write(_Page page) {
+    final String tag = switch (kind) {
+      TextKind.title => 'h1',
+      TextKind.heading => 'h2',
+      TextKind.body || TextKind.caption => 'p',
+    };
+    final String lines = maxLines == null
+        ? ''
+        : ' style="-webkit-line-clamp:$maxLines" data-clamp';
+    page.out.write(
+      '<$tag class="fl-text fl-${kind.name}"$lines>${_e(data)}</$tag>',
+    );
+  }
+}
+
+class Column extends View {
+  const Column(this.children, {this.gap = Gap.md});
+
+  final List<View> children;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-column" style="--gap:${gap.units}">');
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+class Button extends View {
+  const Button(
+    this.label, {
+    required this.onTap,
+    this.kind = ButtonKind.primary,
+  });
+
+  final String label;
+  final void Function()? onTap;
+  final ButtonKind kind;
+
+  @override
+  void _write(_Page page) {
+    final void Function()? onTap = this.onTap;
+    if (onTap == null) {
+      page.out.write(
+        '<button class="fl-button fl-${kind.name}" disabled>${_e(label)}</button>',
+      );
+    } else {
+      // A link when the tap is a screen's `go`; a button otherwise.
+      page.out.write(
+        '<a class="fl-button fl-${kind.name}" ${page.tap(onTap)}>${_e(label)}</a>',
+      );
+    }
+  }
+}
+
+class Tile extends View {
+  const Tile(
+    this.title, {
+    this.subtitle,
+    this.leading,
+    this.trailing,
+    this.onTap,
+    this.selected = false,
+  });
+
+  final String title;
+  final String? subtitle;
+  final View? leading;
+  final View? trailing;
+  final void Function()? onTap;
+  final bool selected;
+
+  @override
+  void _write(_Page page) {
+    final void Function()? onTap = this.onTap;
+    page.out.write(
+      '<div class="fl-tile"${selected ? ' aria-current="true"' : ''}>',
+    );
+    leading?._write(page);
+    page.out.write(
+      onTap == null
+          ? '<div class="fl-tile-main">'
+          : '<a class="fl-tile-main" ${page.tap(onTap)}>',
+    );
+    page.out.write('<span class="fl-tile-title">${_e(title)}</span>');
+    if (subtitle != null) {
+      page.out.write('<span class="fl-tile-subtitle">${_e(subtitle!)}</span>');
+    }
+    page.out.write(onTap == null ? '</div>' : '</a>');
+    trailing?._write(page);
+    page.out.write('</div>');
+  }
+}
+
+class Page extends View {
+  const Page(
+    this.children, {
+    required this.title,
+    this.actions = const <View>[],
+    this.gap = Gap.md,
+  });
+
+  final List<View> children;
+  final String title;
+  final List<View> actions;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    page.title = title;
+    page.out.write('<main class="fl-page"><header class="fl-page-top">');
+    // The way back is put in by the site, which knows where this page is.
+    page.out.write(
+      '\u0000back\u0000<h1 class="fl-text fl-title">${_e(title)}</h1>',
+    );
+    if (actions.isNotEmpty) {
+      page.out.write('<div class="fl-actions">');
+      for (final View action in actions) {
+        action._write(page);
+      }
+      page.out.write('</div>');
+    }
+    page.out.write(
+      '</header><div class="fl-column" style="--gap:${gap.units}">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div></main>');
+  }
+}
+
+/// Markdown, read by the same reader the app uses and written as the HTML
+/// it stands for.
+class Markdown extends View {
+  const Markdown(
+    this.data, {
+    this.onLink,
+    this.lineBreaks = true,
+    this.selectable = true,
+  });
+
+  final String data;
+  final void Function(String address)? onLink;
+  final bool lineBreaks;
+  final bool selectable;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-markdown">');
+    _blocks(page.out, core.parseMarkdown(data, lineBreaks: lineBreaks));
+    page.out.write('</div>');
+  }
+
+  static void _spans(StringBuffer out, List<core.MdSpan> spans) {
+    for (final core.MdSpan span in spans) {
+      if (span.lineBreak) {
+        out.write('<br>');
+        continue;
+      }
+      if (span.image != null && span.link == null) {
+        out.write('<img src="${_a(span.image!)}" alt="${_a(span.text)}">');
+        continue;
+      }
+      String inner = _e(span.text);
+      if (span.code) inner = '<code>$inner</code>';
+      if (span.bold) inner = '<strong>$inner</strong>';
+      if (span.italic) inner = '<em>$inner</em>';
+      if (span.strike) inner = '<del>$inner</del>';
+      if (span.small) inner = '<small>$inner</small>';
+      if (span.link != null) inner = '<a href="${_a(span.link!)}">$inner</a>';
+      out.write(inner);
+    }
+  }
+
+  static void _blocks(StringBuffer out, List<core.MdBlock> blocks) {
+    for (final core.MdBlock block in blocks) {
+      switch (block) {
+        case core.MdHeading(:final int level, :final List<core.MdSpan> spans):
+          // The page's own title is the one h1.
+          final int tag = (level + 1).clamp(2, 6);
+          out.write('<h$tag>');
+          _spans(out, spans);
+          out.write('</h$tag>');
+        case core.MdParagraph(:final List<core.MdSpan> spans):
+          out.write('<p>');
+          _spans(out, spans);
+          out.write('</p>');
+        case core.MdCode(:final String text, :final String? language):
+          out.write(
+            '<pre><code${language == null ? '' : ' class="language-${_a(language)}"'}>${_e(text)}</code></pre>',
+          );
+        case core.MdQuote(:final List<core.MdBlock> blocks):
+          out.write('<blockquote>');
+          _blocks(out, blocks);
+          out.write('</blockquote>');
+        case core.MdList(
+          :final List<core.MdItem> items,
+          :final bool ordered,
+          :final int start,
+        ):
+          out.write(
+            ordered ? '<ol${start == 1 ? '' : ' start="$start"'}>' : '<ul>',
+          );
+          for (final core.MdItem item in items) {
+            out.write(item.checked == null ? '<li>' : '<li class="fl-task">');
+            if (item.checked != null) {
+              out.write(
+                '<input type="checkbox" disabled${item.checked! ? ' checked' : ''}> ',
+              );
+            }
+            _blocks(out, item.blocks);
+            out.write('</li>');
+          }
+          out.write(ordered ? '</ol>' : '</ul>');
+        case core.MdRule():
+          out.write('<hr>');
+        case core.MdDetails(
+          :final List<core.MdSpan> summary,
+          :final List<core.MdBlock> blocks,
+          :final bool open,
+        ):
+          out.write('<details${open ? ' open' : ''}><summary>');
+          _spans(out, summary);
+          out.write('</summary>');
+          _blocks(out, blocks);
+          out.write('</details>');
+        case core.MdTable(
+          :final List<List<core.MdSpan>> header,
+          :final List<List<List<core.MdSpan>>> rows,
+        ):
+          out.write('<table><thead><tr>');
+          for (final List<core.MdSpan> cell in header) {
+            out.write('<th>');
+            _spans(out, cell);
+            out.write('</th>');
+          }
+          out.write('</tr></thead><tbody>');
+          for (final List<List<core.MdSpan>> row in rows) {
+            out.write('<tr>');
+            for (final List<core.MdSpan> cell in row) {
+              out.write('<td>');
+              _spans(out, cell);
+              out.write('</td>');
+            }
+            out.write('</tr>');
+          }
+          out.write('</tbody></table>');
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Screens.
+
+/// The address each "open this screen" tap leads to. `go` makes the tap,
+/// so it can be remembered here and found again when a component is given
+/// it: a closure cannot be read, but it can be recognised.
+final Expando<String> _leadsTo = Expando<String>('where a tap leads');
+
+void Function() _tapTo(String address) {
+  void tap() {}
+  _leadsTo[tap] = address;
+  return tap;
+}
+
+final List<_Screen> _screens = <_Screen>[];
+
+abstract class _Screen {
+  _Screen(this.path) {
+    _screens.add(this);
+  }
+
+  final String path;
+
+  /// The page at [address], if it is one of this screen's.
+  View? at(String address);
+}
+
+/// A screen with no argument, as Featherline's `screen`.
+final class Screen0 extends _Screen {
+  Screen0._(super.path, this._build);
+
+  final View Function() _build;
+
+  /// A tap that opens the screen, as in Featherline: `onTap: home.go()`.
+  void Function() go() => _tapTo(path);
+
+  /// Opens the screen now. A page of HTML has nothing to open it in.
+  Future<void> open() async {}
+
+  @override
+  View? at(String address) => address == path ? _build() : null;
+}
+
+/// A screen that takes one argument from its path, as Featherline's
+/// `screenOf`.
+final class Screen1<A> extends _Screen {
+  Screen1._(super.path, this._build, this._parse, this._format);
+
+  final View Function(A arg) _build;
+  final A Function(String text)? _parse;
+  final String Function(A arg)? _format;
+
+  late final RegExp _pattern = RegExp(
+    '^${path.replaceAll(RegExp(r':\w+'), '([^/]+)')}\$',
+  );
+
+  /// A tap that opens the screen for [arg]: `onTap: kiteScreen.go(id)`.
+  void Function() go(A arg) {
+    final String text = _format?.call(arg) ?? '$arg';
+    return _tapTo(
+      path.replaceFirst(RegExp(r':\w+'), Uri.encodeComponent(text)),
+    );
+  }
+
+  /// Opens the screen for [arg] now. A page of HTML has nothing to open it in.
+  Future<void> open(A arg) async {}
+
+  @override
+  View? at(String address) {
+    final RegExpMatch? match = _pattern.firstMatch(address);
+    if (match == null) {
+      return null;
+    }
+    final String text = Uri.decodeComponent(match[1]!);
+    final A arg = switch (A) {
+      const (int) => int.parse(text) as A,
+      const (double) => double.parse(text) as A,
+      const (bool) => (text == 'true') as A,
+      const (String) => text as A,
+      _ => _parse!(text),
+    };
+    return _build(arg);
+  }
+}
+
+Screen0 screen(String path, View Function() build) => Screen0._(path, build);
+
+Screen1<A> screenOf<A>(
+  String path,
+  View Function(A arg) build, {
+  A Function(String text)? parse,
+  String Function(A arg)? format,
+}) => Screen1<A>._(path, build, parse, format);
+
+// ---------------------------------------------------------------------------
+// The site.
+
+/// The pages of a site, by address.
+typedef Site = Map<String, String>;
+
+/// Writes every page that can be reached from [home] by taps that open a
+/// screen, as complete HTML documents.
+///
+/// [base] is put before every address, for a site that is not at the root
+/// of its host.
+Site renderSite(Screen0 home, {String base = '', String? name}) {
+  final Site site = <String, String>{};
+  final List<String> waiting = <String>[home.path];
+  final Map<String, String> cameFrom = <String, String>{};
+  while (waiting.isNotEmpty) {
+    final String address = waiting.removeAt(0);
+    if (site.containsKey(address)) {
+      continue;
+    }
+    View? view;
+    for (final _Screen one in _screens) {
+      view = one.at(address);
+      if (view != null) {
+        break;
+      }
+    }
+    if (view == null) {
+      continue;
+    }
+    final _Page page = _Page();
+    view._write(page);
+    String body = page.out.toString();
+
+    // A tap made by a screen's `go` is a link to that screen. Any other
+    // tap is code, which a page of plain HTML cannot run; it is never
+    // called here, so nothing it does can happen while the site is written.
+    for (int i = 0; i < page.taps.length; i++) {
+      final String? leads = _leadsTo[page.taps[i]];
+      final String mark = '\u0000tap$i\u0000';
+      if (leads != null) {
+        body = body.replaceFirst(mark, 'href="${_a('$base$leads')}"');
+        cameFrom.putIfAbsent(leads, () => address);
+        waiting.add(leads);
+      } else {
+        body = body.replaceFirst(
+          mark,
+          'role="button" aria-disabled="true" data-needs-app',
+        );
+      }
+    }
+    final String? from = cameFrom[address];
+    body = body.replaceFirst(
+      '\u0000back\u0000',
+      from == null
+          ? ''
+          : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
+    );
+    site[address] = _document(page.title, body, name);
+  }
+  return site;
+}
+
+String _document(String title, String body, String? name) =>
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+    '<meta name="viewport" content="width=device-width, initial-scale=1">'
+    '<title>${_e(name == null || name == title ? title : '$title · $name')}</title>'
+    '<style>$_style</style></head><body>$body</body></html>\n';
+
+/// The default tokens, light and dark, and each component's look. The
+/// numbers are Featherline's own: its colours, its text sizes, its unit.
+const String _style = '''
+:root{--background:#fff;--surface:#f2f4f7;--text:#14161a;--muted:#555d6b;--primary:#2456e6;--on-primary:#fff;--danger:#b3261e;--border:#d5d9e0;--unit:4px;--radius:10px;--content:720px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--background:#101216;--surface:#1b1e24;--text:#f2f4f7;--muted:#a6afbd;--primary:#8fb0ff;--on-primary:#0b1b45;--danger:#ffb4ab;--border:#3a404c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.fl-page{max-width:var(--content);margin:0 auto;padding:calc(var(--unit)*4)}
+.fl-page-top{display:flex;align-items:center;gap:calc(var(--unit)*2);margin-bottom:calc(var(--unit)*4)}
+.fl-page-top .fl-title{flex:1}
+.fl-back{font-size:32px;line-height:1;text-decoration:none;color:var(--text);padding:0 calc(var(--unit)*2)}
+.fl-actions{display:flex;gap:calc(var(--unit)*2)}
+.fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap))}
+.fl-text{margin:0}
+.fl-title{font-size:28px;font-weight:700}
+.fl-heading{font-size:20px;font-weight:600}
+.fl-caption{font-size:13px;color:var(--muted)}
+[data-clamp]{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.fl-button{display:inline-flex;justify-content:center;align-items:center;padding:calc(var(--unit)*2) calc(var(--unit)*4);border:0;border-radius:var(--radius);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.fl-primary{background:var(--primary);color:var(--on-primary)}
+.fl-secondary{background:var(--surface);color:var(--text)}
+.fl-danger{background:var(--danger);color:var(--background)}
+.fl-button[disabled],.fl-button[aria-disabled]{opacity:.5;cursor:default}
+.fl-tile{display:flex;align-items:center;gap:calc(var(--unit)*3);border-bottom:1px solid var(--border)}
+.fl-tile-main{flex:1;display:flex;flex-direction:column;padding:calc(var(--unit)*3) 0;color:inherit;text-decoration:none}
+a.fl-tile-main:hover{background:var(--surface)}
+.fl-tile-subtitle{font-size:13px;color:var(--muted)}
+.fl-markdown>*{margin:0 0 calc(var(--unit)*4)}
+.fl-markdown a{color:var(--primary)}
+.fl-markdown pre{background:var(--surface);padding:calc(var(--unit)*3);border-radius:var(--radius);overflow-x:auto}
+.fl-markdown code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.fl-markdown blockquote{margin-left:0;padding-left:calc(var(--unit)*3);border-left:3px solid var(--border);color:var(--muted)}
+.fl-markdown table{border-collapse:collapse}
+.fl-markdown th,.fl-markdown td{border:1px solid var(--border);padding:calc(var(--unit)*2) calc(var(--unit)*3);text-align:left}
+.fl-markdown li>p{margin:0 0 calc(var(--unit)*2)}
+.fl-markdown li.fl-task{list-style:none;margin-left:-1.4em}
+.fl-markdown li.fl-task>p:first-of-type{display:inline}
+.fl-markdown img{max-width:100%}
+.fl-markdown summary{font-weight:600;cursor:pointer}
+''';
