@@ -35,7 +35,9 @@ tool/measure.sh <device id>              # FLUTTER="fvm flutter" tool/measure.sh
 ```
 
 It builds and runs both sides and prints a table; every number is in
-`build/measure/report.json`. It takes several minutes. The iOS simulator
+`build/measure/report.json`. It takes several minutes. Connect an iPhone
+with a cable: over Wi-Fi the computer often cannot talk to the running
+app, and the script stops and says so. The iOS simulator
 cannot be used: it runs debug builds only, which say nothing about speed.
 
 ## What the numbers will and will not show
