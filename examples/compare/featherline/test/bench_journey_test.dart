@@ -31,4 +31,12 @@ void main() {
     expect(sample.calls.where((String call) => call == 'GET /repos/puffpuff/featherline'), isNotEmpty);
     expect(find.text('featherline'), findsOneWidget);
   });
+
+  testWidgets('signing in without typing, as a device run does, reaches the list', (WidgetTester tester) async {
+    await tester.pumpWidget(benchApp(store: MemoryStore(), secrets: MemoryStore()));
+    await settle(tester);
+    expect(find.text('Token'), findsOneWidget);
+    await signInWithoutTyping(tester, settle);
+    expect(find.text('featherline'), findsOneWidget);
+  });
 }

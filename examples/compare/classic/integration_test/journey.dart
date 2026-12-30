@@ -1,5 +1,10 @@
 // What a user does, the same on both sides of the comparison: sign in,
 // scroll the list to its end and back, open a repository and come back.
+import 'dart:async';
+
+import 'package:compare_classic/auth.dart';
+import 'package:compare_classic/main.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -28,6 +33,17 @@ Future<void> until(WidgetTester tester, Finder finder, Settle settle) async {
 Future<void> signIn(WidgetTester tester, Settle settle) async {
   await tester.enterText(find.byType(TextFormField), sampleToken);
   await tester.tap(find.widgetWithText(FilledButton, 'Sign in'));
+  await until(tester, find.text('featherline'), settle);
+}
+
+/// Signs in without the keyboard, for a run on a device: there the words a
+/// test types do not always reach the field (the phone has to hand the app
+/// its keyboard, and a system alert in front is enough to keep it). Signing
+/// in is before the part that is measured, so how it is done changes no
+/// number.
+Future<void> signInWithoutTyping(WidgetTester tester, Settle settle) async {
+  final ProviderContainer container = ProviderScope.containerOf(tester.element(find.byType(RepositoriesApp)));
+  unawaited(container.read(authProvider.notifier).signIn(sampleToken));
   await until(tester, find.text('featherline'), settle);
 }
 
