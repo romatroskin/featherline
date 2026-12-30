@@ -44,7 +44,10 @@ jobs:
 
       - name: Write the HTML example as a website
         working-directory: packages/featherline_html
-        run: dart run featherline_html:site example/tool/site.dart build/site
+        run: |
+          dart run featherline_html:site example/tool/site.dart build/site
+          dart run featherline_html:site --js example/web/main.dart build/site/app.js
+          dart run featherline_html:site --wasm example/web/main.dart build/site/app.wasm
 
       - name: Check the example app
         run: dart run melos run check

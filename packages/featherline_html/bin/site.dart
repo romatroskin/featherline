@@ -1,13 +1,16 @@
-// Runs a Dart program with `package:featherline` meaning the HTML twins:
+// Runs or compiles a Dart program with `package:featherline` meaning the
+// HTML twins:
 //
 //   dart run featherline_html:site <program.dart> [its arguments]
+//   dart run featherline_html:site --js <program.dart> <out.js>
+//   dart run featherline_html:site --wasm <program.dart> <out.wasm>
 //
 // It writes a second package map beside the project's own, in which the
 // name `featherline` leads to a small folder made here: its
-// `featherline.dart` is the twins, and its `core.dart` is Featherline's
-// real core, which has no Flutter in it. Then it runs the program with
-// that map. The project's own files and its own package map are untouched,
-// so the editor and the app go on seeing Featherline itself.
+// `featherline.dart` is the twins and Featherline's real core, which has
+// no Flutter in it. Then it runs the program, or compiles it for the
+// browser, with that map. The project's own files and its own package map
+// are untouched, so the editor and the app go on seeing Featherline itself.
 import 'dart:convert';
 import 'dart:io';
 
@@ -59,10 +62,11 @@ Future<void> main(List<String> arguments) async {
     '${Directory.current.path}/.dart_tool/featherline_html',
   )..createSync(recursive: true);
   Directory('${made.path}/lib').createSync();
-  File('${made.path}/lib/featherline.dart')
-      .writeAsStringSync("export 'package:featherline_html/twins.dart';\n");
-  File('${made.path}/lib/core.dart').writeAsStringSync(
-    "export '${rootOf(featherline).resolve('lib/core.dart')}';\n",
+  final Uri core = rootOf(featherline).resolve('lib/core.dart');
+  // Featherline's own library gives its components and its core together.
+  File('${made.path}/lib/core.dart').writeAsStringSync("export '$core';\n");
+  File('${made.path}/lib/featherline.dart').writeAsStringSync(
+    "export 'package:featherline_html/twins.dart';\nexport 'core.dart';\n",
   );
 
   final List<Map<String, Object?>> swapped = <Map<String, Object?>>[
@@ -82,9 +86,30 @@ Future<void> main(List<String> arguments) async {
       jsonEncode(<String, Object?>{...config, 'packages': swapped}),
     );
 
-  final Process run = await Process.start(Platform.resolvedExecutable, <String>[
-    '--packages=${swappedMap.path}',
-    ...rest,
-  ], mode: ProcessStartMode.inheritStdio);
+  final List<String> command = switch (rest.first) {
+    '--js' => <String>[
+      'compile',
+      'js',
+      '-O2',
+      '--packages=${swappedMap.path}',
+      '-o',
+      rest[2],
+      rest[1],
+    ],
+    '--wasm' => <String>[
+      'compile',
+      'wasm',
+      '--packages=${swappedMap.path}',
+      '-o',
+      rest[2],
+      rest[1],
+    ],
+    _ => <String>['--packages=${swappedMap.path}', ...rest],
+  };
+  final Process run = await Process.start(
+    Platform.resolvedExecutable,
+    command,
+    mode: ProcessStartMode.inheritStdio,
+  );
   exitCode = await run.exitCode;
 }

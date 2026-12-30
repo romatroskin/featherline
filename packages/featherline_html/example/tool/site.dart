@@ -11,8 +11,17 @@ import 'package:featherline_html/site.dart';
 import '../lib/screens.dart';
 
 void main(List<String> arguments) {
-  final String folder = arguments.isEmpty ? 'build/site' : arguments.first;
-  final Site site = renderSite(home, name: 'Kites');
+  final String folder =
+      arguments.where((String a) => !a.startsWith('--')).firstOrNull ??
+      'build/site';
+  // Live pages, with the app compiled for the browser beside them (see
+  // example/web/main.dart), unless told `--static`.
+  final bool live = !arguments.contains('--static');
+  final Site site = renderSite(
+    home,
+    name: 'Kites',
+    script: live ? '/app.js' : null,
+  );
   for (final MapEntry<String, String> page in site.entries) {
     final File file = File(
       '$folder${page.key == '/' ? '' : page.key}/index.html',
@@ -64,10 +73,14 @@ void main(List<String> arguments) {
     'a page reached from another has a way back',
   );
   check(
-    site['/about']!.contains('data-needs-app'),
-    'a tap that is not a way to a screen is marked, not faked',
+    site['/about']!.contains(live ? 'data-tap="' : 'data-needs-app'),
+    'a tap that is code is numbered for the script, or marked as needing the app',
+  );
+  check(
+    site['/about']!.contains('No flights yet.'),
+    'what a state says at the start is in the page',
   );
   check(!front.contains('\u0000'), 'no marks are left in the text');
-  check(flights == 0, 'no tap was run while the site was written');
+  check(flights() == 0, 'no tap was run while the site was written');
   stdout.writeln(exitCode == 0 ? 'All as it should be.' : 'Something is not.');
 }

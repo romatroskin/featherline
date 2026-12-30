@@ -416,19 +416,75 @@ Screen1<A> screenOf<A>(
 /// The pages of a site, by address.
 typedef Site = Map<String, String>;
 
+/// One page's body as written: its title, its HTML, the taps in it by
+/// number, and the addresses its links lead to.
+class Body {
+  Body(this.title, this.html, this.taps, this.links);
+
+  final String title;
+  final String html;
+  final List<void Function()> taps;
+  final List<String> links;
+}
+
+/// Writes the body of the page at [address], or null when no screen is
+/// there.
+///
+/// A tap made by a screen's `go` is a link to that screen. Any other tap is
+/// code. With [live] it is numbered, for the script in the page to call;
+/// without, it is marked as needing the app. It is never called here, so
+/// nothing it does can happen while a page is written.
+Body? writeBody(String address, {String base = '', bool live = false}) {
+  View? view;
+  for (final _Screen one in _screens) {
+    view = one.at(address);
+    if (view != null) {
+      break;
+    }
+  }
+  if (view == null) {
+    return null;
+  }
+  final _Page page = _Page();
+  view._write(page);
+  String html = page.out.toString();
+  final List<String> links = <String>[];
+  for (int i = 0; i < page.taps.length; i++) {
+    final String? leads = _leadsTo[page.taps[i]];
+    final String mark = '\u0000tap$i\u0000';
+    if (leads != null) {
+      html = html.replaceFirst(mark, 'href="${_a('$base$leads')}"');
+      links.add(leads);
+    } else if (live) {
+      html = html.replaceFirst(
+        mark,
+        'role="button" tabindex="0" data-tap="$i"',
+      );
+    } else {
+      html = html.replaceFirst(
+        mark,
+        'role="button" aria-disabled="true" data-needs-app',
+      );
+    }
+  }
+  return Body(page.title, html, page.taps, links);
+}
+
 /// Writes every page that can be reached from [home] by taps that open a
 /// screen, as complete HTML documents.
 ///
 /// [base] is put before every address, for a site that is not at the root
-/// of its host.
+/// of its host. With [script], the address of the app compiled for the
+/// browser (`app.js`, or `app.wasm`), the pages are live: taps that are code work, and what reads
+/// a state follows it.
 ///
 /// [home] is the app's home screen. It is taken as an [Object] because
 /// where this is written the name `Screen0` means Featherline's, and where
 /// it runs it means the one here.
-Site renderSite(Object home, {String base = '', String? name}) {
+Site renderSite(Object home, {String base = '', String? name, String? script}) {
   if (home is! Screen0) {
     throw ArgumentError(
-      'renderSite needs to run through `dart run featherline_html:site`, which builds against the HTML twins.',
+      'renderSite has to run through `dart run featherline_html:site`, which builds against the HTML twins.',
     );
   }
   final Site site = <String, String>{};
@@ -439,54 +495,79 @@ Site renderSite(Object home, {String base = '', String? name}) {
     if (site.containsKey(address)) {
       continue;
     }
-    View? view;
-    for (final _Screen one in _screens) {
-      view = one.at(address);
-      if (view != null) {
-        break;
-      }
-    }
-    if (view == null) {
+    final Body? body = writeBody(address, base: base, live: script != null);
+    if (body == null) {
       continue;
     }
-    final _Page page = _Page();
-    view._write(page);
-    String body = page.out.toString();
-
-    // A tap made by a screen's `go` is a link to that screen. Any other
-    // tap is code, which a page of plain HTML cannot run; it is never
-    // called here, so nothing it does can happen while the site is written.
-    for (int i = 0; i < page.taps.length; i++) {
-      final String? leads = _leadsTo[page.taps[i]];
-      final String mark = '\u0000tap$i\u0000';
-      if (leads != null) {
-        body = body.replaceFirst(mark, 'href="${_a('$base$leads')}"');
-        cameFrom.putIfAbsent(leads, () => address);
-        waiting.add(leads);
-      } else {
-        body = body.replaceFirst(
-          mark,
-          'role="button" aria-disabled="true" data-needs-app',
-        );
-      }
+    for (final String leads in body.links) {
+      cameFrom.putIfAbsent(leads, () => address);
+      waiting.add(leads);
     }
     final String? from = cameFrom[address];
-    body = body.replaceFirst(
+    final String html = body.html.replaceFirst(
       '\u0000back\u0000',
       from == null
           ? ''
           : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
     );
-    site[address] = _document(page.title, body, name);
+    site[address] = _document(
+      body.title,
+      html,
+      name,
+      script == null ? null : '$base$script',
+    );
   }
   return site;
 }
 
-String _document(String title, String body, String? name) =>
+String _document(String title, String body, String? name, String? script) =>
     '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
     '<meta name="viewport" content="width=device-width, initial-scale=1">'
     '<title>${_e(name == null || name == title ? title : '$title · $name')}</title>'
-    '<style>$_style</style></head><body>$body</body></html>\n';
+    '<style>$_style</style>'
+    '${script == null ? '' : '<script>$_liveScript</script>${_start(script)}'}'
+    '</head><body>$body</body></html>\n';
+
+/// The tag that starts the app: a script for JavaScript; for WebAssembly
+/// (`app.wasm`) a module that loads it with the `.mjs` Dart writes beside it.
+String _start(String script) {
+  if (!script.endsWith('.wasm')) {
+    return '<script defer src="${_a(script)}"></script>';
+  }
+  final String loader = '${script.substring(0, script.length - 5)}.mjs';
+  return '<script type="module">import{compileStreaming}from${jsonEncode(loader)};'
+      'const app=await compileStreaming(fetch(${jsonEncode(script)}));'
+      '(await app.instantiate({})).invokeMain();</script>';
+}
+
+/// What a live page needs from the browser, in its own language: put a
+/// newly written body in place of the old by changing only what differs
+/// (so a field keeps its caret and the page its scroll), and pass taps on.
+const String _liveScript = r"""
+function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
+function flPatch(old,now){
+  if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
+  for(const a of [...old.attributes])if(!now.hasAttribute(a.name))old.removeAttribute(a.name);
+  for(const a of [...now.attributes])if(old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  const o=[...old.childNodes],n=[...now.childNodes];
+  for(let i=0;i<n.length;i++){
+    if(i>=o.length)old.appendChild(n[i]);
+    else if(flSame(o[i],n[i]))flPatch(o[i],n[i]);
+    else old.replaceChild(n[i],o[i]);
+  }
+  for(let i=n.length;i<o.length;i++)old.removeChild(o[i]);
+}
+function flMorph(html){
+  const t=document.createElement('template');t.innerHTML=html;
+  const back=document.querySelector('.fl-back');
+  for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
+  const now=t.content.firstElementChild,old=document.body.firstElementChild;
+  if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
+}
+function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
+document.addEventListener('click',flTapped);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')flTapped(e)});
+""";
 
 /// The default tokens, light and dark, and each component's look. The
 /// numbers are Featherline's own: its colours, its text sizes, its unit.

@@ -6,4 +6,4 @@
 /// compiled against it unchanged.
 library;
 
-export 'src/twins.dart' hide Site, renderSite;
+export 'src/twins.dart' hide Body, Site, renderSite, writeBody;

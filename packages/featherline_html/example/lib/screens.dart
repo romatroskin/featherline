@@ -64,7 +64,14 @@ final Screen1<String> kiteScreen = screenOf<String>('/kites/:id', (String id) {
   ]);
 });
 
-int flights = 0;
+final Cell<int> flights = state(0);
+final Computed<String> said = computed(
+  () => switch (flights()) {
+    0 => 'No flights yet.',
+    1 => 'One flight.',
+    final int n => '$n flights.',
+  },
+);
 
 final Screen0 about = screen(
   '/about',
@@ -73,12 +80,19 @@ final Screen0 about = screen(
     const Text(
       'These screens are Featherline components. In the app Flutter draws them; on the web they are written out as HTML.',
     ),
-    // A tap that does something other than open a screen needs the app's
-    // code to run, which a page of plain HTML cannot do.
+    // A state, something computed from it, and a tap that changes it: in
+    // the app Flutter redraws what read it, on the web the page's script
+    // writes the page again and puts the difference in place.
+    Text(said(), kind: TextKind.heading),
     Button(
       'Count a flight',
       kind: ButtonKind.secondary,
-      onTap: () => flights++,
+      onTap: () => flights.update((int n) => n + 1),
+    ),
+    Button(
+      'Start again',
+      kind: ButtonKind.danger,
+      onTap: flights() == 0 ? null : () => flights.set(0),
     ),
   ]),
 );
