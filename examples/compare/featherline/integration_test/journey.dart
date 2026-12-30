@@ -46,7 +46,11 @@ Future<void> journey(WidgetTester tester, Settle settle) async {
   // A repository, and back, three times.
   for (var i = 0; i < 3; i++) {
     await tester.tap(find.text('featherline'));
-    await until(tester, find.text('A small, declarative layer on top of Flutter.'), settle);
+    // The row shows the same description, so the way back is what says the
+    // repository's screen is up.
+    await settle(tester);
+    await until(tester, find.byType(BackButton), settle);
+    expect(find.text('A small, declarative layer on top of Flutter.'), findsWidgets);
     await tester.tap(find.byType(BackButton));
     await settle(tester);
     await until(tester, find.text('featherline').hitTestable(), settle);
