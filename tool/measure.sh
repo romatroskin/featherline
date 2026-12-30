@@ -9,6 +9,7 @@
 # <device id> is from `flutter devices`: a phone, or an Android emulator.
 # The iOS simulator cannot be used: it runs debug builds only.
 # FLUTTER names the command to use, as in FLUTTER="fvm flutter".
+# 0 start-up runs leaves start-up out: tool/measure.sh <device id> 0 3.
 # IOS_SIZE=1 also builds the iOS app, unsigned, for its size.
 set -euo pipefail
 
@@ -92,15 +93,20 @@ for side in featherline classic; do
 
   # The first start after an install is slower than every later one, so
   # one start is made here and not counted.
-  echo "   a first start, not counted"
-  limited 420 "$OUT/$side-startup.log" $FLUTTER run --profile --trace-startup -d "$DEVICE" -t integration_test/bench_main.dart
+  if [ "$RUNS" -gt 0 ]; then
+    echo "   a first start, not counted"
+    limited 420 "$OUT/$side-startup.log" $FLUTTER run --profile --trace-startup -d "$DEVICE" -t integration_test/bench_main.dart
+  fi
 done
 
 # Which side goes first in a round: one on odd rounds, the other on even.
 order() { if [ $(($1 % 2)) = 1 ]; then echo "featherline classic"; else echo "classic featherline"; fi; }
 
+# Counted with a loop of its own: `seq 1 0` counts down on a Mac.
+rounds() { local n=1; while [ "$n" -le "$1" ]; do echo "$n"; n=$((n + 1)); done; }
+
 echo "== start-up, $RUNS rounds, the two sides in turn"
-for n in $(seq 1 "$RUNS"); do
+for n in $(rounds "$RUNS"); do
   printf "   round %s:" "$n"
   for side in $(order "$n"); do
     cd "$ROOT/examples/compare/$side"
@@ -113,7 +119,7 @@ for n in $(seq 1 "$RUNS"); do
 done
 
 echo "== the journey, $JOURNEYS rounds, the two sides in turn"
-for n in $(seq 1 "$JOURNEYS"); do
+for n in $(rounds "$JOURNEYS"); do
   printf "   round %s:" "$n"
   for side in $(order "$n"); do
     cd "$ROOT/examples/compare/$side"
