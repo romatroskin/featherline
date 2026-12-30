@@ -57,7 +57,9 @@ Cupertino components.
   to be good: a screen rebuilds only the parts that read a changed value,
   and there is no Material layer underneath. But no startup time, frame
   time, memory or app size has been taken for this project against the
-  usual stack, so nothing is claimed here.
+  usual stack, so nothing is claimed here. [How it is
+  measured](performance.md) is written down, and the script is in the
+  repository.
 
 ## A fit
 
