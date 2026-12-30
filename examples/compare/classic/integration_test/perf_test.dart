@@ -33,6 +33,11 @@ void main() {
     void collect(List<FrameTiming> timings) => frames.addAll(timings);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     binding.addTimingsCallback(collect);
+    // By default a test on a device draws only the frames the test pumps: a
+    // fling then shows as a dozen frames a tenth of a second apart, each
+    // building half a screen of rows at once, which no user ever sees. This
+    // policy lets the phone draw every frame it would draw for a person.
+    binding.framePolicy = LiveTestWidgetsFlutterBindingFramePolicy.benchmarkLive;
     final Steps steps = Steps();
     await journey(tester, settle, mark: steps.mark);
     // The engine hands timings over in batches, a second apart at most.
