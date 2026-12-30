@@ -3,10 +3,11 @@
 /// to JavaScript; `dart:js_interop` is not there anywhere else.
 library;
 
+import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:featherline/core.dart' show effect;
+import 'package:featherline/core.dart' show Api, effect;
 
 import 'src/twins.dart';
 
@@ -16,17 +17,25 @@ external void _morph(JSString html);
 @JS('location.pathname')
 external JSString get _pathname;
 
+@JS('document.getElementById')
+external JSObject? _byId(JSString id);
+
 /// Starts the page the browser is on.
 ///
 /// [screens] are the app's screens. They are named so that they exist: a
 /// top-level `final` is not made until it is first used, and a page other
 /// than the home page has not used the others.
 ///
-/// The page is written again, by the same code that wrote it for the
-/// site, inside an effect: every state read while writing is followed, and
-/// when one changes the page is written again and the difference put in
-/// place.
-void runLive(List<Object> screens, {String base = ''}) {
+/// [apis] are given the answers the page carries: what the site fetched to
+/// write it. The page is first written here once nothing in it is still
+/// loading, so it never goes back to "Loading" on its way to what it
+/// already shows.
+///
+/// From then on the page is written again, by the same code that wrote it
+/// for the site, inside an effect: every state read while writing is
+/// followed, and when one changes the page is written again and the
+/// difference put in place.
+Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], String base = ''}) async {
   String address = _pathname.toDart;
   if (base.isNotEmpty && address.startsWith(base)) {
     address = address.substring(base.length);
@@ -39,6 +48,15 @@ void runLive(List<Object> screens, {String base = ''}) {
     address = '/';
   }
 
+  final JSObject? carried = _byId('fl-answers'.toJS);
+  if (carried != null) {
+    final Map<String, Object?> answers =
+        jsonDecode((carried['textContent']! as JSString).toDart) as Map<String, Object?>;
+    for (final Api one in apis) {
+      one.use(answered(answers));
+    }
+  }
+
   List<void Function()> taps = const <void Function()>[];
   globalContext['flTap'] = ((JSNumber number) {
     final int i = number.toDartInt;
@@ -47,6 +65,7 @@ void runLive(List<Object> screens, {String base = ''}) {
     }
   }).toJS;
 
+  await settledBody(address, base: base, live: true);
   effect(() {
     final Body? body = writeBody(address, base: base, live: true);
     if (body == null) {
@@ -54,9 +73,7 @@ void runLive(List<Object> screens, {String base = ''}) {
     }
     taps = body.taps;
     // The way back was put in by the site, which knew where the page was
-    // reached from; the page keeps the one it has.
-    _morph(
-      body.html.replaceFirst('\u0000back\u0000', '<a data-back></a>').toJS,
-    );
+    // reached from; the page keeps the one it has. So does what it carries.
+    _morph(body.html.replaceFirst('\u0000back\u0000', '<a data-back></a>').toJS);
   });
 }

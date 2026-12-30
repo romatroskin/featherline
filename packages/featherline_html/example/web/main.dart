@@ -1,8 +1,12 @@
-// The example's screens, compiled to JavaScript for the pages of the site:
+// The example's screens, compiled for the pages of the site:
 //
 //   dart run featherline_html:site --js example/web/main.dart build/site/app.js
+//
+// It does not import `server.dart`: in a browser there is nothing to
+// answer for the shop but what each page carries.
+import 'package:featherline/core.dart' show Api;
 import 'package:featherline_html/live.dart';
 
 import '../lib/screens.dart';
 
-void main() => runLive(<Object>[home, kiteScreen, about]);
+void main() => runLive(<Object>[home, kiteScreen, about], apis: <Api>[shop]);

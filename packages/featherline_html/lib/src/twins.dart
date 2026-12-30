@@ -45,10 +45,55 @@ class _Page {
   final List<void Function()> taps = <void Function()>[];
   String title = '';
 
+  /// What the page showed as still being fetched.
+  final List<core.Resource<Object?>> waiting = <core.Resource<Object?>>[];
+
   /// A place in the text to put the address a tap leads to, once known.
   String tap(void Function() onTap) {
     taps.add(onTap);
     return '\u0000tap${taps.length - 1}\u0000';
+  }
+}
+
+/// Shows a resource, as Featherline's `resource.view` does: what [builder]
+/// makes of the data once there is some, and otherwise that it is being
+/// fetched, or that it failed with a way to try again.
+extension ResourceView<T> on core.Resource<T> {
+  View view(View Function(T data) builder, {View? loading, View Function(Object error)? error}) =>
+      _ResourceView<T>(this, builder, loading, error);
+}
+
+class _ResourceView<T> extends View {
+  const _ResourceView(this.resource, this.builder, this.loading, this.error);
+
+  final core.Resource<T> resource;
+  final View Function(T data) builder;
+  final View? loading;
+  final View Function(Object error)? error;
+
+  @override
+  void _write(_Page page) {
+    // Reading it here is what starts the fetch, and what makes a live page
+    // follow it.
+    final core.Async<T> now = resource();
+    if (now.hasData) {
+      builder(now.data as T)._write(page);
+    } else if (now.error != null) {
+      if (error != null) {
+        error!(now.error!)._write(page);
+      } else {
+        page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
+        Button('Try again', kind: ButtonKind.secondary, onTap: resource.reload)._write(page);
+        page.out.write('</div>');
+      }
+    } else {
+      page.waiting.add(resource);
+      if (loading != null) {
+        loading!._write(page);
+      } else {
+        page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+      }
+    }
   }
 }
 
@@ -66,12 +111,8 @@ class Text extends View {
       TextKind.heading => 'h2',
       TextKind.body || TextKind.caption => 'p',
     };
-    final String lines = maxLines == null
-        ? ''
-        : ' style="-webkit-line-clamp:$maxLines" data-clamp';
-    page.out.write(
-      '<$tag class="fl-text fl-${kind.name}"$lines>${_e(data)}</$tag>',
-    );
+    final String lines = maxLines == null ? '' : ' style="-webkit-line-clamp:$maxLines" data-clamp';
+    page.out.write('<$tag class="fl-text fl-${kind.name}"$lines>${_e(data)}</$tag>');
   }
 }
 
@@ -92,11 +133,7 @@ class Column extends View {
 }
 
 class Button extends View {
-  const Button(
-    this.label, {
-    required this.onTap,
-    this.kind = ButtonKind.primary,
-  });
+  const Button(this.label, {required this.onTap, this.kind = ButtonKind.primary});
 
   final String label;
   final void Function()? onTap;
@@ -106,27 +143,16 @@ class Button extends View {
   void _write(_Page page) {
     final void Function()? onTap = this.onTap;
     if (onTap == null) {
-      page.out.write(
-        '<button class="fl-button fl-${kind.name}" disabled>${_e(label)}</button>',
-      );
+      page.out.write('<button class="fl-button fl-${kind.name}" disabled>${_e(label)}</button>');
     } else {
       // A link when the tap is a screen's `go`; a button otherwise.
-      page.out.write(
-        '<a class="fl-button fl-${kind.name}" ${page.tap(onTap)}>${_e(label)}</a>',
-      );
+      page.out.write('<a class="fl-button fl-${kind.name}" ${page.tap(onTap)}>${_e(label)}</a>');
     }
   }
 }
 
 class Tile extends View {
-  const Tile(
-    this.title, {
-    this.subtitle,
-    this.leading,
-    this.trailing,
-    this.onTap,
-    this.selected = false,
-  });
+  const Tile(this.title, {this.subtitle, this.leading, this.trailing, this.onTap, this.selected = false});
 
   final String title;
   final String? subtitle;
@@ -138,15 +164,9 @@ class Tile extends View {
   @override
   void _write(_Page page) {
     final void Function()? onTap = this.onTap;
-    page.out.write(
-      '<div class="fl-tile"${selected ? ' aria-current="true"' : ''}>',
-    );
+    page.out.write('<div class="fl-tile"${selected ? ' aria-current="true"' : ''}>');
     leading?._write(page);
-    page.out.write(
-      onTap == null
-          ? '<div class="fl-tile-main">'
-          : '<a class="fl-tile-main" ${page.tap(onTap)}>',
-    );
+    page.out.write(onTap == null ? '<div class="fl-tile-main">' : '<a class="fl-tile-main" ${page.tap(onTap)}>');
     page.out.write('<span class="fl-tile-title">${_e(title)}</span>');
     if (subtitle != null) {
       page.out.write('<span class="fl-tile-subtitle">${_e(subtitle!)}</span>');
@@ -158,12 +178,7 @@ class Tile extends View {
 }
 
 class Page extends View {
-  const Page(
-    this.children, {
-    required this.title,
-    this.actions = const <View>[],
-    this.gap = Gap.md,
-  });
+  const Page(this.children, {required this.title, this.actions = const <View>[], this.gap = Gap.md});
 
   final List<View> children;
   final String title;
@@ -175,9 +190,7 @@ class Page extends View {
     page.title = title;
     page.out.write('<main class="fl-page"><header class="fl-page-top">');
     // The way back is put in by the site, which knows where this page is.
-    page.out.write(
-      '\u0000back\u0000<h1 class="fl-text fl-title">${_e(title)}</h1>',
-    );
+    page.out.write('\u0000back\u0000<h1 class="fl-text fl-title">${_e(title)}</h1>');
     if (actions.isNotEmpty) {
       page.out.write('<div class="fl-actions">');
       for (final View action in actions) {
@@ -185,9 +198,7 @@ class Page extends View {
       }
       page.out.write('</div>');
     }
-    page.out.write(
-      '</header><div class="fl-column" style="--gap:${gap.units}">',
-    );
+    page.out.write('</header><div class="fl-column" style="--gap:${gap.units}">');
     for (final View child in children) {
       child._write(page);
     }
@@ -198,12 +209,7 @@ class Page extends View {
 /// Markdown, read by the same reader the app uses and written as the HTML
 /// it stands for.
 class Markdown extends View {
-  const Markdown(
-    this.data, {
-    this.onLink,
-    this.lineBreaks = true,
-    this.selectable = true,
-  });
+  const Markdown(this.data, {this.onLink, this.lineBreaks = true, this.selectable = true});
 
   final String data;
   final void Function(String address)? onLink;
@@ -259,20 +265,12 @@ class Markdown extends View {
           out.write('<blockquote>');
           _blocks(out, blocks);
           out.write('</blockquote>');
-        case core.MdList(
-          :final List<core.MdItem> items,
-          :final bool ordered,
-          :final int start,
-        ):
-          out.write(
-            ordered ? '<ol${start == 1 ? '' : ' start="$start"'}>' : '<ul>',
-          );
+        case core.MdList(:final List<core.MdItem> items, :final bool ordered, :final int start):
+          out.write(ordered ? '<ol${start == 1 ? '' : ' start="$start"'}>' : '<ul>');
           for (final core.MdItem item in items) {
             out.write(item.checked == null ? '<li>' : '<li class="fl-task">');
             if (item.checked != null) {
-              out.write(
-                '<input type="checkbox" disabled${item.checked! ? ' checked' : ''}> ',
-              );
+              out.write('<input type="checkbox" disabled${item.checked! ? ' checked' : ''}> ');
             }
             _blocks(out, item.blocks);
             out.write('</li>');
@@ -280,20 +278,13 @@ class Markdown extends View {
           out.write(ordered ? '</ol>' : '</ul>');
         case core.MdRule():
           out.write('<hr>');
-        case core.MdDetails(
-          :final List<core.MdSpan> summary,
-          :final List<core.MdBlock> blocks,
-          :final bool open,
-        ):
+        case core.MdDetails(:final List<core.MdSpan> summary, :final List<core.MdBlock> blocks, :final bool open):
           out.write('<details${open ? ' open' : ''}><summary>');
           _spans(out, summary);
           out.write('</summary>');
           _blocks(out, blocks);
           out.write('</details>');
-        case core.MdTable(
-          :final List<List<core.MdSpan>> header,
-          :final List<List<List<core.MdSpan>>> rows,
-        ):
+        case core.MdTable(:final List<List<core.MdSpan>> header, :final List<List<List<core.MdSpan>>> rows):
           out.write('<table><thead><tr>');
           for (final List<core.MdSpan> cell in header) {
             out.write('<th>');
@@ -368,16 +359,12 @@ final class Screen1<A> extends _Screen {
   final A Function(String text)? _parse;
   final String Function(A arg)? _format;
 
-  late final RegExp _pattern = RegExp(
-    '^${path.replaceAll(RegExp(r':\w+'), '([^/]+)')}\$',
-  );
+  late final RegExp _pattern = RegExp('^${path.replaceAll(RegExp(r':\w+'), '([^/]+)')}\$');
 
   /// A tap that opens the screen for [arg]: `onTap: kiteScreen.go(id)`.
   void Function() go(A arg) {
     final String text = _format?.call(arg) ?? '$arg';
-    return _tapTo(
-      path.replaceFirst(RegExp(r':\w+'), Uri.encodeComponent(text)),
-    );
+    return _tapTo(path.replaceFirst(RegExp(r':\w+'), Uri.encodeComponent(text)));
   }
 
   /// Opens the screen for [arg] now. A page of HTML has nothing to open it in.
@@ -419,7 +406,10 @@ typedef Site = Map<String, String>;
 /// One page's body as written: its title, its HTML, the taps in it by
 /// number, and the addresses its links lead to.
 class Body {
-  Body(this.title, this.html, this.taps, this.links);
+  Body(this.title, this.html, this.taps, this.links, this.waiting);
+
+  /// What the page showed as still being fetched.
+  final List<core.Resource<Object?>> waiting;
 
   final String title;
   final String html;
@@ -456,32 +446,69 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
       html = html.replaceFirst(mark, 'href="${_a('$base$leads')}"');
       links.add(leads);
     } else if (live) {
-      html = html.replaceFirst(
-        mark,
-        'role="button" tabindex="0" data-tap="$i"',
-      );
+      html = html.replaceFirst(mark, 'role="button" tabindex="0" data-tap="$i"');
     } else {
-      html = html.replaceFirst(
-        mark,
-        'role="button" aria-disabled="true" data-needs-app',
-      );
+      html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
     }
   }
-  return Body(page.title, html, page.taps, links);
+  return Body(page.title, html, page.taps, links, page.waiting);
 }
+
+/// Writes the body of the page at [address] once nothing in it is still
+/// being fetched: writes it, waits for what it showed as loading, and
+/// writes it again, until it is whole or [rounds] have passed (one thing
+/// fetched may lead to another).
+Future<Body?> settledBody(String address, {String base = '', bool live = false, int rounds = 20}) async {
+  Body? body = writeBody(address, base: base, live: live);
+  for (int round = 0; body != null && body.waiting.isNotEmpty && round < rounds; round++) {
+    await Future.wait(<Future<void>>[for (final core.Resource<Object?> one in body.waiting) one.reload()]);
+    body = writeBody(address, base: base, live: live);
+  }
+  return body;
+}
+
+/// The answers a server gave while a page was written, by request.
+final Map<String, Object?> _answers = <String, Object?>{};
+
+String _request(core.Request request) => '${request.method} ${request.url}';
+
+/// [inner] with every answer it gives remembered, so that the page being
+/// written can carry them and the browser need not ask again.
+///
+/// ```dart
+/// shop.use(recorded(server.answer));
+/// ```
+core.Transport recorded(core.Transport inner) => (core.Request request) async {
+  final core.Reply reply = await inner(request);
+  if (request.method == 'GET') {
+    _answers[_request(request)] = <String, Object?>{'status': reply.status, 'body': reply.body};
+  }
+  return reply;
+};
+
+/// A transport that gives the [answers] a page carries, and has no other:
+/// the prototype does not go on to the network.
+core.Transport answered(Map<String, Object?> answers) => (core.Request request) async {
+  final Object? known = answers[_request(request)];
+  if (known is Map<String, Object?>) {
+    return core.Reply(known['status']! as int, known['body']);
+  }
+  throw const core.Offline('The page did not carry an answer to this request.');
+};
 
 /// Writes every page that can be reached from [home] by taps that open a
 /// screen, as complete HTML documents.
 ///
 /// [base] is put before every address, for a site that is not at the root
-/// of its host. With [script], the address of the app compiled for the
+/// of its host. A page waits for what it fetches, so it is written with
+/// its data. With [script], the address of the app compiled for the
 /// browser (`app.js`, or `app.wasm`), the pages are live: taps that are code work, and what reads
 /// a state follows it.
 ///
 /// [home] is the app's home screen. It is taken as an [Object] because
 /// where this is written the name `Screen0` means Featherline's, and where
 /// it runs it means the one here.
-Site renderSite(Object home, {String base = '', String? name, String? script}) {
+Future<Site> renderSite(Object home, {String base = '', String? name, String? script}) async {
   if (home is! Screen0) {
     throw ArgumentError(
       'renderSite has to run through `dart run featherline_html:site`, which builds against the HTML twins.',
@@ -495,10 +522,16 @@ Site renderSite(Object home, {String base = '', String? name, String? script}) {
     if (site.containsKey(address)) {
       continue;
     }
-    final Body? body = writeBody(address, base: base, live: script != null);
+    _answers.clear();
+    final Body? body = await settledBody(address, base: base, live: script != null);
     if (body == null) {
       continue;
     }
+    // What was fetched to write this page goes with it, for the browser.
+    final String carried = script == null || _answers.isEmpty
+        ? ''
+        : '<script type="application/json" id="fl-answers">'
+              '${jsonEncode(_answers).replaceAll('<', r'\u003c')}</script>';
     for (final String leads in body.links) {
       cameFrom.putIfAbsent(leads, () => address);
       waiting.add(leads);
@@ -506,16 +539,9 @@ Site renderSite(Object home, {String base = '', String? name, String? script}) {
     final String? from = cameFrom[address];
     final String html = body.html.replaceFirst(
       '\u0000back\u0000',
-      from == null
-          ? ''
-          : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
+      from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
     );
-    site[address] = _document(
-      body.title,
-      html,
-      name,
-      script == null ? null : '$base$script',
-    );
+    site[address] = _document(body.title, '$html$carried', name, script == null ? null : '$base$script');
   }
   return site;
 }
@@ -596,6 +622,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 syste
 .fl-tile-main{flex:1;display:flex;flex-direction:column;padding:calc(var(--unit)*3) 0;color:inherit;text-decoration:none}
 a.fl-tile-main:hover{background:var(--surface)}
 .fl-tile-subtitle{font-size:13px;color:var(--muted)}
+.fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
 .fl-markdown>*{margin:0 0 calc(var(--unit)*4)}
 .fl-markdown a{color:var(--primary)}
 .fl-markdown pre{background:var(--surface);padding:calc(var(--unit)*3);border-radius:var(--radius);overflow-x:auto}

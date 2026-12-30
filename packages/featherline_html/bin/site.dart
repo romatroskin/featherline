@@ -24,9 +24,7 @@ Future<void> main(List<String> arguments) async {
     rest.removeRange(0, 2);
   }
   if (rest.isEmpty) {
-    stderr.writeln(
-      'dart run featherline_html:site <program.dart> [its arguments]',
-    );
+    stderr.writeln('dart run featherline_html:site <program.dart> [its arguments]');
     exitCode = 64;
     return;
   }
@@ -35,19 +33,15 @@ Future<void> main(List<String> arguments) async {
     if (here.existsSync()) {
       given = here;
     } else if (at.parent.path == at.path) {
-      stderr.writeln(
-        'No .dart_tool/package_config.json here or above. Run `flutter pub get` first.',
-      );
+      stderr.writeln('No .dart_tool/package_config.json here or above. Run `flutter pub get` first.');
       exitCode = 66;
       return;
     }
   }
   final File map = given;
 
-  final Map<String, Object?> config =
-      jsonDecode(map.readAsStringSync()) as Map<String, Object?>;
-  final List<Map<String, Object?>> packages =
-      (config['packages']! as List<Object?>).cast<Map<String, Object?>>();
+  final Map<String, Object?> config = jsonDecode(map.readAsStringSync()) as Map<String, Object?>;
+  final List<Map<String, Object?>> packages = (config['packages']! as List<Object?>).cast<Map<String, Object?>>();
   Uri rootOf(Map<String, Object?> package) {
     final Uri root = map.absolute.uri.resolve('${package['rootUri']}');
     return root.path.endsWith('/') ? root : root.replace(path: '${root.path}/');
@@ -55,61 +49,33 @@ Future<void> main(List<String> arguments) async {
 
   final Map<String, Object?> featherline = packages.firstWhere(
     (Map<String, Object?> one) => one['name'] == 'featherline',
-    orElse: () =>
-        throw StateError('The project does not depend on featherline.'),
+    orElse: () => throw StateError('The project does not depend on featherline.'),
   );
-  final Directory made = Directory(
-    '${Directory.current.path}/.dart_tool/featherline_html',
-  )..createSync(recursive: true);
+  final Directory made = Directory('${Directory.current.path}/.dart_tool/featherline_html')
+    ..createSync(recursive: true);
   Directory('${made.path}/lib').createSync();
   final Uri core = rootOf(featherline).resolve('lib/core.dart');
   // Featherline's own library gives its components and its core together.
   File('${made.path}/lib/core.dart').writeAsStringSync("export '$core';\n");
-  File('${made.path}/lib/featherline.dart').writeAsStringSync(
-    "export 'package:featherline_html/twins.dart';\nexport 'core.dart';\n",
-  );
+  File('${made.path}/lib/featherline.dart')
+      .writeAsStringSync("export 'package:featherline_html/twins.dart';\nexport 'core.dart';\n");
 
   final List<Map<String, Object?>> swapped = <Map<String, Object?>>[
     for (final Map<String, Object?> package in packages)
       if (package['name'] == 'featherline')
-        <String, Object?>{
-          ...package,
-          'rootUri': '${made.absolute.uri}/',
-          'packageUri': 'lib/',
-        }
+        <String, Object?>{...package, 'rootUri': '${made.absolute.uri}/', 'packageUri': 'lib/'}
       else
         // Roots are written relative to the map's own place; this map is elsewhere.
         <String, Object?>{...package, 'rootUri': '${rootOf(package)}'},
   ];
   final File swappedMap = File('${made.path}/package_config.json')
-    ..writeAsStringSync(
-      jsonEncode(<String, Object?>{...config, 'packages': swapped}),
-    );
+    ..writeAsStringSync(jsonEncode(<String, Object?>{...config, 'packages': swapped}));
 
   final List<String> command = switch (rest.first) {
-    '--js' => <String>[
-      'compile',
-      'js',
-      '-O2',
-      '--packages=${swappedMap.path}',
-      '-o',
-      rest[2],
-      rest[1],
-    ],
-    '--wasm' => <String>[
-      'compile',
-      'wasm',
-      '--packages=${swappedMap.path}',
-      '-o',
-      rest[2],
-      rest[1],
-    ],
+    '--js' => <String>['compile', 'js', '-O2', '--packages=${swappedMap.path}', '-o', rest[2], rest[1]],
+    '--wasm' => <String>['compile', 'wasm', '--packages=${swappedMap.path}', '-o', rest[2], rest[1]],
     _ => <String>['--packages=${swappedMap.path}', ...rest],
   };
-  final Process run = await Process.start(
-    Platform.resolvedExecutable,
-    command,
-    mode: ProcessStartMode.inheritStdio,
-  );
+  final Process run = await Process.start(Platform.resolvedExecutable, command, mode: ProcessStartMode.inheritStdio);
   exitCode = await run.exitCode;
 }

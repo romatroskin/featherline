@@ -31,11 +31,12 @@ final Screen0 home = screen('/', () => Page(title: 'Kites', [
 
 ## What is in it
 
-Twins for `Page`, `Text`, `Column`, `Tile`, `Button` and `Markdown`,
-`screen` and `screenOf`; `renderSite`, which starts at the home screen,
+Twins for `Page`, `Text`, `Column`, `Tile`, `Button`, `Markdown` and
+`resource.view`, `screen` and `screenOf`; `renderSite`, which starts at the home screen,
 follows every tap that opens a screen, and writes each page it reaches;
 and `runLive`, which makes a page live in the browser. The example is a
-catalogue of three kites and a page with a counter: five pages.
+catalogue of three kites, fetched from a server through `api`, `shape`,
+`resource` and `resources`, and a page with a counter: five pages.
 
 ```sh
 dart run featherline_html:site example/tool/site.dart build/site            # the pages
@@ -73,19 +74,37 @@ pages with no script at all.
   and when one changes the page is written again and only the difference
   is put into the document. In the example a tap on the counter makes two
   changes to the page: the words, and the button that became enabled.
-* **The whole of it is small.** The browser's side is 25 lines of
-  JavaScript in the page and 50 lines of Dart. Compiled, the example with
-  all of Featherline's core is 126 KB of JavaScript (42 KB sent), or
-  114 KB as WebAssembly with its loader (43 KB sent). The two behave the
-  same, from the same source.
+* **The browser's side is small.** 25 lines of JavaScript in the page and
+  60 lines of Dart. The two compile targets behave the same, from the
+  same source.
 * **It is pages, not one page.** A link loads the next page, which starts
   again; a state lasts as long as its page unless it is stored.
 
+**Data that is fetched**
+
+* **A page is written with its data.** Writing a page reads its
+  resources, which starts their fetches; the site waits for what the page
+  showed as loading and writes it again, until it is whole. A title that
+  comes from fetched data is the page's `<title>`.
+* **The browser does not ask again.** The answers the server gave while
+  a page was written go into the page, and in the browser the app's `api`
+  is given them. The example's host does not exist, and its pages work:
+  no request leaves the page.
+* **Starting changes nothing.** The app writes the page once more before
+  it takes over, and it comes out the same: in the example the document
+  is not touched at all on start, and "Loading" is never shown.
+* **The cost is size.** With `api`, `shape` and resources in use the
+  example compiles to 301 KB of JavaScript, 97 KB sent; with only state,
+  it was 126 KB, 42 KB sent.
+
 ## What it has not answered
 
-* Data that is fetched: `resource` and `paged` have to be waited for
-  before a page is written, and handed to the browser so it does not
-  fetch again.
+* Going on to the real server. In the browser the example has only the
+  answers its page carries; a request for anything else fails. Asking the
+  network after that needs a small opening in `api`.
+* Data that changes: a page is as fresh as its last build. Writing pages
+  on a server at each request is the same code, not tried.
+* `paged`, and lists that load more.
 * Text fields and forms. The way the difference is put in place keeps
   elements that stay, which is what a field's caret needs, but no field
   has been tried.

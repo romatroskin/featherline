@@ -1,6 +1,6 @@
 // Writes the example's screens out as a website:
 //
-//   dart run featherline_html:site example/tool/site.dart [folder]
+//   dart run featherline_html:site example/tool/site.dart [folder] [--wasm] [--static]
 //
 // That command runs this file with `package:featherline` meaning the HTML
 // twins, so the screens it imports are compiled against them.
@@ -9,25 +9,22 @@ import 'dart:io';
 import 'package:featherline_html/site.dart';
 
 import '../lib/screens.dart';
+import '../lib/server.dart';
 
-void main(List<String> arguments) {
-  final String folder =
-      arguments.where((String a) => !a.startsWith('--')).firstOrNull ??
-      'build/site';
+Future<void> main(List<String> arguments) async {
+  final String folder = arguments.where((String a) => !a.startsWith('--')).firstOrNull ?? 'build/site';
   // Live pages, with the app compiled for the browser beside them (see
   // example/web/main.dart), unless told `--static`.
   final bool live = !arguments.contains('--static');
-  final Site site = renderSite(
-    home,
-    name: 'Kites',
-    script: live
-        ? (arguments.contains('--wasm') ? '/app.wasm' : '/app.js')
-        : null,
-  );
+  final String app = arguments.contains('--wasm') ? '/app.wasm' : '/app.js';
+
+  // The site's build is answered by the stand-in server, and what it
+  // answers is remembered for the pages to carry.
+  shop.use(recorded(server.answer));
+  final Site site = await renderSite(home, name: 'Kites', script: live ? app : null);
+
   for (final MapEntry<String, String> page in site.entries) {
-    final File file = File(
-      '$folder${page.key == '/' ? '' : page.key}/index.html',
-    )..createSync(recursive: true);
+    final File file = File('$folder${page.key == '/' ? '' : page.key}/index.html')..createSync(recursive: true);
     file.writeAsStringSync(page.value);
     stdout.writeln('${page.key.padRight(18)} ${page.value.length} bytes');
   }
@@ -41,47 +38,32 @@ void main(List<String> arguments) {
   }
 
   check(
-    site.keys.toSet().containsAll(<String>{
-      '/',
-      '/kites/heron',
-      '/kites/kestrel',
-      '/kites/wren',
-      '/about',
-    }),
+    site.keys.toSet().containsAll(<String>{'/', '/kites/heron', '/kites/kestrel', '/kites/wren', '/about'}),
     'every screen that a tap leads to is a page',
   );
   final String front = site['/']!;
-  check(
-    front.contains('<h1 class="fl-text fl-title">Kites</h1>'),
-    'the page title is the h1',
-  );
-  check(
-    front.contains('href="/kites/heron"'),
-    'a tile that opens a screen is a link to it',
-  );
-  check(
-    front.contains('href="/about"'),
-    'a button that opens a screen is a link to it',
-  );
+  check(front.contains('<h1 class="fl-text fl-title">Kites</h1>'), 'the page title is the h1');
+  check(front.contains('href="/kites/heron"'), 'a tile that opens a screen is a link to it');
+  check(front.contains('href="/about"'), 'a button that opens a screen is a link to it');
   final String heron = site['/kites/heron']!;
   check(
-    heron.contains('<strong>6 km/h</strong>') &&
-        heron.contains('<table>') &&
-        heron.contains('<details>'),
-    'markdown is the HTML it stands for',
+    heron.contains('<strong>6 km/h</strong>') && heron.contains('<table>') && heron.contains('<details>'),
+    'what was fetched is in the page, and markdown is the HTML it stands for',
   );
+  check(heron.contains('<title>Heron · Kites</title>'), 'a title that comes from fetched data is the page title');
+  check(heron.contains('class="fl-back" href="/"'), 'a page reached from another has a way back');
+  check(!site.values.any((String page) => page.contains('fl-loading')), 'no page was written while still loading');
+  check(asked == 4, 'the server was asked once for the list and once for each kite, not more ($asked)');
   check(
-    heron.contains('class="fl-back" href="/"'),
-    'a page reached from another has a way back',
+    !live || (heron.contains('id="fl-answers"') && heron.contains('GET https://shop.example/kites/heron')),
+    'a live page carries the answers it was written with',
   );
   check(
     site['/about']!.contains(live ? 'data-tap="' : 'data-needs-app'),
     'a tap that is code is numbered for the script, or marked as needing the app',
   );
-  check(
-    site['/about']!.contains('No flights yet.'),
-    'what a state says at the start is in the page',
-  );
+  check(site['/about']!.contains('No flights yet.'), 'what a state says at the start is in the page');
+  check(!site['/about']!.contains('fl-answers'), 'a page that fetched nothing carries nothing');
   check(!front.contains('\u0000'), 'no marks are left in the text');
   check(flights() == 0, 'no tap was run while the site was written');
   stdout.writeln(exitCode == 0 ? 'All as it should be.' : 'Something is not.');
