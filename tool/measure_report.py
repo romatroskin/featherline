@@ -39,6 +39,11 @@ def journey(path):
     whole = json.load(open(path))
     frames = whole.get('journey', {})
     steps = whole.get('steps', {})
+    memory = whole.get('memory', {})
+
+    def megabytes(key):
+        return round(memory[key] / 1024 / 1024, 1) if key in memory else None
+
     build = [t / 1000 for t in frames.get('frame_build_times', [])]
     draw = [t / 1000 for t in frames.get('frame_rasterizer_times', [])]
     return {
@@ -57,6 +62,11 @@ def journey(path):
         'raster_worst_ms': frames.get('worst_frame_rasterizer_time_millis'),
         'raster_missed': frames.get('missed_frame_rasterizer_budget_count'),
         'raster_over_8ms': sum(t > 8.333 for t in draw) if draw else None,
+        # What the system counts against the app, in MB: before the journey
+        # (signed in, the list up), after it, and the most it ever was.
+        'memory_before_mb': megabytes('before_journey_bytes'),
+        'memory_after_mb': megabytes('after_journey_bytes'),
+        'memory_most_mb': megabytes('most_bytes'),
         # Which kind of step the frames belonged to, and each slow frame.
         'kinds': steps.get('kinds', {}),
         'slow': steps.get('slow', []),
@@ -165,6 +175,9 @@ rows = [
     frames('Draw a frame, 99th in a hundred', 'raster_99th_ms', ' ms'),
     frames('Draw a frame, worst of any run', 'raster_worst_ms', ' ms'),
     frames('Frames drawn too late for 60 a second, all runs', 'raster_missed'),
+    frames('Memory with the list up, before the journey', 'memory_before_mb', ' MB'),
+    frames('Memory after the journey', 'memory_after_mb', ' MB'),
+    frames('Memory, the most it was', 'memory_most_mb', ' MB'),
 ]
 device_line = f"{report['device']['name'] or device_id}" + (' (an emulator)' if report['device']['emulator'] else '')
 print(f"Flutter {report['flutter']}, on {device_line}\n")
