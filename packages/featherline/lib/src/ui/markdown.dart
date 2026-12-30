@@ -262,6 +262,9 @@ class _MarkdownState extends State<Markdown> {
     if (span.bold) {
       style = style.copyWith(fontWeight: FontWeight.w700);
     }
+    if (span.small) {
+      style = style.copyWith(fontSize: (style.fontSize ?? 14) * 0.82);
+    }
     if (span.italic) {
       style = style.copyWith(fontStyle: FontStyle.italic);
     }

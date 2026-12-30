@@ -44,10 +44,11 @@ common kinds are read:
 | `<ul>`, `<ol>`, `<li>`, `<blockquote>`, `<pre>`, `<h1>` to `<h6>`, `<hr>` | what Markdown would give |
 | `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<kbd>` | bold, italics, struck through, code |
 | `<a href>`, `<img src alt>`, `<br>` | a link, a picture's link, a line break |
+| `<sub>`, `<sup>` | numbers and signs lowered or raised (H₂O, x²); words set smaller |
 | `&amp;`, `&lt;`, `&nbsp;`, `&#39;` and their kind | what they stand for |
 
 Markdown inside these is still read. A tag with no look of its own
-(`<sub>`, `<span>`, `<div align="center">`) is dropped and its words
+(`<span>`, `<small>`, `<div align="center">`) is dropped and its words
 kept; `<script>` and `<style>` are left out with what is in them. Sizes,
 colours and alignment are not followed. Angle brackets that are not HTML,
 as in `List<T>`, stay as written, and so does HTML inside code.
@@ -55,8 +56,26 @@ as in `List<T>`, stay as written, and so does HTML inside code.
 Two things are left out because they are not for reading. A small picture
 with an empty description (`<img width="16" alt="">`) is an icon beside
 words that already say it. A line that names an address for links
-elsewhere, `[name]: https://...`, shows nothing; links that point to such
-a name (`[text][name]`) are not followed yet and stay as written.
+elsewhere, `[name]: https://...`, shows nothing itself.
+
+## Links by name, and footnotes
+
+```md
+See [the manual][docs] or the [road map].[^1]
+
+[docs]: https://example.com/docs
+[road map]: https://example.com/road
+[^1]: It changes every month.
+```
+
+A link may give a name in place of an address, as `[text][name]`,
+`[name][]` or `[name]` alone, and the address is said once anywhere in
+the text. Names match whatever their case. Brackets with no such name
+stay as written.
+
+A footnote's mark, `[^1]`, becomes a raised number, and the notes it
+points to are listed under a rule at the end, numbered in the order they
+are first used. A note that nothing points to is left out.
 
 The text can be selected and copied: a long press selects a word and
 shows handles and a menu with Copy and Select all where text is selected

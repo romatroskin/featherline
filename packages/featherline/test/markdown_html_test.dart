@@ -55,7 +55,6 @@ void main() {
     });
 
     test('a tag with no look of its own is dropped and its words kept', () {
-      expect(para('H<sub>2</sub>O and x<sup>2</sup>'), '"H" "2" "O and x" "2"');
       expect(para('<span style="color:red">red</span> <small>small</small> <u>u</u>'), '"red" " " "small" " " "u"');
       expect(para('<relative-time datetime="2026-12-29T18:58:25Z">Dec 29</relative-time>'), '"Dec 29"');
     });

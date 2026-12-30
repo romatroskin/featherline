@@ -25,6 +25,7 @@ class MdSpan {
     this.link,
     this.image,
     this.lineBreak = false,
+    this.small = false,
   });
 
   /// A line break inside a paragraph.
@@ -45,6 +46,11 @@ class MdSpan {
   /// Whether the run is inline code.
   final bool code;
 
+  /// Whether the run is set smaller than the words around it: what
+  /// `<sub>` and `<sup>` give when their text has no raised or lowered
+  /// letters of its own (`<sub>Updated today</sub>`).
+  final bool small;
+
   /// Where a tap leads, if this run is a link.
   final String? link;
 
@@ -54,8 +60,8 @@ class MdSpan {
   /// Whether this run is a line break and nothing else.
   final bool lineBreak;
 
-  MdSpan _with({bool? bold, bool? italic, bool? strike, String? link}) => MdSpan(
-    text,
+  MdSpan _with({bool? bold, bool? italic, bool? strike, String? link, bool? small, String? text}) => MdSpan(
+    text ?? this.text,
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
     strike: strike ?? this.strike,
@@ -63,6 +69,7 @@ class MdSpan {
     link: link ?? this.link,
     image: image,
     lineBreak: lineBreak,
+    small: small ?? this.small,
   );
 
   @override
@@ -72,6 +79,7 @@ class MdSpan {
       if (italic) 'i',
       if (strike) 's',
       if (code) 'c',
+      if (small) 'small',
       if (link != null) 'link=$link',
       if (image != null) 'image=$image',
     ].join(',');
@@ -195,8 +203,75 @@ class MdTable extends MdBlock {
 /// together, as in a document.
 List<MdBlock> parseMarkdown(String text, {bool lineBreaks = true}) {
   final String cleaned = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll(_htmlComment, '');
-  return _Blocks(cleaned.split('\n'), lineBreaks).parse();
+  final List<String> lines = cleaned.split('\n');
+  final _Notes before = _notes;
+  final _Notes notes = _notes = _Notes()..takeFrom(lines);
+  try {
+    final List<MdBlock> blocks = _Blocks(lines, lineBreaks).parse();
+    // The footnotes that were pointed to, in the order they first were.
+    // One may point to another, so the list can grow while it is read.
+    final List<MdItem> items = <MdItem>[];
+    for (int i = 0; i < notes.used.length; i++) {
+      items.add(MdItem(_Blocks(notes.footnotes[notes.used[i]]!.split('\n'), lineBreaks).parse()));
+    }
+    return items.isEmpty ? blocks : <MdBlock>[...blocks, const MdRule(), MdList(items, ordered: true)];
+  } finally {
+    _notes = before;
+  }
 }
+
+/// What the text says once and uses elsewhere: the addresses links point
+/// to by name (`[docs]: https://...`), and its footnotes (`[^1]: ...`).
+class _Notes {
+  final Map<String, String> addresses = <String, String>{};
+  final Map<String, String> footnotes = <String, String>{};
+
+  /// The names of the footnotes pointed to so far, in order.
+  final List<String> used = <String>[];
+
+  static String key(String name) => name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// Reads the definitions out of [lines]. A footnote's lines are emptied,
+  /// since they are shown at the end; a named address stays, and is
+  /// skipped as a line of its own later. Code is left alone.
+  void takeFrom(List<String> lines) {
+    String? fence;
+    for (int i = 0; i < lines.length; i++) {
+      final RegExpMatch? fenced = _fence.firstMatch(lines[i]);
+      if (fence != null) {
+        if (fenced != null && fenced[2]!.startsWith(fence) && (fenced[3] ?? '').isEmpty) {
+          fence = null;
+        }
+        continue;
+      }
+      if (fenced != null) {
+        fence = fenced[2];
+        continue;
+      }
+      final RegExpMatch? footnote = _footnoteLine.firstMatch(lines[i]);
+      if (footnote != null) {
+        final List<String> body = <String>[footnote[2]!];
+        lines[i] = '';
+        // Its further lines are indented.
+        while (i + 1 < lines.length && RegExp(r'^(?: {2,}|\t)\S').hasMatch(lines[i + 1])) {
+          i++;
+          body.add(lines[i].trim());
+          lines[i] = '';
+        }
+        footnotes.putIfAbsent(key(footnote[1]!), () => body.join('\n'));
+        continue;
+      }
+      final RegExpMatch? named = _referenceLine.firstMatch(lines[i]);
+      if (named != null) {
+        addresses.putIfAbsent(key(named[1]!), () => named[2]!);
+      }
+    }
+  }
+}
+
+/// The notes of the text being read. Reading is done in one go, so one
+/// place is enough; `parseMarkdown` puts back what was there before.
+_Notes _notes = _Notes();
 
 /// The words of markdown text without its marks, on one line: for a preview
 /// in a list or a notification.
@@ -255,8 +330,11 @@ final RegExp _blank = RegExp(r'^[ \t]*$');
 
 /// `[name]: address`, with an optional title after it, alone on a line.
 final RegExp _referenceLine = RegExp(
-  r'''^ {0,3}\[[^\]\n]+\]:[ \t]*<?[^\s>]+>?([ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$''',
+  r'''^ {0,3}\[([^\]\n]+)\]:[ \t]*<?([^\s>]+)>?([ \t]+("[^"]*"|'[^']*'|\([^)]*\)))?[ \t]*$''',
 );
+
+/// `[^name]: the footnote`.
+final RegExp _footnoteLine = RegExp(r'^ {0,3}\[\^([^\]\s]+)\]:[ \t]*(.*)$');
 
 // --- HTML ---------------------------------------------------------------------
 
@@ -865,6 +943,34 @@ final RegExp _angleLink = RegExp(r'^<((?:https?://|mailto:)[^\s<>]+)>');
 final RegExp _angleMail = RegExp(r'^<([^\s<>@]+@[^\s<>@]+\.[^\s<>@]+)>');
 
 /// Reads the marks inside one line or paragraph.
+const String _plainSigns = '0123456789+-=()';
+const String _raisedSigns = '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾';
+const String _loweredSigns = '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎';
+
+/// [span] as `<sup>` shows it. Numbers and signs have raised letters of
+/// their own, which sit right in any font and are copied as written;
+/// other words are only set smaller.
+MdSpan _raised(MdSpan span) => _shifted(span, _raisedSigns);
+
+/// [span] as `<sub>` shows it.
+MdSpan _lowered(MdSpan span) => _shifted(span, _loweredSigns);
+
+MdSpan _shifted(MdSpan span, String signs) {
+  if (span.lineBreak || span.image != null || span.text.isEmpty) {
+    return span;
+  }
+  final List<int> units = span.text.runes.toList();
+  if (units.every((int unit) => _plainSigns.contains(String.fromCharCode(unit)))) {
+    final List<int> shifted = signs.runes.toList();
+    return span._with(
+      text: String.fromCharCodes(<int>[
+        for (final int unit in units) shifted[_plainSigns.indexOf(String.fromCharCode(unit))],
+      ]),
+    );
+  }
+  return span._with(small: true);
+}
+
 List<MdSpan> _inline(String text, bool lineBreaks) {
   final List<MdSpan> out = <MdSpan>[];
   final StringBuffer plain = StringBuffer();
@@ -947,11 +1053,54 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
       continue;
     }
 
+    // A footnote's mark: its number, raised.
+    if (c == '[' && i + 1 < text.length && text[i + 1] == '^') {
+      final int end = text.indexOf(']', i);
+      final String name = end == -1 ? '' : _Notes.key(text.substring(i + 2, end));
+      if (_notes.footnotes.containsKey(name)) {
+        if (!_notes.used.contains(name)) {
+          _notes.used.add(name);
+        }
+        flush();
+        out.add(_raised(MdSpan('${_notes.used.indexOf(name) + 1}')));
+        i = end + 1;
+        continue;
+      }
+    }
+
     // An image or a link.
     if (c == '[' || (c == '!' && i + 1 < text.length && text[i + 1] == '[')) {
       final bool image = c == '!';
       final int open = image ? i + 1 : i;
       final int close = _closingBracket(text, open);
+      // A link by name: `[text][name]`, `[name][]` or `[name]` alone, where
+      // the text says `[name]: address` somewhere.
+      if (close != -1 && (close + 1 >= text.length || text[close + 1] != '(')) {
+        final String label = text.substring(open + 1, close);
+        int end = close + 1;
+        String name = label;
+        if (end < text.length && text[end] == '[') {
+          final int second = text.indexOf(']', end);
+          if (second != -1) {
+            final String given = text.substring(end + 1, second);
+            name = given.trim().isEmpty ? label : given;
+            end = second + 1;
+          }
+        }
+        final String? address = _notes.addresses[_Notes.key(name)];
+        if (address != null) {
+          flush();
+          if (image) {
+            out.add(MdSpan(_inline(label, false).map((MdSpan s) => s.text).join(), image: address));
+          } else {
+            for (final MdSpan span in _inline(label, false)) {
+              out.add(span._with(link: address));
+            }
+          }
+          i = end;
+          continue;
+        }
+      }
       if (close != -1 && close + 1 < text.length && text[close + 1] == '(') {
         final ({String address, int end})? target = _target(text, close + 1);
         if (target != null) {
@@ -1036,6 +1185,8 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
               'b' || 'strong' => span._with(bold: true),
               'i' || 'em' => span._with(italic: true),
               's' || 'del' || 'strike' => span._with(strike: true),
+              'sup' => _raised(span),
+              'sub' => _lowered(span),
               'a' when href != null && href.isNotEmpty && span.link == null && span.image == null => span._with(
                 link: href,
               ),
