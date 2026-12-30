@@ -32,11 +32,23 @@ final Screen0 home = screen('/', () => Page(title: 'Kites', [
 ## What is in it
 
 Twins for `Page`, `Text`, `Column`, `Tile`, `Button` and `Markdown`,
-`screen` and `screenOf`, and `renderSite`, which starts at the home
-screen, follows every tap that opens a screen, and writes each page it
-reaches. The example is a catalogue of three kites: five pages.
+`screen` and `screenOf`; `renderSite`, which starts at the home screen,
+follows every tap that opens a screen, and writes each page it reaches;
+and `runLive`, which makes a page live in the browser. The example is a
+catalogue of three kites and a page with a counter: five pages.
+
+```sh
+dart run featherline_html:site example/tool/site.dart build/site            # the pages
+dart run featherline_html:site --js example/web/main.dart build/site/app.js  # the app, for the browser
+```
+
+`--wasm ... build/site/app.wasm` with `site.dart build/site --wasm`
+compiles and loads it as WebAssembly instead; `site.dart --static` writes
+pages with no script at all.
 
 ## What it found
+
+**Writing the pages**
 
 * **The screens need no change at all,** not even their import. A first
   try had them import a library that picked a side by what the program
@@ -51,16 +63,34 @@ reaches. The example is a catalogue of three kites: five pages.
 * **A tap cannot be read, but it can be recognised.** `kiteScreen.go(id)`
   makes the tap, in Featherline and here; the twins remember which
   address each one leads to, and a component given one writes a link.
-  Any other tap is marked as needing the app's code and is never run, so
-  writing the site has no side effects.
+  Any other tap is code, and is never run while the site is written.
+
+**Making them live**
+
+* **The same code runs in the browser.** The screens and the twins are
+  compiled for it, and the page is written again there inside one of
+  Featherline's own `effect`s: every state read while writing is followed,
+  and when one changes the page is written again and only the difference
+  is put into the document. In the example a tap on the counter makes two
+  changes to the page: the words, and the button that became enabled.
+* **The whole of it is small.** The browser's side is 25 lines of
+  JavaScript in the page and 50 lines of Dart. Compiled, the example with
+  all of Featherline's core is 126 KB of JavaScript (42 KB sent), or
+  114 KB as WebAssembly with its loader (43 KB sent). The two behave the
+  same, from the same source.
+* **It is pages, not one page.** A link loads the next page, which starts
+  again; a state lasts as long as its page unless it is stored.
 
 ## What it has not answered
 
-* Taps that do something (a counter, a form): they need Dart running in
-  the browser and a way to update the page. The plan is a small script
-  that connects Featherline's state to the elements that read it.
 * Data that is fetched: `resource` and `paged` have to be waited for
-  before a page is written.
+  before a page is written, and handed to the browser so it does not
+  fetch again.
+* Text fields and forms. The way the difference is put in place keeps
+  elements that stay, which is what a field's caret needs, but no field
+  has been tried.
+* Finer following. Here a change writes the whole page again and compares;
+  `watch` could bound that to a part.
 * That the two sides stay alike. Nothing checks that a twin takes the
   same arguments as the widget, beyond the example building both ways.
 * The other fifty-odd components, themes other than the default, and the

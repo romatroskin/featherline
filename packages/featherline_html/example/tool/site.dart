@@ -20,7 +20,9 @@ void main(List<String> arguments) {
   final Site site = renderSite(
     home,
     name: 'Kites',
-    script: live ? '/app.js' : null,
+    script: live
+        ? (arguments.contains('--wasm') ? '/app.wasm' : '/app.js')
+        : null,
   );
   for (final MapEntry<String, String> page in site.entries) {
     final File file = File(
