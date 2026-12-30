@@ -1,6 +1,7 @@
 // Frame times over the journey, on a device in profile mode:
 // `flutter drive --profile --driver=test_driver/perf_driver.dart
 // --target=integration_test/perf_test.dart`.
+import 'dart:io' show ProcessInfo;
 import 'dart:ui' show FrameTiming;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -32,6 +33,9 @@ void main() {
     final List<FrameTiming> frames = <FrameTiming>[];
     void collect(List<FrameTiming> timings) => frames.addAll(timings);
     await Future<void>.delayed(const Duration(milliseconds: 100));
+    // Memory the system counts against the app, engine and all: what a
+    // phone's own tools show, and what it ends an app for.
+    final int memoryBefore = ProcessInfo.currentRss;
     binding.addTimingsCallback(collect);
     // By default a test on a device draws only the frames the test pumps: a
     // fling then shows as a dozen frames a tenth of a second apart, each
@@ -46,6 +50,11 @@ void main() {
     binding.reportData = <String, dynamic>{
       'journey': FrameTimingSummarizer(frames).summary,
       'steps': steps.report(frames),
+      'memory': <String, int>{
+        'before_journey_bytes': memoryBefore,
+        'after_journey_bytes': ProcessInfo.currentRss,
+        'most_bytes': ProcessInfo.maxRss,
+      },
     };
   });
 }

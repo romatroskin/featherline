@@ -78,6 +78,7 @@ hundred repositories, so the numbers do not depend on a connection.
 | App size | The release APK for Android arm64, of the app as it ships (`lib/main.dart`). Optionally the unsigned iOS app. |
 | Start-up | `flutter run --profile --trace-startup`: the time from the engine starting to the first frame, five times, the median. |
 | Frame times | A journey on the device in profile mode: sign in, fling the list down through ten pages and back, open a repository and come back three times. The phone draws every frame it would draw for a person (`benchmarkLive`); the test records how long each took to build and to draw, and which step it belonged to, summarized with Flutter's own `FrameTimingSummarizer`. |
+| Memory | In the same run: what the system counts against the app, the engine included, with the list on screen, after the journey, and the most it ever was. |
 
 The journey is the same code on both sides apart from how each finds its
 own controls, and it runs without a device in each side's tests, so it
@@ -109,7 +110,10 @@ cannot be used: it runs debug builds only, which say nothing about speed.
   more; a real phone means most.
 * Size is the whole app, and most of it is Flutter's engine, which both
   sides carry. The difference is the packages on top.
-* Memory and battery are not measured.
+* Memory is the whole app's, as the phone counts it. Most of it is the
+  engine and what the system maps for any app; the difference between
+  the two sides is what the packages and the screens add. Battery is not
+  measured.
 
 ## Why it might be fast, which is not a measurement
 
