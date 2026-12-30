@@ -73,8 +73,12 @@ flutter devices                          # pick a phone or an Android emulator
 tool/measure.sh <device id>              # FLUTTER="fvm flutter" tool/measure.sh <device id>
 ```
 
-It builds and runs both sides and prints a table; every number is in
-`build/measure/report.json`. It takes several minutes. Connect an iPhone
+It builds both sides, then starts each ten times and takes the journey
+three times, the two sides in turn and a different one first each round,
+so that a phone which is warm or busy for a while affects both alike. The
+first start after an install is not counted. It prints a table; every
+number, and every single run, is in `build/measure/report.json`. It takes
+about twenty minutes; `tool/measure.sh <device id> 5 1` is a quick look. Connect an iPhone
 with a cable: over Wi-Fi the computer often cannot talk to the running
 app, and the script stops and says so. The iOS simulator
 cannot be used: it runs debug builds only, which say nothing about speed.

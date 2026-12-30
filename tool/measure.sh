@@ -2,16 +2,19 @@
 # Measures both sides of examples/compare on a device: app size, start-up
 # and frame times. What it writes is put together by tool/measure_report.py.
 #
-#   tool/measure.sh <device id> [runs]
+#   tool/measure.sh <device id> [start-up runs] [journey runs]
 #
+# The two sides are run in turn, and which goes first changes each round,
+# so a phone that is warm or busy for a while affects both alike.
 # <device id> is from `flutter devices`: a phone, or an Android emulator.
 # The iOS simulator cannot be used: it runs debug builds only.
 # FLUTTER names the command to use, as in FLUTTER="fvm flutter".
 # IOS_SIZE=1 also builds the iOS app, unsigned, for its size.
 set -euo pipefail
 
-DEVICE="${1:?Usage: tool/measure.sh <device id> [runs]   (ids: flutter devices)}"
-RUNS="${2:-5}"
+DEVICE="${1:?Usage: tool/measure.sh <device id> [start-up runs] [journey runs]   (ids: flutter devices)}"
+RUNS="${2:-10}"
+JOURNEYS="${3:-3}"
 FLUTTER="${FLUTTER:-flutter}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/measure"
@@ -63,7 +66,7 @@ fi
 
 for side in featherline classic; do
   cd "$ROOT/examples/compare/$side"
-  echo "== $side"
+  echo "== $side: getting ready"
 
   # The folders a build needs, made once; they are not kept in the repository.
   if [ ! -d android ]; then
@@ -87,18 +90,40 @@ for side in featherline classic; do
     du -sk build/ios/iphoneos/Runner.app | cut -f1 > "$OUT/$side-ios-kb.txt"
   fi
 
-  echo "   start-up, $RUNS times"
-  for n in $(seq 1 "$RUNS"); do
+  # The first start after an install is slower than every later one, so
+  # one start is made here and not counted.
+  echo "   a first start, not counted"
+  limited 420 "$OUT/$side-startup.log" $FLUTTER run --profile --trace-startup -d "$DEVICE" -t integration_test/bench_main.dart
+done
+
+# Which side goes first in a round: one on odd rounds, the other on even.
+order() { if [ $(($1 % 2)) = 1 ]; then echo "featherline classic"; else echo "classic featherline"; fi; }
+
+echo "== start-up, $RUNS rounds, the two sides in turn"
+for n in $(seq 1 "$RUNS"); do
+  printf "   round %s:" "$n"
+  for side in $(order "$n"); do
+    cd "$ROOT/examples/compare/$side"
     rm -f build/start_up_info.json
     limited 420 "$OUT/$side-startup.log" $FLUTTER run --profile --trace-startup -d "$DEVICE" -t integration_test/bench_main.dart
     cp build/start_up_info.json "$OUT/$side-startup-$n.json"
+    printf " %s" "$side"
   done
+  echo
+done
 
-  echo "   frames"
-  rm -rf build/measure
-  limited 900 "$OUT/$side-frames.log" $FLUTTER drive --profile -d "$DEVICE" \
-    --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
-  cp build/measure/perf.json "$OUT/$side-frames.json"
+echo "== the journey, $JOURNEYS rounds, the two sides in turn"
+for n in $(seq 1 "$JOURNEYS"); do
+  printf "   round %s:" "$n"
+  for side in $(order "$n"); do
+    cd "$ROOT/examples/compare/$side"
+    rm -rf build/measure
+    limited 900 "$OUT/$side-frames.log" $FLUTTER drive --profile -d "$DEVICE" \
+      --driver=test_driver/perf_driver.dart --target=integration_test/perf_test.dart
+    cp build/measure/perf.json "$OUT/$side-frames-$n.json"
+    printf " %s" "$side"
+  done
+  echo
 done
 
 cd "$ROOT"
