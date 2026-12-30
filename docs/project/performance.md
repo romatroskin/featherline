@@ -21,7 +21,7 @@ arm64 release APK.
 | Building a frame, worst of the three runs | 4.1 ms | 21.8 ms |
 | Drawing a frame, average | 0.78 ms | 0.70 ms |
 | Drawing a frame, worst of the three runs | 5.3 ms | 31.4 ms |
-| Frames over 8.3 ms, the time a frame has at 120 a second, three runs | 0 | 10 |
+| Frames over 8.3 ms, the time a frame has at 120 a second, three runs | 0 | 7 |
 | Frames over 16.7 ms, the time at 60 a second, three runs | 0 | 4 |
 
 By step, the building in one journey:
