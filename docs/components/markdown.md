@@ -52,6 +52,12 @@ kept; `<script>` and `<style>` are left out with what is in them. Sizes,
 colours and alignment are not followed. Angle brackets that are not HTML,
 as in `List<T>`, stay as written, and so does HTML inside code.
 
+Two things are left out because they are not for reading. A small picture
+with an empty description (`<img width="16" alt="">`) is an icon beside
+words that already say it. A line that names an address for links
+elsewhere, `[name]: https://...`, shows nothing; links that point to such
+a name (`[text][name]`) are not followed yet and stay as written.
+
 The text can be selected and copied: a long press selects a word and
 shows handles and a menu with Copy and Select all where text is selected
 by touch, and a mouse drags to select. A selection reaches across

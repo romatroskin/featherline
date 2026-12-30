@@ -213,4 +213,31 @@ alt="✅"> <a href="https://dash.x.dev/b">Build</a> succeeded</td>
       expect(shape(parseMarkdown('<details><summary>S</summary>x</details> and more')), 'details(S)[p(x)] p(and more)');
     });
   });
+
+  test('a line that names an address for links shows nothing', () {
+    expect(shape(parseMarkdown('[bot-data]: #eyJ2ZXJzaW9uIjoy\n\nBuilt.')), 'p(Built.)');
+    expect(shape(parseMarkdown('See below.\n\n[docs]: https://example.com "The docs"\n')), 'p(See below.)');
+    // Words that only look like one stay.
+    expect(parseMarkdown('[note]: this is said in full').single, isA<MdParagraph>());
+    // And inside a paragraph it is a line of the paragraph.
+    expect(parseMarkdown('Kept\n[a]: b').length, 1);
+  });
+
+  test('an icon beside words is left out, a picture with a description is kept', () {
+    final List<MdSpan> icon =
+        (parseMarkdown(
+                  '<img src="https://x.test/tick.png" width="16" height="16" alt=""> <a href="https://x.test/log">Build succeeded</a>',
+                ).single
+                as MdParagraph)
+            .spans;
+    expect(icon.any((MdSpan s) => s.image != null), isFalse);
+    expect(icon.map((MdSpan s) => s.text).join().trim(), 'Build succeeded');
+    final List<MdSpan> kept =
+        (parseMarkdown('<img src="https://x.test/shot.png" width="16" alt="A screenshot">').single as MdParagraph)
+            .spans;
+    expect(kept.single.image, 'https://x.test/shot.png');
+    final List<MdSpan> large =
+        (parseMarkdown('<img src="https://x.test/shot.png" width="600" alt="">').single as MdParagraph).spans;
+    expect(large.single.image, 'https://x.test/shot.png');
+  });
 }

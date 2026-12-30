@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.5
+
+* The agent guide says how to use Quill from a browser when there is no
+  shell on the computer the app runs on.
+* `Markdown` reads the HTML people put in it: tables, `<details>` as a
+  part that folds away, lists, quotes, `<pre>`, headings and rules; bold,
+  italics, strike-through and code by their tags; links, pictures and
+  `<br>`; and entities such as `&amp;`. A tag with no look of its own is
+  dropped and its words kept, where before every tag was shown as
+  written. Angle brackets that are not HTML (`List<T>`) and HTML inside
+  code are left alone.
+* `Markdown` leaves out two things that are not for reading: a line that
+  names an address for links (`[name]: https://...`), where bots also
+  keep their own data, and a small picture with an empty description
+  beside words. Both were found on a bot's comment in Triage, which
+  showed a block of letters and a bare address.
+
 ## 0.5.4
 
 Four fixes found by using the example apps on the iOS simulator.
