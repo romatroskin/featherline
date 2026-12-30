@@ -1,5 +1,6 @@
 // What a user does, the same on both sides of the comparison: sign in,
 // scroll the list to its end and back, open a repository and come back.
+import 'package:compare_featherline/logic.dart';
 import 'package:compare_featherline/samples.dart';
 import 'package:featherline/featherline.dart';
 import 'package:flutter/widgets.dart' show EditableText, Element, RichText;
@@ -28,6 +29,16 @@ Future<void> until(WidgetTester tester, Finder finder, Settle settle) async {
 Future<void> signIn(WidgetTester tester, Settle settle) async {
   await tester.enterText(find.byType(EditableText), sampleToken);
   await tester.tap(find.text('Sign in').last);
+  await until(tester, find.text('featherline'), settle);
+}
+
+/// Signs in without the keyboard, for a run on a device: there the words a
+/// test types do not always reach the field (the phone has to hand the app
+/// its keyboard, and a system alert in front is enough to keep it). Signing
+/// in is before the part that is measured, so how it is done changes no
+/// number.
+Future<void> signInWithoutTyping(WidgetTester tester, Settle settle) async {
+  token.set(sampleToken);
   await until(tester, find.text('featherline'), settle);
 }
 

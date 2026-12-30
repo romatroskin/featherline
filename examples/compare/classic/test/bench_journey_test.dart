@@ -38,4 +38,15 @@ void main() {
     expect(github.calls.where((String call) => call == 'GET /repos/puffpuff/featherline'), isNotEmpty);
     expect(find.text('featherline'), findsOneWidget);
   });
+
+  testWidgets('signing in without typing, as a device run does, reaches the list', (WidgetTester tester) async {
+    SharedPreferences.setMockInitialValues({});
+    FlutterSecureStorage.setMockInitialValues({});
+
+    await tester.pumpWidget(await benchApp());
+    await settle(tester);
+    expect(find.text('Token'), findsOneWidget);
+    await signInWithoutTyping(tester, settle);
+    expect(find.text('featherline'), findsOneWidget);
+  });
 }

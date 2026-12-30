@@ -21,7 +21,7 @@ void main() {
     // An earlier run on this device may have left it signed in.
     await until(tester, find.textContaining(RegExp(r'^(Token|featherline)$')), settle);
     if (find.text('Token').evaluate().isNotEmpty) {
-      await signIn(tester, settle);
+      await signInWithoutTyping(tester, settle);
     }
     await binding.watchPerformance(() => journey(tester, settle), reportKey: 'journey');
   });
