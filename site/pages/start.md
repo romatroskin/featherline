@@ -16,6 +16,12 @@ flutter pub add featherline
 flutter pub add dev:featherline_check
 ```
 
+For Android, set `compileSdk = 37` in `android/app/build.gradle.kts`
+(a new app says `flutter.compileSdkVersion` there). A plugin Featherline
+uses needs it, and the build stops without it.
+`dart run featherline_check:doctor` checks this and the other platform
+settings for you.
+
 ## A first screen
 
 Replace `lib/main.dart`:

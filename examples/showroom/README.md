@@ -19,8 +19,15 @@ The platform folders are not in the repository. Make them once, then run:
 ```sh
 cd examples/showroom
 flutter create . --platforms ios,android --project-name showroom_example
+# Android only: a plugin Featherline uses needs Android level 37 to build.
+sed -i '' 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
 flutter run
 ```
+
+Without the `sed` line an Android build stops with "requires libraries
+and applications that depend on it to compile against version 37".
+`dart run featherline_check:doctor` says the same before you build. On
+Linux, `sed -i` without the `''`.
 
 `flutter test` runs the check tool over every screen and over the chip in
 `lib/looks.dart`, a component made from scratch.
