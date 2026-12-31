@@ -301,6 +301,22 @@ export class Quill {
 
   tap(label) { return this.act(`quillTap(${literal(label)})`); }
 
+  /** Raises the value named `label` a step: a stepper, a slider. */
+  raise(label) { return this.step('quillRaise', label); }
+  /** Lowers the value named `label` a step. */
+  lower(label) { return this.step('quillLower', label); }
+  async step(name, label) {
+    try {
+      return await this.act(`${name}(${literal(label)})`);
+    } catch (problem) {
+      // An app from before 0.6.1 has no such function to run.
+      if (/could not run|failed in the app/.test(problem.message)) {
+        throw new QuillProblem(`${problem.message} (Raising and lowering needs featherline 0.6.1 in the app.)`);
+      }
+      throw problem;
+    }
+  }
+
   async enter(label, text) {
     const ask = `quillEnter(${literal(label)}, ${literal(text)})`;
     const first = await this.act(ask);

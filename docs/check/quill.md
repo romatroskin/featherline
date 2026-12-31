@@ -53,6 +53,7 @@ FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","i
 | `where` | the path of the screen on top |
 | `tap "<name>"` | presses a control by its name, then shows the screen |
 | `enter "<name>" "<text>"` | types into a field, then shows the screen |
+| `raise "<name>"`, `lower "<name>"` | steps a stepper or a slider up or down, as a screen reader's swipe does, then shows the screen. Their own buttons are not named to a screen reader, so `tap` cannot reach them; `see` marks what can be stepped with `raise` and `lower`. Needs `featherline` 0.6.1 in the app |
 | `scroll down`, `up`, `left`, `right` | moves the page that way, as a swipe would, then shows the screen. A list builds only the rows near the screen, so what is further down is not there to press until it is scrolled to. Needs `featherline` 0.5.6 in the app |
 | `scroll to "<name>"` | scrolls down, then up, until something with that name is on screen |
 | `look dark`, `light`, `system` | draws the app as on a phone set to dark or light, for this run only; the device's own setting is not touched |

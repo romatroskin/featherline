@@ -60,6 +60,10 @@ List<Map<String, Object?>> quillSeen() {
       if (flags.isSelected == Tristate.isTrue) 'selected': true,
       if (flags.isEnabled == Tristate.isFalse) 'disabled': true,
       if (data.hasAction(SemanticsAction.tap)) 'tap': true,
+      // A number to step, or a slider: what a screen reader's swipe up and
+      // down does.
+      if (data.hasAction(SemanticsAction.increase)) 'raise': true,
+      if (data.hasAction(SemanticsAction.decrease)) 'lower': true,
     });
   }
   return found;
@@ -131,6 +135,14 @@ String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? 
 /// Presses the control named [label], as a screen reader would. The whole
 /// name is tried first, then a part of it.
 String quillTap(String label) => _did(_named(label, SemanticsAction.tap), SemanticsAction.tap, label);
+
+/// Raises the value named [label] a step, as a screen reader's swipe up
+/// does: a stepper, a slider. Its buttons are not in what a screen reader
+/// is told, so they cannot be pressed by name.
+String quillRaise(String label) => _did(_named(label, SemanticsAction.increase), SemanticsAction.increase, label);
+
+/// Lowers the value named [label] a step.
+String quillLower(String label) => _did(_named(label, SemanticsAction.decrease), SemanticsAction.decrease, label);
 
 /// Scrolls the screen as a screen reader's swipe would: [direction] is
 /// where the user wants to look, so `down` shows what is further down.

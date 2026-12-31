@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 final count = state(0);
 final name = state('');
 final loud = state(false);
+final bags = state(2);
 
 final Screen0 home = screen('/', homeView);
 final Screen0 other = screen('/other', otherView);
@@ -21,6 +22,7 @@ Widget homeView() => Page(title: 'Counter', [
   Input(name, label: 'Name'),
   Check(loud(), label: 'Loud', onChanged: loud.set),
   Tile('Other screen', onTap: other.go()),
+  Stepper(bags, label: 'Bags', min: 1, max: 3),
 ]);
 
 Widget otherView() {
@@ -33,6 +35,7 @@ void main() {
     count.set(0);
     name.set('');
     loud.set(false);
+    bags.set(2);
     await tester.pumpWidget(App(home: home, screens: [other]));
     await tester.pump(const Duration(milliseconds: 400));
     quillLook();
@@ -56,6 +59,25 @@ void main() {
     // It is JSON an agent can read.
     expect(jsonDecode(quillSee()), isA<List<Object?>>());
     // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
+  });
+
+  testWidgets('raise and lower step a value whose own buttons have no name', (WidgetTester tester) async {
+    await open(tester);
+    expect(entry('Bags'), containsPair('value', '2'));
+    expect(entry('Bags'), containsPair('raise', true));
+    expect(entry('Bags'), containsPair('lower', true));
+    expect(jsonDecode(quillRaise('Bags')), containsPair('ok', true));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bags(), 3);
+    // At its end it cannot go further, and says so.
+    expect(entry('Bags').containsKey('raise'), false);
+    expect(jsonDecode(quillRaise('Bags')), containsPair('ok', false));
+    quillLower('Bags');
+    await tester.pump(const Duration(milliseconds: 100));
+    quillLower('Bags');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bags(), 1);
     quillRest();
   });
 

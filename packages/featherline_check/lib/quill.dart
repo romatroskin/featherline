@@ -466,6 +466,24 @@ class Quill {
   /// Presses the control named [label].
   Future<Object?> tap(String label) => _act('quillTap(${_literal(label)})');
 
+  /// Raises the value named [label] a step: a stepper, a slider.
+  Future<Object?> raise(String label) => _step('quillRaise', label);
+
+  /// Lowers the value named [label] a step.
+  Future<Object?> lower(String label) => _step('quillLower', label);
+
+  Future<Object?> _step(String function, String label) async {
+    try {
+      return await _act('$function(${_literal(label)})');
+    } on QuillProblem catch (problem) {
+      // An app from before 0.6.1 has no such function to run.
+      if (problem.message.contains('could not run') || problem.message.contains('failed in the app')) {
+        throw QuillProblem('${problem.message} (Raising and lowering needs featherline 0.6.1 in the app.)');
+      }
+      rethrow;
+    }
+  }
+
   /// Types [text] into the field named [label].
   Future<Object?> enter(String label, String text) async {
     final String ask = 'quillEnter(${_literal(label)}, ${_literal(text)})';
@@ -667,6 +685,7 @@ Then, from the app's folder:
   dart run featherline_check:quill picture [file]   save a picture of the screen (build/quill/screen.png)
   dart run featherline_check:quill tap "<label>"    press a control, then show the screen
   dart run featherline_check:quill enter "<label>" "<text>"
+  dart run featherline_check:quill raise "<label>"  or lower: step a stepper or a slider, then show the screen
   dart run featherline_check:quill scroll down      or up, left, right: move the screen, then show it
   dart run featherline_check:quill scroll to "<label>"   scroll until something with that name is on screen
   dart run featherline_check:quill look dark        or light, or system: how the app is drawn, for this run only
@@ -705,6 +724,12 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
     case 'tap':
       return <String, Object?>{
         'did': _done(await quill.tap(need(1, 'the name of a control'))),
+        'screen': await quill.see(),
+      };
+    case 'raise' || 'lower':
+      final String label = need(1, 'the name of a stepper or a slider');
+      return <String, Object?>{
+        'did': _done(arguments.first == 'raise' ? await quill.raise(label) : await quill.lower(label)),
         'screen': await quill.see(),
       };
     case 'enter':
