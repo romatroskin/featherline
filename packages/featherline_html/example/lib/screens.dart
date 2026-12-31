@@ -58,7 +58,7 @@ final Cell<bool> sent = state(false);
 final FormGroup askForm = form(
   [email, question],
   submit: () async {
-    await shop.post('/questions', body: {'email': email(), 'question': question()});
+    await shop.post<Object?>('/questions', body: {'email': email(), 'question': question()});
     sent.set(true);
   },
 );
