@@ -31,6 +31,7 @@ export 'package:flutter/widgets.dart'
         runApp;
 
 export 'core.dart';
+export 'src/composed/all.dart';
 export 'src/ui/anchored.dart';
 export 'src/ui/components.dart';
 export 'src/ui/data_table.dart';
@@ -39,6 +40,7 @@ export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
 export 'src/ui/labels.dart';
 export 'src/ui/layers.dart';
+export 'src/ui/meaning.dart';
 export 'src/ui/markdown.dart';
 export 'src/ui/marks.dart';
 export 'src/ui/motion.dart';

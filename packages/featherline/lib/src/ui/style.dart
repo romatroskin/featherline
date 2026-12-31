@@ -264,6 +264,9 @@ class Style {
     this.scale,
     this.moveX,
     this.moveY,
+    this.shiftX,
+    this.shiftY,
+    this.hug,
     this.padX,
     this.padY,
     this.pad,
@@ -338,6 +341,21 @@ class Style {
   /// How far down it is drawn from where it sits, in logical pixels.
   /// Negative is up.
   final double? moveY;
+
+  /// How far toward the end of a line it is drawn from where it sits, as a
+  /// share of its own width: 0.5 is half its width to the right, where
+  /// words run left to right, and to the left where they run the other
+  /// way. For a mark that hangs half over a corner.
+  final double? shiftX;
+
+  /// How far down it is drawn from where it sits, as a share of its own
+  /// height. Negative is up.
+  final double? shiftY;
+
+  /// Whether it stays as small as what is inside it, at the start of the
+  /// room it has, where its parent would stretch it: a label as wide as
+  /// its words, in a column.
+  final bool? hug;
 
   /// Space left and right of the content.
   final Gap? padX;
@@ -446,6 +464,9 @@ class Style {
       scale: over.scale ?? scale,
       moveX: over.moveX ?? moveX,
       moveY: over.moveY ?? moveY,
+      shiftX: over.shiftX ?? shiftX,
+      shiftY: over.shiftY ?? shiftY,
+      hug: over.hug ?? hug,
       padX: over.padX ?? padX,
       padY: over.padY ?? padY,
       gap: over.gap ?? gap,
@@ -558,7 +579,55 @@ Widget styled({
     // As wide as there is room for, and as tall as that makes it.
     box = AspectRatio(aspectRatio: aspect, child: box);
   }
-  return withEffects(style: style, look: look, tokens: tokens, duration: time, child: box);
+  box = withEffects(
+    style: style,
+    look: look,
+    tokens: tokens,
+    duration: time,
+    direction: Directionality.maybeOf(context),
+    child: box,
+  );
+  if (look.hug ?? false) {
+    box = Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, heightFactor: 1, child: box);
+  }
+  return box;
+}
+
+/// A child drawn with a [Style] and nothing else: no padding, fill or
+/// look from the theme. What a component of your own is made of when a
+/// `Box` would bring more than it should.
+///
+/// ```dart
+/// Styled(
+///   style: Style(fill: .primary, radius: 999, pad: Edges.symmetric(x: 7, y: 2), hug: true),
+///   child: Text('New'),
+/// )
+/// ```
+///
+/// Inside a `Pressable`, pass on [press] so the style's hovered, pressed
+/// and focused looks apply.
+class Styled extends StatelessWidget {
+  /// [child], drawn with [style].
+  const Styled({super.key, required this.style, this.press = const Press(), this.child});
+
+  /// The look.
+  final Style style;
+
+  /// What is going on: hovered, pressed, focused, selected.
+  final Press press;
+
+  /// What is drawn inside. Left out, the style is drawn alone, at the size
+  /// it gives.
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => styled(
+    context: context,
+    style: style,
+    press: press,
+    duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
+    child: child ?? const SizedBox.shrink(),
+  );
 }
 
 /// The padding [look] asks for: each side's own where it gives [Style.pad],
@@ -642,6 +711,7 @@ Widget withEffects({
   required Widget child,
   double? radius,
   bool blurred = true,
+  TextDirection? direction,
 }) {
   Widget box = child;
   final double blur = blurred ? (look.blur ?? 0) : 0;
@@ -658,6 +728,15 @@ Widget withEffects({
   final double? opacity = look.opacity;
   if (opacity != null) {
     box = AnimatedOpacity(opacity: opacity.clamp(0, 1), duration: duration, child: box);
+  }
+  final double shiftX = look.shiftX ?? 0;
+  final double shiftY = look.shiftY ?? 0;
+  if (shiftX != 0 || shiftY != 0) {
+    box = FractionalTranslation(
+      // Toward the end of a line, whichever way lines run.
+      translation: Offset(direction == TextDirection.rtl ? -shiftX : shiftX, shiftY),
+      child: box,
+    );
   }
   // Present whenever any state of the style moves it, so that the element
   // is the same one across states and the move is smooth.

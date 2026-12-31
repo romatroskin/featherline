@@ -213,6 +213,16 @@ Future<void> main(List<String> arguments) async {
       true,
     );
 
+    // A component of Featherline's own that is one source for the app and the page.
+    check(
+      'a badge, from the same source as the app\'s, is as wide as its words and says them',
+      await browser.eval(
+        '(()=>{const b=[...document.querySelectorAll(".fl-meaning[aria-label]")].find(e=>e.getAttribute("aria-label")==="Overdue");'
+        'const r=b.firstElementChild.getBoundingClientRect();return [b.getAttribute("role"),r.width<120,r.height>=20]})()',
+      ),
+      <Object>['img', true, true],
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',

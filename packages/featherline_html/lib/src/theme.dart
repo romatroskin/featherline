@@ -188,6 +188,9 @@ class Style {
     this.scale,
     this.moveX,
     this.moveY,
+    this.shiftX,
+    this.shiftY,
+    this.hug,
     this.padX,
     this.padY,
     this.pad,
@@ -227,6 +230,9 @@ class Style {
   final double? scale;
   final double? moveX;
   final double? moveY;
+  final double? shiftX;
+  final double? shiftY;
+  final bool? hug;
   final Gap? padX;
   final Gap? padY;
   final Gap? gap;
@@ -304,7 +310,23 @@ class Style {
     }
     // Each on its own, so that a state which says one keeps the others:
     // the browser moves, then turns, then scales, as the app does.
-    if (moveX != null || moveY != null) out.write('translate:${px(moveX ?? 0)} ${px(moveY ?? 0)};');
+    if (moveX != null || moveY != null || shiftX != null || shiftY != null) {
+      // A share of its own size, toward the end of a line whichever way lines
+      // run, and then the pixels.
+      String along(double? share, double? pixels, {bool across = false}) {
+        final String part = share == null || share == 0
+            ? ''
+            : (across ? 'calc(${_num(share * 100)}%*var(--dir,1))' : '${_num(share * 100)}%');
+        if (part.isEmpty) {
+          return px(pixels ?? 0);
+        }
+        return pixels == null || pixels == 0 ? part : 'calc($part + ${px(pixels)})';
+      }
+
+      out.write('translate:${along(shiftX, moveX, across: true)} ${along(shiftY, moveY)};');
+    }
+    // A width of its own is not stretched by a column, and a row is not disturbed.
+    if (hug != null) out.write(hug! ? 'width:fit-content;' : 'width:auto;');
     if (rotate != null) out.write('rotate:${rotate == rotate!.roundToDouble() ? rotate!.round() : rotate}deg;');
     if (scale != null) out.write('scale:$scale;');
     if (padX != null) {
@@ -337,6 +359,57 @@ class Style {
 
   /// The rules for [selector]: its own look, and each state as the
   /// selector a browser already has for it.
+  static Style? _layer(Style? under, Style? over) => under == null ? over : (over == null ? under : under.merge(over));
+
+  /// This look with [over] on top: what [over] says wins, part by part.
+  Style merge(Style? over) => over == null
+      ? this
+      : Style(
+          fill: over.fill ?? fill,
+          gradient: over.gradient ?? gradient,
+          gradientAngle: over.gradientAngle ?? gradientAngle,
+          gradientStops: over.gradientStops ?? gradientStops,
+          ink: over.ink ?? ink,
+          border: over.border ?? border,
+          borderWidth: over.borderWidth ?? borderWidth,
+          borderEdges: over.borderEdges ?? borderEdges,
+          underline: over.underline ?? underline,
+          radius: over.radius ?? radius,
+          corners: over.corners ?? corners,
+          clip: over.clip ?? clip,
+          blur: over.blur ?? blur,
+          rotate: over.rotate ?? rotate,
+          scale: over.scale ?? scale,
+          moveX: over.moveX ?? moveX,
+          moveY: over.moveY ?? moveY,
+          shiftX: over.shiftX ?? shiftX,
+          shiftY: over.shiftY ?? shiftY,
+          hug: over.hug ?? hug,
+          padX: over.padX ?? padX,
+          padY: over.padY ?? padY,
+          pad: over.pad ?? pad,
+          gap: over.gap ?? gap,
+          shadow: over.shadow ?? shadow,
+          shadowTint: over.shadowTint ?? shadowTint,
+          shadowX: over.shadowX ?? shadowX,
+          shadowY: over.shadowY ?? shadowY,
+          opacity: over.opacity ?? opacity,
+          weight: over.weight ?? weight,
+          uppercase: over.uppercase ?? uppercase,
+          minHeight: over.minHeight ?? minHeight,
+          width: over.width ?? width,
+          height: over.height ?? height,
+          minWidth: over.minWidth ?? minWidth,
+          maxWidth: over.maxWidth ?? maxWidth,
+          aspect: over.aspect ?? aspect,
+          hovered: _layer(hovered, over.hovered),
+          selected: _layer(selected, over.selected),
+          focused: _layer(focused, over.focused),
+          pressed: _layer(pressed, over.pressed),
+          invalid: _layer(invalid, over.invalid),
+          disabled: _layer(disabled, over.disabled),
+        );
+
   /// Whether this look, in any of its states, turns, scales or moves.
   bool get moves =>
       rotate != null ||

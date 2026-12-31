@@ -61,24 +61,45 @@ void main() {
     expect(html, contains('border-radius:4px">'));
   });
 
-  test('a badge is a label, a dot, or either on the corner of something', () async {
+  test('a style alone draws a child, says who hugs, and shifts by a share of its own size', () async {
     final String html = await written(const <View>[
-      Badge('New'),
-      Badge('3', tone: Tone.danger, label: '3 unread'),
-      Badge.dot(),
-      Badge.dot(tone: Tone.success, label: 'Online'),
-      Badge('9', tone: Tone.primary, child: Text('Inbox')),
+      Styled(
+        style: Style(fill: Tint.primary, radius: 999, pad: Edges.symmetric(x: 7, y: 2), hug: true),
+        child: Text('New'),
+      ),
+      Styled(style: Style(width: 10, height: 10, shiftX: 0.5, shiftY: -0.5, moveY: 2)),
     ]);
-    expect(html, contains('<span class="fl-badge fl-tone-neutral">New</span>'));
-    expect(html, contains('<span class="fl-badge fl-tone-danger" aria-label="3 unread">3</span>'));
-    expect(html, contains('<span class="fl-badge fl-dot fl-tone-primary" aria-hidden="true"></span>'));
-    expect(html, contains('<span class="fl-badge fl-dot fl-tone-success" role="img" aria-label="Online"></span>'));
     expect(
       html,
-      contains(
-        '<span class="fl-badged"><p class="fl-text fl-body">Inbox</p><span class="fl-badge fl-tone-primary">9</span></span>',
-      ),
+      contains('<div class="fl-styled s1"><p class="fl-text fl-body">New</p></div><div class="fl-styled s2"></div>'),
     );
+    expect(
+      html,
+      contains('.s1.s1{background:var(--primary);border-radius:999px;width:fit-content;padding:2px 7px 2px 7px;}'),
+    );
+    expect(html, contains('translate:calc(50%*var(--dir,1)) calc(-50% + 2px);'));
+    expect(
+      const Style(
+        fill: Tint.primary,
+        hovered: Style(scale: 2),
+      ).merge(const Style(radius: 4, hovered: Style(opacity: 0.5))).rules('.x'),
+      contains('.x:hover{scale:2.0;opacity:0.5;}'),
+    );
+  });
+
+  test('a meaning says what a part is, or that it is not to be said', () async {
+    final String html = await written(const <View>[
+      Meaning(label: '3 unread', child: Text('3')),
+      Meaning(label: 'Ada', image: true, child: Text('A')),
+      Meaning(hidden: true, child: Text('deco')),
+      Meaning(live: true, child: Text('Saved')),
+      Meaning(child: Text('plain')),
+    ]);
+    expect(html, contains('<div class="fl-meaning" role="img" aria-label="3 unread"><p'));
+    expect(html, contains('<div class="fl-meaning" role="img" aria-label="Ada"><p'));
+    expect(html, contains('<div class="fl-meaning" aria-hidden="true"><p'));
+    expect(html, contains('<div class="fl-meaning" aria-live="polite"><p'));
+    expect(html, contains('</div><p class="fl-text fl-body">plain</p>'));
   });
 
   test('a callout has its tone, and its action and its close are taps', () async {
@@ -233,7 +254,7 @@ void main() {
         Image('kite.jpg', label: 'A kite', height: 200),
         Layer.fill(child: Box(<View>[], fill: BoxFill.none)),
         Layer(at: Place.bottomLeft, inset: Gap.md, child: Text('Heron')),
-        Badge('New'),
+        Text('New'),
       ]),
       Layer(at: Place.top, child: Text('Alone')),
     ]);
@@ -248,7 +269,7 @@ void main() {
     expect(
       html,
       contains(
-        '<div class="fl-layer" style="--inset:0;align-items:center;justify-content:center"><span class="fl-badge',
+        '<div class="fl-layer" style="--inset:0;align-items:center;justify-content:center"><p class="fl-text fl-body">New</p>',
       ),
     );
     expect(html, contains('</div></div><p class="fl-text fl-body">Alone</p>'));

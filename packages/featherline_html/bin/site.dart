@@ -57,8 +57,13 @@ Future<void> main(List<String> arguments) async {
   final Uri core = rootOf(featherline).resolve('lib/core.dart');
   // Featherline's own library gives its components and its core together.
   File('${made.path}/lib/core.dart').writeAsStringSync("export '$core';\n");
-  File('${made.path}/lib/featherline.dart')
-      .writeAsStringSync("export 'package:featherline_html/twins.dart';\nexport 'core.dart';\n");
+  File(
+    '${made.path}/lib/featherline.dart',
+  ).writeAsStringSync("export 'package:featherline_html/twins.dart';\nexport 'core.dart';\nexport 'composed.dart';\n");
+  // The components made only of primitives: the app's own source for them,
+  // which here means the HTML primitives, since `featherline` is this facade.
+  final Uri composed = rootOf(featherline).resolve('lib/src/composed/all.dart');
+  File('${made.path}/lib/composed.dart').writeAsStringSync("export '$composed';\n");
 
   final List<Map<String, Object?>> swapped = <Map<String, Object?>>[
     for (final Map<String, Object?> package in packages)

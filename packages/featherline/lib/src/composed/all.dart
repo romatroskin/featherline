@@ -1,0 +1,7 @@
+// The components made only from Featherline's own primitives. Each is one
+// source for every platform: where an app is written out as web pages,
+// these same files are compiled against the HTML primitives.
+//
+// A file here imports `package:featherline/featherline.dart` and nothing
+// else: no Flutter, so that it means the same on both sides.
+export 'badge.dart';
