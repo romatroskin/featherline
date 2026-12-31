@@ -188,6 +188,31 @@ Future<void> main(List<String> arguments) async {
     );
     check('closing a callout takes it away', true, true);
 
+    // A component of the app's own: pressable, chosen, and styled by its states.
+    check(
+      'the chosen chip says so',
+      await browser.eval('document.querySelector(".fl-press[aria-current]").getAttribute("aria-label")'),
+      'Light',
+    );
+    await browser.click('.fl-press[aria-label="Strong"]');
+    await browser.until(
+      'document.querySelector(".fl-press[aria-current]").getAttribute("aria-label") === "Strong"',
+      what: 'the chip to be chosen',
+    );
+    check(
+      'and takes its chosen look',
+      await browser.eval(
+        '(()=>{const on=getComputedStyle(document.querySelector(".fl-press[aria-current] .fl-box")).backgroundColor,'
+        'off=getComputedStyle(document.querySelector(".fl-press:not([aria-current]) .fl-box")).backgroundColor;return on!==off})()',
+      ),
+      true,
+    );
+    check(
+      'what read the same state follows',
+      await browser.eval('document.body.textContent.includes("StrongWind chosen")'),
+      true,
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',
