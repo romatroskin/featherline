@@ -29,8 +29,7 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` | built from primitives, one source |
-| `Message` | waits for `Scroll` on the web: it fills the room left and scrolls when too tall |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message` | built from primitives, one source |
 | `Accordion` | stays written for each side: on a page it is the browser's own `<details>`, which opens with no script |
 | `Ring` | needs a child shrunk to fit |
 | `Stepper` | needs a value a screen reader can raise and lower |

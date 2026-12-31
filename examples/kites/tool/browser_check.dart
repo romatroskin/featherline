@@ -305,6 +305,15 @@ Future<void> main(List<String> arguments) async {
       'Landings cleared',
     );
 
+    check(
+      'a message is its words in the middle, from the same source as the app',
+      await browser.eval(
+        '(()=>{const m=document.querySelector(".fl-scroll-center");const h=m.querySelector(".fl-heading");const r=h.getBoundingClientRect(),p=m.getBoundingClientRect();'
+        'return [h.textContent,getComputedStyle(h).textAlign,Math.abs((r.left+r.right)/2-(p.left+p.right)/2)<2,!!m.querySelector(".fl-press[aria-label=\\"Count one\\"]")]})()',
+      ),
+      <Object>['No kites flown yet', 'center', true, true],
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',

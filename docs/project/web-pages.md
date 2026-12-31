@@ -2,8 +2,12 @@
 
 `featherline_html` writes a Featherline app out as plain HTML: pages a
 search engine reads, that show with no script, and that come alive in the
-browser when the app's own code is loaded. It is a **preview**, in the
-repository and not yet published.
+browser when the app's own code is loaded. It is a **preview**: it covers a
+part of Featherline, and what it offers may change.
+
+```sh
+flutter pub add featherline_html
+```
 
 The app's code does not change. A screen is written by the same code that
 builds it in the app, against HTML versions of Featherline's primitives;

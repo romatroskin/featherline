@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.5
+
+* Works with Featherline 0.6.
+
 ## 0.4.4
 
 * `quill scroll` says what went wrong in the app, where it used to say only

@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
 import '../composed/button.dart';
+import '../composed/message.dart';
 import '../composed/spinner.dart';
 import '../core/form.dart';
 import '../core/paged.dart';
@@ -1628,51 +1629,6 @@ extension PagedList<T, C> on Paged<T, C> {
   }) => _PagedList<T, C>(this, item, empty, header, where, section, sectionHeader);
 }
 
-/// A centred message for empty and error states, with an optional action.
-class Message extends StatelessWidget implements Fills {
-  /// A centred message showing [text], with an optional button.
-  const Message(this.text, {super.key, this.detail, this.action, this.onAction})
-    : assert((action == null) == (onAction == null), 'Give both action and onAction, or neither.');
-
-  /// The main line.
-  final String text;
-
-  /// A second, smaller line with more to say.
-  final String? detail;
-
-  /// The words on the button, when there is one.
-  final String? action;
-
-  /// What the button does.
-  final VoidCallback? onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final String? detail = this.detail;
-    final String? action = this.action;
-    return Center(
-      child: SingleChildScrollView(
-        padding: EdgeInsets.all(tokens.size(.lg)),
-        child: fl.Column(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            fl.Text(text, style: tokens.textStyle(.heading), textAlign: TextAlign.center),
-            if (detail != null) ...<Widget>[
-              SizedBox(height: tokens.size(.sm)),
-              fl.Text(detail, style: tokens.textStyle(.caption), textAlign: TextAlign.center),
-            ],
-            if (action != null) ...<Widget>[
-              SizedBox(height: tokens.size(.md)),
-              Button(action, onTap: onAction, kind: .secondary),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// Shows a different layout depending on how much width there is.
 ///
 /// ```dart
@@ -2088,7 +2044,8 @@ class _SectionHeading extends StatelessWidget {
 /// runs when the whole scroll is pulled down.
 class Scroll extends StatefulWidget implements Fills {
   /// One scroll holding [children] of any kind.
-  const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh});
+  const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh, this.center = false})
+    : assert(!center || onRefresh == null, 'A centred scroll has nothing to pull: leave out onRefresh.');
 
   /// What scrolls, from top to bottom.
   final List<Widget> children;
@@ -2099,6 +2056,11 @@ class Scroll extends StatefulWidget implements Fills {
   /// When set, pulling down past the top runs this, and a spinner shows
   /// until it completes.
   final Future<void> Function()? onRefresh;
+
+  /// Whether the children sit in the middle of the room when they are
+  /// shorter than it, and scroll only when they are taller: for a few
+  /// words on an empty screen, not for a list.
+  final bool center;
 
   @override
   State<Scroll> createState() => _ScrollState();
@@ -2119,6 +2081,21 @@ class _ScrollState extends State<Scroll> {
     final double space = tokens.size(widget.gap);
     final List<Widget> children = widget.children;
     final Future<void> Function()? onRefresh = widget.onRefresh;
+    if (widget.center) {
+      // As tall as what it holds, in the middle; it scrolls once that is
+      // more than the room.
+      return Center(
+        child: SingleChildScrollView(
+          controller: _controller,
+          child: fl.Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              for (int i = 0; i < children.length; i++) ...<Widget>[if (i > 0) SizedBox(height: space), children[i]],
+            ],
+          ),
+        ),
+      );
+    }
     final Widget scroller = _ScrollHost(
       controller: _controller,
       child: Builder(

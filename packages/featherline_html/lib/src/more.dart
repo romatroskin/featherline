@@ -189,29 +189,6 @@ class Image extends View {
 /// What a badge or a callout is about.
 enum Tone { neutral, primary, danger, success, warning }
 
-/// A few words in the middle of the room there is, for when there is
-/// nothing to show or something went wrong, as Featherline's `Message`.
-class Message extends View {
-  const Message(this.text, {this.detail, this.action, this.onAction});
-
-  final String text;
-  final String? detail;
-  final String? action;
-  final void Function()? onAction;
-
-  @override
-  void _write(_Page page) {
-    page.out.write('<div class="fl-message"><p class="fl-text fl-heading">${_e(text)}</p>');
-    if (detail != null) {
-      page.out.write('<p class="fl-text fl-caption">${_e(detail!)}</p>');
-    }
-    if (action != null && onAction != null) {
-      _writeButton(page, action!, onAction, ButtonKind.secondary);
-    }
-    page.out.write('</div>');
-  }
-}
-
 /// A heading that opens to show what is under it, as Featherline's
 /// `Accordion`. With [open], a state says whether it is open and follows
 /// the reader; without, it starts as [startOpen] says and is the reader's.
@@ -758,17 +735,19 @@ Tokens get tokens => _siteTokens;
 abstract class Fills {}
 
 /// Children one under another, as Featherline's `Scroll`. A page scrolls
-/// by itself, so this is a column; [onRefresh] has nothing to pull.
+/// by itself, so this is a column; [onRefresh] has nothing to pull. With
+/// [center] the children sit in the middle of the room there is.
 class Scroll extends View implements Fills {
-  const Scroll(this.children, {this.gap = Gap.md, this.onRefresh});
+  const Scroll(this.children, {this.gap = Gap.md, this.onRefresh, this.center = false});
 
   final List<View> children;
   final Gap gap;
   final Future<void> Function()? onRefresh;
+  final bool center;
 
   @override
   void _write(_Page page) {
-    page.out.write('<div class="fl-column" style="--gap:${gap.units}">');
+    page.out.write('<div class="fl-column${center ? ' fl-scroll-center' : ''}" style="--gap:${gap.units}">');
     for (final View child in children) {
       child._write(page);
     }

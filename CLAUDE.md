@@ -57,7 +57,7 @@ boundaries, `const`, keys, disposal and the inspector.
 |---|---|
 | `packages/featherline` | the framework. `lib/src/core` is pure Dart (a test keeps Flutter out of it) |
 | `packages/featherline/lib/src/composed` | components built only from primitives: one source for app and web |
-| `packages/featherline_html` | writes an app out as web pages (preview, unpublished, name not settled) |
+| `packages/featherline_html` | writes an app out as web pages (a preview) |
 | `packages/featherline_check` | the check tool and Quill (inspector) |
 | `packages/featherline_plume` | Plume (gallery); Preen is the theme designer |
 | `examples/showroom`, `triage`, `todo`, `kites`, `compare` | example apps; `kites` is also a website |
@@ -71,8 +71,8 @@ boundaries, `const`, keys, disposal and the inspector.
    `package:featherline/featherline.dart`, and keeps its name, arguments
    and tests. When one needs something the primitives cannot say, the
    primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
-   `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`.
-   Not yet: `Message` (waits for `Scroll` on the web), `Ring` (a child
+   `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`,
+   `Message`. Not yet: `Ring` (a child
    shrunk to fit), `Stepper` (a value a screen reader can raise and
    lower), then `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
    `Accordion` stays written per side: on a page it is `<details>`.
@@ -84,7 +84,7 @@ boundaries, `const`, keys, disposal and the inspector.
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
    picture, canonical address, fonts, sitemap). Not on a page yet: `sheet`,
    menus, tooltips, pickers. Left before the release: new screenshots, a
-   simulator pass on iOS and Android, the package's name, the release.
+   simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 
 ## Checking work

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2
+
+* Works with Featherline 0.6.
+
 ## 0.2.1
 
 * Works with `featherline` 0.5.

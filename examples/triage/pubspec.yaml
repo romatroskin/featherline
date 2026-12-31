@@ -12,7 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  featherline: ^0.5.0
+  featherline: ^0.6.0
   featherline_plume: ^0.2.0
   url_launcher: ^6.3.0
 

@@ -1,6 +1,6 @@
 name: featherline_notifications
 description: Local notifications for Featherline. Connects notify() to the device, so reminders appear on iOS and Android and a tap opens the right screen.
-version: 0.2.1
+version: 0.2.2
 homepage: https://featherline.puffpuff.dev
 repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_notifications
 issue_tracker: https://github.com/romatroskin/featherline/issues
@@ -17,7 +17,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.5.0
+  featherline: ^0.6.0
   flutter_local_notifications: ">=20.0.0 <24.0.0"
   timezone: ">=0.10.0 <0.12.0"
 

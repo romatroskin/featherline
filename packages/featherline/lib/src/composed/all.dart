@@ -9,6 +9,7 @@ export 'badge.dart';
 export 'button.dart';
 export 'callout.dart';
 export 'check.dart';
+export 'message.dart';
 export 'progress.dart';
 export 'skeleton.dart';
 export 'spinner.dart';

@@ -246,6 +246,12 @@ final Screen0 parts = screen(
       const Chip('Off', onTap: null),
     ]),
     Row([Stat(wind(), 'Wind chosen'), const Stat('3', 'Kites that suit it')]),
+    Message(
+      'No kites flown yet',
+      detail: 'Count a flight to start.',
+      action: 'Count one',
+      onAction: () => wind.set('Steady'),
+    ),
     const Tally('Flights'),
     const Tally('Landings'),
 

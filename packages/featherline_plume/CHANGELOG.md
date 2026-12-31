@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.3
+
+* Works with Featherline 0.6.
+
 ## 0.2.2
 
 * `PlumeStates` shows components of your own in every state at once: at
