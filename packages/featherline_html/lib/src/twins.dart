@@ -1026,6 +1026,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+.fl-meaning{display:contents}
+[dir=rtl]{--dir:-1}
 .fl-press{display:flex;flex-direction:column;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent}
 .fl-press[aria-disabled]{cursor:default}
 .fl-press:focus-visible{outline:2px solid var(--text);outline-offset:2px}
@@ -1042,15 +1045,6 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-from-600,.fl-from-840{display:none}
 @container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
 @container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
-.fl-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;min-height:20px;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap}
-.fl-badge.fl-dot{min-width:10px;min-height:10px;width:10px;height:10px;padding:0}
-.fl-badge.fl-tone-neutral{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
-.fl-badge.fl-tone-primary{background:var(--primary);color:var(--on-primary)}
-.fl-badge.fl-tone-danger{background:var(--danger);color:var(--background)}
-.fl-badge.fl-tone-success{background:var(--success);color:var(--background)}
-.fl-badge.fl-tone-warning{background:var(--warning);color:var(--background)}
-.fl-badged{position:relative;display:inline-flex}
-.fl-badged>.fl-badge{position:absolute;top:-6px;right:-6px}
 .fl-callout{display:flex;align-items:flex-start;gap:calc(var(--unit)*2);padding:calc(var(--unit)*4);background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius)}
 .fl-callout>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*1)}
 .fl-callout.fl-tone-neutral{--accent:var(--border)}

@@ -1,0 +1,56 @@
+# Primitives, and what is built from them
+
+Featherline is moving to a small set of **primitives**, with every other
+component built from them, in one source file that serves every
+platform. This page says where that stands.
+
+## Why
+
+* A design of your own is possible exactly when the primitives can say
+  it. If Featherline's own components are built from them, they can.
+* One source cannot drift. Where an app is written out as web pages
+  (`featherline_html`), a component built from primitives is compiled
+  against the HTML primitives, with nothing written twice.
+
+## The primitives
+
+These are written for each platform, by hand.
+
+| Kind | Primitives |
+|---|---|
+| Layout | `Page`, `Column`, `Row`, `Grid`, `Box`, `Styled`, `Layers`, `Adaptive`, `Scroll` |
+| Content | `Text`, `Image`, `Icon`, `Draw`, `Markdown` |
+| Look and movement | `Style`, `TextLook`, `Tint`, `Motion`, `Animated`, `Unfold` |
+| Touch and typing | `Pressable`, `Input`, `Swipe`, `Pull`, `Anchored` |
+| Meaning | `Meaning` (what a screen reader says) |
+| Your own | `Component` |
+
+## Built from primitives
+
+| Component | State |
+|---|---|
+| `Badge` | built from primitives, one source |
+| `Avatar`, `Callout`, `Message`, `Spinner`, `Progress`, `Skeleton`, `Ring` | next |
+| `Button`, `Tile`, `Check`, `Switch` | after those |
+| `Accordion`, `Stepper`, `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | after those |
+
+## What the audit found
+
+Before this work, nearly every component was written with raw Flutter
+widgets. The reasons were few, and each is now a part of a primitive:
+
+| Why a component left the primitives | Answer |
+|---|---|
+| Saying what a part is to a screen reader | `Meaning` |
+| Padding, sizes, staying as small as its content | `Style` (`pad`, `width`, `minWidth`, `hug`) |
+| A look with none of the theme's box in it | `Styled` |
+| Things on top of each other, one hanging over a corner | `Layers`, with `Style(shiftX:, shiftY:)` |
+| Small drawn marks | `Draw` |
+| Fades, slides, a change with a state | `Style` states and `Motion` |
+
+## Rules for a component built from primitives
+
+* Its file imports `package:featherline/featherline.dart` and nothing
+  else. No Flutter.
+* It is a `Component`.
+* It keeps its name, its arguments and its tests.

@@ -29,13 +29,31 @@ enum Place {
   bottom(Alignment.bottomCenter),
 
   /// The bottom right corner.
-  bottomRight(Alignment.bottomRight);
+  bottomRight(Alignment.bottomRight),
+
+  /// The top corner where a line starts: left, where words run left to right.
+  topStart(AlignmentDirectional.topStart),
+
+  /// The top corner where a line ends.
+  topEnd(AlignmentDirectional.topEnd),
+
+  /// The middle of the edge where a line starts.
+  start(AlignmentDirectional.centerStart),
+
+  /// The middle of the edge where a line ends.
+  end(AlignmentDirectional.centerEnd),
+
+  /// The bottom corner where a line starts.
+  bottomStart(AlignmentDirectional.bottomStart),
+
+  /// The bottom corner where a line ends.
+  bottomEnd(AlignmentDirectional.bottomEnd);
 
   /// A place, with Flutter's name for it.
   const Place(this.alignment);
 
   /// This place as Flutter's own kind.
-  final Alignment alignment;
+  final AlignmentGeometry alignment;
 }
 
 /// Things on top of each other: words over a picture, a shade over a card,

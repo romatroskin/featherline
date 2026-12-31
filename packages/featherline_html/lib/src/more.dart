@@ -184,35 +184,6 @@ class Image extends View {
 /// What a badge or a callout is about.
 enum Tone { neutral, primary, danger, success, warning }
 
-/// A short label, a count, or a dot, alone or on the corner of something,
-/// as Featherline's `Badge`.
-class Badge extends View {
-  const Badge(String this.text, {this.tone = Tone.neutral, this.label, this.child}) : _dot = false;
-
-  const Badge.dot({this.tone = Tone.primary, this.label, this.child}) : text = null, _dot = true;
-
-  final String? text;
-  final Tone tone;
-  final String? label;
-  final View? child;
-  final bool _dot;
-
-  @override
-  void _write(_Page page) {
-    final String said = label == null ? '' : ' aria-label="${_a(label!)}"';
-    final String badge = _dot
-        ? '<span class="fl-badge fl-dot fl-tone-${tone.name}"${label == null ? ' aria-hidden="true"' : ' role="img"$said'}></span>'
-        : '<span class="fl-badge fl-tone-${tone.name}"$said>${_e(text!)}</span>';
-    if (child == null) {
-      page.out.write(badge);
-      return;
-    }
-    page.out.write('<span class="fl-badged">');
-    child!._write(page);
-    page.out.write('$badge</span>');
-  }
-}
-
 /// Something the reader should know, set apart, as Featherline's
 /// `Callout`: with a title, one action, and a way to close it.
 class Callout extends View {
@@ -407,7 +378,13 @@ enum Place {
   right('center', 'flex-end'),
   bottomLeft('flex-end', 'flex-start'),
   bottom('flex-end', 'center'),
-  bottomRight('flex-end', 'flex-end');
+  bottomRight('flex-end', 'flex-end'),
+  topStart('flex-start', 'flex-start'),
+  topEnd('flex-start', 'flex-end'),
+  start('center', 'flex-start'),
+  end('center', 'flex-end'),
+  bottomStart('flex-end', 'flex-start'),
+  bottomEnd('flex-end', 'flex-end');
 
   const Place(this._down, this._across);
 
@@ -639,3 +616,50 @@ typedef VoidCallback = void Function();
 
 /// Something to call with a new value: the twin of Flutter's name.
 typedef ValueChanged<T> = void Function(T value);
+
+/// A child drawn with a `Style` and nothing else, as Featherline's
+/// `Styled`: no padding, fill or look from the theme.
+class Styled extends View {
+  const Styled({required this.style, this.press = const Press(), this.child});
+
+  final Style style;
+  final Press press;
+  final View? child;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-styled${page.look(style, within: press._within ? '.fl-press' : null)}">');
+    child?._write(page);
+    page.out.write('</div>');
+  }
+}
+
+/// What something is, for those who do not see it, as Featherline's
+/// `Meaning`.
+class Meaning extends View {
+  const Meaning({this.label, this.image = false, this.live = false, this.hidden = false, required this.child});
+
+  final String? label;
+  final bool image;
+  final bool live;
+  final bool hidden;
+  final View child;
+
+  @override
+  void _write(_Page page) {
+    if (!hidden && label == null && !image && !live) {
+      child._write(page);
+      return;
+    }
+    // Words said in place of what is inside: the role of a picture does
+    // that, since what is inside a picture is not read out.
+    final String role = image || label != null ? ' role="img"' : '';
+    page.out.write(
+      '<div class="fl-meaning"${hidden ? ' aria-hidden="true"' : role}'
+      '${label == null || hidden ? '' : ' aria-label="${_a(label!)}"'}'
+      '${live && !hidden ? ' aria-live="polite"' : ''}>',
+    );
+    child._write(page);
+    page.out.write('</div>');
+  }
+}
