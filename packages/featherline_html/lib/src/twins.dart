@@ -85,11 +85,11 @@ class _Page {
 
   /// The class for a component's own look, or nothing: ` b2`. Its rules
   /// weigh nothing, so the theme's and a look for one use both win.
-  String base(Style? style, {String? within}) {
+  String base(Style? style, {String? within, bool tile = false}) {
     if (style == null) {
       return '';
     }
-    final String rules = style.rules(':where(.\u0003)', within: within);
+    final String rules = style.rules(':where(.\u0003)', within: within, tile: tile);
     if (rules.isEmpty) {
       return '';
     }
@@ -348,39 +348,6 @@ class Input extends View {
       page.out.write('<span class="fl-error" role="alert">${_e(error)}</span>');
     }
     page.out.write('</label>');
-  }
-}
-
-class Tile extends View {
-  const Tile(this.title, {this.subtitle, this.leading, this.trailing, this.onTap, this.selected = false, this.style});
-
-  final Style? style;
-
-  final String title;
-  final String? subtitle;
-  final View? leading;
-  final View? trailing;
-  final void Function()? onTap;
-  final bool selected;
-
-  @override
-  void _write(_Page page) {
-    final void Function()? onTap = this.onTap;
-    // What a row is, so that a list which loses or gains rows keeps the
-    // rest as they are: where it leads, or failing that what it says.
-    final String key = (onTap == null ? null : _leadsTo[onTap]) ?? title;
-    page.out.write(
-      '<div class="fl-tile${page.look(style, tile: true)}" data-key="${_a(key)}"${selected ? ' aria-current="true"' : ''}>',
-    );
-    leading?._write(page);
-    page.out.write(onTap == null ? '<div class="fl-tile-main">' : '<a class="fl-tile-main" ${page.tap(onTap)}>');
-    page.out.write('<span class="fl-tile-title">${_e(title)}</span>');
-    if (subtitle != null) {
-      page.out.write('<span class="fl-tile-subtitle">${_e(subtitle!)}</span>');
-    }
-    page.out.write(onTap == null ? '</div>' : '</a>');
-    trailing?._write(page);
-    page.out.write('</div>');
   }
 }
 
@@ -889,8 +856,10 @@ function flPatch(old,now){
   const o=[...old.childNodes],n=[...now.childNodes];
   // Children that say what they are (rows) are matched by that: one that
   // stays is moved into place and patched, not rewritten as its neighbour.
-  if(n.some(c=>c.dataset&&c.dataset.key)){
-    const key=c=>c.dataset?c.dataset.key:undefined;
+  // A row is known by its own key, or by where the pressable inside it leads or what it says.
+  const said=c=>{const p=c.querySelector('.fl-press[href],.fl-press[aria-label]');return p?(p.getAttribute('href')||p.getAttribute('aria-label')):undefined};
+  const key=c=>c.dataset?(c.dataset.key||(c.classList&&c.classList.contains('fl-tile-look')?said(c):undefined)):undefined;
+  if(n.some(c=>key(c))){
     const had=new Map();for(const c of o)if(key(c)&&!had.has(key(c)))had.set(key(c),c);
     const wanted=new Set(n.map(key).filter(Boolean));
     let at=old.firstChild;
@@ -956,10 +925,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-button.fl-primary{background:var(--primary);color:var(--on-primary)}
 .fl-button.fl-secondary{background:var(--surface);color:var(--text)}
 .fl-button.fl-danger{background:var(--danger);color:var(--background)}
-.fl-tile-main:focus-visible,.fl-back:focus-visible{outline:2px solid var(--text);outline-offset:0}
-.fl-tile{display:flex;align-items:center;gap:calc(var(--unit)*2);min-height:48px;margin-inline:calc(var(--unit)*-2);padding:calc(var(--unit)*2);border-radius:var(--radius);transition:background-color var(--motion)}
-.fl-tile[aria-current]{background:var(--surface)}
-.fl-tile-main{flex:1;min-width:0;display:flex;flex-direction:column;color:inherit;text-decoration:none;border-radius:var(--radius)}
+.fl-back:focus-visible{outline:2px solid var(--text);outline-offset:0}
 .fl-tile-subtitle{font-size:13px;color:var(--muted)}
 .fl-field{display:flex;flex-direction:column;gap:var(--unit)}
 .fl-label{font-size:13px;color:var(--muted)}
@@ -988,6 +954,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
 :where(.fl-styled){border-radius:var(--radius)}
 .fl-styled.fl-center{align-items:center;justify-content:center}
+.fl-styled>.fl-row:only-child{flex:1 0 auto}
 .fl-meaning{display:contents}
 [dir=rtl]{--dir:-1}
 .fl-press{display:flex;flex-direction:column;min-width:48px;min-height:48px;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent;transition:opacity 90ms}
