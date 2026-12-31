@@ -1,5 +1,4 @@
 import 'package:featherline/featherline.dart';
-import 'package:featherline/src/core/brand.dart';
 import 'package:flutter/widgets.dart' as fl;
 import 'package:flutter_test/flutter_test.dart';
 

@@ -666,21 +666,28 @@ class Switch extends StatelessWidget {
                     .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
                 final Color? line = look.border?.of(tokens);
                 final double edge = line == null ? 0 : (look.borderWidth ?? 2);
-                return AnimatedContainer(
+                return withEffects(
+                  style: _look.merge(tokens.styles.toggle).merge(style),
+                  look: look,
+                  tokens: tokens,
                   duration: _motion(context),
-                  width: 52,
-                  height: 32,
-                  // The knob keeps its place whatever the border's width.
-                  padding: EdgeInsets.all(5 - edge),
-                  decoration: decorationOf(look, tokens, radius: 16, borderWidth: 2),
-                  child: AnimatedAlign(
+                  radius: 16,
+                  child: AnimatedContainer(
                     duration: _motion(context),
-                    alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                    child: AnimatedContainer(
+                    width: 52,
+                    height: 32,
+                    // The knob keeps its place whatever the border's width.
+                    padding: EdgeInsets.all(5 - edge),
+                    decoration: decorationOf(look, tokens, radius: 16, borderWidth: 2),
+                    child: AnimatedAlign(
                       duration: _motion(context),
-                      width: 22,
-                      height: 22,
-                      decoration: BoxDecoration(color: look.ink?.of(tokens) ?? tokens.muted, shape: BoxShape.circle),
+                      alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+                      child: AnimatedContainer(
+                        duration: _motion(context),
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(color: look.ink?.of(tokens) ?? tokens.muted, shape: BoxShape.circle),
+                      ),
                     ),
                   ),
                 );
