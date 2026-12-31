@@ -215,7 +215,11 @@ String quillPictureStart() {
     Future<void> take(int triesLeft) async {
       // After a frame is whole. Between two frames of something that never
       // stops moving, a layer can be without its drawing.
-      await SchedulerBinding.instance.endOfFrame;
+      final SchedulerBinding frames = SchedulerBinding.instance;
+      if (frames.hasScheduledFrame || frames.schedulerPhase != SchedulerPhase.idle) {
+        // Not for ever: an app in the background draws no frame.
+        await frames.endOfFrame.timeout(const Duration(milliseconds: 500), onTimeout: () {});
+      }
       try {
         // ignore: invalid_use_of_protected_member
         final ui.Image image = await (view.debugLayer! as OffsetLayer).toImage(Offset.zero & pixels, pixelRatio: ratio);
