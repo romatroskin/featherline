@@ -180,13 +180,18 @@ Future<void> main(List<String> arguments) async {
       await browser.eval('document.querySelector("details[data-open]").open'),
       true,
     );
-    final int callouts = (await browser.eval('document.querySelectorAll(".fl-callout").length'))! as int;
-    await browser.click('.fl-callout-close');
-    await browser.until(
-      'document.querySelectorAll(".fl-callout").length === ${callouts - 1}',
-      what: 'the callout to close',
+    check(
+      'a callout that can be closed is there',
+      await browser.eval('document.body.textContent.includes("Heads up")'),
+      true,
     );
-    check('closing a callout takes it away', true, true);
+    await browser.click('.fl-press[aria-label="Close"]');
+    await browser.until('!document.body.textContent.includes("Heads up")', what: 'the callout to close');
+    check(
+      'closing a callout takes it away',
+      await browser.eval('document.body.textContent.includes("Payment failed")'),
+      true,
+    );
 
     // A component of the app's own: pressable, chosen, and styled by its states.
     check(

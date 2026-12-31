@@ -29,8 +29,8 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton` | built from primitives, one source |
-| `Callout`, `Message`, `Ring` | next |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout` | built from primitives, one source |
+| `Message`, `Ring` | next: `Message` needs a part that fills the room left and scrolls, `Ring` one that shrinks its child to fit |
 | `Button`, `Tile`, `Check`, `Switch` | after those |
 | `Accordion`, `Stepper`, `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | after those |
 

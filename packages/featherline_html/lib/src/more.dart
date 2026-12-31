@@ -189,38 +189,6 @@ class Image extends View {
 /// What a badge or a callout is about.
 enum Tone { neutral, primary, danger, success, warning }
 
-/// Something the reader should know, set apart, as Featherline's
-/// `Callout`: with a title, one action, and a way to close it.
-class Callout extends View {
-  const Callout(this.text, {this.title, this.tone = Tone.primary, this.action, this.onAction, this.onDismiss});
-
-  final String text;
-  final String? title;
-  final Tone tone;
-  final String? action;
-  final void Function()? onAction;
-  final void Function()? onDismiss;
-
-  @override
-  void _write(_Page page) {
-    page.out.write(
-      '<div class="fl-callout fl-tone-${tone.name}" role="${tone == Tone.danger ? 'alert' : 'note'}"><div>',
-    );
-    if (title != null) {
-      page.out.write('<p class="fl-callout-title">${_e(title!)}</p>');
-    }
-    page.out.write('<p class="fl-text">${_e(text)}</p>');
-    if (action != null && onAction != null) {
-      page.out.write('<a class="fl-button fl-secondary fl-callout-action" ${page.tap(onAction!)}>${_e(action!)}</a>');
-    }
-    page.out.write('</div>');
-    if (onDismiss != null) {
-      page.out.write('<a class="fl-callout-close" aria-label="Close" ${page.tap(onDismiss!)}>&#215;</a>');
-    }
-    page.out.write('</div>');
-  }
-}
-
 /// A few words in the middle of the room there is, for when there is
 /// nothing to show or something went wrong, as Featherline's `Message`.
 class Message extends View {

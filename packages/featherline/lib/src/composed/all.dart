@@ -6,6 +6,7 @@
 // else of Featherline or Flutter, so that it means the same on both sides.
 export 'avatar.dart';
 export 'badge.dart';
+export 'callout.dart';
 export 'progress.dart';
 export 'skeleton.dart';
 export 'spinner.dart';

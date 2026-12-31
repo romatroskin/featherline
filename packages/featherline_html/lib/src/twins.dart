@@ -1026,7 +1026,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
-.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0;border-radius:var(--radius)}
 .fl-styled.fl-center{align-items:center;justify-content:center}
 .fl-meaning{display:contents}
 [dir=rtl]{--dir:-1}
@@ -1046,17 +1046,6 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-from-600,.fl-from-840{display:none}
 @container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
 @container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
-.fl-callout{display:flex;align-items:flex-start;gap:calc(var(--unit)*2);padding:calc(var(--unit)*4);background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius)}
-.fl-callout>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*1)}
-.fl-callout.fl-tone-neutral{--accent:var(--border)}
-.fl-callout.fl-tone-primary{--accent:var(--primary)}
-.fl-callout.fl-tone-danger{--accent:var(--danger)}
-.fl-callout.fl-tone-success{--accent:var(--success)}
-.fl-callout.fl-tone-warning{--accent:var(--warning)}
-.fl-callout-title{margin:0;font-weight:600}
-.fl-callout.fl-tone-danger .fl-callout-title,.fl-callout.fl-tone-success .fl-callout-title,.fl-callout.fl-tone-warning .fl-callout-title{color:var(--accent)}
-.fl-callout-action{margin-top:calc(var(--unit)*2);background:var(--background);border:1px solid var(--border)}
-.fl-callout-close{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin:calc(var(--unit)*-3) calc(var(--unit)*-3) 0 0;font-size:22px;line-height:1;color:var(--muted);text-decoration:none;cursor:pointer;border-radius:var(--radius)}
 .fl-message{display:flex;flex-direction:column;align-items:center;gap:calc(var(--unit)*2);padding:calc(var(--unit)*6);text-align:center}
 .fl-message .fl-button{margin-top:calc(var(--unit)*2)}
 .fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
