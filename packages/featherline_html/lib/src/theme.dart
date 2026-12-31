@@ -652,6 +652,9 @@ class Tokens {
     texts: texts ?? this.texts,
   );
 
+  /// How large [gap] is, in pixels, as Featherline's `Tokens.size`.
+  double size(Gap gap) => unit * gap.units;
+
   String get _variables {
     String px(double value) => value == value.roundToDouble() ? '${value.round()}px' : '${value}px';
     return '--background:${background.css};--surface:${surface.css};--text:${text.css};--muted:${muted.css};'

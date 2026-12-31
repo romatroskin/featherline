@@ -25,6 +25,11 @@ A preview. Not published yet.
   offset, a border on some sides.
 * Twins for `Motion`, `Pose` and `Ease` (keyframes the browser runs, with no
   script) and for `Text.rich` and `Span`.
+* What a site says of itself: `SiteInfo` gives each page a description, its
+  address, a share picture and its fonts, and the site a `sitemap.xml` and
+  `robots.txt`.
+* `confirm`, `alert` and `toast` on a live page; `keep` and `tokens` in a
+  component; twins for `Scroll` and `Icon`.
 * A twin for `Panes`; `Adaptive` and `Panes` change layout at the widths the
   theme gives.
 * `Draw` is written as SVG by the app's own painting code, with twins for

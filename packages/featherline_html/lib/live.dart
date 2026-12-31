@@ -14,6 +14,18 @@ import 'src/twins.dart';
 @JS('flMorph')
 external void _morph(JSString html);
 
+@JS('flAsk')
+external JSPromise<JSBoolean> _ask(
+  JSString title,
+  JSString? detail,
+  JSString action,
+  JSString? cancel,
+  JSBoolean danger,
+);
+
+@JS('flToast')
+external JSPromise<JSBoolean> _toast(JSString text, JSString? action, JSNumber milliseconds);
+
 @JS('location.pathname')
 external JSString get _pathname;
 
@@ -56,6 +68,14 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
       one.use(answered(answers));
     }
   }
+
+  // A question, a notice and a passing word are the browser's to show.
+  useDialogs(
+    ask: (String title, String? detail, String action, String? cancel, bool danger) async =>
+        (await _ask(title.toJS, detail?.toJS, action.toJS, cancel?.toJS, danger.toJS).toDart).toDart,
+    toast: (String text, String? action, Duration duration) async =>
+        (await _toast(text.toJS, action?.toJS, duration.inMilliseconds.toJS).toDart).toDart,
+  );
 
   List<void Function()> taps = const <void Function()>[];
   globalContext['flTap'] = ((JSNumber number) {

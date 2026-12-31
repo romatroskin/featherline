@@ -29,10 +29,20 @@ Future<void> main(List<String> arguments) async {
     // The shop's own theme, the one its app is given.
     light: lightTheme,
     dark: darkTheme,
+    // What the shop says of itself to a search engine, and to a chat that
+    // shows a link as a card.
+    info: const SiteInfo(
+      url: 'https://kites.example',
+      description: 'Kites for light wind, made to order.',
+      descriptions: <String, String>{'/about': 'Who makes the kites, and how many have flown.'},
+    ),
   );
 
   for (final MapEntry<String, String> page in site.entries) {
-    final File file = File('$folder${page.key == '/' ? '' : page.key}/index.html')..createSync(recursive: true);
+    // An address that ends in a file's name is a file: the sitemap, robots.txt.
+    final bool isFile = page.key.split('/').last.contains('.');
+    final File file = File(isFile ? '$folder${page.key}' : '$folder${page.key == '/' ? '' : page.key}/index.html')
+      ..createSync(recursive: true);
     file.writeAsStringSync(page.value);
     stdout.writeln('${page.key.padRight(18)} ${page.value.length} bytes');
   }
@@ -48,6 +58,8 @@ Future<void> main(List<String> arguments) async {
     '/ask',
     '/reviews',
     '/parts',
+    '/sitemap.xml',
+    '/robots.txt',
   };
   if (!site.keys.toSet().containsAll(pages) || site.values.any((String page) => page.contains('fl-loading"'))) {
     stderr.writeln('The example did not come out whole: ${site.keys.join(' ')}');

@@ -78,7 +78,9 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Labels and reports | `Message` |
 | Input | `Input` with `field` and `form` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
-| Your own | `Component`, `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
+| Your own | `Component` (with `keep` and `tokens`), `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
+| Scrolling and icons | `Scroll`, `Icon` with `IconData` (name the font in `SiteInfo.fonts`) |
+| Asking and telling | `confirm`, `alert`, `toast` on a live page |
 | From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` (built from the primitives; nothing written for the web) |
 | Screens | `screen`, `screenOf` |
 | Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
@@ -144,8 +146,12 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 ## What is not here yet
 
 * **Many components.** About forty have no twin: `Select`, `DateInput`,
-  `Slider`, `Table`, `Tabs`, `Icon`, sheets and menus among them. Most
+  `Slider`, `Table`, `Tabs`, sheets, menus and tooltips among them. Most
   have a natural element. `Swipe` and dragging to reorder have none.
+* **`sheet` shows nothing** and answers null. `confirm`, `alert` and
+  `toast` work on a live page; on a page with no script nobody is asked.
+* **`tokens` in a component is the light theme.** A `Tint` follows light
+  and dark; a colour read from `tokens` does not.
 * **Drawings that move every frame.** `Animated` shows its value at once,
   and `Animated.loop` stands still. `Motion` moves on the web as in the app.
 * **A drawing with no size** is made for 320 by 160 and scaled to fit.
@@ -155,7 +161,7 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
   time, because an app's state is one for the whole program.
 * **One page that changes.** Following a link loads a page, and a state
   lasts as long as its page unless it is stored.
-* **A small script.** The example's is 324 KB, 104 KB sent, with nothing
+* **A small script.** The example's is 371 KB, 104 KB sent, with nothing
   yet done to make it smaller.
 * **Featherline's own tools.** Quill, Plume and a screen's examples do not
   know about pages.

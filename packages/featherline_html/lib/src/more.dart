@@ -483,7 +483,17 @@ abstract class Component extends View {
   View build();
 
   @override
-  void _write(_Page page) => build()._write(page);
+  void _write(_Page page) {
+    // What this component keeps is its own: told apart from its neighbours'
+    // by where it comes in the page.
+    final String outer = _keepScope;
+    _keepScope = '$outer/${page.components++}';
+    try {
+      build()._write(page);
+    } finally {
+      _keepScope = outer;
+    }
+  }
 }
 
 /// Whether something is pressed, focused, hovered and so on, as
@@ -716,3 +726,131 @@ enum StyleSlot {
 
   final String _name;
 }
+
+String _keepScope = '';
+String _keepAt = '';
+final Map<String, Object?> _keptThings = <String, Object?>{};
+Tokens _siteTokens = Tokens.light;
+
+/// Something a screen or a component makes once and gets back each time
+/// it is written, as Featherline's `keep`: state of its own.
+///
+/// On a page it lasts as long as the page is open. It is told apart by the
+/// page's address, by where the component comes in the page, and by [name].
+T keep<T>(String name, T Function() create) {
+  final String key = '$_keepAt|$_keepScope|$name';
+  final Object? existing = _keptThings[key];
+  if (existing is T && _keptThings.containsKey(key)) {
+    return existing;
+  }
+  final T made = create();
+  _keptThings[key] = made;
+  return made;
+}
+
+/// The theme, as Featherline's `tokens`. A page is written once for light
+/// and dark together, so this is the light theme: its measures are right
+/// for both, and its colours for light only. For a colour, say a `Tint`.
+Tokens get tokens => _siteTokens;
+
+/// A marker Featherline gives what takes the room that is left in a
+/// column. A page scrolls as a whole, so here it says nothing.
+abstract class Fills {}
+
+/// Children one under another, as Featherline's `Scroll`. A page scrolls
+/// by itself, so this is a column; [onRefresh] has nothing to pull.
+class Scroll extends View implements Fills {
+  const Scroll(this.children, {this.gap = Gap.md, this.onRefresh});
+
+  final List<View> children;
+  final Gap gap;
+  final Future<void> Function()? onRefresh;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-column" style="--gap:${gap.units}">');
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// Which glyph of which font: the twin of Flutter's `IconData`.
+class IconData {
+  const IconData(this.codePoint, {this.fontFamily, this.fontPackage, this.matchTextDirection = false});
+
+  final int codePoint;
+  final String? fontFamily;
+  final String? fontPackage;
+  final bool matchTextDirection;
+
+  /// The family as a page names it: as Flutter does for a font from a
+  /// package. Give a `SiteFont` this family so the page has the font.
+  String? get family =>
+      fontFamily == null ? null : (fontPackage == null ? fontFamily : 'packages/$fontPackage/$fontFamily');
+}
+
+/// An icon from a font, as Featherline's `Icon`. The page needs the font:
+/// name it in the site's `SiteInfo.fonts`.
+class Icon extends View {
+  const Icon(this.icon, {this.label, this.size = 24, this.color});
+
+  final IconData icon;
+  final String? label;
+  final double size;
+  final Color? color;
+
+  @override
+  void _write(_Page page) {
+    final String? family = icon.family;
+    page.out.write(
+      '<span class="fl-icon"${label == null ? ' aria-hidden="true"' : ' role="img" aria-label="${_a(label!)}"'}'
+      ' style="font-size:${_px(size)};width:${_px(size)};height:${_px(size)}'
+      '${family == null ? '' : ';font-family:${_a(jsonEncode(family))}'}'
+      '${color == null ? '' : ';color:${color!.css}'}">&#x${icon.codePoint.toRadixString(16)};</span>',
+    );
+  }
+}
+
+/// How a question is put to the reader, a notice shown and a passing word
+/// said. Nothing until the page is live: `runLive` gives the browser's.
+Future<bool> Function(String title, String? detail, String action, String? cancel, bool danger)? _asker;
+Future<bool> Function(String text, String? action, Duration duration)? _toaster;
+
+/// Gives the twins the browser's way of asking and telling. For `runLive`.
+void useDialogs({
+  required Future<bool> Function(String title, String? detail, String action, String? cancel, bool danger) ask,
+  required Future<bool> Function(String text, String? action, Duration duration) toast,
+}) {
+  _asker = ask;
+  _toaster = toast;
+}
+
+/// Asks the reader to agree to something, as Featherline's `confirm`:
+/// true if they do. On a page that is not live, nobody is asked and the
+/// answer is no.
+Future<bool> confirm(String title, {String? detail, String? action, bool danger = false}) =>
+    _asker?.call(title, detail, action ?? strings.ok, strings.cancel, danger) ?? Future<bool>.value(false);
+
+/// Tells the reader something they have to see, as Featherline's `alert`.
+Future<void> alert(String title, {String? detail}) async {
+  await _asker?.call(title, detail, strings.ok, null, false);
+}
+
+/// Says something in passing, as Featherline's `toast`: it goes by itself,
+/// and [action] is one thing the reader may do about it meanwhile.
+void toast(String text, {String? action, VoidCallback? onAction, Duration duration = const Duration(seconds: 4)}) {
+  final Future<bool>? shown = _toaster?.call(text, action, duration);
+  if (shown != null && onAction != null) {
+    shown.then((bool acted) {
+      if (acted) {
+        onAction();
+      }
+    });
+  }
+}
+
+/// A panel over the page, as Featherline's `sheet`. Not on a page yet:
+/// nothing is shown, and the answer is null.
+Future<T?> sheet<T>(View Function() content) => Future<T?>.value();

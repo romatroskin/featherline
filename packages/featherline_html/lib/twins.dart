@@ -7,4 +7,15 @@
 library;
 
 export 'src/twins.dart'
-    hide Body, Site, answered, recorded, renderSite, settledBody, themeCss, writeBody, writeDocument;
+    hide
+        Body,
+        Site,
+        SiteFont,
+        SiteInfo,
+        answered,
+        recorded,
+        renderSite,
+        settledBody,
+        themeCss,
+        writeBody,
+        writeDocument;
