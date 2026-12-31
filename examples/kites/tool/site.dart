@@ -47,6 +47,7 @@ Future<void> main(List<String> arguments) async {
     '/about',
     '/ask',
     '/reviews',
+    '/parts',
   };
   if (!site.keys.toSet().containsAll(pages) || site.values.any((String page) => page.contains('fl-loading"'))) {
     stderr.writeln('The example did not come out whole: ${site.keys.join(' ')}');

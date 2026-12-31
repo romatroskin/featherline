@@ -223,7 +223,8 @@ class Styles {
       '${primaryButton?.rules('.fl-button.fl-primary') ?? ''}'
       '${secondaryButton?.rules('.fl-button.fl-secondary') ?? ''}'
       '${dangerButton?.rules('.fl-button.fl-danger') ?? ''}'
-      '${input?.rules('.fl-field input,.fl-field textarea') ?? ''}';
+      '${input?.rules('.fl-field input,.fl-field textarea') ?? ''}'
+      '${box?.rules('.fl-box') ?? ''}';
 }
 
 /// An app's theme, as in Featherline: its colours, its measures, and the

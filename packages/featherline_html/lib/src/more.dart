@@ -1,0 +1,393 @@
+// More twins: rows and grids, boxes, pictures, and the small things that
+// label and report (badges, callouts, avatars, messages, progress).
+part of 'twins.dart';
+
+String _px(double value) => value == value.roundToDouble() ? '${value.round()}px' : '${value}px';
+
+String _cross(CrossAxisAlignment align) => switch (align) {
+  CrossAxisAlignment.start => 'flex-start',
+  CrossAxisAlignment.end => 'flex-end',
+  CrossAxisAlignment.center => 'center',
+  CrossAxisAlignment.stretch => 'stretch',
+};
+
+/// Children side by side, as Featherline's `Row`.
+class Row extends View {
+  const Row(this.children, {this.gap = Gap.sm, this.align = CrossAxisAlignment.center, this.wrap = false});
+
+  final List<View> children;
+  final Gap gap;
+  final CrossAxisAlignment align;
+  final bool wrap;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div class="fl-row" style="--gap:${gap.units};align-items:${_cross(align)}${wrap ? ';flex-wrap:wrap' : ''}">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// A child that takes the room left in a row or a column: the twin of the
+/// `Expanded` Featherline hands on from Flutter.
+class Expanded extends View {
+  const Expanded({this.flex = 1, required this.child});
+
+  final int flex;
+  final View child;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-expanded" style="flex:$flex 1 0">');
+    child._write(page);
+    page.out.write('</div>');
+  }
+}
+
+/// Room that pushes what is on either side of it apart.
+class Spacer extends View {
+  const Spacer({this.flex = 1});
+
+  final int flex;
+
+  @override
+  void _write(_Page page) => page.out.write('<div style="flex:$flex 1 0"></div>');
+}
+
+/// A fixed amount of room, or a child held to a size.
+class SizedBox extends View {
+  const SizedBox({this.width, this.height, this.child});
+
+  final double? width;
+  final double? height;
+  final View? child;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div style="flex:none${width == null ? '' : ';width:${_px(width!)}'}${height == null ? '' : ';height:${_px(height!)}'}">',
+    );
+    child?._write(page);
+    page.out.write('</div>');
+  }
+}
+
+/// As many equal columns as fit, as Featherline's `Grid`.
+class Grid extends View {
+  const Grid(this.children, {this.minItemWidth = 160, this.gap = Gap.md});
+
+  final List<View> children;
+  final double minItemWidth;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div class="fl-grid" style="--gap:${gap.units};'
+      'grid-template-columns:repeat(auto-fill,minmax(min(100%,${_px(minItemWidth)}),1fr))">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// What a box is filled with.
+enum BoxFill { none, surface, background, primary }
+
+/// A filled, rounded container, as Featherline's `Box`.
+class Box extends View {
+  const Box(
+    this.children, {
+    this.fill = BoxFill.surface,
+    this.outlined = false,
+    this.padding = Gap.md,
+    this.gap = Gap.sm,
+    this.style,
+    this.center = false,
+  });
+
+  final List<View> children;
+  final BoxFill fill;
+  final bool outlined;
+  final Gap padding;
+  final Gap gap;
+  final Style? style;
+  final bool center;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div class="fl-box fl-box-${fill.name}${outlined ? ' fl-outlined' : ''}${center ? ' fl-center' : ''}'
+      '${page.look(style)}" style="--pad:${padding.units};--gap:${gap.units}">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// How a picture fills its room: the twin of Flutter's `BoxFit`.
+enum BoxFit { fill, contain, cover, fitWidth, fitHeight, none, scaleDown }
+
+/// A picture, as Featherline's `Image`: [label] is what it shows, for
+/// those who cannot see it.
+class Image extends View {
+  const Image(
+    this.source, {
+    required this.label,
+    this.width,
+    this.height,
+    this.fit = BoxFit.cover,
+    this.rounded = true,
+    this.radius,
+  });
+
+  final String source;
+  final String? label;
+  final double? width;
+  final double? height;
+  final BoxFit fit;
+  final bool rounded;
+  final double? radius;
+
+  @override
+  void _write(_Page page) {
+    final String how = switch (fit) {
+      BoxFit.fill => 'fill',
+      BoxFit.contain || BoxFit.fitWidth || BoxFit.fitHeight => 'contain',
+      BoxFit.cover => 'cover',
+      BoxFit.none => 'none',
+      BoxFit.scaleDown => 'scale-down',
+    };
+    final String round = !rounded ? '0' : (radius == null ? 'var(--radius)' : _px(radius!));
+    page.out.write(
+      '<img class="fl-image" src="${_a(source)}" alt="${_a(label ?? '')}" loading="lazy"'
+      '${label == null ? ' role="presentation"' : ''}'
+      ' style="object-fit:$how;border-radius:$round'
+      '${width == null ? '' : ';width:${_px(width!)}'}${height == null ? '' : ';height:${_px(height!)}'}">',
+    );
+  }
+}
+
+/// What a badge or a callout is about.
+enum Tone { neutral, primary, danger, success, warning }
+
+/// A short label, a count, or a dot, alone or on the corner of something,
+/// as Featherline's `Badge`.
+class Badge extends View {
+  const Badge(String this.text, {this.tone = Tone.neutral, this.label, this.child}) : _dot = false;
+
+  const Badge.dot({this.tone = Tone.primary, this.label, this.child}) : text = null, _dot = true;
+
+  final String? text;
+  final Tone tone;
+  final String? label;
+  final View? child;
+  final bool _dot;
+
+  @override
+  void _write(_Page page) {
+    final String said = label == null ? '' : ' aria-label="${_a(label!)}"';
+    final String badge = _dot
+        ? '<span class="fl-badge fl-dot fl-tone-${tone.name}"${label == null ? ' aria-hidden="true"' : ' role="img"$said'}></span>'
+        : '<span class="fl-badge fl-tone-${tone.name}"$said>${_e(text!)}</span>';
+    if (child == null) {
+      page.out.write(badge);
+      return;
+    }
+    page.out.write('<span class="fl-badged">');
+    child!._write(page);
+    page.out.write('$badge</span>');
+  }
+}
+
+/// Something the reader should know, set apart, as Featherline's
+/// `Callout`: with a title, one action, and a way to close it.
+class Callout extends View {
+  const Callout(this.text, {this.title, this.tone = Tone.primary, this.action, this.onAction, this.onDismiss});
+
+  final String text;
+  final String? title;
+  final Tone tone;
+  final String? action;
+  final void Function()? onAction;
+  final void Function()? onDismiss;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div class="fl-callout fl-tone-${tone.name}" role="${tone == Tone.danger ? 'alert' : 'note'}"><div>',
+    );
+    if (title != null) {
+      page.out.write('<p class="fl-callout-title">${_e(title!)}</p>');
+    }
+    page.out.write('<p class="fl-text">${_e(text)}</p>');
+    if (action != null && onAction != null) {
+      page.out.write('<a class="fl-button fl-secondary fl-callout-action" ${page.tap(onAction!)}>${_e(action!)}</a>');
+    }
+    page.out.write('</div>');
+    if (onDismiss != null) {
+      page.out.write('<a class="fl-callout-close" aria-label="Close" ${page.tap(onDismiss!)}>&#215;</a>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// Who someone is, as a circle: their picture, or their initials until it
+/// is there. As Featherline's `Avatar`.
+class Avatar extends View {
+  const Avatar(this.name, {this.image, this.size = 40});
+
+  final String name;
+  final String? image;
+  final double size;
+
+  /// The first letters of the first and last words of [name].
+  static String initialsOf(String name) {
+    final List<String> words = name.trim().split(RegExp(r'\s+')).where((String word) => word.isNotEmpty).toList();
+    if (words.isEmpty) {
+      return '';
+    }
+    String first(String word) => String.fromCharCode(word.runes.first).toUpperCase();
+    return words.length == 1 ? first(words.first) : first(words.first) + first(words.last);
+  }
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<span class="fl-avatar" role="img" aria-label="${_a(name)}" '
+      'style="width:${_px(size)};height:${_px(size)};font-size:${_px(size * 0.4)}">'
+      '<span aria-hidden="true">${_e(initialsOf(name))}</span>',
+    );
+    if (image != null) {
+      page.out.write('<img src="${_a(image!)}" alt="" loading="lazy">');
+    }
+    page.out.write('</span>');
+  }
+}
+
+/// A few words in the middle of the room there is, for when there is
+/// nothing to show or something went wrong, as Featherline's `Message`.
+class Message extends View {
+  const Message(this.text, {this.detail, this.action, this.onAction});
+
+  final String text;
+  final String? detail;
+  final String? action;
+  final void Function()? onAction;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-message"><p class="fl-text fl-heading">${_e(text)}</p>');
+    if (detail != null) {
+      page.out.write('<p class="fl-text fl-caption">${_e(detail!)}</p>');
+    }
+    if (action != null && onAction != null) {
+      page.out.write('<a class="fl-button fl-secondary" ${page.tap(onAction!)}>${_e(action!)}</a>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// Something is being waited for.
+class Spinner extends View {
+  const Spinner();
+
+  @override
+  void _write(_Page page) => page.out.write('<span class="fl-spinner" role="progressbar" aria-label="Loading"></span>');
+}
+
+/// How far along something is: from 0 to 1, or with no number while that
+/// is not known. As Featherline's `Progress`.
+class Progress extends View {
+  const Progress(this.value, {required this.label, this.height = 6, this.color});
+
+  final double? value;
+  final String label;
+  final double height;
+  final Color? color;
+
+  @override
+  void _write(_Page page) {
+    final double? part = value?.clamp(0, 1).toDouble();
+    page.out.write(
+      '<div class="fl-progress${part == null ? ' fl-unknown' : ''}" role="progressbar" aria-label="${_a(label)}"'
+      '${part == null ? '' : ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="${(part * 100).round()}"'}'
+      ' style="height:${_px(height)}${color == null ? '' : ';--bar:${color!.css}'}">'
+      '<span style="width:${part == null ? '40%' : '${(part * 100).toStringAsFixed(part * 100 == (part * 100).roundToDouble() ? 0 : 2)}%'}"></span></div>',
+    );
+  }
+}
+
+/// A heading that opens to show what is under it, as Featherline's
+/// `Accordion`. With [open], a state says whether it is open and follows
+/// the reader; without, it starts as [startOpen] says and is the reader's.
+class Accordion extends View {
+  const Accordion(this.title, this.children, {this.subtitle, this.open, this.startOpen = false, this.style});
+
+  final String title;
+  final List<View> children;
+  final String? subtitle;
+  final core.Cell<bool>? open;
+  final bool startOpen;
+  final Style? style;
+
+  @override
+  void _write(_Page page) {
+    final core.Cell<bool>? open = this.open;
+    String bound = '';
+    if (open != null) {
+      bound = ' data-open="${page.checks.length}"';
+      page.checks.add(open.set);
+    }
+    page.out.write(
+      '<details class="fl-accordion${page.look(style)}"${(open?.call() ?? startOpen) ? ' open' : ''}$bound>'
+      '<summary><span class="fl-accordion-title">${_e(title)}</span>'
+      '${subtitle == null ? '' : '<span class="fl-tile-subtitle">${_e(subtitle!)}</span>'}</summary>'
+      '<div class="fl-column" style="--gap:2">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div></details>');
+  }
+}
+
+/// Content chosen by the width there is, as Featherline's `Adaptive`:
+/// [medium] from 600 wide, [expanded] from 840. A page is written before
+/// anyone knows how wide its reader's window is, so every layout given is
+/// written, and the browser shows the one that fits.
+class Adaptive extends View {
+  const Adaptive({required this.compact, this.medium, this.expanded});
+
+  final View Function() compact;
+  final View Function()? medium;
+  final View Function()? expanded;
+
+  @override
+  void _write(_Page page) {
+    final List<(int, View Function())> layouts = <(int, View Function())>[
+      (0, compact),
+      if (medium != null) (600, medium!),
+      if (expanded != null) (840, expanded!),
+    ];
+    page.out.write('<div class="fl-adaptive">');
+    for (int i = 0; i < layouts.length; i++) {
+      final int from = layouts[i].$1;
+      final int? until = i + 1 < layouts.length ? layouts[i + 1].$1 : null;
+      page.out.write(
+        '<div class="fl-layout${from == 0 ? '' : ' fl-from-$from'}${until == null ? '' : ' fl-until-$until'}">',
+      );
+      layouts[i].$2()._write(page);
+      page.out.write('</div>');
+    }
+    page.out.write('</div>');
+  }
+}

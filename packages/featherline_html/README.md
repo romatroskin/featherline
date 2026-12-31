@@ -72,8 +72,9 @@ editor, the analyzer and the app go on seeing Featherline itself.
 
 | | |
 |---|---|
-| Layout and text | `Page`, `Column`, `Text`, `Markdown` |
-| Rows and actions | `Tile`, `Button` |
+| Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Expanded`, `Spacer`, `SizedBox`, `Text`, `Markdown`, `Image` |
+| Rows and actions | `Tile`, `Button`, `Accordion` |
+| Labels and reports | `Badge`, `Callout`, `Avatar`, `Message`, `Spinner`, `Progress` |
 | Input | `Input` with `field` and `form`, `Switch`, `Check` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Screens | `screen`, `screenOf` |
@@ -88,10 +89,12 @@ widget's, and fails when a twin takes something its widget does not.
 
 ## What is not here yet
 
-* **Most components.** About fifty have no twin: `Row`, `Grid`, `Box`,
-  `Image`, `Select`, `DateInput`, `Slider`, `Accordion`, `Table`, sheets
-  and menus among them. Most have a natural element. `Swipe` and dragging
-  to reorder have none.
+* **Many components.** About forty have no twin: `Select`, `DateInput`,
+  `Slider`, `Table`, `Tabs`, `Icon`, sheets and menus among them. Most
+  have a natural element. `Swipe` and dragging to reorder have none.
+* **`Box` cannot be pressed.** The widget's `press` has no twin yet.
+* **`Adaptive` writes every layout it is given**, and the browser shows
+  the one that fits, so what is in two layouts is in the page twice.
 * **A server for many people at once.** `serveSite` writes one page at a
   time, because an app's state is one for the whole program.
 * **One page that changes.** Following a link loads a page, and a state

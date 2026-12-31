@@ -7,6 +7,7 @@ import 'dart:convert';
 
 import 'package:featherline/core.dart' as core;
 
+part 'more.dart';
 part 'theme.dart';
 
 /// What a screen builds. Here, something that can write itself as HTML.
@@ -132,7 +133,9 @@ class _ResourceView<T> extends View {
       if (loading != null) {
         loading!._write(page);
       } else {
-        page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+        page.out.write(
+          '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="Loading"></span></div>',
+        );
       }
     }
   }
@@ -186,7 +189,9 @@ class _PagedList<T, C> extends View {
       page.out.write('</div>');
     } else {
       page.waiting.add(paged.reload);
-      page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+      page.out.write(
+        '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="Loading"></span></div>',
+      );
     }
     page.out.write('</div>');
   }
@@ -871,8 +876,10 @@ const String _liveScript = r"""
 function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
 function flPatch(old,now){
   if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
-  for(const a of [...old.attributes])if(!now.hasAttribute(a.name))old.removeAttribute(a.name);
-  for(const a of [...now.attributes])if(old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  // Whether a part is open is the reader's, unless a state says (data-open).
+  const mine=old.nodeName==='DETAILS'&&!now.hasAttribute('data-open')?'open':'';
+  for(const a of [...old.attributes])if(a.name!==mine&&!now.hasAttribute(a.name))old.removeAttribute(a.name);
+  for(const a of [...now.attributes])if(a.name!==mine&&old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
   // What a field holds is not its attribute once it has been typed in. It
   // is set only when the state says something other than what is there,
   // so typing, which made the state say it, leaves the caret alone.
@@ -921,6 +928,7 @@ document.addEventListener('keydown',e=>{
   if(field){if(e.key==='Enter'&&field.nodeName==='INPUT'&&window.flField){e.preventDefault();window.flField(+field.dataset.input,'submit','')}return}
   if(e.key==='Enter'||e.key===' ')flTapped(e);
 });
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open&&window.flCheck)window.flCheck(+d.dataset.open,d.open)},true);
 document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
@@ -973,6 +981,59 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-check:checked::before{transform:rotate(45deg) scale(1)}
 .fl-switch:focus-visible,.fl-check:focus-visible{border-color:var(--text);outline:none}
 .fl-switch[disabled],.fl-check[disabled]{opacity:.45;cursor:default}
+.fl-row{display:flex;flex-direction:row;gap:calc(var(--unit)*var(--gap));min-width:0}
+.fl-expanded{min-width:0;display:flex;flex-direction:column}
+.fl-grid{display:grid;gap:calc(var(--unit)*var(--gap))}
+.fl-box{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*var(--gap));padding:calc(var(--unit)*var(--pad));border-radius:var(--radius)}
+.fl-box.fl-center{align-items:center;justify-content:center;text-align:center}
+.fl-box-surface{background:var(--surface)}
+.fl-box-background{background:var(--background)}
+.fl-box-primary{background:var(--primary);color:var(--on-primary)}
+.fl-box.fl-outlined{border:1px solid var(--border)}
+.fl-image{display:block;max-width:100%}
+.fl-adaptive{container-type:inline-size;display:flex;flex-direction:column}
+.fl-layout{display:flex;flex-direction:column}
+.fl-from-600,.fl-from-840{display:none}
+@container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
+@container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
+.fl-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;min-height:20px;padding:2px 7px;border-radius:999px;font-size:12px;font-weight:600;line-height:1.3;white-space:nowrap}
+.fl-badge.fl-dot{min-width:10px;min-height:10px;width:10px;height:10px;padding:0}
+.fl-badge.fl-tone-neutral{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1px var(--border)}
+.fl-badge.fl-tone-primary{background:var(--primary);color:var(--on-primary)}
+.fl-badge.fl-tone-danger{background:var(--danger);color:var(--background)}
+.fl-badge.fl-tone-success{background:var(--success);color:var(--background)}
+.fl-badge.fl-tone-warning{background:var(--warning);color:var(--background)}
+.fl-badged{position:relative;display:inline-flex}
+.fl-badged>.fl-badge{position:absolute;top:-6px;right:-6px}
+.fl-callout{display:flex;align-items:flex-start;gap:calc(var(--unit)*2);padding:calc(var(--unit)*4);background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius)}
+.fl-callout>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*1)}
+.fl-callout.fl-tone-neutral{--accent:var(--border)}
+.fl-callout.fl-tone-primary{--accent:var(--primary)}
+.fl-callout.fl-tone-danger{--accent:var(--danger)}
+.fl-callout.fl-tone-success{--accent:var(--success)}
+.fl-callout.fl-tone-warning{--accent:var(--warning)}
+.fl-callout-title{margin:0;font-weight:600}
+.fl-callout.fl-tone-danger .fl-callout-title,.fl-callout.fl-tone-success .fl-callout-title,.fl-callout.fl-tone-warning .fl-callout-title{color:var(--accent)}
+.fl-callout-action{margin-top:calc(var(--unit)*2);background:var(--background);border:1px solid var(--border)}
+.fl-callout-close{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin:calc(var(--unit)*-3) calc(var(--unit)*-3) 0 0;font-size:22px;line-height:1;color:var(--muted);text-decoration:none;cursor:pointer;border-radius:var(--radius)}
+.fl-avatar{position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:var(--surface);border:1px solid var(--border);font-weight:600;line-height:1}
+.fl-avatar>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.fl-message{display:flex;flex-direction:column;align-items:center;gap:calc(var(--unit)*2);padding:calc(var(--unit)*6);text-align:center}
+.fl-message .fl-button{margin-top:calc(var(--unit)*2)}
+.fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
+.fl-loading{display:flex;justify-content:center;padding:calc(var(--unit)*6)}
+@keyframes fl-spin{to{transform:rotate(360deg)}}
+.fl-progress{overflow:hidden;background:var(--border);border-radius:999px}
+.fl-progress>span{display:block;height:100%;background:var(--bar,var(--primary));border-radius:999px;transition:width var(--motion)}
+.fl-progress.fl-unknown>span{animation:fl-slide 1.4s ease-in-out infinite}
+@keyframes fl-slide{from{margin-left:-40%}to{margin-left:100%}}
+.fl-accordion>summary{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding-right:calc(var(--unit)*8);position:relative;cursor:pointer;list-style:none}
+.fl-accordion>summary::-webkit-details-marker{display:none}
+.fl-accordion>summary::after{content:"";position:absolute;right:calc(var(--unit)*2);top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--motion)}
+.fl-accordion[open]>summary::after{transform:rotate(225deg);margin-top:-2px}
+.fl-accordion-title{font-weight:600}
+.fl-accordion>.fl-column{padding-bottom:calc(var(--unit)*3)}
+@media (prefers-reduced-motion:reduce){.fl-spinner,.fl-progress.fl-unknown>span{animation-duration:4s}*{transition:none!important}}
 .fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
 .fl-markdown>*{margin:0 0 calc(var(--unit)*3)}
 .fl-markdown>:last-child{margin-bottom:0}

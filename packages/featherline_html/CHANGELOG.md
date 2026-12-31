@@ -13,3 +13,7 @@ A preview. Not published yet.
   `Check`, `Markdown`, `resource.view`, `paged.list`, `screen` and
   `screenOf`, and for the theme: `Tokens`, `Styles`, `Style`, `Tint`,
   `Color`.
+
+* Twins for `Row`, `Grid`, `Box`, `Image`, `Adaptive`, `Badge`, `Callout`,
+  `Avatar`, `Message`, `Spinner`, `Progress` and `Accordion`, and for the
+  layout names `Expanded`, `Spacer` and `SizedBox`.

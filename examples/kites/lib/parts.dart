@@ -1,0 +1,84 @@
+// One of each: the components that have an HTML twin, on one screen, so
+// that the app and the page can be set side by side.
+import 'package:featherline/featherline.dart';
+
+final Cell<bool> returnsOpen = state(false);
+final Cell<bool> noticeShown = state(true);
+final Cell<bool> ticked = state(true);
+
+final Screen0 parts = screen(
+  '/parts',
+  () => Page(title: 'One of each', [
+    const Text('Text', kind: TextKind.heading),
+    const Text('Body text, as most of a page is.'),
+    const Text('A caption, quieter.', kind: TextKind.caption),
+
+    const Text('Buttons', kind: TextKind.heading),
+    Row(wrap: true, [
+      Button('Primary', onTap: () {}),
+      Button('Secondary', kind: ButtonKind.secondary, onTap: () {}),
+      Button('Danger', kind: ButtonKind.danger, onTap: () {}),
+      const Button('Off', onTap: null),
+    ]),
+
+    const Text('Rows', kind: TextKind.heading),
+    Column(gap: Gap.none, [
+      const Tile('A row', subtitle: 'With a second line'),
+      const Tile('A selected row', selected: true),
+      Tile(
+        'With a tick box',
+        trailing: Check(ticked(), label: 'With a tick box', onChanged: ticked.set),
+      ),
+      const Tile('Ada Lovelace', subtitle: 'Roaster', leading: Avatar('Ada Lovelace'), trailing: Badge('Owner')),
+    ]),
+
+    const Text('Badges', kind: TextKind.heading),
+    const Row(wrap: true, [
+      Badge('Draft'),
+      Badge('New', tone: Tone.primary),
+      Badge('Overdue', tone: Tone.danger),
+      Badge('Paid', tone: Tone.success),
+      Badge('Due soon', tone: Tone.warning),
+      Badge.dot(tone: Tone.success, label: 'Online'),
+      Badge('3', tone: Tone.primary, label: '3 unread', child: Avatar('Grace Hopper')),
+    ]),
+
+    const Text('Boxes and a grid', kind: TextKind.heading),
+    const Grid(minItemWidth: 120, [
+      Box([Text('182 kg', kind: TextKind.heading), Text('Roasted', kind: TextKind.caption)]),
+      Box([Text('64', kind: TextKind.heading), Text('Orders', kind: TextKind.caption)]),
+      Box(fill: BoxFill.none, outlined: true, [Text('Outlined')]),
+      Box(fill: BoxFill.primary, center: true, [Text('Primary')]),
+    ]),
+
+    const Text('Callouts', kind: TextKind.heading),
+    const Callout('Orders placed today are roasted on Monday.', tone: Tone.neutral),
+    if (noticeShown())
+      Callout(
+        'Your trial ends on Friday.',
+        title: 'Heads up',
+        action: 'See the plans',
+        onAction: () {},
+        onDismiss: () => noticeShown.set(false),
+      ),
+    const Callout('The card ending in 4242 was declined.', title: 'Payment failed', tone: Tone.danger),
+
+    const Text('Progress', kind: TextKind.heading),
+    const Progress(0.4, label: 'Roasting'),
+    const Row([Spinner(), Text('Waiting for the roaster', kind: TextKind.caption)]),
+
+    const Text('By the width there is', kind: TextKind.heading),
+    Adaptive(
+      compact: () => const Box([Text('Narrow: one column, as on a phone.')]),
+      medium: () => const Row([
+        Expanded(child: Box([Text('Wider: two side by side.')])),
+        Expanded(child: Box([Text('As on a tablet.')])),
+      ]),
+    ),
+
+    const Text('Things that open', kind: TextKind.heading),
+    const Accordion('Shipping', [Text('Two days within Mexico.')], subtitle: 'Opens by itself', startOpen: true),
+    Accordion('Returns', const [Text('Thirty days, no questions.')], open: returnsOpen),
+    Text(returnsOpen() ? 'Returns is open.' : 'Returns is shut.', kind: TextKind.caption),
+  ]),
+);

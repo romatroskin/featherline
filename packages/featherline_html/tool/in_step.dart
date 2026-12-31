@@ -58,6 +58,12 @@ void main() {
   for (final String name in names) {
     final (List<String>, Set<String>)? twin = arguments(twins, name);
     final (List<String>, Set<String>)? widget = arguments(widgets, name);
+    // Names Featherline hands on from Flutter have no widget of its own to
+    // compare with.
+    if (const <String>{'Expanded', 'Spacer', 'SizedBox'}.contains(name)) {
+      stdout.writeln('| `$name` | Flutter\'s | |');
+      continue;
+    }
     if (twin == null || widget == null) {
       stdout.writeln('| `$name` | no: ${widget == null ? 'Featherline has no such widget' : 'not read'} | |');
       wrong = true;
