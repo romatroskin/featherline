@@ -453,3 +453,89 @@ class Layer extends View {
   @override
   void _write(_Page page) => child._write(page);
 }
+
+/// How a thing is drawn at one moment of a [Motion], as Featherline's
+/// `Pose`.
+class Pose {
+  const Pose({this.opacity = 1, this.rotate = 0, this.scale = 1, this.moveX = 0, this.moveY = 0});
+
+  static const Pose rest = Pose();
+
+  final double opacity;
+  final double rotate;
+  final double scale;
+  final double moveX;
+  final double moveY;
+
+  String get _css =>
+      'opacity:${_num(opacity)};translate:${_num(moveX)}px ${_num(moveY)}px;rotate:${_num(rotate)}deg;scale:${_num(scale)}';
+}
+
+/// How a [Motion] gathers and loses speed between one pose and the next.
+enum Ease {
+  enter('ease-out'),
+  exit('ease-in'),
+  smooth('ease-in-out'),
+  steady('linear'),
+  spring('cubic-bezier(.175,.885,.32,1.275)');
+
+  const Ease(this._css);
+
+  final String _css;
+}
+
+/// Movement of your own, as Featherline's `Motion`: the poses become
+/// keyframes, and the browser runs them, with no script.
+class Motion extends View {
+  const Motion({
+    required this.child,
+    this.from,
+    this.steps,
+    this.duration,
+    this.delay = Duration.zero,
+    this.ease = Ease.enter,
+    this.repeat = false,
+    this.play,
+  });
+
+  final View child;
+  final Pose? from;
+  final List<Pose>? steps;
+  final Duration? duration;
+  final Duration delay;
+  final Ease ease;
+  final bool repeat;
+  final Object? play;
+
+  List<Pose> get poses => <Pose>[
+    ?from,
+    ...(steps ?? const <Pose>[Pose.rest]),
+  ];
+
+  @override
+  void _write(_Page page) {
+    final List<Pose> poses = this.poses;
+    if (poses.length < 2) {
+      // One pose is no movement: only how it is drawn.
+      page.out.write('<div class="fl-motion" style="${poses.single._css}">');
+      child._write(page);
+      page.out.write('</div>');
+      return;
+    }
+    final StringBuffer frames = StringBuffer();
+    for (int i = 0; i < poses.length; i++) {
+      frames.write('${_num(i * 100 / (poses.length - 1))}%{${poses[i]._css}}');
+    }
+    final String time = duration == null ? 'calc(var(--motion)*2)' : '${duration!.inMilliseconds}ms';
+    final String name = page.motion(
+      '@keyframes \u0002{$frames}'
+      '.\u0002{animation:\u0002 $time ${ease._css} ${delay.inMilliseconds}ms ${repeat ? 'infinite' : '1'} both}'
+      // With reduced motion: simply there, in its last pose, or its first for one that repeats.
+      '@media (prefers-reduced-motion:reduce){.\u0002{${(repeat ? poses.first : poses.last)._css}}}',
+    );
+    // A change of what it plays for makes it another element, so it runs again.
+    page.out.write('<div class="fl-motion $name"${play == null ? '' : ' data-key="play-$name-${_a('$play')}"'}>');
+    child._write(page);
+    page.out.write('</div>');
+  }
+}

@@ -77,10 +77,47 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded
   return out;
 }
 
+/// One part of a [Text.rich]: some words, and how they differ from the
+/// words around them.
+class Span {
+  /// [text], with [look] over the look of the whole.
+  const Span(this.text, {this.look});
+
+  /// The words.
+  final String text;
+
+  /// What differs from the text around: a weight, a colour, a size.
+  final TextLook? look;
+}
+
 /// Text in one of the app's text roles.
 class Text extends StatelessWidget {
   /// Text showing [data] in the look of [kind].
-  const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align});
+  const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align})
+    : spans = null;
+
+  /// Words that do not all look the same, in one run of text that wraps as
+  /// one:
+  ///
+  /// ```dart
+  /// Text.rich([
+  ///   Span('Fly '),
+  ///   Span('further', look: TextLook(weight: FontWeight.w800, ink: .primary)),
+  ///   Span(' this spring.'),
+  /// ])
+  /// ```
+  ///
+  /// Each [Span] takes the look of the whole, with its own on top. For a
+  /// link inside a sentence, use `Markdown`.
+  const Text.rich(
+    List<Span> this.spans, {
+    super.key,
+    this.kind = TextKind.body,
+    this.color,
+    this.maxLines,
+    this.look,
+    this.align,
+  }) : data = '';
 
   /// The words to show.
   final String data;
@@ -93,6 +130,9 @@ class Text extends StatelessWidget {
 
   /// Limits the text to this many lines, ending with an ellipsis.
   final int? maxLines;
+
+  /// The parts of a [Text.rich], each with its look. Null for plain text.
+  final List<Span>? spans;
 
   /// A look of the app's own, over the kind's: a size, a weight, the room
   /// between letters. See [TextLook].
@@ -111,6 +151,24 @@ class Text extends StatelessWidget {
     }
     // In capitals where the look says, or the kind's look in the theme.
     final bool capitals = look?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
+    final List<Span>? spans = this.spans;
+    if (spans != null) {
+      return fl.Text.rich(
+        TextSpan(
+          children: <InlineSpan>[
+            for (final Span span in spans)
+              TextSpan(
+                text: (span.look?.uppercase ?? capitals) ? span.text.toUpperCase() : span.text,
+                style: span.look?.over(const TextStyle(), tokens),
+              ),
+          ],
+        ),
+        style: color == null ? style : style.copyWith(color: color),
+        textAlign: align,
+        maxLines: maxLines,
+        overflow: maxLines == null ? null : TextOverflow.ellipsis,
+      );
+    }
     return fl.Text(
       capitals ? data.toUpperCase() : data,
       style: color == null ? style : style.copyWith(color: color),

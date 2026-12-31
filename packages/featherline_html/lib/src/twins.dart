@@ -77,8 +77,17 @@ class _Page {
     return ' ${looks.putIfAbsent(rules, () => 's${looks.length + 1}')}';
   }
 
+  /// The movements used, each with the name of its keyframes. The same
+  /// movement given twice is one set of keyframes.
+  final Map<String, String> motions = <String, String>{};
+
+  /// The class for a movement whose rules are [css], with a mark where its
+  /// name goes.
+  String motion(String css) => motions.putIfAbsent(css, () => 'm${motions.length + 1}');
+
   /// The rules of the looks used, for the page's stylesheet.
   String get lookCss => <String>[
+    for (final MapEntry<String, String> one in motions.entries) one.key.replaceAll('\u0002', one.value),
     // Twice the class, so that a look given for one use wins over the
     // component's own and the theme's, whatever order they are written in.
     for (final MapEntry<String, String> one in looks.entries) one.key.replaceAll('\u0001', '${one.value}.${one.value}'),
@@ -237,8 +246,22 @@ void _box(_Page page, bool value, String label, void Function(bool value)? onCha
   );
 }
 
+/// One part of a `Text.rich`: some words, and how they differ.
+class Span {
+  const Span(this.text, {this.look});
+
+  final String text;
+  final TextLook? look;
+
+  String get _html => look == null ? _e(text) : '<span style="${_a(look!.css)}">${_e(text)}</span>';
+}
+
 class Text extends View {
-  const Text(this.data, {this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align});
+  const Text(this.data, {this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align}) : spans = null;
+
+  /// Words that do not all look the same, in one run of text.
+  const Text.rich(List<Span> this.spans, {this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align})
+    : data = '';
 
   final String data;
   final TextKind kind;
@@ -246,6 +269,7 @@ class Text extends View {
   final int? maxLines;
   final TextLook? look;
   final TextAlign? align;
+  final List<Span>? spans;
 
   @override
   void _write(_Page page) {
@@ -261,7 +285,8 @@ class Text extends View {
     final String all = '$clamp$ink$side';
     final String style = all.isEmpty ? '' : ' style="${_a(all)}"';
     page.out.write(
-      '<$tag class="fl-text fl-${kind.name}"$style${maxLines == null ? '' : ' data-clamp'}>${_e(data)}</$tag>',
+      '<$tag class="fl-text fl-${kind.name}"$style${maxLines == null ? '' : ' data-clamp'}>'
+      '${spans == null ? _e(data) : spans!.map((Span one) => one._html).join()}</$tag>',
     );
   }
 }
@@ -689,7 +714,10 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
       html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
     }
   }
-  html = html.replaceFirst('\u0000looks\u0000', page.looks.isEmpty ? '' : '<style>${page.lookCss}</style>');
+  html = html.replaceFirst(
+    '\u0000looks\u0000',
+    page.looks.isEmpty && page.motions.isEmpty ? '' : '<style>${page.lookCss}</style>',
+  );
   return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks, page.shown);
 }
 
@@ -996,6 +1024,8 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-motion{display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){.fl-motion{animation:none!important}}
 .fl-layers{position:relative;display:flex;flex-direction:column}
 .fl-layers>:first-child{max-width:100%}
 .fl-layer{position:absolute;inset:0;display:flex;padding:calc(var(--unit)*var(--inset));pointer-events:none}

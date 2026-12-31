@@ -20,6 +20,21 @@ Text(texts().failed, color: tokens.danger)
 Sizes follow the device's text size setting. `maxLines` cuts with an
 ellipsis.
 
+### Words that differ inside a line
+
+```dart
+Text.rich([
+  Span('Fly '),
+  Span('further', look: TextLook(weight: FontWeight.w800, ink: .primary)),
+  Span(' this spring.'),
+], kind: .heading)
+```
+
+Each `Span` takes the look of the whole with its own on top, and the
+line wraps as one. For a link inside a sentence, use `Markdown`. For
+looks of your own, see
+[Text of your own](styles-any-look-in-one-value.md#text-of-your-own).
+
 ## Button
 
 ```dart
