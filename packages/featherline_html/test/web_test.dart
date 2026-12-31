@@ -258,4 +258,163 @@ void main() {
     page.taps[0]();
     expect(closed, 1);
   });
+
+  test('choosing is the browser\'s own controls, each bound to its state', () async {
+    final core.Cell<String> size = core.state('m');
+    final core.Cell<String?> none = core.state<String?>(null);
+    final core.Cell<String> sail = core.state('silk');
+    final core.Cell<String> shown = core.state('list');
+    final core.Cell<double> line = core.state(30.0);
+    final core.Cell<DateTime?> day = core.state<DateTime?>(DateTime(2027, 1, 9));
+    final core.Cell<core.Time?> at = core.state<core.Time?>(null);
+    final core.Cell<DateTime?> both = core.state<DateTime?>(null);
+    final Screen0 only = screen(
+      '/web/${_made++}',
+      () => Page(title: 'T', <View>[
+        Select<String>(size, label: 'Size', options: const <String, String>{'s': 'Small', 'm': 'Medium'}),
+        Select<String?>(
+          none,
+          label: 'Wind',
+          hint: 'Pick one',
+          options: const <String?, String>{'l': 'Light'},
+          enabled: false,
+        ),
+        Choose<String>(sail, label: 'Sail', options: const <String, String>{'ripstop': 'Ripstop', 'silk': 'Silk'}),
+        Segments<String>(shown, label: 'Show as', options: const <String, String>{'list': 'List', 'grid': 'Grid'}),
+        Slider(line, label: 'Line', min: 10, max: 60, step: 5, format: (double m) => '${m.round()} m'),
+        DateInput(day, label: 'Fly on', first: DateTime(2027), clearable: true),
+        TimeInput(at, label: 'At', step: 15),
+        DateTimeInput(both, label: 'Back by'),
+      ]),
+    );
+    Body page = (await settledBody(only.path, live: true))!;
+    expect(
+      page.html,
+      contains(
+        '<label class="fl-field"><span class="fl-label">Size</span><select data-set="0">'
+        '<option value="0">Small</option><option value="1" selected>Medium</option></select></label>',
+      ),
+    );
+    expect(
+      page.html,
+      contains('<select data-set="1" disabled><option value="" selected disabled hidden>Pick one</option>'),
+    );
+    expect(
+      page.html,
+      contains(
+        '<fieldset class="fl-choose"><legend class="fl-label">Sail</legend>'
+        '<label class="fl-choice"><input type="radio" class="fl-radio" name="fl-choose-2" value="0" data-set="2"><span>Ripstop</span></label>'
+        '<label class="fl-choice"><input type="radio" class="fl-radio" name="fl-choose-2" value="1" data-set="2" checked><span>Silk</span></label></fieldset>',
+      ),
+    );
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-segments" role="radiogroup" aria-label="Show as"><a class="fl-press fl-segment" role="radio" aria-checked="true"',
+      ),
+    );
+    expect(
+      page.html,
+      contains(
+        '<output>30 m</output></span><input type="range" min="10" max="60" step="5" value="30" aria-valuetext="30 m" data-set="3">',
+      ),
+    );
+    expect(page.html, contains('<input type="date" value="2027-01-09" min="2027-01-01" data-set="4">'));
+    expect(page.html, contains('<input type="time" value="" step="900" required data-set="5">'));
+    expect(page.html, contains('<input type="datetime-local" value="" step="300" required data-set="6">'));
+
+    // What the browser says was chosen reaches each state.
+    page.sets[0]('0');
+    page.sets[2]('0');
+    page.sets[3]('45');
+    page.sets[4]('');
+    page.sets[5]('07:45');
+    page.sets[5](''); // Not clearable: stays.
+    page.sets[6]('2027-02-03T18:30');
+    page.sets[0]('9'); // No such option: nothing happens.
+    page.taps.last();
+    expect((size(), sail(), shown(), line(), day()), ('s', 'ripstop', 'grid', 45.0, null));
+    expect((at()!.hour, at()!.minute, both()), (7, 45, DateTime(2027, 2, 3, 18, 30)));
+    page = (await settledBody(only.path, live: true))!;
+    expect(page.html, contains('<option value="0" selected>Small</option>'));
+    expect(page.html, contains('value="07:45"'));
+  });
+
+  test('a table is a table: a heading puts it in order, and a row can be a link', () async {
+    final Screen0 kite = screen('/web/kite${_made++}', () => const Page(title: 'Kite', <View>[Text('A kite')]));
+    final Screen0 only = screen(
+      '/web/${_made++}',
+      () => Page(title: 'T', <View>[
+        DataTable<(String, int)>(
+          const <(String, int)>[('Kestrel', 12), ('Heron', 3)],
+          label: 'Stock',
+          onTap: (_) => kite.go()(),
+          columns: <DataColumn<(String, int)>>[
+            DataColumn<(String, int)>(
+              'Kite',
+              ((String, int) row) => Text(row.$1),
+              sortBy: ((String, int) row) => row.$1,
+            ),
+            DataColumn<(String, int)>('Left', ((String, int) row) => Text('${row.$2}'), end: true),
+          ],
+        ),
+        const DataTable<int>(<int>[], label: 'None', columns: <DataColumn<int>>[], empty: 'Nothing in stock'),
+      ]),
+    );
+    Body page = (await settledBody(only.path, live: true))!;
+    expect(
+      page.html,
+      contains(
+        '<table class="fl-table" aria-label="Stock"><thead><tr><th scope="col"><a class="fl-press fl-sort" role="button"',
+      ),
+    );
+    expect(page.html, contains('<th scope="col" class="fl-end">Left</th>'));
+    expect(page.html.indexOf('Kestrel'), lessThan(page.html.indexOf('Heron')));
+    expect(page.html, contains('<td class="fl-table-empty" colspan="0">Nothing in stock</td>'));
+    page.taps.first();
+    page = (await settledBody(only.path, live: true))!;
+    expect(page.html, contains('<th scope="col" aria-sort="ascending">'));
+    expect(page.html.indexOf('Heron'), lessThan(page.html.indexOf('Kestrel')));
+    page.taps.first();
+    page = (await settledBody(only.path, live: true))!;
+    expect(page.html, contains('aria-sort="descending"'));
+    expect(page.html.indexOf('Kestrel'), lessThan(page.html.indexOf('Heron')));
+  });
+
+  test('tabs are pages that link to each other, and the one shown is marked', () async {
+    final int n = _made++;
+    final Screen0 inbox = screen('/web/inbox$n', () => const Page(title: 'Inbox', <View>[Text('Mail')]));
+    final Screen0 search = screen('/web/search$n', () => const Page(title: 'Search', <View>[Text('Find')]));
+    final Screen0 home = tabs('/web/tabs$n', <TabItem>[
+      tab(inbox, label: () => 'Inbox'),
+      tab(search, label: () => 'Search', icon: const IconData(0x41)),
+    ]);
+    final Body first = (await settledBody(home.path))!;
+    expect(first.html, contains('<p class="fl-text fl-body">Mail</p>'));
+    expect(
+      first.html,
+      contains(
+        '<nav class="fl-tabs" aria-label="Tabs"><a class="fl-tab" href="/web/inbox$n" aria-current="page"><span>Inbox</span></a>',
+      ),
+    );
+    expect(first.html, endsWith('</nav></main>'));
+    expect(first.links, containsAll(<String>['/web/inbox$n', '/web/search$n']));
+    final Body second = (await settledBody(search.path))!;
+    expect(second.html, contains('<a class="fl-tab" href="/web/search$n" aria-current="page"><span class="fl-icon"'));
+    expect(second.html, isNot(contains('href="/web/inbox$n" aria-current')));
+    // The whole site is found from the tabs.
+    final Site site = await renderSite(home);
+    expect(site.keys, containsAll(<String>['/web/tabs$n', '/web/inbox$n', '/web/search$n']));
+  });
+
+  test('a drawer is a sheet at the side', () async {
+    final Screen0 only = screen('/web/${_made++}', () => const Page(title: 'T', <View>[Text('Under')]));
+    String? answer = 'unset';
+    unawaited(drawer<String>(() => const Text('Places')).then((String? value) => answer = value));
+    final Body page = (await settledBody(only.path, live: true))!;
+    expect(page.html, contains('<dialog class="fl-sheet fl-drawer">'));
+    close('inbox');
+    await Future<void>.delayed(Duration.zero);
+    expect(answer, 'inbox');
+  });
 }

@@ -905,8 +905,10 @@ void toast(String text, {String? action, VoidCallback? onAction, Duration durati
 
 /// A sheet that is open: what it shows, and who waits for its answer.
 class _OpenSheet {
-  _OpenSheet(this.content, this.answer);
+  _OpenSheet(this.content, this.answer, this.look);
 
+  /// The classes of its dialog: a sheet, or a drawer at the side.
+  final String look;
   final View Function() content;
   final void Function(Object? result) answer;
 }
@@ -922,12 +924,14 @@ final core.Cell<int> _sheetsChanged = core.state(0);
 /// of a wide one. Its answer is what [close] is given; closing it with
 /// Escape, or by pressing beside it, answers null. On a page that is not
 /// live nothing is shown and the answer is null.
-Future<T?> sheet<T>(View Function() content) {
+Future<T?> sheet<T>(View Function() content) => _open<T>(content, 'fl-sheet');
+
+Future<T?> _open<T>(View Function() content, String look) {
   if (_asker == null) {
     return Future<T?>.value();
   }
   final Completer<T?> done = Completer<T?>();
-  _sheets.add(_OpenSheet(content, (Object? result) => done.complete(result is T ? result : null)));
+  _sheets.add(_OpenSheet(content, (Object? result) => done.complete(result is T ? result : null), look));
   _sheetsChanged.set(_sheetsChanged.peek() + 1);
   return done.future;
 }
@@ -948,7 +952,7 @@ void _writeSheets(_Page page) {
   // Read, so that a live page follows.
   _sheetsChanged();
   for (final _OpenSheet open in _sheets) {
-    page.out.write('<dialog class="fl-sheet"><div class="fl-column" style="--gap:4">');
+    page.out.write('<dialog class="${open.look}"><div class="fl-column" style="--gap:4">');
     open.content()._write(page);
     page.out.write('</div></dialog>');
   }

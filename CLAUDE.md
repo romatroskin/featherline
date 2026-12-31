@@ -84,8 +84,10 @@ change.
    a real browser, in CI.
 3. Done on the web for 0.6: `Icon`, `Scroll`, `confirm`, `alert`, `toast`,
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
-   picture, canonical address, fonts, sitemap). `sheet` came after. Menus and tooltips too. Not on a
-   page yet: `drawer`, pickers. Left before the release: new screenshots, a
+   picture, canonical address, fonts, sitemap). `sheet` came after. Menus, tooltips, the pickers,
+   `DataTable`, `tabs` and `drawer` too, the pickers and the table as the
+   browser's own elements. Not on a page yet: `DateRangeInput`, `Pager`,
+   `Swipe`. Left before the release: new screenshots, a
    simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:featherline/core.dart' as core;
 
 part 'draw.dart';
+part 'forms.dart';
 part 'more.dart';
 part 'theme.dart';
 
@@ -63,6 +64,10 @@ class _Page {
 
   /// The text fields in the page, by number.
   final List<Input> inputs = <Input>[];
+
+  /// What is chosen or typed in the browser's own controls, by number: a
+  /// select, a radio group, a range, a date. Each is given its text.
+  final List<void Function(String text)> sets = <void Function(String text)>[];
 
   /// The looks given to one component for one use, each with the class
   /// that carries it. The same look given twice is one class.
@@ -530,6 +535,9 @@ final class Screen0 extends _Screen {
 
   final View Function() _build;
 
+  /// The tabs this screen is one of, or is the whole of: see `tabs`.
+  List<TabItem>? _tabs;
+
   /// A tap that opens the screen, as in Featherline: `onTap: home.go()`.
   void Function() go() => _tapTo(path);
 
@@ -596,7 +604,21 @@ typedef Site = Map<String, String>;
 /// One page's body as written: its title, its HTML, the taps in it by
 /// number, and the addresses its links lead to.
 class Body {
-  Body(this.title, this.html, this.taps, this.links, this.waiting, this.inputs, this.checks, this.shown);
+  Body(
+    this.title,
+    this.html,
+    this.taps,
+    this.links,
+    this.waiting,
+    this.inputs,
+    this.checks,
+    this.shown, {
+    this.sets = const <void Function(String text)>[],
+  });
+
+  /// The browser's own controls for choosing, by number: each is given
+  /// what was chosen or typed, as text.
+  final List<void Function(String text)> sets;
 
   /// Everything fetched that the page showed: how to fetch each again.
   final List<Future<void> Function()> shown;
@@ -628,9 +650,11 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   _keepAt = address;
   _keepScope = '';
   View? view;
+  _Screen? found;
   for (final _Screen one in _screens) {
     view = one.at(address);
     if (view != null) {
+      found = one;
       break;
     }
   }
@@ -640,6 +664,9 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   final _Page page = _Page();
   view._write(page);
   final int end = page.out.length;
+  if (found is Screen0 && found._tabs != null) {
+    _writeTabs(page, found._tabs!, found);
+  }
   if (live) {
     _writeSheets(page);
   }
@@ -670,7 +697,7 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
     '\u0000looks\u0000',
     page.looks.isEmpty && page.motions.isEmpty && page.bases.isEmpty ? '' : '<style>${page.lookCss}</style>',
   );
-  return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks, page.shown);
+  return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks, page.shown, sets: page.sets);
 }
 
 /// Writes the body of the page at [address] once nothing in it is still
@@ -888,6 +915,11 @@ const String _fitScript =
 const String _liveScript = r"""
 function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
 function flPatch(old,now){
+  flPatch0(old,now);
+  // What a select shows is not its options' attributes once it has been used.
+  if(old.nodeName==='SELECT'){const at=[...old.options].findIndex(o=>o.hasAttribute('selected'));if(at>=0&&old.selectedIndex!==at)old.selectedIndex=at}
+}
+function flPatch0(old,now){
   if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
   // Whether a part is open is the reader's, unless a state says (data-open).
   // So is the size a thing was shrunk to (flFit), which the page measured.
@@ -902,7 +934,7 @@ function flPatch(old,now){
   // What a field holds is not its attribute once it has been typed in. It
   // is set only when the state says something other than what is there,
   // so typing, which made the state say it, leaves the caret alone.
-  if(old.nodeName==='INPUT'&&old.type==='checkbox'){const c=now.hasAttribute('checked');if(old.checked!==c)old.checked=c;return}
+  if(old.nodeName==='INPUT'&&(old.type==='checkbox'||old.type==='radio')){const c=now.hasAttribute('checked');if(old.checked!==c)old.checked=c;return}
   if(old.nodeName==='INPUT'){const v=now.getAttribute('value')??'';if(old.value!==v)old.value=v;return}
   if(old.nodeName==='TEXTAREA'){if(old.value!==now.value)old.value=now.value;return}
   const o=[...old.childNodes],n=[...now.childNodes];
@@ -1004,6 +1036,9 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'||e.key===' ')flTapped(e);
 });
 document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open&&window.flCheck)window.flCheck(+d.dataset.open,d.open)},true);
+// A choice made in one of the browser's own controls: a select, a radio, a date. A range says so as it moves.
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-set]');if(s&&window.flSet&&s.type!=='range')window.flSet(+s.dataset.set,s.value)});
+document.addEventListener('input',e=>{const s=e.target;if(s.dataset&&s.dataset.set&&s.type==='range'&&window.flSet)window.flSet(+s.dataset.set,s.value)});
 document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
@@ -1094,6 +1129,41 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes{container-type:inline-size;display:flex;flex-direction:column}
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
+.fl-field select,.fl-field input[type=date],.fl-field input[type=time],.fl-field input[type=datetime-local]{width:100%;min-height:48px;padding:0 calc(var(--unit)*4);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);outline:none}
+.fl-field select:focus-visible{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.fl-field select:disabled,.fl-field input:disabled,.fl-choose:disabled{opacity:.45}
+.fl-error{font-size:13px;color:var(--danger)}
+.fl-choose{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column}
+.fl-choose legend{padding:0;margin-bottom:var(--unit)}
+.fl-choice{display:flex;align-items:center;gap:calc(var(--unit)*3);min-height:48px;cursor:pointer}
+.fl-radio{appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--muted);border-radius:50%;display:inline-grid;place-content:center;cursor:pointer}
+.fl-radio::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--primary);transform:scale(0);transition:transform var(--motion)}
+.fl-radio:checked{border-color:var(--primary)}
+.fl-radio:checked::before{transform:scale(1)}
+.fl-radio:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.fl-segments{display:flex;gap:var(--unit);padding:var(--unit);background:var(--surface);border-radius:var(--radius)}
+.fl-segment{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 calc(var(--unit)*3);border-radius:calc(var(--radius) - 2px);color:var(--text);text-decoration:none;font-weight:600;cursor:pointer}
+.fl-segment[aria-checked=true]{background:var(--primary);color:var(--on-primary)}
+.fl-slider-top{display:flex;justify-content:space-between}
+.fl-slider input[type=range]{width:100%;min-height:32px;padding:0;margin:0;background:none;border:0;accent-color:var(--primary)}
+.fl-table-wrap{overflow-x:auto}
+.fl-table{width:100%;border-collapse:collapse;font-size:15px}
+.fl-table th{text-align:start;font-size:13px;font-weight:600;color:var(--muted);padding:calc(var(--unit)*2) calc(var(--unit)*3);border-bottom:1px solid var(--border);white-space:nowrap}
+.fl-table td{padding:calc(var(--unit)*3);border-bottom:1px solid var(--border);vertical-align:middle}
+.fl-table .fl-end{text-align:end}
+.fl-table .fl-sort{display:inline-flex;flex-direction:row;align-items:baseline;white-space:nowrap;min-height:0;min-width:0;color:inherit;cursor:pointer}
+.fl-table-empty{text-align:center;color:var(--muted);padding:calc(var(--unit)*6)}
+.fl-row-tap{position:relative}
+.fl-row-tap:hover{background:var(--surface)}
+.fl-row-link{color:inherit;text-decoration:none}
+.fl-row-link::after{content:"";position:absolute;inset:0}
+.fl-tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;margin:calc(var(--unit)*6) calc(var(--unit)*-4) calc(var(--unit)*-6);padding:var(--unit) 0;background:var(--background);border-top:1px solid var(--border)}
+.fl-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:0 calc(var(--unit)*3);color:var(--muted);text-decoration:none;font-size:13px}
+.fl-tab[aria-current]{color:var(--primary);font-weight:600}
+.fl-tab:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:var(--radius)}
+@media(min-width:600px){.fl-page:has(>.fl-tabs){display:flex;flex-direction:column}.fl-tabs{position:static;order:-1;justify-content:flex-start;gap:calc(var(--unit)*2);margin:0 0 calc(var(--unit)*4);border-top:0;border-bottom:1px solid var(--border)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2)}}
+.fl-drawer{margin:0 auto 0 0;height:100vh;max-height:100vh;width:min(320px,85vw);border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}
+@media(min-width:600px){.fl-sheet.fl-drawer{margin:0 auto 0 0;border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}}
 .fl-anchored{position:relative;display:flex;flex-direction:column}
 .fl-panel{position:absolute;z-index:20;width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);display:flex;flex-direction:column}
 .fl-panel.fl-match{min-width:100%}
