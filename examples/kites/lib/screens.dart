@@ -42,8 +42,10 @@ final Cell<bool> lightOnly = state(false);
 bool matches(Kite one) =>
     (!lightOnly() || one.light) && '${one.name} ${one.line}'.toLowerCase().contains(filter().trim().toLowerCase());
 
+// The catalogue: the first of the shop's tabs (see order.dart), so it is
+// also what the page at / shows.
 final Screen0 home = screen(
-  '/',
+  '/shop',
   () => Page(title: 'Kites', [
     Input(filter, label: 'Find a kite', hint: 'A name, or a word'),
     Tile(

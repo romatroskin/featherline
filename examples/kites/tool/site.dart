@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:featherline_html/site.dart';
 
+import 'package:kites_example/order.dart';
 import 'package:kites_example/screens.dart';
 import 'package:kites_example/server.dart';
 import 'package:kites_example/theme.dart';
@@ -23,7 +24,7 @@ Future<void> main(List<String> arguments) async {
   // answers is remembered for the pages to carry.
   shop.use(recorded(server.answer));
   final Site site = await renderSite(
-    home,
+    front,
     name: 'Kites',
     script: live ? app : null,
     // The shop's own theme, the one its app is given.
@@ -51,6 +52,9 @@ Future<void> main(List<String> arguments) async {
   // rest.
   const Set<String> pages = <String>{
     '/',
+    '/shop',
+    '/order',
+    '/more',
     '/kites/heron',
     '/kites/kestrel',
     '/kites/wren',

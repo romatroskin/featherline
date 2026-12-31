@@ -1,0 +1,117 @@
+// The shop as a whole: three tabs, an order form made of the controls for
+// choosing, and a drawer of the places that are not tabs. In the app the
+// tabs are a bar and the pickers are Featherline's own; on the web each
+// tab is a page and the pickers are the browser's.
+import 'package:featherline/featherline.dart';
+
+import 'parts.dart';
+import 'screens.dart';
+
+const Map<String, String> kiteNames = {'heron': 'Heron', 'kestrel': 'Kestrel', 'wren': 'Wren'};
+const Map<String, String> sails = {'ripstop': 'Ripstop', 'silk': 'Silk'};
+const Map<String, String> sizes = {'s': 'Small', 'm': 'Medium', 'l': 'Large'};
+
+final Cell<String> orderKite = state('heron');
+final Cell<String> orderSail = state('ripstop');
+final Cell<String> orderSize = state('m');
+final Cell<double> orderLine = state(30);
+final Cell<int> orderCount = state(1);
+final Cell<DateTime?> orderBy = state<DateTime?>(null);
+final Cell<bool> orderGift = state(false);
+
+/// The number of the order once it is placed.
+final Cell<String?> placed = state<String?>(null);
+final Cell<bool> placing = state(false);
+
+final Computed<String> orderSummary = computed(
+  () =>
+      '${orderCount()} × ${kiteNames[orderKite()]}, ${sizes[orderSize()]!.toLowerCase()}, '
+      '${sails[orderSail()]!.toLowerCase()}, ${orderLine().round()} m of line'
+      '${orderGift() ? ', wrapped as a gift' : ''}',
+);
+
+Future<void> placeOrder() async {
+  if (!await confirm('Place the order?', detail: orderSummary(), action: 'Place it')) {
+    return;
+  }
+  placing.set(true);
+  try {
+    final Map<String, Object?> answer = await shop.post<Map<String, Object?>>(
+      '/orders',
+      body: {
+        'kite': orderKite(),
+        'sail': orderSail(),
+        'size': orderSize(),
+        'line': orderLine().round(),
+        'count': orderCount(),
+        'by': orderBy()?.toIso8601String(),
+        'gift': orderGift(),
+      },
+    );
+    placed.set('${answer['number'] ?? ''}');
+    toast('Order placed');
+  } finally {
+    placing.set(false);
+  }
+}
+
+final Screen0 order = screen(
+  '/order',
+  () => Page(title: 'Order', [
+    if (placed() != null)
+      Callout(
+        'We start on it tomorrow: ${orderSummary()}.',
+        title: 'Order ${placed()} is placed',
+        tone: Tone.success,
+        action: 'Order another',
+        onAction: () => placed.set(null),
+      )
+    else ...[
+      Select(orderKite, label: 'Kite', options: kiteNames),
+      Choose(orderSail, label: 'Sail', options: sails),
+      Segments(orderSize, label: 'Size', options: sizes),
+      Slider(orderLine, label: 'Line', min: 10, max: 60, step: 5, format: (double metres) => '${metres.round()} m'),
+      Stepper(orderCount, label: 'How many', min: 1, max: 9),
+      DateInput(orderBy, label: 'Needed by', clearable: true),
+      Tile(
+        'Wrap it as a gift',
+        trailing: Switch(orderGift(), label: 'Wrap it as a gift', onChanged: orderGift.set),
+      ),
+      Text(orderSummary(), kind: TextKind.caption),
+      Button(placing() ? 'Placing' : 'Place the order', onTap: placing() ? null : placeOrder),
+    ],
+  ]),
+);
+
+/// The places that are not tabs, in a drawer from the side.
+Widget morePlaces() => Column([
+  const Text('More', kind: TextKind.heading),
+  for (final (String name, VoidCallback go) in [
+    ('What flyers say', reviewsScreen.go()),
+    ('Ask about a kite', ask.go()),
+    ('One of each component', parts.go()),
+  ])
+    Tile(
+      name,
+      onTap: () {
+        close();
+        go();
+      },
+    ),
+]);
+
+final Screen0 more = screen(
+  '/more',
+  () => Page(title: 'More', [
+    const Text('Three tabs hold the shop. The rest is a drawer away.'),
+    Button('Open the drawer', kind: ButtonKind.secondary, onTap: () => drawer<void>(morePlaces)),
+    Button('About these pages', kind: ButtonKind.secondary, onTap: about.go()),
+  ]),
+);
+
+/// The shop: its tabs. The app starts here, and so does the website.
+final Screen0 front = tabs('/', [
+  tab(home, label: () => 'Shop'),
+  tab(order, label: () => 'Order'),
+  tab(more, label: () => 'More'),
+]);

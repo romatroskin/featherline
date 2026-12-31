@@ -82,6 +82,10 @@ final Stub server = stub({
       'next': after + 3 < _reviews.length ? after + 3 : null,
     };
   },
+  'POST /orders': (StubCall call) {
+    asked++;
+    return <String, Object?>{'number': 1000 + asked};
+  },
   'POST /questions': (StubCall call) {
     asked++;
     return <String, Object?>{'ok': true};

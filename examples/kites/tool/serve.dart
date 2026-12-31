@@ -11,6 +11,7 @@ import 'dart:io';
 import 'package:featherline_html/serve.dart';
 import 'package:featherline_html/site.dart';
 
+import 'package:kites_example/order.dart';
 import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
 import 'package:kites_example/server.dart';
@@ -21,7 +22,7 @@ Future<void> main(List<String> arguments) async {
   final int port = check ? 0 : int.parse(arguments.firstOrNull ?? '8080');
   shop.use(recorded(server.answer));
   final HttpServer site = await serveSite(
-    <Object>[home, kiteScreen, about, ask, reviewsScreen, parts],
+    <Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts],
     port: port,
     name: 'Kites',
     script: '/app.js',

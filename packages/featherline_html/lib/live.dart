@@ -26,6 +26,9 @@ external JSPromise<JSBoolean> _ask(
 @JS('flToast')
 external JSPromise<JSBoolean> _toast(JSString text, JSString? action, JSNumber milliseconds);
 
+@JS('location.assign')
+external void _goTo(JSString address);
+
 @JS('location.pathname')
 external JSString get _pathname;
 
@@ -75,6 +78,8 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
         (await _ask(title.toJS, detail?.toJS, action.toJS, cancel?.toJS, danger.toJS).toDart).toDart,
     toast: (String text, String? action, Duration duration) async =>
         (await _toast(text.toJS, action?.toJS, duration.inMilliseconds.toJS).toDart).toDart,
+    // A screen opened from code: the browser goes to its page.
+    go: (String to) => _goTo('$base$to'.toJS),
   );
 
   // Escape, or a press beside a sheet, closes it.

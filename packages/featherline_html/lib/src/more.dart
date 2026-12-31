@@ -874,9 +874,11 @@ Future<bool> Function(String text, String? action, Duration duration)? _toaster;
 void useDialogs({
   required Future<bool> Function(String title, String? detail, String action, String? cancel, bool danger) ask,
   required Future<bool> Function(String text, String? action, Duration duration) toast,
+  void Function(String address)? go,
 }) {
   _asker = ask;
   _toaster = toast;
+  _goer = go;
 }
 
 /// Asks the reader to agree to something, as Featherline's `confirm`:

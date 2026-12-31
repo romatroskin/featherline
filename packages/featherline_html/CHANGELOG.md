@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.3
+
+* **A screen opened from code goes there**: `orders.go()()` and
+  `orders.open()` on a live page take the browser to that page, as after
+  choosing in a drawer. Before, only a tap that was itself the `go` did.
+* A tab's page has no way back, however it was reached, and its row of
+  tabs stays at the foot of a narrow window when the page is short.
+* A drawer is at the side on a narrow window too. Before, it was drawn as
+  a sheet at the foot.
+
 ## 0.1.2
 
 * **Choosing, as the browser's own controls**: `Select` is a `<select>`,

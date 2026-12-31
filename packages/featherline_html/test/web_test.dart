@@ -398,6 +398,9 @@ void main() {
       ),
     );
     expect(first.html, endsWith('</nav></main>'));
+    // A tab has no way back, however it was reached.
+    expect(first.html, isNot(contains('\u0000back\u0000')));
+    expect((await settledBody(search.path))!.html, isNot(contains('\u0000back\u0000')));
     expect(first.links, containsAll(<String>['/web/inbox$n', '/web/search$n']));
     final Body second = (await settledBody(search.path))!;
     expect(second.html, contains('<a class="fl-tab" href="/web/search$n" aria-current="page"><span class="fl-icon"'));
