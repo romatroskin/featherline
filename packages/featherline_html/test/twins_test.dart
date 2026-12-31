@@ -157,7 +157,7 @@ void main() {
       expect(html, contains('<strong>bold</strong>'));
       expect(html, contains('<code>code</code>'));
       expect(html, contains('<a href="https://x.test">a link</a>'));
-      expect(html, contains('<li class="fl-task"><input type="checkbox" disabled checked> '));
+      expect(html, contains('<li class="fl-task"><input type="checkbox" class="fl-check" disabled checked> '));
       expect(html, contains('<blockquote><p>quoted</p></blockquote>'));
       expect(
         html,

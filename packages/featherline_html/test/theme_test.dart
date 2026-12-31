@@ -60,7 +60,7 @@ void main() {
       css,
       startsWith(
         '.x{background:var(--surface);color:var(--text);border:2px solid var(--border);border-radius:8px;'
-        'padding-inline:calc(var(--unit)*6);padding-block:calc(var(--unit)*2);box-shadow:0 2px 6px rgb(0 0 0/.18);'
+        'padding-inline:calc(var(--unit)*6);padding-block:calc(var(--unit)*2);box-shadow:0 3px 12px rgb(0 0 0/.16);'
         'opacity:0.9;text-transform:uppercase;min-height:44px;}',
       ),
     );
@@ -109,6 +109,28 @@ void main() {
     expect(css, contains('.fl-tile:hover{background:var(--surface);}'));
     // The dark theme has no styles of its own here: nothing is said twice.
     expect('fl-tile:hover'.allMatches(css).length, 1);
+  });
+
+  test('the theme is applied in the app\'s order: variables, the components\' own looks, then the theme\'s', () {
+    final String css = themeCss(
+      Tokens.light.copyWith(styles: const Styles(button: Style(radius: 999))),
+      Tokens.dark,
+      base: '.fl-button{border-radius:var(--radius)}',
+    );
+    expect(css.indexOf(':root{'), lessThan(css.indexOf('.fl-button{border-radius:var(--radius)}')));
+    // The theme's rule is written after the component's own, so it wins.
+    expect(
+      css.indexOf('.fl-button{border-radius:var(--radius)}'),
+      lessThan(css.indexOf('.fl-button{border-radius:999px;}')),
+    );
+  });
+
+  test('a row with padding of its own is not drawn wider than its words', () {
+    expect(const Style(fill: Tint.surface).rules('.fl-tile', tile: true), '.fl-tile{background:var(--surface);}');
+    expect(
+      const Style(fill: Tint.surface, padX: Gap.md).rules('.fl-tile', tile: true),
+      '.fl-tile{background:var(--surface);padding-inline:calc(var(--unit)*4);margin-inline:0;}',
+    );
   });
 
   test('a look for one use is a class of its own, and the same look is one class', () async {

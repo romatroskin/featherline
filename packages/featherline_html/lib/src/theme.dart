@@ -123,8 +123,10 @@ class Style {
   final Style? invalid;
   final Style? disabled;
 
-  /// What this says of the component itself, as CSS declarations.
-  String get _own {
+  /// What this says of the component itself, as CSS declarations. For a
+  /// [tile], padding of its own means the row is not drawn wider than its
+  /// words, as it is when it has only a fill.
+  String _own({bool tile = false}) {
     final StringBuffer out = StringBuffer();
     String px(double value) => value == value.roundToDouble() ? '${value.round()}px' : '${value}px';
     if (gradient != null && gradient!.length > 1) {
@@ -143,11 +145,16 @@ class Style {
       out.write('border:${px(borderWidth ?? 1)} solid ${(border ?? Tint.border).css};');
     }
     if (radius != null && !(underline ?? false)) out.write('border-radius:${px(radius!)};');
-    if (padX != null) out.write('padding-inline:calc(var(--unit)*${padX!.units});');
+    if (padX != null) {
+      out.write('padding-inline:calc(var(--unit)*${padX!.units});${tile ? 'margin-inline:0;' : ''}');
+    }
     if (padY != null) out.write('padding-block:calc(var(--unit)*${padY!.units});');
     if (gap != null) out.write('gap:calc(var(--unit)*${gap!.units});');
     if (shadow != null) {
-      out.write(shadow == 0 ? 'box-shadow:none;' : 'box-shadow:0 ${px(shadow! / 3)} ${px(shadow!)} rgb(0 0 0/.18);');
+      // As the app draws it: twice as soft as it is deep, and a sixth dark.
+      out.write(
+        shadow == 0 ? 'box-shadow:none;' : 'box-shadow:0 ${px(shadow! / 2)} ${px(shadow! * 2)} rgb(0 0 0/.16);',
+      );
     }
     if (opacity != null) out.write('opacity:$opacity;');
     if (weight != null) out.write('font-weight:${weight!.value};');
@@ -158,10 +165,10 @@ class Style {
 
   /// The rules for [selector]: its own look, and each state as the
   /// selector a browser already has for it.
-  String rules(String selector) {
+  String rules(String selector, {bool tile = false}) {
     final StringBuffer out = StringBuffer();
     void rule(String suffix, Style? style) {
-      final String own = style?._own ?? '';
+      final String own = style?._own(tile: tile) ?? '';
       if (own.isNotEmpty) {
         // A list of selectors, each with the state on it.
         out.write(
@@ -208,7 +215,7 @@ class Styles {
   final Style? box;
 
   String get _css =>
-      '${tile?.rules('.fl-tile') ?? ''}'
+      '${tile?.rules('.fl-tile', tile: true) ?? ''}'
       '${check?.rules('.fl-check') ?? ''}'
       '${toggle?.rules('.fl-switch') ?? ''}'
       '${page?.rules('.fl-page') ?? ''}'
@@ -354,14 +361,16 @@ class Tokens {
   }
 }
 
-/// The stylesheet's first part: what [light] and [dark] say, as variables
-/// and as the rules their `styles` give each kind of component. The dark
-/// theme applies where the reader's device asks for dark.
-String themeCss(Tokens light, Tokens dark) {
+/// The stylesheet: what [light] and [dark] say as variables, then [base],
+/// the components' own looks, then the rules the themes' `styles` give
+/// each kind of component, which is the order the app applies them in.
+/// The dark theme applies where the reader's device asks for dark.
+String themeCss(Tokens light, Tokens dark, {String base = ''}) {
   final String lightRules = light.styles._css;
   final String darkRules = dark.styles._css;
   return ':root{${light._variables}}'
       '@media (prefers-color-scheme:dark){:root{${dark._variables}}}'
+      '$base'
       '$lightRules'
       '${darkRules.isEmpty || darkRules == lightRules ? '' : '@media (prefers-color-scheme:dark){$darkRules}'}';
 }
