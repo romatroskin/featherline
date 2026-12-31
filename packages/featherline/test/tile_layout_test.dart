@@ -26,11 +26,13 @@ void main() {
       // The page keeps 16 at each side: the row runs from 16 to 384.
       expect(tester.getTopLeft(find.text('#')).dx, 16);
       expect(tester.getTopRight(find.text(r'$88')).dx, 384);
-      // The title starts after what leads and a gap, and its second line is
-      // not broken while there is room.
+      // The title starts after what leads and a gap, and its words have the
+      // room up to what trails.
       final double titleLeft = tester.getTopLeft(find.text('Order 1044')).dx;
       expect(titleLeft, closeTo(16 + tester.getSize(find.text('#')).width + 8, 0.5));
-      expect(tester.getSize(find.text('Wren, five bags, ground for filter')).height, lessThan(20));
+      final Rect words = tester.getRect(find.text('Wren, five bags, ground for filter'));
+      expect(words.right, greaterThan(300));
+      expect(words.right, lessThanOrEqualTo(tester.getTopLeft(find.text(r'$88')).dx - 8));
     });
 
     testWidgets('with nothing at its ends the words have the whole row', (WidgetTester tester) async {
