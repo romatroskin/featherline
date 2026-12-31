@@ -206,7 +206,7 @@ class Message extends View {
       page.out.write('<p class="fl-text fl-caption">${_e(detail!)}</p>');
     }
     if (action != null && onAction != null) {
-      page.out.write('<a class="fl-button fl-secondary" ${page.tap(onAction!)}>${_e(action!)}</a>');
+      _writeButton(page, action!, onAction, ButtonKind.secondary);
     }
     page.out.write('</div>');
   }
@@ -548,17 +548,33 @@ typedef ValueChanged<T> = void Function(T value);
 /// A child drawn with a `Style` and nothing else, as Featherline's
 /// `Styled`: no padding, fill or look from the theme.
 class Styled extends View {
-  const Styled({required this.style, this.press = const Press(), this.center = false, this.child});
+  const Styled({
+    this.base,
+    this.slots = const <StyleSlot>[],
+    this.style,
+    this.press = const Press(),
+    this.center = false,
+    this.child,
+  });
 
-  final Style style;
+  /// The component's own look, under the theme's.
+  final Style? base;
+
+  /// Which of the theme's looks it takes.
+  final List<StyleSlot> slots;
+
+  /// The look for this one use, over everything else.
+  final Style? style;
   final Press press;
   final bool center;
   final View? child;
 
   @override
   void _write(_Page page) {
+    final String? within = press._within ? '.fl-press' : null;
     page.out.write(
-      '<div class="fl-styled${center ? ' fl-center' : ''}${page.look(style, within: press._within ? '.fl-press' : null)}">',
+      '<div class="fl-styled${center ? ' fl-center' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
+      '${page.base(base, within: within)}${page.look(style, within: within)}">',
     );
     child?._write(page);
     page.out.write('</div>');
@@ -624,3 +640,22 @@ class FeatherlineStrings {
 /// Featherline's own words, for a component that says what a built-in one
 /// says: `strings.loading`.
 FeatherlineStrings get strings => const FeatherlineStrings();
+
+/// A place in the theme's `Styles`, as Featherline's `StyleSlot`: on a
+/// page, the class the theme's rules for it are written for.
+enum StyleSlot {
+  button('fl-button'),
+  primaryButton('fl-primary'),
+  secondaryButton('fl-secondary'),
+  dangerButton('fl-danger'),
+  input('fl-field-look'),
+  box('fl-box'),
+  tile('fl-tile-look'),
+  check('fl-check-look'),
+  toggle('fl-switch-look'),
+  page('fl-page-look');
+
+  const StyleSlot(this._name);
+
+  final String _name;
+}

@@ -101,7 +101,7 @@ void main() {
     );
     expect(css, contains('.fl-button{border-radius:999px;}'));
     expect(css, contains('.fl-button.fl-secondary{background:transparent;}'));
-    expect(css, contains('.fl-button.fl-secondary:hover{background:var(--surface);}'));
+    expect(css, contains('.fl-press:hover .fl-button.fl-secondary{background:var(--surface);}'));
     expect(
       css,
       contains('.fl-field input:focus-visible,.fl-field textarea:focus-visible{border:1px solid var(--primary);}'),
@@ -137,8 +137,16 @@ void main() {
     final Screen0 looks = screen(
       '/looks',
       () => const Page(title: 'L', <View>[
-        Button('A', onTap: null, style: Style(radius: 4)),
-        Button('B', onTap: null, style: Style(radius: 4)),
+        Styled(
+          slots: <StyleSlot>[StyleSlot.button, StyleSlot.primaryButton],
+          style: Style(radius: 4),
+          child: Text('A'),
+        ),
+        Styled(
+          slots: <StyleSlot>[StyleSlot.button, StyleSlot.primaryButton],
+          style: Style(radius: 4),
+          child: Text('B'),
+        ),
         Tile(
           'C',
           style: Style(
@@ -146,7 +154,7 @@ void main() {
             hovered: Style(fill: Tint.primary),
           ),
         ),
-        Button('D', onTap: null),
+        Styled(slots: <StyleSlot>[StyleSlot.button, StyleSlot.primaryButton], child: Text('D')),
       ]),
     );
     final String html = (await settledBody(looks.path))!.html;
@@ -156,9 +164,9 @@ void main() {
         '<style>.s1.s1{border-radius:4px;}.s2.s2{background:var(--surface);}.s2.s2:hover{background:var(--primary);}</style>',
       ),
     );
-    expect(html, contains('<button class="fl-button fl-primary s1" disabled>A</button>'));
-    expect(html, contains('<button class="fl-button fl-primary s1" disabled>B</button>'));
+    expect(html, contains('<div class="fl-styled fl-button fl-primary s1"><p class="fl-text fl-body">A</p></div>'));
+    expect(html, contains('<div class="fl-styled fl-button fl-primary s1"><p class="fl-text fl-body">B</p></div>'));
     expect(html, contains('<div class="fl-tile s2" data-key="C">'));
-    expect(html, contains('<button class="fl-button fl-primary" disabled>D</button>'));
+    expect(html, contains('<div class="fl-styled fl-button fl-primary"><p class="fl-text fl-body">D</p></div>'));
   });
 }

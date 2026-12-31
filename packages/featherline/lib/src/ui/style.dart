@@ -548,6 +548,10 @@ Widget styled({
   final double? minHeight = look.minHeight;
 
   Widget content = child;
+  if (look.weight != null || look.uppercase != null) {
+    // Words inside are as heavy as the style says, and in capitals if it says so.
+    content = TextScope(weight: look.weight, uppercase: look.uppercase, child: content);
+  }
   if (ink != null) {
     // Text and icons inside take the ink colour.
     content = TokenTheme(
@@ -593,8 +597,8 @@ Widget styled({
   return box;
 }
 
-/// A child drawn with a [Style] and nothing else: no padding, fill or
-/// look from the theme. What a component of your own is made of when a
+/// A child drawn with a [Style] and nothing else: no padding or fill of
+/// its own, and nothing from the theme unless [slots] asks for it. What a component of your own is made of when a
 /// `Box` would bring more than it should.
 ///
 /// ```dart
@@ -608,10 +612,26 @@ Widget styled({
 /// and focused looks apply.
 class Styled extends StatelessWidget {
   /// [child], drawn with [style].
-  const Styled({super.key, required this.style, this.press = const Press(), this.center = false, this.child});
+  const Styled({
+    super.key,
+    this.base,
+    this.slots = const <StyleSlot>[],
+    this.style,
+    this.press = const Press(),
+    this.center = false,
+    this.child,
+  });
 
-  /// The look.
-  final Style style;
+  /// The component's own look, under the theme's and under [style]. For a
+  /// component that the app's theme restyles: see [slots].
+  final Style? base;
+
+  /// Which of the theme's looks it takes, each laid over [base] in order:
+  /// `[StyleSlot.button, StyleSlot.primaryButton]` for a primary button.
+  final List<StyleSlot> slots;
+
+  /// The look for this one use, over everything else.
+  final Style? style;
 
   /// What is going on: hovered, pressed, focused, selected.
   final Press press;
@@ -625,7 +645,16 @@ class Styled extends StatelessWidget {
   final Widget? child;
 
   @override
-  Widget build(BuildContext context) => styled(
+  Widget build(BuildContext context) {
+    final Styles app = TokenTheme.of(context).styles;
+    Style look = base ?? const Style();
+    for (final StyleSlot slot in slots) {
+      look = look.merge(app.of(slot));
+    }
+    return _build(context, look.merge(style));
+  }
+
+  Widget _build(BuildContext context, Style style) => styled(
     context: context,
     style: style,
     press: press,

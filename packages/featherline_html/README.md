@@ -73,13 +73,13 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | | |
 |---|---|
 | Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Layers`, `Layer`, `Motion`, `Expanded`, `Spacer`, `SizedBox`, `Text` and `Text.rich`, `Markdown`, `Image` |
-| Rows and actions | `Tile`, `Button`, `Accordion` |
+| Rows and actions | `Tile`, `Accordion` |
 | Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` (shows its value, without easing) |
 | Labels and reports | `Message` |
 | Input | `Input` with `field` and `form`, `Switch`, `Check` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Your own | `Component`, `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
-| From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout` (built from the primitives; nothing written for the web) |
+| From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button` (built from the primitives; nothing written for the web) |
 | Screens | `screen`, `screenOf` |
 | Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
 

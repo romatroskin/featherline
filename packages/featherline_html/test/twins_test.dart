@@ -58,21 +58,21 @@ void main() {
       final Screen0 from = screen(
         '/taps/from',
         () => Page(title: 'From', <View>[
-          Button('Go there', onTap: there.go()),
+          Pressable(label: 'Go there', onTap: there.go(), builder: (_, _) => const Text('Go there')),
           Tile('Seven', onTap: numbered.go(7)),
-          Button('Count', onTap: () => ran++),
-          const Button('Off', onTap: null),
+          Pressable(label: 'Count', onTap: () => ran++, builder: (_, _) => const Text('Count')),
+          Pressable(label: 'Off', onTap: null, builder: (_, _) => const Text('Off')),
         ]),
       );
       final Body plain = (await settledBody(from.path))!;
-      expect(plain.html, contains('<a class="fl-button fl-primary" href="/taps/there">Go there</a>'));
+      expect(plain.html, contains('<a class="fl-press" href="/taps/there" aria-label="Go there">'));
       expect(plain.html, contains('<a class="fl-tile-main" href="/taps/n/7">'));
-      expect(plain.html, contains('role="button" aria-disabled="true" data-needs-app>Count</a>'));
-      expect(plain.html, contains('<button class="fl-button fl-primary" disabled>Off</button>'));
+      expect(plain.html, contains('role="button" aria-disabled="true" data-needs-app aria-label="Count">'));
+      expect(plain.html, contains('<a class="fl-press" role="button" aria-disabled="true" aria-label="Off">'));
       expect(plain.links, <String>['/taps/there', '/taps/n/7']);
 
       final Body live = (await settledBody(from.path, live: true))!;
-      expect(live.html, contains('role="button" tabindex="0" data-tap="2">Count</a>'));
+      expect(live.html, contains('role="button" tabindex="0" data-tap="2" aria-label="Count">'));
       expect(ran, 0, reason: 'writing a page runs none of its taps');
       live.taps[2]();
       expect(ran, 1);

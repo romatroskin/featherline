@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+import '../composed/button.dart';
 import '../composed/spinner.dart';
 import '../core/form.dart';
 import '../core/paged.dart';
@@ -150,8 +151,14 @@ class Text extends StatelessWidget {
     if (look != null) {
       style = look.over(style, tokens);
     }
-    // In capitals where the look says, or the kind's look in the theme.
-    final bool capitals = look?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
+    // As heavy as the style it sits in says, unless its own look says.
+    final TextScope? around = TextScope.maybeOf(context);
+    if (around?.weight != null && look?.weight == null) {
+      style = style.copyWith(fontWeight: around!.weight);
+    }
+    // In capitals where the look says, or the style around it, or the
+    // kind's look in the theme.
+    final bool capitals = look?.uppercase ?? around?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
     final List<Span>? spans = this.spans;
     if (spans != null) {
       return fl.Text.rich(
@@ -529,75 +536,6 @@ enum ButtonKind {
 
   /// An action that deletes or cannot be undone.
   danger,
-}
-
-/// A button with a text label. Pass null as [onTap] to disable it.
-///
-/// Its look comes from three layers: the button's own, the app's
-/// (`Tokens.styles`), and [style] for this one button.
-class Button extends StatelessWidget {
-  /// A button showing [label] that calls [onTap].
-  const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary, this.style});
-
-  /// The words on the button, also what a screen reader says.
-  final String label;
-
-  /// What a tap does. Null disables the button.
-  final VoidCallback? onTap;
-
-  /// The role of the button, which decides its look.
-  final ButtonKind kind;
-
-  /// Changes to the look of this button only.
-  final Style? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final Styles app = tokens.styles;
-    final Style look =
-        switch (kind) {
-              .primary => const Style(fill: Tint.primary, ink: Tint.onPrimary),
-              .secondary => const Style(fill: Tint.surface, ink: Tint.text),
-              .danger => const Style(fill: Tint.danger, ink: Tint.background),
-            }
-            .merge(const Style(padX: Gap.md, padY: Gap.sm, weight: FontWeight.w600))
-            .merge(app.button)
-            .merge(switch (kind) {
-              .primary => app.primaryButton,
-              .secondary => app.secondaryButton,
-              .danger => app.dangerButton,
-            })
-            .merge(style);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        child: Pressable(
-          onTap: onTap,
-          builder: (BuildContext context, Press press) {
-            final Style now = look.at(press);
-            return styled(
-              context: context,
-              style: look,
-              press: press,
-              duration: _motion(context),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: fl.Text(
-                  (now.uppercase ?? false) ? label.toUpperCase() : label,
-                  style: tokens.textStyle(.body).copyWith(color: now.ink?.of(tokens), fontWeight: now.weight),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
 }
 
 /// A checkbox. [label] is what screen readers announce; it is required so a

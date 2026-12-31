@@ -12,6 +12,7 @@ import '../core/permission.dart';
 import '../core/quill.dart';
 import '../core/route_pattern.dart';
 import '../core/storage.dart';
+import '../composed/button.dart' as fc;
 import 'components.dart' as fc;
 import 'device_permissions.dart';
 import 'device_store.dart';

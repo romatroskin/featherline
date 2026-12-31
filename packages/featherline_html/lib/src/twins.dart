@@ -79,6 +79,23 @@ class _Page {
     return ' ${looks.putIfAbsent(rules, () => 's${looks.length + 1}')}';
   }
 
+  /// The looks a component has of its own, under the theme's: each with
+  /// the class that carries it.
+  final Map<String, String> bases = <String, String>{};
+
+  /// The class for a component's own look, or nothing: ` b2`. Its rules
+  /// weigh nothing, so the theme's and a look for one use both win.
+  String base(Style? style, {String? within}) {
+    if (style == null) {
+      return '';
+    }
+    final String rules = style.rules(':where(.\u0003)', within: within);
+    if (rules.isEmpty) {
+      return '';
+    }
+    return ' ${bases.putIfAbsent(rules, () => 'b${bases.length + 1}')}';
+  }
+
   /// The movements used, each with the name of its keyframes. The same
   /// movement given twice is one set of keyframes.
   final Map<String, String> motions = <String, String>{};
@@ -89,6 +106,7 @@ class _Page {
 
   /// The rules of the looks used, for the page's stylesheet.
   String get lookCss => <String>[
+    for (final MapEntry<String, String> one in bases.entries) one.key.replaceAll('\u0003', one.value),
     for (final MapEntry<String, String> one in motions.entries) one.key.replaceAll('\u0002', one.value),
     // Twice the class, so that a look given for one use wins over the
     // component's own and the theme's, whatever order they are written in.
@@ -136,7 +154,7 @@ class _ResourceView<T> extends View {
         error!(now.error!)._write(page);
       } else {
         page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
-        Button('Try again', kind: ButtonKind.secondary, onTap: resource.reload)._write(page);
+        _writeButton(page, 'Try again', resource.reload, ButtonKind.secondary);
         page.out.write('</div>');
       }
     } else {
@@ -188,15 +206,16 @@ class _PagedList<T, C> extends View {
         page.out.write('<p class="fl-text fl-caption">${_e(empty ?? 'Nothing here.')}</p>');
       }
       if (paged.hasMore) {
-        Button(
+        _writeButton(
+          page,
           paged.isLoadingMore ? 'Loading' : 'Show more',
-          kind: ButtonKind.secondary,
-          onTap: paged.isLoadingMore ? null : paged.loadMore,
-        )._write(page);
+          paged.isLoadingMore ? null : paged.loadMore,
+          ButtonKind.secondary,
+        );
       }
     } else if (now.error != null) {
       page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
-      Button('Try again', kind: ButtonKind.secondary, onTap: paged.reload)._write(page);
+      _writeButton(page, 'Try again', paged.reload, ButtonKind.secondary);
       page.out.write('</div>');
     } else {
       page.waiting.add(paged.reload);
@@ -366,26 +385,6 @@ class Input extends View {
       page.out.write('<span class="fl-error" role="alert">${_e(error)}</span>');
     }
     page.out.write('</label>');
-  }
-}
-
-class Button extends View {
-  const Button(this.label, {required this.onTap, this.kind = ButtonKind.primary, this.style});
-
-  final String label;
-  final void Function()? onTap;
-  final ButtonKind kind;
-  final Style? style;
-
-  @override
-  void _write(_Page page) {
-    final void Function()? onTap = this.onTap;
-    if (onTap == null) {
-      page.out.write('<button class="fl-button fl-${kind.name}${page.look(style)}" disabled>${_e(label)}</button>');
-    } else {
-      // A link when the tap is a screen's `go`; a button otherwise.
-      page.out.write('<a class="fl-button fl-${kind.name}${page.look(style)}" ${page.tap(onTap)}>${_e(label)}</a>');
-    }
   }
 }
 
@@ -718,7 +717,7 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   }
   html = html.replaceFirst(
     '\u0000looks\u0000',
-    page.looks.isEmpty && page.motions.isEmpty ? '' : '<style>${page.lookCss}</style>',
+    page.looks.isEmpty && page.motions.isEmpty && page.bases.isEmpty ? '' : '<style>${page.lookCss}</style>',
   );
   return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks, page.shown);
 }
@@ -987,13 +986,11 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-heading{font-size:20px;font-weight:600}
 .fl-caption{font-size:13px;color:var(--muted)}
 [data-clamp]{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
-.fl-button{display:flex;justify-content:center;align-items:center;padding:calc(var(--unit)*2) calc(var(--unit)*4);border:0;border-radius:var(--radius);font:inherit;font-weight:600;text-decoration:none;white-space:nowrap;cursor:pointer;transition:opacity var(--motion),background-color var(--motion),box-shadow var(--motion)}
+.fl-button{padding:calc(var(--unit)*2) calc(var(--unit)*4);font-weight:600;white-space:nowrap;transition:background-color var(--motion),box-shadow var(--motion)}
 .fl-button.fl-primary{background:var(--primary);color:var(--on-primary)}
 .fl-button.fl-secondary{background:var(--surface);color:var(--text)}
 .fl-button.fl-danger{background:var(--danger);color:var(--background)}
-.fl-button:active{opacity:.6}
-.fl-button[disabled],.fl-button[aria-disabled]{opacity:.45;cursor:default}
-.fl-button:focus-visible,.fl-tile-main:focus-visible,.fl-back:focus-visible{outline:2px solid var(--text);outline-offset:0}
+.fl-tile-main:focus-visible,.fl-back:focus-visible{outline:2px solid var(--text);outline-offset:0}
 .fl-tile{display:flex;align-items:center;gap:calc(var(--unit)*2);min-height:48px;margin-inline:calc(var(--unit)*-2);padding:calc(var(--unit)*2);border-radius:var(--radius);transition:background-color var(--motion)}
 .fl-tile[aria-current]{background:var(--surface)}
 .fl-tile-main{flex:1;min-width:0;display:flex;flex-direction:column;color:inherit;text-decoration:none;border-radius:var(--radius)}
@@ -1030,8 +1027,10 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-styled.fl-center{align-items:center;justify-content:center}
 .fl-meaning{display:contents}
 [dir=rtl]{--dir:-1}
-.fl-press{display:flex;flex-direction:column;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent}
-.fl-press[aria-disabled]{cursor:default}
+.fl-press{display:flex;flex-direction:column;min-width:48px;min-height:48px;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent;transition:opacity 90ms}
+.fl-press>.fl-styled,.fl-press>.fl-box{flex:1 0 auto}
+.fl-press:active{opacity:.6}
+.fl-press[aria-disabled]{opacity:.45;cursor:default}
 .fl-press:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .fl-draw{display:block;flex:none;max-width:100%}
 .fl-motion{display:flex;flex-direction:column}
@@ -1047,7 +1046,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 @container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
 @container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
 .fl-message{display:flex;flex-direction:column;align-items:center;gap:calc(var(--unit)*2);padding:calc(var(--unit)*6);text-align:center}
-.fl-message .fl-button{margin-top:calc(var(--unit)*2)}
+.fl-message .fl-press{margin-top:calc(var(--unit)*2)}
 .fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
 .fl-loading{display:flex;justify-content:center;padding:calc(var(--unit)*6)}
 @keyframes fl-spin{to{transform:rotate(360deg)}}
@@ -1085,3 +1084,14 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-markdown summary{font-weight:600;cursor:pointer}
 .fl-markdown details>:not(summary){margin:calc(var(--unit)*3) 0 0 calc(var(--unit)*5)}
 ''';
+
+/// A button written by the twins themselves, for "Try again" and "Show
+/// more": the same elements a `Button` is, where it is built from
+/// Featherline's primitives.
+void _writeButton(_Page page, String label, void Function()? onTap, ButtonKind kind) {
+  page.out.write(
+    '<a class="fl-press" ${onTap == null ? 'role="button" aria-disabled="true"' : page.tap(onTap)}'
+    ' aria-label="${_a(label)}"><div class="fl-styled fl-center fl-button fl-${kind.name}">'
+    '<p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>${_e(label)}</p></div></a>',
+  );
+}

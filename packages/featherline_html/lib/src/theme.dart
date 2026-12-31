@@ -492,10 +492,10 @@ class Styles {
       '${check?.rules('.fl-check') ?? ''}'
       '${toggle?.rules('.fl-switch') ?? ''}'
       '${page?.rules('.fl-page') ?? ''}'
-      '${button?.rules('.fl-button') ?? ''}'
-      '${primaryButton?.rules('.fl-button.fl-primary') ?? ''}'
-      '${secondaryButton?.rules('.fl-button.fl-secondary') ?? ''}'
-      '${dangerButton?.rules('.fl-button.fl-danger') ?? ''}'
+      '${button?.rules('.fl-button', within: '.fl-press') ?? ''}'
+      '${primaryButton?.rules('.fl-button.fl-primary', within: '.fl-press') ?? ''}'
+      '${secondaryButton?.rules('.fl-button.fl-secondary', within: '.fl-press') ?? ''}'
+      '${dangerButton?.rules('.fl-button.fl-danger', within: '.fl-press') ?? ''}'
       '${input?.rules('.fl-field input,.fl-field textarea') ?? ''}'
       '${box?.rules('.fl-box') ?? ''}';
 }

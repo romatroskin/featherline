@@ -110,7 +110,7 @@ void main() {
       html,
       contains(
         '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p>'
-        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-button fl-secondary"',
+        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-press" role="button"',
       ),
     );
   });
