@@ -188,6 +188,31 @@ Future<void> main(List<String> arguments) async {
     );
     check('closing a callout takes it away', true, true);
 
+    // A drawing is shapes in the page, and is drawn again when its state changes.
+    check(
+      'a drawing is an SVG with what it shows said',
+      await browser.eval('document.querySelector("svg.fl-draw").getAttribute("aria-label")'),
+      '40 percent',
+    );
+    final Object? before = await browser.eval(
+      'document.querySelector("svg.fl-draw path:last-child").getAttribute("d")',
+    );
+    await browser.click('.fl-check');
+    await browser.until(
+      'document.querySelector("svg.fl-draw").getAttribute("aria-label") === "75 percent"',
+      what: 'the ring to follow the tick box',
+    );
+    check(
+      'and its shapes change with the state',
+      await browser.eval('document.querySelector("svg.fl-draw path:last-child").getAttribute("d")') != before,
+      true,
+    );
+    check(
+      'still drawn as SVG after the change',
+      await browser.eval('document.querySelector("svg.fl-draw path").namespaceURI'),
+      'http://www.w3.org/2000/svg',
+    );
+
     // Movement the browser runs by itself.
     check(
       'a motion is running keyframes',

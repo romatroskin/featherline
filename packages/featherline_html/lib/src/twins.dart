@@ -4,9 +4,11 @@
 // This is the prototype's whole answer to "what does a twin cost": each
 // component below is its twin, and the stylesheet at the end is the theme.
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:featherline/core.dart' as core;
 
+part 'draw.dart';
 part 'more.dart';
 part 'theme.dart';
 
@@ -1024,6 +1026,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-draw{display:block;flex:none;max-width:100%}
 .fl-motion{display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){.fl-motion{animation:none!important}}
 .fl-layers{position:relative;display:flex;flex-direction:column}

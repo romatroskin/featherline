@@ -10,6 +10,18 @@ const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1
 const TextLook eyebrow = TextLook(size: 12, weight: FontWeight.w600, spacing: 1.2, ink: Tint.muted);
 const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
 
+void bars(Canvas canvas, Size size, Paints paints) {
+  const List<double> week = [0.3, 0.45, 0.4, 0.6, 0.75, 0.7, 1];
+  final double wide = size.width / week.length;
+  for (int day = 0; day < week.length; day++) {
+    final Rect bar = Rect.fromLTWH(day * wide + 3, size.height * (1 - week[day]), wide - 6, size.height * week[day]);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(bar, const Radius.circular(4)),
+      paints.fill(day == week.length - 1 ? Tint.primary : Tint.border),
+    );
+  }
+}
+
 final Screen0 parts = screen(
   '/parts',
   () => Page(title: 'One of each', [
@@ -149,6 +161,17 @@ final Screen0 parts = screen(
         shadow: 4,
       ),
     ),
+
+    const Text('A drawing of your own', kind: TextKind.heading),
+    Row([
+      Draw(width: 72, height: 72, label: '${(ticked() ? 75 : 40)} percent', (Canvas canvas, Size size, Paints paints) {
+        final Rect ring = (Offset.zero & size).deflate(6);
+        canvas.drawArc(ring, 0, 6.2832, false, paints.stroke(Tint.border, width: 8));
+        canvas.drawArc(ring, -1.5708, 6.2832 * (ticked() ? 0.75 : 0.4), false, paints.stroke(Tint.primary, width: 8));
+      }),
+      const Draw(width: 160, height: 72, label: 'Orders, rising through the week', bars),
+      Text(ticked() ? 'Ticked: 75%' : 'Not ticked: 40%', kind: TextKind.caption),
+    ]),
 
     const Text('By the width there is', kind: TextKind.heading),
     Adaptive(

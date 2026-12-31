@@ -25,3 +25,5 @@ A preview. Not published yet.
   offset, a border on some sides.
 * Twins for `Motion`, `Pose` and `Ease` (keyframes the browser runs, with no
   script) and for `Text.rich` and `Span`.
+* `Draw` is written as SVG by the app's own painting code, with twins for
+  `Canvas`, `Paints`, `Path` and the geometry. `Animated` shows its value.
