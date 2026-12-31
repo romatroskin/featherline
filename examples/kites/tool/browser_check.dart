@@ -314,6 +314,35 @@ Future<void> main(List<String> arguments) async {
       <Object>['No kites flown yet', 'center', true, true],
     );
 
+    // A ring with words in its middle, shrunk to fit, and a number stepped by its buttons and by the arrow keys.
+    check(
+      'a ring says how far along it is, and its words are made to fit inside it',
+      await browser.eval(
+        '(()=>{const r=document.querySelector("[aria-label=\\"Lines rigged\\"]");const f=r.querySelector(".fl-fit");const c=f.firstElementChild.getBoundingClientRect(),b=f.getBoundingClientRect();'
+        'return [r.getAttribute("aria-valuetext"),c.width<=b.width+0.5,c.left>=b.left-0.5,!!r.querySelector("svg")]})()',
+      ),
+      <Object>['50%', true, true, true],
+    );
+    await browser.eval('document.querySelector(".fl-adjust .fl-press:last-child").click()');
+    await browser.until(
+      'document.querySelector(".fl-adjust").getAttribute("aria-valuetext") === "3"',
+      what: 'the stepper to raise',
+    );
+    await browser.eval(
+      '(()=>{const a=document.querySelector(".fl-adjust");a.focus();a.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowUp",bubbles:true}))})()',
+    );
+    await browser.until(
+      'document.querySelector(".fl-adjust").getAttribute("aria-valuetext") === "4"',
+      what: 'the arrow key to raise',
+    );
+    check(
+      'a stepper stops at its end, and the ring follows it',
+      await browser.eval(
+        '[document.querySelector(".fl-adjust").hasAttribute("data-raise"),document.querySelector("[aria-label=\\"Lines rigged\\"]").getAttribute("aria-valuetext")]',
+      ),
+      <Object>[false, '100%'],
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',

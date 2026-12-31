@@ -5,7 +5,6 @@ import 'package:flutter/widgets.dart' as fl;
 import '../core/format.dart';
 import '../core/reactive.dart';
 import 'components.dart';
-import 'style.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -247,123 +246,6 @@ class _TrackState extends State<_Track> {
             ),
           );
         },
-      ),
-    );
-  }
-}
-
-/// A whole number raised and lowered one step at a time. Bound to a piece
-/// of state, like [Input].
-///
-/// ```dart
-/// final guests = state(2);
-///
-/// Stepper(guests, label: 'Guests', min: 1, max: 12)
-/// ```
-///
-/// The button that would leave the range is disabled.
-class Stepper extends StatelessWidget {
-  /// A stepper between [min] and [max], bound to [value].
-  const Stepper(
-    this.value, {
-    super.key,
-    required this.label,
-    this.min = 0,
-    this.max = 99,
-    this.step = 1,
-    this.enabled = true,
-  }) : assert(max > min, 'A stepper needs max to be greater than min.'),
-       assert(step > 0, 'A step is greater than zero.');
-
-  /// The state holding the number.
-  final Cell<int> value;
-
-  /// Shown beside the number, and what a screen reader says.
-  final String label;
-
-  /// The lowest value that can be reached.
-  final int min;
-
-  /// The highest value that can be reached.
-  final int max;
-
-  /// How much one press changes the value.
-  final int step;
-
-  /// Whether the user can change the number.
-  final bool enabled;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    // The number follows the state on its own; a component's build is not tracked.
-    return Watch(() {
-      final int current = value().clamp(min, max);
-      final bool canLower = enabled && current > min;
-      final bool canRaise = enabled && current < max;
-      // From the value as it is when pressed, so two presses in one frame both count.
-      void lower() => value.set((value.peek() - step).clamp(min, max));
-      void raise() => value.set((value.peek() + step).clamp(min, max));
-      return Semantics(
-        container: true,
-        enabled: enabled,
-        label: label,
-        value: formatNumber(current),
-        increasedValue: canRaise ? formatNumber((current + step).clamp(min, max)) : null,
-        decreasedValue: canLower ? formatNumber((current - step).clamp(min, max)) : null,
-        onIncrease: canRaise ? raise : null,
-        onDecrease: canLower ? lower : null,
-        child: ExcludeSemantics(
-          child: fl.Row(
-            children: <Widget>[
-              Expanded(child: Text(label)),
-              // One soft shape holding both buttons and the number, like a field.
-              DecoratedBox(
-                decoration: BoxDecoration(color: tokens.surface, borderRadius: BorderRadius.circular(tokens.radius)),
-                child: fl.Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: <Widget>[
-                    _StepButton(sign: '\u2212', onTap: canLower ? lower : null, tokens: tokens),
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 40),
-                      child: Center(child: Text(formatNumber(current), color: enabled ? null : tokens.muted)),
-                    ),
-                    _StepButton(sign: '+', onTap: canRaise ? raise : null, tokens: tokens),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    });
-  }
-}
-
-class _StepButton extends StatelessWidget {
-  const _StepButton({required this.sign, required this.onTap, required this.tokens});
-
-  final String sign;
-  final VoidCallback? onTap;
-  final Tokens tokens;
-
-  @override
-  Widget build(BuildContext context) {
-    return Pressable(
-      onTap: onTap,
-      builder: (BuildContext context, Press press) => SizedBox(
-        width: 48,
-        height: 48,
-        child: AnimatedContainer(
-          duration: _motion(context),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: press.pressed ? tokens.border : tokens.surface,
-            borderRadius: BorderRadius.circular(tokens.radius),
-            border: Border.all(color: press.focused ? tokens.text : tokens.surface, width: 2),
-          ),
-          child: Text(sign, kind: TextKind.heading, color: !press.enabled ? tokens.muted : tokens.text),
-        ),
       ),
     );
   }

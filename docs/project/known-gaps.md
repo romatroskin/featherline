@@ -21,8 +21,8 @@ What this version does not do. Read it before relying on Featherline for an app.
   has one shadow, not several, and none drawn inside it.
 * `Motion` cannot follow a scroll or a finger; `Pull` gives a number that
   follows a finger, for a component that does.
-* Writing an app out as web pages (`featherline_html`) is a preview in the
-  repository and is not published.
+* Writing an app out as web pages (`featherline_html`) is a preview. What
+  has no page yet is listed in [An app as web pages](web-pages.md).
 
 ## By design
 

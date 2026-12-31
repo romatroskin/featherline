@@ -773,7 +773,7 @@ Future<(String document, List<String> links)?> writeDocument(
         '<title>${_e(title)}</title>'
         '${info._head(address, title, html, base)}'
         '<style>${info._fontFaces(base)}${themeCss(light, dark, base: _style)}</style>'
-        '${script == null ? '' : '<script>$_liveScript</script>${_start('$base$script')}'}'
+        '${script == null ? (html.contains('fl-fit') ? '<script>$_fitScript</script>' : '') : '<script>$_liveScript</script>${_start('$base$script')}'}'
         '</head><body>$html$carried</body></html>\n',
     body.links,
   );
@@ -866,12 +866,21 @@ String _start(String script) {
 /// What a live page needs from the browser, in its own language: put a
 /// newly written body in place of the old by changing only what differs
 /// (so a field keeps its caret and the page its scroll), and pass taps on.
+/// For a page with no script of its own that has something to shrink to
+/// fit: the measuring alone.
+const String _fitScript =
+    "function flFit(){for(const e of document.querySelectorAll('.fl-fit')){const c=e.firstElementChild;if(!c)continue;"
+    "const s=getComputedStyle(e),w=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);"
+    "const k=Math.min(1,w/c.offsetWidth,h/c.offsetHeight),t=k<1&&k>0?'scale('+k.toFixed(4)+')':'';if(c.style.transform!==t)c.style.transform=t}}"
+    "addEventListener('DOMContentLoaded',flFit);addEventListener('resize',flFit);";
+
 const String _liveScript = r"""
 function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
 function flPatch(old,now){
   if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
   // Whether a part is open is the reader's, unless a state says (data-open).
-  const mine=old.nodeName==='DETAILS'&&!now.hasAttribute('data-open')?'open':'';
+  // So is the size a thing was shrunk to (flFit), which the page measured.
+  const mine=old.nodeName==='DETAILS'&&!now.hasAttribute('data-open')?'open':old.className==='fl-fit-in'?'style':'';
   for(const a of [...old.attributes])if(a.name!==mine&&!now.hasAttribute(a.name))old.removeAttribute(a.name);
   for(const a of [...now.attributes])if(a.name!==mine&&old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
   // What a field holds is not its attribute once it has been typed in. It
@@ -916,7 +925,17 @@ function flMorph(html){
   for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
   if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
+  flFit();
 }
+// What is too large for its room is drawn smaller: nothing in CSS says so.
+function flFit(){for(const e of document.querySelectorAll('.fl-fit')){const c=e.firstElementChild;if(!c)continue;
+  const s=getComputedStyle(e),w=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const k=Math.min(1,w/c.offsetWidth,h/c.offsetHeight),t=k<1&&k>0?'scale('+k.toFixed(4)+')':'';if(c.style.transform!==t)c.style.transform=t}}
+addEventListener('DOMContentLoaded',flFit);addEventListener('resize',flFit);
+// A number to step takes the arrow keys.
+addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.fl-adjust');if(!el||!window.flTap)return;
+  const n=e.key==='ArrowUp'||e.key==='ArrowRight'?el.dataset.raise:e.key==='ArrowDown'||e.key==='ArrowLeft'?el.dataset.lower:null;
+  if(n!=null){e.preventDefault();window.flTap(+n)}});
 function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
 // A question, a notice and a passing word: each made of plain elements
 // and the browser's own dialog, and each answered to the app as a promise.
@@ -1034,6 +1053,10 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes{container-type:inline-size;display:flex;flex-direction:column}
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
+.fl-fit{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0}
+.fl-fit-in{flex:none;width:max-content}
+.fl-meaning.fl-adjust{display:block}
+.fl-adjust:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
 .fl-scroll-center{flex:1 0 auto;justify-content:center;align-items:center}
 .fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
 .fl-loading{display:flex;justify-content:center;padding:calc(var(--unit)*6)}

@@ -292,7 +292,8 @@ class Style {
     } else if (fill != null) {
       out.write('background:${fill!.css};');
     }
-    if (ink != null) out.write('color:${ink!.css};');
+    // As in the app: under an ink, quieter words take it too.
+    if (ink != null) out.write('color:${ink!.css};--muted:${ink!.css};');
     if (underline ?? false) {
       // A line under it and nothing round it, as a field on paper.
       out.write(

@@ -85,6 +85,8 @@ class Tally extends Component {
   }
 }
 
+final Cell<int> lines = state(2);
+
 final Cell<String> wind = state('Light');
 
 void bars(Canvas canvas, Size size, Paints paints) {
@@ -256,6 +258,11 @@ final Screen0 parts = screen(
         onAction: () => wind.set('Steady'),
       ),
     ),
+    Row([
+      Ring(lines() / 4, label: 'Lines rigged', size: 56, child: Text('${lines()} of 4')),
+      const Ring(null, label: 'Waiting for wind'),
+    ]),
+    Stepper(lines, label: 'Lines', max: 4),
     const Tally('Flights'),
     const Tally('Landings'),
 

@@ -24,6 +24,8 @@ class Meaning extends StatelessWidget {
     this.image = false,
     this.live = false,
     this.hidden = false,
+    this.onRaise,
+    this.onLower,
     required this.child,
   });
 
@@ -45,6 +47,13 @@ class Meaning extends StatelessWidget {
   /// Whether it is left unsaid: decoration.
   final bool hidden;
 
+  /// What raises the [value] a step, for a screen reader's own gesture: a
+  /// number with buttons to step it. Null where it cannot go higher.
+  final VoidCallback? onRaise;
+
+  /// What lowers the [value] a step. Null where it cannot go lower.
+  final VoidCallback? onLower;
+
   /// What is shown.
   final Widget child;
 
@@ -54,7 +63,7 @@ class Meaning extends StatelessWidget {
       return ExcludeSemantics(child: child);
     }
     final String? label = this.label;
-    if (label == null && value == null && !image && !live && !selected) {
+    if (label == null && value == null && !image && !live && !selected && onRaise == null && onLower == null) {
       return child;
     }
     return Semantics(
@@ -63,6 +72,8 @@ class Meaning extends StatelessWidget {
       selected: selected ? true : null,
       image: image ? true : null,
       liveRegion: live ? true : null,
+      onIncrease: onRaise,
+      onDecrease: onLower,
       excludeSemantics: label != null,
       child: child,
     );

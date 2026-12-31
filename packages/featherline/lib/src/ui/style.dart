@@ -689,6 +689,7 @@ class Styled extends StatelessWidget {
     this.style,
     this.press = const Press(),
     this.center = false,
+    this.fit = false,
     this.child,
   });
 
@@ -710,17 +711,25 @@ class Styled extends StatelessWidget {
   /// instead of filling it: a mark in the middle of a row that stretches.
   final bool center;
 
+  /// Whether what is inside is drawn smaller, never larger, when the room
+  /// there is would not hold it: words in the middle of a ring. It sits in
+  /// the middle of that room.
+  final bool fit;
+
   /// What is drawn inside. Left out, the style is drawn alone, at the size
   /// it gives.
   final Widget? child;
+
+  Widget _inside(Widget child) => fit
+      ? FittedBox(fit: BoxFit.scaleDown, child: child)
+      : (center ? Center(widthFactor: 1, heightFactor: 1, child: child) : child);
 
   @override
   Widget build(BuildContext context) {
     final Widget? child = this.child;
     if (base == null && style == null && slots.isEmpty) {
       // Nothing to draw: only where the child sits.
-      final Widget inside = child ?? const SizedBox.shrink();
-      return center ? Center(widthFactor: 1, heightFactor: 1, child: inside) : inside;
+      return _inside(child ?? const SizedBox.shrink());
     }
     final Styles app = TokenTheme.of(context).styles;
     Style look = base ?? const Style();
@@ -735,9 +744,7 @@ class Styled extends StatelessWidget {
     style: style,
     press: press,
     duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
-    child: child == null
-        ? const SizedBox.shrink()
-        : (center ? Center(widthFactor: 1, heightFactor: 1, child: child) : child!),
+    child: child == null ? const SizedBox.shrink() : _inside(child!),
   );
 }
 

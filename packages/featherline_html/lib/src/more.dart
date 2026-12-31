@@ -555,6 +555,7 @@ class Styled extends View {
     this.style,
     this.press = const Press(),
     this.center = false,
+    this.fit = false,
     this.child,
   });
 
@@ -568,6 +569,10 @@ class Styled extends View {
   final Style? style;
   final Press press;
   final bool center;
+
+  /// Whether what is inside is drawn smaller to fit the room there is. The
+  /// page's script measures it; on a page with no script but this one's.
+  final bool fit;
   final View? child;
 
   @override
@@ -576,13 +581,17 @@ class Styled extends View {
     // A look that is drawn wider than its content: side padding given later undoes that.
     final bool bleeds = base?.bleed != null || style?.bleed != null;
     page.out.write(
-      '<div class="fl-styled${center ? ' fl-center' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
+      '<div class="fl-styled${center ? ' fl-center' : ''}${fit ? ' fl-fit' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
       '${page.base(base, within: within, tile: bleeds)}${page.look(style, within: within, tile: bleeds)}"'
       // Chosen, where nothing pressable says so for it.
       '${!press._within && press.selected ? ' aria-current="true"' : ''}>',
     );
+    // What is shrunk is one piece, whatever is inside.
+    if (fit) {
+      page.out.write('<div class="fl-fit-in">');
+    }
     child?._write(page);
-    page.out.write('</div>');
+    page.out.write(fit ? '</div></div>' : '</div>');
   }
 }
 
@@ -596,11 +605,18 @@ class Meaning extends View {
     this.image = false,
     this.live = false,
     this.hidden = false,
+    this.onRaise,
+    this.onLower,
     required this.child,
   });
 
   final String? label;
   final String? value;
+
+  /// What raises and lowers the value: with either, it is a number the
+  /// reader steps with the arrow keys.
+  final void Function()? onRaise;
+  final void Function()? onLower;
   final bool selected;
   final bool image;
   final bool live;
@@ -609,8 +625,33 @@ class Meaning extends View {
 
   @override
   void _write(_Page page) {
-    if (!hidden && label == null && value == null && !image && !live && !selected) {
+    if (!hidden &&
+        label == null &&
+        value == null &&
+        !image &&
+        !live &&
+        !selected &&
+        onRaise == null &&
+        onLower == null) {
       child._write(page);
+      return;
+    }
+    if (!hidden && (onRaise != null || onLower != null)) {
+      // A number to step: the keyboard's arrows raise and lower it.
+      page.out.write(
+        '<div class="fl-meaning fl-adjust" role="spinbutton" tabindex="0"'
+        '${label == null ? '' : ' aria-label="${_a(label!)}"'}${value == null ? '' : ' aria-valuetext="${_a(value!)}"'}'
+        '${onRaise == null ? '' : ' data-raise="${page.taps.length}"'}',
+      );
+      if (onRaise != null) {
+        page.taps.add(onRaise!);
+      }
+      page.out.write('${onLower == null ? '' : ' data-lower="${page.taps.length}"'}>');
+      if (onLower != null) {
+        page.taps.add(onLower!);
+      }
+      child._write(page);
+      page.out.write('</div>');
       return;
     }
     // Words said in place of what is inside: the role of a picture does

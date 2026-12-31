@@ -372,7 +372,7 @@ void main() {
     expect(
       page.html,
       contains(
-        '.fl-press[aria-current] .s1.s1,.fl-press[aria-checked=true] .s1.s1,.fl-press:checked .s1.s1{background:var(--primary);color:var(--on-primary);}',
+        '.fl-press[aria-current] .s1.s1,.fl-press[aria-checked=true] .s1.s1,.fl-press:checked .s1.s1{background:var(--primary);color:var(--on-primary);--muted:var(--on-primary);}',
       ),
     );
     page.taps.single();

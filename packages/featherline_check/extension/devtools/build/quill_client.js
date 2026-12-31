@@ -119,17 +119,37 @@ export class Quill {
     return this.libraries.get(this.files.find((file) => file.endsWith('/main.dart')) ?? this.files[0]);
   }
 
+  /** Whether the program Quill connected to is still the one running. */
+  async stillThere() {
+    try {
+      const vm = await this.rpc('getVM', {});
+      return (vm.isolates ?? []).some((one) => one.id === this.isolate);
+    } catch (error) {
+      return false;
+    }
+  }
+
   async evaluate(library, expression, scope) {
     let answer;
     try {
       answer = await this.rpc('evaluate', { isolateId: this.isolate, targetId: library, expression, ...(scope ? { scope } : {}) });
     } catch (error) {
+      // After a hot restart the app is a new program: what Quill held of
+      // the old one names nothing, and the failure says so in a long way.
+      if (!(await this.stillThere())) {
+        throw new QuillProblem('The app has restarted or stopped since Quill connected. Connect again.');
+      }
       throw new QuillProblem(`The app could not run \`${expression}\`: ${error.data?.details ?? error.message}`);
     }
     if (answer.type === '@Error' || answer.type === 'Error') {
       throw new QuillProblem(`\`${expression}\` failed in the app: ${answer.message}`);
     }
-    if (answer.type === 'Sentinel') throw new QuillProblem(`\`${expression}\` gave no value.`);
+    if (answer.type === 'Sentinel') {
+      if (!(await this.stillThere())) {
+        throw new QuillProblem('The app has restarted or stopped since Quill connected. Connect again.');
+      }
+      throw new QuillProblem(`\`${expression}\` gave no value.`);
+    }
     return answer;
   }
 
