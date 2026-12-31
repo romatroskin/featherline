@@ -102,40 +102,6 @@ void main() {
     expect(html, contains('</div><p class="fl-text fl-body">plain</p>'));
   });
 
-  test('a callout has its tone, and its action and its close are taps', () async {
-    int acted = 0;
-    int closed = 0;
-    final Body page = await body(<View>[
-      const Callout('Orders placed today are roasted on Monday.', tone: Tone.neutral),
-      Callout(
-        'The card was declined.',
-        title: 'Payment failed',
-        tone: Tone.danger,
-        action: 'Try another',
-        onAction: () => acted++,
-        onDismiss: () => closed++,
-      ),
-    ], live: true);
-    expect(
-      page.html,
-      contains('<div class="fl-callout fl-tone-neutral" role="note"><div><p class="fl-text">Orders placed'),
-    );
-    expect(
-      page.html,
-      contains(
-        '<div class="fl-callout fl-tone-danger" role="alert"><div><p class="fl-callout-title">Payment failed</p>',
-      ),
-    );
-    expect(page.html, contains('data-tap="0">Try another</a>'));
-    expect(
-      page.html,
-      contains('<a class="fl-callout-close" aria-label="Close" role="button" tabindex="0" data-tap="1">'),
-    );
-    page.taps[0]();
-    page.taps[1]();
-    expect((acted, closed), (1, 1));
-  });
-
   test('a message says what it is', () async {
     final String html = await written(<View>[
       Message('Nothing yet', detail: 'Add a kite to start.', action: 'Add', onAction: () {}),
@@ -144,7 +110,7 @@ void main() {
       html,
       contains(
         '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p>'
-        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-button fl-secondary"',
+        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-press" role="button"',
       ),
     );
   });
@@ -407,7 +373,7 @@ void main() {
     expect(
       page.html,
       contains(
-        '.fl-press[aria-current] .s1.s1,.fl-press:checked .s1.s1{background:var(--primary);color:var(--on-primary);}',
+        '.fl-press[aria-current] .s1.s1,.fl-press[aria-checked=true] .s1.s1,.fl-press:checked .s1.s1{background:var(--primary);color:var(--on-primary);}',
       ),
     );
     page.taps.single();

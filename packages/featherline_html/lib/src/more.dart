@@ -189,38 +189,6 @@ class Image extends View {
 /// What a badge or a callout is about.
 enum Tone { neutral, primary, danger, success, warning }
 
-/// Something the reader should know, set apart, as Featherline's
-/// `Callout`: with a title, one action, and a way to close it.
-class Callout extends View {
-  const Callout(this.text, {this.title, this.tone = Tone.primary, this.action, this.onAction, this.onDismiss});
-
-  final String text;
-  final String? title;
-  final Tone tone;
-  final String? action;
-  final void Function()? onAction;
-  final void Function()? onDismiss;
-
-  @override
-  void _write(_Page page) {
-    page.out.write(
-      '<div class="fl-callout fl-tone-${tone.name}" role="${tone == Tone.danger ? 'alert' : 'note'}"><div>',
-    );
-    if (title != null) {
-      page.out.write('<p class="fl-callout-title">${_e(title!)}</p>');
-    }
-    page.out.write('<p class="fl-text">${_e(text)}</p>');
-    if (action != null && onAction != null) {
-      page.out.write('<a class="fl-button fl-secondary fl-callout-action" ${page.tap(onAction!)}>${_e(action!)}</a>');
-    }
-    page.out.write('</div>');
-    if (onDismiss != null) {
-      page.out.write('<a class="fl-callout-close" aria-label="Close" ${page.tap(onDismiss!)}>&#215;</a>');
-    }
-    page.out.write('</div>');
-  }
-}
-
 /// A few words in the middle of the room there is, for when there is
 /// nothing to show or something went wrong, as Featherline's `Message`.
 class Message extends View {
@@ -238,7 +206,7 @@ class Message extends View {
       page.out.write('<p class="fl-text fl-caption">${_e(detail!)}</p>');
     }
     if (action != null && onAction != null) {
-      page.out.write('<a class="fl-button fl-secondary" ${page.tap(onAction!)}>${_e(action!)}</a>');
+      _writeButton(page, action!, onAction, ButtonKind.secondary);
     }
     page.out.write('</div>');
   }
@@ -553,21 +521,34 @@ class Press {
 /// `go`. Hover, press, focus and [selected] are the browser's own, and a
 /// `Box` given the [Press] follows them with its `Style`.
 class Pressable extends View {
-  const Pressable({required this.onTap, required this.builder, this.label, this.selected});
+  const Pressable({required this.onTap, required this.builder, this.label, this.selected, this.checked, this.toggled});
 
   final void Function()? onTap;
   final View Function(BuildContext context, Press press) builder;
   final String? label;
   final bool? selected;
 
+  /// Whether it is ticked, for a tick box of the app's own.
+  final bool? checked;
+
+  /// Whether it is on, for a switch of the app's own.
+  final bool? toggled;
+
   @override
   void _write(_Page page) {
+    // A tick box or a switch is one to the browser too, and not also a button.
+    final String kind = checked != null
+        ? ' role="checkbox" aria-checked="$checked"'
+        : (toggled != null ? ' role="switch" aria-checked="$toggled"' : '');
     page.out.write(
-      '<a class="fl-press" ${onTap == null ? 'role="button" aria-disabled="true"' : page.tap(onTap!)}'
+      '<a class="fl-press"$kind ${onTap == null ? '${kind.isEmpty ? 'role="button" ' : ''}aria-disabled="true"' : page.tap(onTap!, role: kind.isEmpty)}'
       '${label == null ? '' : ' aria-label="${_a(label!)}"'}'
       '${selected ?? false ? ' aria-current="true"' : ''}>',
     );
-    builder(const BuildContext._(), Press._within(enabled: onTap != null, selected: selected ?? false))._write(page);
+    builder(
+      const BuildContext._(),
+      Press._within(enabled: onTap != null, selected: selected ?? checked ?? toggled ?? false),
+    )._write(page);
     page.out.write('</a>');
   }
 }
@@ -581,17 +562,33 @@ typedef ValueChanged<T> = void Function(T value);
 /// A child drawn with a `Style` and nothing else, as Featherline's
 /// `Styled`: no padding, fill or look from the theme.
 class Styled extends View {
-  const Styled({required this.style, this.press = const Press(), this.center = false, this.child});
+  const Styled({
+    this.base,
+    this.slots = const <StyleSlot>[],
+    this.style,
+    this.press = const Press(),
+    this.center = false,
+    this.child,
+  });
 
-  final Style style;
+  /// The component's own look, under the theme's.
+  final Style? base;
+
+  /// Which of the theme's looks it takes.
+  final List<StyleSlot> slots;
+
+  /// The look for this one use, over everything else.
+  final Style? style;
   final Press press;
   final bool center;
   final View? child;
 
   @override
   void _write(_Page page) {
+    final String? within = press._within ? '.fl-press' : null;
     page.out.write(
-      '<div class="fl-styled${center ? ' fl-center' : ''}${page.look(style, within: press._within ? '.fl-press' : null)}">',
+      '<div class="fl-styled${center ? ' fl-center' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
+      '${page.base(base, within: within)}${page.look(style, within: within)}">',
     );
     child?._write(page);
     page.out.write('</div>');
@@ -693,4 +690,23 @@ class Panes extends View {
     end()._write(page);
     page.out.write('</div></div></div>');
   }
+}
+
+/// A place in the theme's `Styles`, as Featherline's `StyleSlot`: on a
+/// page, the class the theme's rules for it are written for.
+enum StyleSlot {
+  button('fl-button'),
+  primaryButton('fl-primary'),
+  secondaryButton('fl-secondary'),
+  dangerButton('fl-danger'),
+  input('fl-field-look'),
+  box('fl-box'),
+  tile('fl-tile-look'),
+  check('fl-check-look'),
+  toggle('fl-switch-look'),
+  page('fl-page-look');
+
+  const StyleSlot(this._name);
+
+  final String _name;
 }
