@@ -2,6 +2,7 @@
 library;
 
 export 'src/core/api.dart';
+export 'src/core/brand.dart' show BrandTheme, brandTheme;
 export 'src/core/contrast.dart';
 export 'src/core/form.dart';
 export 'src/core/format.dart';
