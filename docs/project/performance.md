@@ -5,6 +5,47 @@ them, so that they can be checked and so that anyone can take their own.
 
 ## The numbers
 
+### With 0.6.1, where components are built from primitives
+
+31 December 2026, the same iPhone and the same journey, three runs on each
+side in turn. From 0.6 Featherline's own components are built from its
+primitives, so a row or a button is a few widgets deeper than the
+hand-written one was. This is what that cost. Start-up was not taken
+again; the one below is from the day before.
+
+| | Featherline 0.6.1 | Featherline before 0.6 | Riverpod, dio, go_router, Material |
+|---|---|---|---|
+| App size | 15.9 MB | 16.6 MB | 17.6 MB |
+| Frames in a journey | 2,110 | 2,116 | 2,283 |
+| Building a frame, average | 0.78 ms | 0.74 ms | 1.04 ms |
+| Building a frame, 99 in 100 under | 2.4 ms | 2.2 ms | 2.5 ms |
+| Building a frame, worst of the three runs | 9.2 ms | 4.1 ms | 19.9 ms |
+| Drawing a frame, average | 0.81 ms | 0.78 ms | 0.72 ms |
+| Drawing a frame, worst of the three runs | 5.4 ms | 5.3 ms | 47.5 ms |
+| Frames over 8.3 ms, three runs | 1 | 0 | 6 |
+| Frames over 16.7 ms, three runs | 0 | 0 | 5 |
+| Memory with the list on screen | 75 MB | 75 MB | 84 MB |
+| Memory after the journey | 83 MB | 86 MB | 98 MB |
+| Memory, the most it was | 91 MB | 90 MB | 98 MB |
+| Ten flings down the list, one journey | 0.84 s | 0.80 s | 1.11 s |
+
+What can be said:
+
+* **Building a frame costs about a twentieth more than before 0.6**: 0.78
+  ms against 0.74, and 0.84 s against 0.80 for the ten flings. The other
+  side, which did not change, moved by a hundredth between the two days,
+  so the difference is Featherline's and not the day's.
+* **It is still a quarter less than the usual stack.**
+* **One frame in 6,330 took longer than 8.3 ms to build**, 9.2 ms, in the
+  middle of a fling in the third run. Before 0.6 there was none in three
+  runs. One frame cannot say whether that is the deeper components or
+  chance; it is written here so that the next measurement can.
+* Drawing and memory did not change. Both sides' apps came out 0.8 MB
+  smaller than the day before, so that is the tools and not Featherline;
+  the difference between the two is the same.
+
+### Before 0.6
+
 30 December 2026. An iPhone with a 120 a second screen, on iOS 27.3.1,
 connected by cable; Flutter 3.50.4, profile mode. Ten starts and three
 journeys on each side, the two sides in turn. The app size is the Android
