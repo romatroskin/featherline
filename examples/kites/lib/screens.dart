@@ -272,31 +272,34 @@ final Screen0 ask = screen(
 final Screen1<String> kiteScreen = screenOf<String>(
   '/kites/:id',
   (String id) => Page(title: kite(id).data?.name ?? 'Kite', [
-    kite(id).view(
-      (Kite one) => Column([
-        Grid(minItemWidth: 260, gap: Gap.lg, fill: true, [
-          Layers([
-            const Styled(style: Style(fill: Tint.surface, radius: 28, minHeight: 260)),
-            Layer(
-              child: Draw(
-                kiteArt(coloursOf(one.id).$1, coloursOf(one.id).$2),
-                label: 'The ${one.name}',
-                width: 170,
-                height: 220,
+    // Wrapped, so that the page scrolls on a small phone.
+    Styled(
+      child: kite(id).view(
+        (Kite one) => Column([
+          Grid(minItemWidth: 260, gap: Gap.lg, fill: true, [
+            Layers([
+              const Styled(style: Style(fill: Tint.surface, radius: 28, minHeight: 260)),
+              Layer(
+                child: Draw(
+                  kiteArt(coloursOf(one.id).$1, coloursOf(one.id).$2),
+                  label: 'The ${one.name}',
+                  width: 170,
+                  height: 220,
+                ),
               ),
-            ),
-          ]),
-          Column(align: CrossAxisAlignment.start, [
-            Text(one.line, kind: TextKind.heading),
-            Text('€${one.price}', look: _figure),
-            Row(wrap: true, [
-              Button('Order one', onTap: order.go()),
-              Button('All kites', kind: ButtonKind.secondary, onTap: home.go()),
+            ]),
+            Column(align: CrossAxisAlignment.start, [
+              Text(one.line, kind: TextKind.heading),
+              Text('€${one.price}', look: _figure),
+              Row(wrap: true, [
+                Button('Order one', onTap: order.go()),
+                Button('All kites', kind: ButtonKind.secondary, onTap: home.go()),
+              ]),
             ]),
           ]),
+          Markdown(one.notes),
         ]),
-        Markdown(one.notes),
-      ]),
+      ),
     ),
   ]),
 );

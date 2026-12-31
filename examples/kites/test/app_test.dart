@@ -32,6 +32,9 @@ void main() {
     expect(find.text('For life'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
+    // The kites are further down a front page that scrolls.
+    await tester.ensureVisible(find.text('Heron'));
+    await tester.pump();
     await tester.tap(find.text('Heron'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -56,6 +59,8 @@ void main() {
     // The switch narrows the list too.
     await tester.enterText(find.byType(EditableText), '');
     await tester.pump(const Duration(milliseconds: 100));
+    await tester.ensureVisible(find.byType(Switch));
+    await tester.pump();
     await tester.tap(find.byType(Switch));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Heron'), findsOneWidget);
@@ -63,6 +68,8 @@ void main() {
     await tester.tap(find.byType(Switch));
     await tester.pump(const Duration(milliseconds: 300));
 
+    await tester.ensureVisible(find.text('Ask about a kite'));
+    await tester.pump();
     await tester.tap(find.text('Ask about a kite'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
