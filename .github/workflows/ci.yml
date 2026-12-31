@@ -50,6 +50,10 @@ jobs:
           dart run featherline_html:site --wasm web/main.dart build/site/app.wasm
           dart run featherline_html:site tool/serve.dart --check
 
+      - name: Use the Kites website in a real browser
+        working-directory: examples/kites
+        run: dart run tool/browser_check.dart build/site
+
       - name: Check the HTML twins against the widgets
         working-directory: packages/featherline_html
         run: dart run tool/in_step.dart
