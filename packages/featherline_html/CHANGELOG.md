@@ -7,6 +7,8 @@
   choosing in a drawer. Before, only a tap that was itself the `go` did.
 * A tab's page has no way back, however it was reached, and its row of
   tabs stays at the foot of a narrow window when the page is short.
+* A `Select`'s mark is drawn in from the edge, in the theme's quiet
+  colour. The browser's own sat against the edge.
 * A drawer is at the side on a narrow window too. Before, it was drawn as
   a sheet at the foot.
 

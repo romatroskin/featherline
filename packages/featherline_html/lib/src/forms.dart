@@ -45,7 +45,9 @@ class Select<T> extends View {
     final String? error = cell is core.Field<T> ? cell.error : null;
     page.out.write(
       '<label class="fl-field"><span class="fl-label">${_e(label)}</span>'
-      '<select data-set="$number"${page.look(style).isEmpty ? '' : ' class="${page.look(style).trim()}"'}'
+      // In a wrapper that draws the mark at its end: a browser's own sits
+      // against the edge, and cannot be moved.
+      '<span class="fl-select"><select data-set="$number"${page.look(style).isEmpty ? '' : ' class="${page.look(style).trim()}"'}'
       '${error == null ? '' : ' aria-invalid="true"'}${_disabled(enabled)}>',
     );
     if (!keys.contains(now)) {
@@ -55,7 +57,7 @@ class Select<T> extends View {
     for (int i = 0; i < keys.length; i++) {
       page.out.write('<option value="$i"${keys[i] == now ? ' selected' : ''}>${_e(options[keys[i]]!)}</option>');
     }
-    page.out.write('</select>');
+    page.out.write('</select></span>');
     if (error != null) {
       page.out.write('<span class="fl-error">${_e(error)}</span>');
     }

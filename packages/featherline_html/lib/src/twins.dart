@@ -1142,6 +1142,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
 .fl-field select,.fl-field input[type=date],.fl-field input[type=time],.fl-field input[type=datetime-local]{width:100%;min-height:48px;padding:0 calc(var(--unit)*4);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);outline:none}
+.fl-select{position:relative;display:block}
+.fl-field select{appearance:none;-webkit-appearance:none;padding-inline-end:calc(var(--unit)*11);cursor:pointer}
+.fl-select::after{content:"";position:absolute;inset-inline-end:calc(var(--unit)*4 + 2px);top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .fl-field select:focus-visible{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 .fl-field select:disabled,.fl-field input:disabled,.fl-choose:disabled{opacity:.45}
 .fl-error{font-size:13px;color:var(--danger)}

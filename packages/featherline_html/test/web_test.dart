@@ -291,8 +291,8 @@ void main() {
     expect(
       page.html,
       contains(
-        '<label class="fl-field"><span class="fl-label">Size</span><select data-set="0">'
-        '<option value="0">Small</option><option value="1" selected>Medium</option></select></label>',
+        '<label class="fl-field"><span class="fl-label">Size</span><span class="fl-select"><select data-set="0">'
+        '<option value="0">Small</option><option value="1" selected>Medium</option></select></span></label>',
       ),
     );
     expect(
