@@ -78,17 +78,21 @@ class SizedBox extends View {
 
 /// As many equal columns as fit, as Featherline's `Grid`.
 class Grid extends View {
-  const Grid(this.children, {this.minItemWidth = 160, this.gap = Gap.md});
+  const Grid(this.children, {this.minItemWidth = 160, this.gap = Gap.md, this.fill = false});
 
   final List<View> children;
   final double minItemWidth;
   final Gap gap;
 
+  /// Whether a few children share the whole width, with no column left
+  /// empty beside them.
+  final bool fill;
+
   @override
   void _write(_Page page) {
     page.out.write(
       '<div class="fl-grid" style="--gap:${gap.units};'
-      'grid-template-columns:repeat(auto-fill,minmax(min(100%,${_px(minItemWidth)}),1fr))">',
+      'grid-template-columns:repeat(${fill ? 'auto-fit' : 'auto-fill'},minmax(min(100%,${_px(minItemWidth)}),1fr))">',
     );
     for (final View child in children) {
       child._write(page);

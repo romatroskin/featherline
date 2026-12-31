@@ -2,6 +2,8 @@
 
 ## 0.1.3
 
+* **`Grid(fill: true)`**: a few children share the whole width, with no
+  column left empty beside them, as in the app.
 * **A screen opened from code goes there**: `orders.go()()` and
   `orders.open()` on a live page take the browser to that page, as after
   choosing in a drawer. Before, only a tap that was itself the `go` did.

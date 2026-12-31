@@ -58,28 +58,34 @@ Future<void> placeOrder() async {
 final Screen0 order = screen(
   '/order',
   () => Page(title: 'Order', [
-    if (placed() != null)
-      Callout(
-        'We start on it tomorrow: ${orderSummary()}.',
-        title: 'Order ${placed()} is placed',
-        tone: Tone.success,
-        action: 'Order another',
-        onAction: () => placed.set(null),
-      )
-    else ...[
-      Select(orderKite, label: 'Kite', options: kiteNames),
-      Choose(orderSail, label: 'Sail', options: sails),
-      Segments(orderSize, label: 'Size', options: sizes),
-      Slider(orderLine, label: 'Line', min: 10, max: 60, step: 5, format: (double metres) => '${metres.round()} m'),
-      Stepper(orderCount, label: 'How many', min: 1, max: 9),
-      DateInput(orderBy, label: 'Needed by', clearable: true),
-      Tile(
-        'Wrap it as a gift',
-        trailing: Switch(orderGift(), label: 'Wrap it as a gift', onChanged: orderGift.set),
-      ),
-      Text(orderSummary(), kind: TextKind.caption),
-      Button(placing() ? 'Placing' : 'Place the order', onTap: placing() ? null : placeOrder),
-    ],
+    // A form is easier to read narrow, however wide the page is.
+    Styled(
+      style: const Style(maxWidth: 560),
+      child: Column([
+        if (placed() != null)
+          Callout(
+            'We start on it tomorrow: ${orderSummary()}.',
+            title: 'Order ${placed()} is placed',
+            tone: Tone.success,
+            action: 'Order another',
+            onAction: () => placed.set(null),
+          )
+        else ...[
+          Select(orderKite, label: 'Kite', options: kiteNames),
+          Choose(orderSail, label: 'Sail', options: sails),
+          Segments(orderSize, label: 'Size', options: sizes),
+          Slider(orderLine, label: 'Line', min: 10, max: 60, step: 5, format: (double metres) => '${metres.round()} m'),
+          Stepper(orderCount, label: 'How many', min: 1, max: 9),
+          DateInput(orderBy, label: 'Needed by', clearable: true),
+          Tile(
+            'Wrap it as a gift',
+            trailing: Switch(orderGift(), label: 'Wrap it as a gift', onChanged: orderGift.set),
+          ),
+          Text(orderSummary(), kind: TextKind.caption),
+          Button(placing() ? 'Placing' : 'Place the order', onTap: placing() ? null : placeOrder),
+        ],
+      ]),
+    ),
   ]),
 );
 

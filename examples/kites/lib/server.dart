@@ -9,6 +9,7 @@ final List<Map<String, Object?>> shopKites = <Map<String, Object?>>[
     'name': 'Heron',
     'line': 'A light-wind delta, 2.1 m',
     'light': true,
+    'price': 180,
     'notes': '''
 Flies from **6 km/h**. The spars are carbon; the sail is ripstop.
 
@@ -35,6 +36,7 @@ Slide the spreader in last, and never force it.
     'name': 'Kestrel',
     'line': 'A stunt kite with two lines',
     'light': false,
+    'price': 240,
     'notes': '''
 For winds of 12 to 35 km/h. Two lines of 30 m, with straps.
 
@@ -46,6 +48,7 @@ Start with the kite *on its back*, lines taut, and step backwards.
     'name': 'Wren',
     'line': 'A pocket sled for children',
     'light': false,
+    'price': 45,
     'notes': 'No spars and nothing to break. It packs into its own tail.\n',
   },
 ];

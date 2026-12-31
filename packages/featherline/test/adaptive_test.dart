@@ -68,6 +68,38 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a few children that fill share the whole width', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        1200,
+        screen(
+          '/',
+          () => const Page(title: 'Grid', fullWidth: true, [
+            Grid(minItemWidth: 200, fill: true, [Text('First'), Text('Second')]),
+          ]),
+        ),
+      );
+      // Two columns, though five would fit: the second starts past the middle.
+      expect(tester.getTopLeft(find.text('First')).dy, tester.getTopLeft(find.text('Second')).dy);
+      expect(tester.getTopLeft(find.text('Second')).dx, greaterThan(590));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('and are one over the other where only one fits', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => const Page(title: 'Grid', [
+            Grid(minItemWidth: 300, fill: true, [Text('First'), Text('Second')]),
+          ]),
+        ),
+      );
+      expect(tester.getTopLeft(find.text('Second')).dy, greaterThan(tester.getTopLeft(find.text('First')).dy));
+      expect(tester.getTopLeft(find.text('Second')).dx, tester.getTopLeft(find.text('First')).dx);
+    });
+
     testWidgets('more columns when there is more room', (WidgetTester tester) async {
       await pumpAt(tester, 1200, grid(fullWidth: true));
       expect(columns(tester), 6);

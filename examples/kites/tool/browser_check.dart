@@ -75,6 +75,38 @@ Future<void> main(List<String> arguments) async {
       await browser.eval('document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length'),
       3,
     );
+    // The front page of a shop: a line that says what it is, a kite in the
+    // air, each kite with its picture and its price.
+    check(
+      'the front page has its headline, a drawn kite, and a price and a picture for each kite',
+      await browser.eval(
+        '[document.body.textContent.includes("Kites for a light wind"),'
+        '!!document.querySelector("svg[aria-label=\\"A white kite in the air\\"]"),'
+        'document.querySelectorAll(".fl-tile-look svg").length,'
+        '["€180","€240","€45"].every(p=>document.body.textContent.includes(p))]',
+      ),
+      <Object>[true, true, 3, true],
+    );
+    check(
+      'on a phone the picture is under the words',
+      await browser.eval(
+        '(()=>{const g=document.querySelector(".fl-grid").children;'
+        'return g[1].getBoundingClientRect().top>=g[0].getBoundingClientRect().bottom})()',
+      ),
+      true,
+    );
+    await browser.size(1200, 800);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'and beside them in a wide window, the two sharing a page wider than a phone',
+      await browser.eval(
+        '(()=>{const g=document.querySelector(".fl-grid").children,a=g[0].getBoundingClientRect(),b=g[1].getBoundingClientRect();'
+        'return [b.left>=a.right, Math.abs(a.top-b.top)<1, document.querySelector(".fl-page").getBoundingClientRect().width>900]})()',
+      ),
+      <bool>[true, true, true],
+    );
+    await browser.size(390, 760);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     // Typing: the list follows, the field keeps its text, its caret and the focus.
     await browser.click('.fl-field input');
@@ -610,8 +642,10 @@ Future<void> main(List<String> arguments) async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     check('a wide one shows the wide layout', await browser.eval(narrow), <bool>[false, true]);
 
-    // A page keeps its words to a readable width, where there is room for
-    // one pane; given the whole window, there is room for two.
+    // In a page kept to a readable width there is room for one pane; given
+    // the whole window, there is room for two.
+    await browser.eval('document.querySelector(".fl-page").style.maxWidth="640px"');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     check(
       'in a page as wide as its words, panes take turns',
       await browser.eval(

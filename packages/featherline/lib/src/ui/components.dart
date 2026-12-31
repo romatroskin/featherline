@@ -1768,7 +1768,7 @@ class Adaptive extends StatelessWidget {
 /// write.
 class Grid extends StatelessWidget {
   /// Children in as many columns as fit, each at least [minItemWidth] wide.
-  const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md});
+  const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md, this.fill = false});
 
   /// What is laid out, row by row.
   final List<Widget> children;
@@ -1780,13 +1780,20 @@ class Grid extends StatelessWidget {
   /// Spacing between columns and between rows.
   final Gap gap;
 
+  /// Whether a few children share the whole width: where there is room for
+  /// more columns than there are children, there are only as many columns
+  /// as children. Two things side by side on a wide screen and one over
+  /// the other on a phone are `Grid([a, b], minItemWidth: 300, fill: true)`.
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
     final double spacing = TokenTheme.of(context).size(gap);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
-        final int columns = math.max(1, ((width + spacing) / (minItemWidth + spacing)).floor());
+        final int fit = math.max(1, ((width + spacing) / (minItemWidth + spacing)).floor());
+        final int columns = fill && children.isNotEmpty ? math.min(fit, children.length) : fit;
         // Rounded down a hair so that rounding never pushes the last column
         // of a row onto the next one.
         final double itemWidth = ((width - spacing * (columns - 1)) / columns) - 0.01;

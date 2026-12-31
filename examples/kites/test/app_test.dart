@@ -26,6 +26,11 @@ void main() {
     expect(find.text('Kites'), findsOneWidget);
     expect(find.text('Heron'), findsOneWidget);
     expect(find.text('A stunt kite with two lines'), findsOneWidget);
+    // The front page: its headline, a price beside each kite, nothing thrown.
+    expect(find.textContaining('Kites for a', findRichText: true), findsOneWidget);
+    expect(find.text('€180'), findsOneWidget);
+    expect(find.text('For life'), findsOneWidget);
+    expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Heron'));
     await tester.pump();
