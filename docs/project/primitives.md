@@ -30,8 +30,15 @@ These are written for each platform, by hand.
 | Component | State |
 |---|---|
 | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message`, `Ring`, `Stepper`, `Menu`, `Tooltip` | built from primitives, one source |
-| `Accordion` | stays written for each side: on a page it is the browser's own `<details>`, which opens with no script |
-| `Tabs`, the pickers, `DataTable` | not started |
+| `Accordion`, `Select`, `Choose`, `Segments`, `Slider`, `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`, `DataTable`, `ListOf`, `Pager`, `Swipe`, `tabs` | written for each side, and meant to stay so: in the app each is Featherline's own, drawn and behaving the same on every phone; on a page each is the browser's own element (`<details>`, `<select>`, radio buttons, a range, date and time fields, `<table>`, links), which a reader, a keyboard and a screen reader already know |
+
+**Where the line is.** A component is built once from primitives when it
+is a look and a behaviour of Featherline's own: a button, a row, a badge,
+a menu. It is written for each side when the web already has an element
+that does the job better than anything drawn could: a date field with the
+browser's calendar, a table a screen reader reads by row and column. A
+component of your own is the first kind, and has every primitive the
+built-in ones have.
 
 ## What the audit found
 

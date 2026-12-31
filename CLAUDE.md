@@ -75,9 +75,12 @@ change.
    and tests. When one needs something the primitives cannot say, the
    primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
    `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`,
-   `Message`, `Ring`, `Stepper`, `Menu`, `Tooltip`. Not yet: `Tabs`, the
-   pickers, `DataTable`.
-   `Accordion` stays written per side: on a page it is `<details>`.
+   `Message`, `Ring`, `Stepper`, `Menu`, `Tooltip`. That is all of them:
+   what is left is written per side on purpose, because on a page it is
+   the browser's own element (`Accordion` is `<details>`, `Select` a
+   `<select>`, `DataTable` a `<table>`, the date fields the browser's;
+   also `Choose`, `Segments`, `Slider`, `ListOf`, `Pager`, `Swipe`,
+   `tabs`). Those twins are in `featherline_html/lib/src/forms.dart`.
 2. **`featherline_html`** is the headliner of 0.6. Each primitive has an
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
    step. `examples/kites/tool/browser_check.dart` uses the written site in
@@ -86,8 +89,8 @@ change.
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
    picture, canonical address, fonts, sitemap). `sheet` came after. Menus, tooltips, the pickers,
    `DataTable`, `tabs` and `drawer` too, the pickers and the table as the
-   browser's own elements. Not on a page yet: `Pull`, dragging to reorder. Left before the release: new screenshots, a
-   simulator pass on iOS and Android, the release.
+   browser's own elements. Not on a page yet: `Pull`, dragging to reorder. A page's script takes what is chosen through
+   `data-set` and what is pressed through `data-tap`.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 
 ## Checking work
