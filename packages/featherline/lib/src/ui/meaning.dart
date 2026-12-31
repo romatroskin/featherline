@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 /// Meaning(label: 'Ada Lovelace', image: true, child: circle)
 /// Meaning(hidden: true, child: decoration)        // not said at all
 /// Meaning(live: true, child: message)             // said when it appears or changes
+/// Meaning(label: 'Roasting', value: '40%', child: bar)
 /// ```
 ///
 /// The built-in components say what they are by themselves, and
@@ -18,6 +19,7 @@ class Meaning extends StatelessWidget {
   const Meaning({
     super.key,
     this.label,
+    this.value,
     this.image = false,
     this.live = false,
     this.hidden = false,
@@ -26,6 +28,9 @@ class Meaning extends StatelessWidget {
 
   /// The words said in place of whatever is inside.
   final String? label;
+
+  /// How much, or which, said after the label: `40%`.
+  final String? value;
 
   /// Whether it is a picture.
   final bool image;
@@ -45,11 +50,12 @@ class Meaning extends StatelessWidget {
       return ExcludeSemantics(child: child);
     }
     final String? label = this.label;
-    if (label == null && !image && !live) {
+    if (label == null && value == null && !image && !live) {
       return child;
     }
     return Semantics(
       label: label,
+      value: value,
       image: image ? true : null,
       liveRegion: live ? true : null,
       excludeSemantics: label != null,

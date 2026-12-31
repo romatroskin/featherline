@@ -80,6 +80,7 @@ class TextLook {
     this.italic,
     this.uppercase,
     this.underline,
+    this.scales,
   });
 
   final double? size;
@@ -91,6 +92,10 @@ class TextLook {
   final bool? italic;
   final bool? uppercase;
   final bool? underline;
+
+  /// Whether the letters grow with the reader's text size. A page leaves
+  /// that to the browser.
+  final bool? scales;
 
   /// As declarations of a stylesheet.
   String get css =>
@@ -339,7 +344,7 @@ class Style {
     if (minWidth != null) out.write('min-width:${px(minWidth!)};');
     if (maxWidth != null) out.write('max-width:${px(maxWidth!)};');
     if (aspect != null) out.write('aspect-ratio:${_num(aspect!)};');
-    if (width != null || height != null || maxWidth != null) out.write('box-sizing:border-box;align-self:flex-start;');
+    if (width != null || height != null || maxWidth != null) out.write('box-sizing:border-box;');
     if (gap != null) out.write('gap:calc(var(--unit)*${gap!.units});');
     if (shadow != null) {
       // As the app draws it: twice as soft as it is deep, and a sixth dark.

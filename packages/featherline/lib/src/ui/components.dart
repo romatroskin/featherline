@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+import '../composed/spinner.dart';
 import '../core/form.dart';
 import '../core/paged.dart';
 import '../core/reactive.dart';
@@ -165,6 +166,7 @@ class Text extends StatelessWidget {
         ),
         style: color == null ? style : style.copyWith(color: color),
         textAlign: align,
+        textScaler: (look?.scales ?? true) ? null : TextScaler.noScaling,
         maxLines: maxLines,
         overflow: maxLines == null ? null : TextOverflow.ellipsis,
       );
@@ -173,6 +175,7 @@ class Text extends StatelessWidget {
       capitals ? data.toUpperCase() : data,
       style: color == null ? style : style.copyWith(color: color),
       textAlign: align,
+      textScaler: (look?.scales ?? true) ? null : TextScaler.noScaling,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
@@ -901,7 +904,13 @@ class Image extends StatelessWidget {
     this.fit = BoxFit.cover,
     this.rounded = true,
     this.radius,
+    this.placeholder = true,
   });
+
+  /// Whether a quiet block stands in while the picture loads, and if it
+  /// never comes. False draws nothing then, for a picture laid over
+  /// something that should show through.
+  final bool placeholder;
 
   /// Corner radius in logical pixels, instead of [Tokens.radius]. A large
   /// value with equal [width] and [height] makes a circle, for an avatar.
@@ -928,12 +937,14 @@ class Image extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
-    Widget placeholder() => SizedBox(
-      width: width,
-      height: height,
-      // Seen against both the background and a surface, in light and dark.
-      child: ColoredBox(color: tokens.muted.withValues(alpha: 0.18)),
-    );
+    Widget placeholder() => !this.placeholder
+        ? const SizedBox.shrink()
+        : SizedBox(
+            width: width,
+            height: height,
+            // Seen against both the background and a surface, in light and dark.
+            child: ColoredBox(color: tokens.muted.withValues(alpha: 0.18)),
+          );
     final Widget picture = source.startsWith('http')
         ? fl.Image.network(
             source,
@@ -2032,70 +2043,6 @@ class Message extends StatelessWidget implements Fills {
       ),
     );
   }
-}
-
-/// An activity indicator, announced as "Loading" in the language in effect.
-class Spinner extends StatefulWidget {
-  /// A spinner.
-  const Spinner({super.key});
-
-  @override
-  State<Spinner> createState() => _SpinnerState();
-}
-
-class _SpinnerState extends State<Spinner> with SingleTickerProviderStateMixin {
-  late final AnimationController _turn = AnimationController(vsync: this, duration: const Duration(milliseconds: 900))
-    ..repeat();
-
-  @override
-  void dispose() {
-    _turn.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    return Semantics(
-      label: FeatherlineStrings.of(context).loading,
-      liveRegion: true,
-      // Round wherever it is put: a parent that stretches its children,
-      // as a column or a list's header does, gets a round spinner in the
-      // middle of the space, not an oval across it.
-      child: Center(
-        widthFactor: 1,
-        heightFactor: 1,
-        child: SizedBox(
-          width: 32,
-          height: 32,
-          child: AnimatedBuilder(
-            animation: _turn,
-            builder: (_, _) => CustomPaint(painter: _ArcPainter(tokens.primary, _turn.value)),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ArcPainter extends CustomPainter {
-  const _ArcPainter(this.color, this.turn);
-
-  final Color color;
-  final double turn;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3
-      ..strokeCap = StrokeCap.round;
-    canvas.drawArc((Offset.zero & size).deflate(2), turn * 2 * math.pi, 1.5 * math.pi, false, paint);
-  }
-
-  @override
-  bool shouldRepaint(_ArcPainter oldDelegate) => oldDelegate.turn != turn || oldDelegate.color != color;
 }
 
 /// Shows a different layout depending on how much width there is.

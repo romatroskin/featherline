@@ -223,28 +223,37 @@ Future<void> main(List<String> arguments) async {
       <Object>['img', true, true],
     );
 
+    check(
+      'a progress bar, from the same source, is filled as far as it says',
+      await browser.eval(
+        '(()=>{const m=document.querySelector(".fl-meaning[role=progressbar]");const t=m.firstElementChild.getBoundingClientRect();'
+        'const f=m.querySelector(".fl-expanded").getBoundingClientRect();return [m.getAttribute("aria-valuetext"),Math.round(f.width/t.width*10)]})()',
+      ),
+      <Object>['40%', 4],
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',
-      await browser.eval('document.querySelector("svg.fl-draw").getAttribute("aria-label")'),
+      await browser.eval('document.querySelector("svg.fl-draw[role=img]").getAttribute("aria-label")'),
       '40 percent',
     );
     final Object? before = await browser.eval(
-      'document.querySelector("svg.fl-draw path:last-child").getAttribute("d")',
+      'document.querySelector("svg.fl-draw[role=img] path:last-child").getAttribute("d")',
     );
     await browser.click('.fl-check');
     await browser.until(
-      'document.querySelector("svg.fl-draw").getAttribute("aria-label") === "75 percent"',
+      'document.querySelector("svg.fl-draw[role=img]").getAttribute("aria-label") === "75 percent"',
       what: 'the ring to follow the tick box',
     );
     check(
       'and its shapes change with the state',
-      await browser.eval('document.querySelector("svg.fl-draw path:last-child").getAttribute("d")') != before,
+      await browser.eval('document.querySelector("svg.fl-draw[role=img] path:last-child").getAttribute("d")') != before,
       true,
     );
     check(
       'still drawn as SVG after the change',
-      await browser.eval('document.querySelector("svg.fl-draw path").namespaceURI'),
+      await browser.eval('document.querySelector("svg.fl-draw[role=img] path").namespaceURI'),
       'http://www.w3.org/2000/svg',
     );
 

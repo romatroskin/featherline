@@ -29,8 +29,8 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge` | built from primitives, one source |
-| `Avatar`, `Callout`, `Message`, `Spinner`, `Progress`, `Skeleton`, `Ring` | next |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton` | built from primitives, one source |
+| `Callout`, `Message`, `Ring` | next |
 | `Button`, `Tile`, `Check`, `Switch` | after those |
 | `Accordion`, `Stepper`, `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | after those |
 
@@ -47,6 +47,13 @@ widgets. The reasons were few, and each is now a part of a primitive:
 | Things on top of each other, one hanging over a corner | `Layers`, with `Style(shiftX:, shiftY:)` |
 | Small drawn marks | `Draw` |
 | Fades, slides, a change with a state | `Style` states and `Motion` |
+| A part in the middle of a row that stretches | `Styled(center: true)` |
+| A share of a width | a `Row` of `Expanded` parts |
+| Something that travels across | `Motion` with `Pose(shiftX:)` |
+| An amount said aloud | `Meaning(value:)` |
+| Featherline's own words, in the app's language | `strings` |
+| A picture laid over something that should show through | `Image(placeholder: false)` |
+| Letters that do not grow with the device's text size | `TextLook(scales: false)` |
 
 ## Rules for a component built from primitives
 

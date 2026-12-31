@@ -16,7 +16,15 @@ import 'tokens.dart';
 /// A part left out is as the thing is at rest.
 class Pose {
   /// A pose. With nothing said it is the thing at rest: [Pose.rest].
-  const Pose({this.opacity = 1, this.rotate = 0, this.scale = 1, this.moveX = 0, this.moveY = 0});
+  const Pose({
+    this.opacity = 1,
+    this.rotate = 0,
+    this.scale = 1,
+    this.moveX = 0,
+    this.moveY = 0,
+    this.shiftX = 0,
+    this.shiftY = 0,
+  });
 
   /// The thing as it is, where it is.
   static const Pose rest = Pose();
@@ -36,6 +44,13 @@ class Pose {
   /// How far below its place it is drawn, in logical pixels.
   final double moveY;
 
+  /// How far toward the end of a line it is drawn, as a share of its own
+  /// width: 1 is its whole width.
+  final double shiftX;
+
+  /// How far below its place it is drawn, as a share of its own height.
+  final double shiftY;
+
   /// The pose [t] of the way from [a] to [b].
   static Pose between(Pose a, Pose b, double t) => Pose(
     opacity: a.opacity + (b.opacity - a.opacity) * t,
@@ -43,6 +58,8 @@ class Pose {
     scale: a.scale + (b.scale - a.scale) * t,
     moveX: a.moveX + (b.moveX - a.moveX) * t,
     moveY: a.moveY + (b.moveY - a.moveY) * t,
+    shiftX: a.shiftX + (b.shiftX - a.shiftX) * t,
+    shiftY: a.shiftY + (b.shiftY - a.shiftY) * t,
   );
 
   @override
@@ -52,10 +69,12 @@ class Pose {
       other.rotate == rotate &&
       other.scale == scale &&
       other.moveX == moveX &&
-      other.moveY == moveY;
+      other.moveY == moveY &&
+      other.shiftX == shiftX &&
+      other.shiftY == shiftY;
 
   @override
-  int get hashCode => Object.hash(opacity, rotate, scale, moveX, moveY);
+  int get hashCode => Object.hash(opacity, rotate, scale, moveX, moveY, shiftX, shiftY);
 }
 
 /// How a [Motion] gathers and loses speed between one pose and the next.
@@ -258,7 +277,15 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
               ..translateByDouble(pose.moveX, pose.moveY, 0, 1)
               ..rotateZ(pose.rotate * math.pi / 180)
               ..scaleByDouble(pose.scale, pose.scale, 1, 1),
-            child: child,
+            child: pose.shiftX == 0 && pose.shiftY == 0
+                ? child
+                : FractionalTranslation(
+                    translation: Offset(
+                      Directionality.maybeOf(context) == TextDirection.rtl ? -pose.shiftX : pose.shiftX,
+                      pose.shiftY,
+                    ),
+                    child: child,
+                  ),
           ),
         );
       },

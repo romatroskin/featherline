@@ -88,6 +88,7 @@ class TextLook {
     this.italic,
     this.uppercase,
     this.underline,
+    this.scales,
   });
 
   /// The size of the letters in logical pixels.
@@ -118,6 +119,11 @@ class TextLook {
   /// Whether a line is drawn under the words.
   final bool? underline;
 
+  /// Whether the letters grow with the device's text size. Left out, they
+  /// do. False for letters inside a shape that does not grow, such as the
+  /// initials in a circle.
+  final bool? scales;
+
   /// This look with [over] on top: what [over] says wins.
   TextLook merge(TextLook? over) => over == null
       ? this
@@ -131,6 +137,7 @@ class TextLook {
           italic: over.italic ?? italic,
           uppercase: over.uppercase ?? uppercase,
           underline: over.underline ?? underline,
+          scales: over.scales ?? scales,
         );
 
   /// [under] with this look laid over it, in the colours of [tokens].

@@ -608,13 +608,17 @@ Widget styled({
 /// and focused looks apply.
 class Styled extends StatelessWidget {
   /// [child], drawn with [style].
-  const Styled({super.key, required this.style, this.press = const Press(), this.child});
+  const Styled({super.key, required this.style, this.press = const Press(), this.center = false, this.child});
 
   /// The look.
   final Style style;
 
   /// What is going on: hovered, pressed, focused, selected.
   final Press press;
+
+  /// Whether what is inside sits in the middle of the room there is,
+  /// instead of filling it: a mark in the middle of a row that stretches.
+  final bool center;
 
   /// What is drawn inside. Left out, the style is drawn alone, at the size
   /// it gives.
@@ -626,7 +630,9 @@ class Styled extends StatelessWidget {
     style: style,
     press: press,
     duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
-    child: child ?? const SizedBox.shrink(),
+    child: child == null
+        ? const SizedBox.shrink()
+        : (center ? Center(widthFactor: 1, heightFactor: 1, child: child) : child!),
   );
 }
 

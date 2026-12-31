@@ -3,5 +3,9 @@
 // these same files are compiled against the HTML primitives.
 //
 // A file here imports `package:featherline/featherline.dart` and nothing
-// else: no Flutter, so that it means the same on both sides.
+// else of Featherline or Flutter, so that it means the same on both sides.
+export 'avatar.dart';
 export 'badge.dart';
+export 'progress.dart';
+export 'skeleton.dart';
+export 'spinner.dart';
