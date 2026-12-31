@@ -80,8 +80,8 @@ boundaries, `const`, keys, disposal and the inspector.
    a real browser, in CI.
 3. Done on the web for 0.6: `Icon`, `Scroll`, `confirm`, `alert`, `toast`,
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
-   picture, canonical address, fonts, sitemap). Not on a page yet: `sheet`,
-   menus, tooltips, pickers. Left before the release: new screenshots, a
+   picture, canonical address, fonts, sitemap). `sheet` came after. Not on a page yet:
+   `drawer`, menus, tooltips, pickers. Left before the release: new screenshots, a
    simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

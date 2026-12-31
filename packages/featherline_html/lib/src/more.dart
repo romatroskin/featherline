@@ -871,6 +871,53 @@ void toast(String text, {String? action, VoidCallback? onAction, Duration durati
   }
 }
 
-/// A panel over the page, as Featherline's `sheet`. Not on a page yet:
-/// nothing is shown, and the answer is null.
-Future<T?> sheet<T>(View Function() content) => Future<T?>.value();
+/// A sheet that is open: what it shows, and who waits for its answer.
+class _OpenSheet {
+  _OpenSheet(this.content, this.answer);
+
+  final View Function() content;
+  final void Function(Object? result) answer;
+}
+
+final List<_OpenSheet> _sheets = <_OpenSheet>[];
+
+/// Counts the sheets opened and closed, so that a live page is written
+/// again when one is.
+final core.Cell<int> _sheetsChanged = core.state(0);
+
+/// A panel over the page, as Featherline's `sheet`: [content] in the
+/// browser's own dialog, at the foot of a narrow window and in the middle
+/// of a wide one. Its answer is what [close] is given; closing it with
+/// Escape, or by pressing beside it, answers null. On a page that is not
+/// live nothing is shown and the answer is null.
+Future<T?> sheet<T>(View Function() content) {
+  if (_asker == null) {
+    return Future<T?>.value();
+  }
+  final Completer<T?> done = Completer<T?>();
+  _sheets.add(_OpenSheet(content, (Object? result) => done.complete(result is T ? result : null)));
+  _sheetsChanged.set(_sheetsChanged.peek() + 1);
+  return done.future;
+}
+
+/// Closes the sheet on top, as Featherline's `close`: [result] is what
+/// the `sheet` that opened it answers.
+void close<T extends Object?>([T? result]) {
+  if (_sheets.isEmpty) {
+    return;
+  }
+  final _OpenSheet top = _sheets.removeLast();
+  _sheetsChanged.set(_sheetsChanged.peek() + 1);
+  top.answer(result);
+}
+
+/// Writes the sheets that are open, each over the one before.
+void _writeSheets(_Page page) {
+  // Read, so that a live page follows.
+  _sheetsChanged();
+  for (final _OpenSheet open in _sheets) {
+    page.out.write('<dialog class="fl-sheet"><div class="fl-column" style="--gap:4">');
+    open.content()._write(page);
+    page.out.write('</div></dialog>');
+  }
+}

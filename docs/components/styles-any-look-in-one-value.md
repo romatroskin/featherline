@@ -98,6 +98,7 @@ Style(width: 64, aspect: 1)                                  // a square
 ```dart
 Style(gradient: [.primary, .surface], gradientAngle: 180)                      // top to bottom
 Style(gradient: [.primary, .surface, .text], gradientStops: [0, 0.2, 1])       // where each colour sits
+Style(gradient: [.primary, .surface], gradientRound: true)                     // outward from the middle
 Style(shadow: 8, shadowTint: .primary, shadowY: 6)                             // a glow in the brand colour
 Style(border: .border, borderEdges: Edges(top: 1, bottom: 1))                  // lines above and below only
 ```

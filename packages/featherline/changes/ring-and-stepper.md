@@ -4,3 +4,5 @@
   when the room there is would not hold it.
 * **`Meaning(onRaise:, onLower:)`**: a value a screen reader raises and
   lowers with its own gesture, for a number stepper of your own.
+* **`Style(gradientRound: true)`**: a gradient that goes outward from the
+  middle.

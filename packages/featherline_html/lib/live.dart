@@ -77,6 +77,9 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
         (await _toast(text.toJS, action?.toJS, duration.inMilliseconds.toJS).toDart).toDart,
   );
 
+  // Escape, or a press beside a sheet, closes it.
+  globalContext['flCloseSheet'] = (() => close<Object?>()).toJS;
+
   List<void Function()> taps = const <void Function()>[];
   globalContext['flTap'] = ((JSNumber number) {
     final int i = number.toDartInt;

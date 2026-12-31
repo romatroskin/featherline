@@ -185,6 +185,7 @@ class Style {
     this.gradient,
     this.gradientAngle,
     this.gradientStops,
+    this.gradientRound,
     this.ink,
     this.border,
     this.borderWidth,
@@ -261,6 +262,7 @@ class Style {
   final Edges? pad;
   final double? gradientAngle;
   final List<double>? gradientStops;
+  final bool? gradientRound;
   final Edges? borderEdges;
   final Tint? shadowTint;
   final double? shadowX;
@@ -288,7 +290,11 @@ class Style {
       ];
       // Left out, from the top left corner to the bottom right.
       final String way = gradientAngle == null ? 'to bottom right' : '${_num(gradientAngle!)}deg';
-      out.write('background:linear-gradient($way,${colours.join(',')});');
+      out.write(
+        (gradientRound ?? false)
+            ? 'background:radial-gradient(circle closest-side,${colours.join(',')});'
+            : 'background:linear-gradient($way,${colours.join(',')});',
+      );
     } else if (fill != null) {
       out.write('background:${fill!.css};');
     }
@@ -388,6 +394,7 @@ class Style {
           gradient: over.gradient ?? gradient,
           gradientAngle: over.gradientAngle ?? gradientAngle,
           gradientStops: over.gradientStops ?? gradientStops,
+          gradientRound: over.gradientRound ?? gradientRound,
           ink: over.ink ?? ink,
           border: over.border ?? border,
           borderWidth: over.borderWidth ?? borderWidth,

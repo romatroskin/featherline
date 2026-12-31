@@ -3,6 +3,7 @@
 //
 // This is the prototype's whole answer to "what does a twin cost": each
 // component below is its twin, and the stylesheet at the end is the theme.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -638,7 +639,17 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   }
   final _Page page = _Page();
   view._write(page);
+  final int end = page.out.length;
+  if (live) {
+    _writeSheets(page);
+  }
   String html = page.out.toString();
+  if (html.length > end) {
+    // A sheet is inside the page's own element, last, so that the page is
+    // still one piece to put in place.
+    final int close = html.lastIndexOf('</', end);
+    html = html.substring(0, close) + html.substring(end) + html.substring(close, end);
+  }
   final List<String> links = <String>[];
   for (int i = 0; i < page.taps.length; i++) {
     final String? leads = _leadsTo[page.taps[i]];
@@ -880,7 +891,8 @@ function flPatch(old,now){
   if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
   // Whether a part is open is the reader's, unless a state says (data-open).
   // So is the size a thing was shrunk to (flFit), which the page measured.
-  const mine=old.nodeName==='DETAILS'&&!now.hasAttribute('data-open')?'open':old.className==='fl-fit-in'?'style':'';
+  // A sheet is open because the page opened it.
+  const mine=(old.nodeName==='DETAILS'&&!now.hasAttribute('data-open'))||old.nodeName==='DIALOG'?'open':old.className==='fl-fit-in'?'style':'';
   for(const a of [...old.attributes])if(a.name!==mine&&!now.hasAttribute(a.name))old.removeAttribute(a.name);
   for(const a of [...now.attributes])if(a.name!==mine&&old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
   // What a field holds is not its attribute once it has been typed in. It
@@ -925,8 +937,12 @@ function flMorph(html){
   for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
   if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
-  flFit();
+  flFit();flSheets();
 }
+// A sheet is the browser's dialog: shown over the page, closed by Escape or by a press beside it.
+function flSheets(){for(const d of document.querySelectorAll('dialog.fl-sheet'))if(!d.open)d.showModal()}
+addEventListener('cancel',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet')){e.preventDefault();window.flCloseSheet&&window.flCloseSheet()}},true);
+addEventListener('click',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet'))window.flCloseSheet&&window.flCloseSheet()});
 // What is too large for its room is drawn smaller: nothing in CSS says so.
 function flFit(){for(const e of document.querySelectorAll('.fl-fit')){const c=e.firstElementChild;if(!c)continue;
   const s=getComputedStyle(e),w=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
@@ -1053,6 +1069,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes{container-type:inline-size;display:flex;flex-direction:column}
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
+.fl-sheet{border:0;margin:auto auto 0;padding:calc(var(--unit)*6);width:min(560px,100vw);max-width:100vw;max-height:85vh;box-sizing:border-box;background:var(--background);color:var(--text);border-radius:calc(var(--radius)*2) calc(var(--radius)*2) 0 0;box-shadow:0 -8px 40px rgb(0 0 0/.25)}
+.fl-sheet::backdrop{background:rgb(0 0 0/.4)}
+@media(min-width:600px){.fl-sheet{margin:auto;border-radius:calc(var(--radius)*2)}}
 .fl-fit{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0}
 .fl-fit-in{flex:none;width:max-content}
 .fl-meaning.fl-adjust{display:block}

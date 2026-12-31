@@ -81,6 +81,14 @@ void main() {
       const Style(gradient: <Tint>[Tint.primary, Tint.surface]).rules('.g'),
       '.g{background:linear-gradient(to bottom right,var(--primary),var(--surface));}',
     );
+    expect(
+      const Style(
+        gradient: <Tint>[Tint.primary, Tint.surface],
+        gradientRound: true,
+        gradientStops: <double>[0.2, 1],
+      ).rules('.r'),
+      '.r{background:radial-gradient(circle closest-side,var(--primary) 20%,var(--surface) 100%);}',
+    );
     expect(const Style().rules('.e'), isEmpty);
   });
 

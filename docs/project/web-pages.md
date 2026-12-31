@@ -63,11 +63,12 @@ and picture for a link shown as a card, and the fonts it uses. With a
 `web/main.dart` names the app's screens and calls `runLive`. From then on
 the page is written again whenever a state it read changes, and the
 difference is put in place: taps, typing, forms, lists that load more,
-`confirm`, `alert` and `toast`, and what a component keeps with `keep`.
+`confirm`, `alert`, `toast` and `sheet`, and what a component keeps with
+`keep`.
 
 ## What has no page yet
 
-* `sheet`, menus, tooltips and the pickers.
+* `drawer`, menus, tooltips and the pickers.
 * A drawing that moves every frame; `Animated` shows its value at once.
 * Moving between screens without loading a page.
 * Featherline's own words in languages other than English.

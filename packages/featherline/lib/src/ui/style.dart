@@ -258,6 +258,7 @@ class Style {
     this.gradient,
     this.gradientAngle,
     this.gradientStops,
+    this.gradientRound,
     this.ink,
     this.border,
     this.borderWidth,
@@ -423,6 +424,11 @@ class Style {
   /// one for each colour. Left out, they are spread evenly.
   final List<double>? gradientStops;
 
+  /// Whether the [gradient] goes outward from the middle, in a circle that
+  /// reaches the nearer sides, instead of across. [gradientAngle] then says
+  /// nothing.
+  final bool? gradientRound;
+
   /// How thick the border is on each side, instead of [borderWidth] on
   /// all four. A side at 0 has none.
   final Edges? borderEdges;
@@ -497,6 +503,7 @@ class Style {
       pad: over.pad ?? pad,
       gradientAngle: over.gradientAngle ?? gradientAngle,
       gradientStops: over.gradientStops ?? gradientStops,
+      gradientRound: over.gradientRound ?? gradientRound,
       borderEdges: over.borderEdges ?? borderEdges,
       shadowTint: over.shadowTint ?? shadowTint,
       shadowX: over.shadowX ?? shadowX,
@@ -787,8 +794,16 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
   }
   final List<Tint>? blend = look.gradient;
   final double shadow = look.shadow ?? 0;
-  LinearGradient? gradient;
-  if (blend != null && blend.length > 1) {
+  Gradient? gradient;
+  if (blend != null && blend.length > 1 && (look.gradientRound ?? false)) {
+    final List<double>? stops = look.gradientStops;
+    // From the middle to the nearer sides, as a stylesheet's
+    // `circle closest-side`.
+    gradient = RadialGradient(
+      stops: stops != null && stops.length == blend.length ? stops : null,
+      colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
+    );
+  } else if (blend != null && blend.length > 1) {
     final List<double>? stops = look.gradientStops;
     final double? angle = look.gradientAngle;
     // As a stylesheet counts: 0 runs up, and it turns clockwise.

@@ -343,6 +343,35 @@ Future<void> main(List<String> arguments) async {
       <Object>[false, '100%'],
     );
 
+    // A sheet is the browser's dialog, and answers with what it was closed with.
+    await browser.click('.fl-press[aria-label="Choose a wind"]');
+    await browser.until('document.querySelector("dialog.fl-sheet[open]")', what: 'the sheet to open');
+    check(
+      'a sheet shows what it was given',
+      await browser.eval('document.querySelector("dialog.fl-sheet .fl-heading").textContent'),
+      'Which wind today?',
+    );
+    await browser.eval(
+      '[...document.querySelectorAll("dialog.fl-sheet .fl-press")].find(e=>e.textContent.includes("Steady")).click()',
+    );
+    await browser.until('!document.querySelector("dialog.fl-sheet")', what: 'the sheet to close');
+    check(
+      'and its answer comes back to what opened it',
+      await browser.eval('document.querySelector(".fl-press[aria-current]").getAttribute("aria-label")'),
+      'Steady',
+    );
+    await browser.click('.fl-press[aria-label="Choose a wind"]');
+    await browser.until('document.querySelector("dialog.fl-sheet[open]")', what: 'the sheet to open again');
+    await browser.eval(
+      'document.querySelector("dialog.fl-sheet").dispatchEvent(new Event("cancel",{cancelable:true}))',
+    );
+    await browser.until('!document.querySelector("dialog.fl-sheet")', what: 'Escape to close the sheet');
+    check(
+      'closed with Escape it answers nothing, and nothing changes',
+      await browser.eval('document.querySelector(".fl-press[aria-current]").getAttribute("aria-label")'),
+      'Steady',
+    );
+
     // A drawing is shapes in the page, and is drawn again when its state changes.
     check(
       'a drawing is an SVG with what it shows said',
