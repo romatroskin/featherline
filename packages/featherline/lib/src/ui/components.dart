@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+import '../composed/button.dart';
 import '../composed/spinner.dart';
 import '../core/form.dart';
 import '../core/paged.dart';
@@ -150,8 +151,14 @@ class Text extends StatelessWidget {
     if (look != null) {
       style = look.over(style, tokens);
     }
-    // In capitals where the look says, or the kind's look in the theme.
-    final bool capitals = look?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
+    // As heavy as the style it sits in says, unless its own look says.
+    final TextScope? around = TextScope.maybeOf(context);
+    if (around?.weight != null && look?.weight == null) {
+      style = style.copyWith(fontWeight: around!.weight);
+    }
+    // In capitals where the look says, or the style around it, or the
+    // kind's look in the theme.
+    final bool capitals = look?.uppercase ?? around?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
     final List<Span>? spans = this.spans;
     if (spans != null) {
       return fl.Text.rich(
@@ -321,7 +328,24 @@ class PressPreview extends InheritedWidget {
 /// ```
 class Pressable extends StatefulWidget {
   /// A control that calls [onTap], drawn by [builder] from its state.
-  const Pressable({super.key, required this.onTap, required this.builder, this.label, this.selected});
+  const Pressable({
+    super.key,
+    required this.onTap,
+    required this.builder,
+    this.label,
+    this.selected,
+    this.checked,
+    this.toggled,
+  });
+
+  /// Whether it is ticked, for something that is: a tick box of your own.
+  /// A screen reader then says it is one, and the style's `selected:` look
+  /// applies while it is ticked.
+  final bool? checked;
+
+  /// Whether it is on, for something that is switched: a switch of your
+  /// own.
+  final bool? toggled;
 
   /// With [label]: whether this is the chosen one of several, such as a tab.
   /// Announced to screen readers. Leave it out for an ordinary button.
@@ -361,7 +385,10 @@ class _PressableState extends State<Pressable> {
     final String? label = widget.label;
     if (label != null) {
       return Semantics(
-        button: true,
+        // A tick box or a switch is said as one, not as a button.
+        button: widget.checked == null && widget.toggled == null,
+        checked: widget.checked,
+        toggled: widget.toggled,
         enabled: enabled,
         selected: widget.selected,
         label: label,
@@ -411,7 +438,7 @@ class _PressableState extends State<Pressable> {
                 focused: _focused || (shown?.focused ?? false),
                 hovered: _hovered || (shown?.hovered ?? false),
                 enabled: enabled,
-                selected: widget.selected ?? false,
+                selected: widget.selected ?? widget.checked ?? widget.toggled ?? false,
               ),
             ),
           ),
@@ -529,236 +556,6 @@ enum ButtonKind {
 
   /// An action that deletes or cannot be undone.
   danger,
-}
-
-/// A button with a text label. Pass null as [onTap] to disable it.
-///
-/// Its look comes from three layers: the button's own, the app's
-/// (`Tokens.styles`), and [style] for this one button.
-class Button extends StatelessWidget {
-  /// A button showing [label] that calls [onTap].
-  const Button(this.label, {super.key, required this.onTap, this.kind = ButtonKind.primary, this.style});
-
-  /// The words on the button, also what a screen reader says.
-  final String label;
-
-  /// What a tap does. Null disables the button.
-  final VoidCallback? onTap;
-
-  /// The role of the button, which decides its look.
-  final ButtonKind kind;
-
-  /// Changes to the look of this button only.
-  final Style? style;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final Styles app = tokens.styles;
-    final Style look =
-        switch (kind) {
-              .primary => const Style(fill: Tint.primary, ink: Tint.onPrimary),
-              .secondary => const Style(fill: Tint.surface, ink: Tint.text),
-              .danger => const Style(fill: Tint.danger, ink: Tint.background),
-            }
-            .merge(const Style(padX: Gap.md, padY: Gap.sm, weight: FontWeight.w600))
-            .merge(app.button)
-            .merge(switch (kind) {
-              .primary => app.primaryButton,
-              .secondary => app.secondaryButton,
-              .danger => app.dangerButton,
-            })
-            .merge(style);
-    return MergeSemantics(
-      child: Semantics(
-        button: true,
-        enabled: onTap != null,
-        child: Pressable(
-          onTap: onTap,
-          builder: (BuildContext context, Press press) {
-            final Style now = look.at(press);
-            return styled(
-              context: context,
-              style: look,
-              press: press,
-              duration: _motion(context),
-              child: Center(
-                widthFactor: 1,
-                heightFactor: 1,
-                child: fl.Text(
-                  (now.uppercase ?? false) ? label.toUpperCase() : label,
-                  style: tokens.textStyle(.body).copyWith(color: now.ink?.of(tokens), fontWeight: now.weight),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// A checkbox. [label] is what screen readers announce; it is required so a
-/// checkbox can never ship unlabelled.
-class Check extends StatelessWidget {
-  /// A checkbox showing [value], calling [onChanged] with the new one.
-  const Check(this.value, {super.key, required this.label, required this.onChanged, this.style});
-
-  /// Whether the box is ticked.
-  final bool value;
-
-  /// What a screen reader says for this box.
-  final String label;
-
-  /// Called with the new value on a tap. Null disables the box.
-  final ValueChanged<bool>? onChanged;
-
-  /// Changes this checkbox's look, on top of `Tokens.styles.check`. The
-  /// `selected` look is the ticked one; `ink` is the colour of the tick.
-  final Style? style;
-
-  static const Style _look = Style(
-    fill: Tint.background,
-    border: Tint.muted,
-    borderWidth: 2,
-    radius: 6,
-    ink: Tint.onPrimary,
-    selected: Style(fill: Tint.primary, border: Tint.primary),
-    focused: Style(border: Tint.text),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final ValueChanged<bool>? onChanged = this.onChanged;
-    return MergeSemantics(
-      child: Semantics(
-        checked: value,
-        enabled: onChanged != null,
-        label: label,
-        child: Pressable(
-          onTap: onChanged == null ? null : () => onChanged(!value),
-          builder: (BuildContext context, Press press) => Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Builder(
-              builder: (BuildContext context) {
-                final Style look = _look
-                    .merge(tokens.styles.check)
-                    .merge(style)
-                    .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
-                return withEffects(
-                  style: _look.merge(tokens.styles.check).merge(style),
-                  look: look,
-                  tokens: tokens,
-                  duration: _motion(context),
-                  radius: 6,
-                  child: AnimatedContainer(
-                    duration: _motion(context),
-                    decoration: decorationOf(look, tokens, radius: 6, borderWidth: 2),
-                    child: SizedBox(
-                      width: 24,
-                      height: 24,
-                      child: value
-                          ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary))
-                          : null,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// An on/off switch. Use it for a setting that takes effect at once; use
-/// [Check] for something the user confirms later, such as a form.
-class Switch extends StatelessWidget {
-  /// A switch showing [value], calling [onChanged] with the new one.
-  const Switch(this.value, {super.key, required this.label, required this.onChanged, this.style});
-
-  /// Changes this switch's look, on top of `Tokens.styles.toggle`. The
-  /// `selected` look is the one when on; `ink` is the colour of the knob.
-  final Style? style;
-
-  static const Style _look = Style(
-    fill: Tint.surface,
-    border: Tint.muted,
-    borderWidth: 2,
-    radius: 16,
-    ink: Tint.muted,
-    selected: Style(fill: Tint.primary, border: Tint.primary, ink: Tint.onPrimary),
-    focused: Style(border: Tint.text),
-  );
-
-  /// Whether the switch is on.
-  final bool value;
-
-  /// What screen readers announce.
-  final String label;
-
-  /// Called with the new value on a tap. Null disables the switch.
-  final ValueChanged<bool>? onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final Tokens tokens = TokenTheme.of(context);
-    final ValueChanged<bool>? onChanged = this.onChanged;
-    return MergeSemantics(
-      child: Semantics(
-        toggled: value,
-        enabled: onChanged != null,
-        label: label,
-        child: Pressable(
-          onTap: onChanged == null ? null : () => onChanged(!value),
-          builder: (BuildContext context, Press press) => Center(
-            widthFactor: 1,
-            heightFactor: 1,
-            child: Builder(
-              builder: (BuildContext context) {
-                final Style look = _look
-                    .merge(tokens.styles.toggle)
-                    .merge(style)
-                    .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
-                final Color? line = look.border?.of(tokens);
-                final double edge = line == null ? 0 : (look.borderWidth ?? 2);
-                return withEffects(
-                  style: _look.merge(tokens.styles.toggle).merge(style),
-                  look: look,
-                  tokens: tokens,
-                  duration: _motion(context),
-                  radius: 16,
-                  child: AnimatedContainer(
-                    duration: _motion(context),
-                    width: 52,
-                    height: 32,
-                    // The knob keeps its place whatever the border's width.
-                    padding: EdgeInsets.all(5 - edge),
-                    decoration: decorationOf(look, tokens, radius: 16, borderWidth: 2),
-                    child: AnimatedAlign(
-                      duration: _motion(context),
-                      alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
-                      child: AnimatedContainer(
-                        duration: _motion(context),
-                        width: 22,
-                        height: 22,
-                        decoration: BoxDecoration(color: look.ink?.of(tokens) ?? tokens.muted, shape: BoxShape.circle),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// One choice out of a few, shown as a list of options with the chosen one
@@ -969,30 +766,6 @@ class Image extends StatelessWidget {
     final String? label = this.label;
     return label == null ? ExcludeSemantics(child: clipped) : Semantics(image: true, label: label, child: clipped);
   }
-}
-
-class _TickPainter extends CustomPainter {
-  const _TickPainter(this.color);
-
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.5
-      ..strokeCap = StrokeCap.round
-      ..strokeJoin = StrokeJoin.round;
-    final path = Path()
-      ..moveTo(size.width * 0.22, size.height * 0.52)
-      ..lineTo(size.width * 0.43, size.height * 0.72)
-      ..lineTo(size.width * 0.78, size.height * 0.30);
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(_TickPainter oldDelegate) => oldDelegate.color != color;
 }
 
 /// A row in a list: a title, optional supporting text, and optional widgets

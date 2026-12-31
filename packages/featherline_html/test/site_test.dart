@@ -133,7 +133,7 @@ void main() {
     expect(body.html, contains('Entry 0'));
     expect(body.html, contains('Entry 1'));
     expect(body.html, isNot(contains('Entry 2')));
-    expect(body.html, contains('>Show more</a>'));
+    expect(body.html, contains('data-clamp>Show more</p></div></a>'));
     await log.loadMore();
     await log.loadMore();
     final String all = (await settledBody(logScreen.path, live: true))!.html;

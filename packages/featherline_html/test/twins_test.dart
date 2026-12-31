@@ -58,21 +58,21 @@ void main() {
       final Screen0 from = screen(
         '/taps/from',
         () => Page(title: 'From', <View>[
-          Button('Go there', onTap: there.go()),
+          Pressable(label: 'Go there', onTap: there.go(), builder: (_, _) => const Text('Go there')),
           Tile('Seven', onTap: numbered.go(7)),
-          Button('Count', onTap: () => ran++),
-          const Button('Off', onTap: null),
+          Pressable(label: 'Count', onTap: () => ran++, builder: (_, _) => const Text('Count')),
+          Pressable(label: 'Off', onTap: null, builder: (_, _) => const Text('Off')),
         ]),
       );
       final Body plain = (await settledBody(from.path))!;
-      expect(plain.html, contains('<a class="fl-button fl-primary" href="/taps/there">Go there</a>'));
+      expect(plain.html, contains('<a class="fl-press" href="/taps/there" aria-label="Go there">'));
       expect(plain.html, contains('<a class="fl-tile-main" href="/taps/n/7">'));
-      expect(plain.html, contains('role="button" aria-disabled="true" data-needs-app>Count</a>'));
-      expect(plain.html, contains('<button class="fl-button fl-primary" disabled>Off</button>'));
+      expect(plain.html, contains('role="button" aria-disabled="true" data-needs-app aria-label="Count">'));
+      expect(plain.html, contains('<a class="fl-press" role="button" aria-disabled="true" aria-label="Off">'));
       expect(plain.links, <String>['/taps/there', '/taps/n/7']);
 
       final Body live = (await settledBody(from.path, live: true))!;
-      expect(live.html, contains('role="button" tabindex="0" data-tap="2">Count</a>'));
+      expect(live.html, contains('role="button" tabindex="0" data-tap="2" aria-label="Count">'));
       expect(ran, 0, reason: 'writing a page runs none of its taps');
       live.taps[2]();
       expect(ran, 1);
@@ -122,25 +122,34 @@ void main() {
       expect(touched, contains('<span class="fl-error" role="alert">Needed</span>'));
     });
 
-    test('a switch and a tick box are the browser\'s, and say when they cannot be changed', () async {
+    test('what is pressable can say it is a switch or a tick box, and when it cannot be changed', () async {
       bool? got;
       final Body body = (await settledBody(
         screen(
           '/fields/boxes',
           () => Page(title: 'B', <View>[
-            Switch(true, label: 'On', onChanged: (bool v) => got = v),
-            const Check(false, label: 'Off', onChanged: null),
+            Pressable(label: 'On', toggled: true, onTap: () => got = false, builder: (_, _) => const Text('s')),
+            Pressable(label: 'Off', checked: false, onTap: null, builder: (_, _) => const Text('c')),
           ]),
         ).path,
         live: true,
       ))!;
       expect(
         body.html,
-        contains('<input type="checkbox" class="fl-switch" role="switch" aria-label="On" checked data-check="0">'),
+        contains('<a class="fl-press" role="switch" aria-checked="true" tabindex="0" data-tap="0" aria-label="On">'),
       );
-      expect(body.html, contains('<input type="checkbox" class="fl-check" aria-label="Off" disabled>'));
-      body.checks.single(false);
+      expect(
+        body.html,
+        contains('<a class="fl-press" role="checkbox" aria-checked="false" aria-disabled="true" aria-label="Off">'),
+      );
+      body.taps.single();
       expect(got, isFalse);
+      // A box inside follows the ticked state through the stylesheet, and its
+      // mark is in the ink around it.
+      expect(
+        const Style(selected: Style(fill: Tint.ink)).rules('.x', within: '.fl-press'),
+        '.fl-press[aria-current] .x,.fl-press[aria-checked=true] .x,.fl-press:checked .x{background:currentColor;}',
+      );
     });
   });
 

@@ -4,6 +4,7 @@ import 'package:flutter/scheduler.dart' show SchedulerBinding;
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 
+import '../composed/button.dart';
 import 'components.dart';
 import 'style.dart';
 import 'tokens.dart';

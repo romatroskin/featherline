@@ -188,6 +188,41 @@ class Texts {
   };
 }
 
+/// A place in the theme's [Styles]: which of the app's looks a part of a
+/// component takes, between the component's own look and one given for a
+/// single use.
+enum StyleSlot {
+  /// Every button.
+  button,
+
+  /// A primary button.
+  primaryButton,
+
+  /// A secondary button.
+  secondaryButton,
+
+  /// A danger button.
+  dangerButton,
+
+  /// A text field.
+  input,
+
+  /// A box.
+  box,
+
+  /// A row.
+  tile,
+
+  /// A tick box.
+  check,
+
+  /// A switch.
+  toggle,
+
+  /// A page.
+  page,
+}
+
 /// The app's look for the built-in components. Each style is laid over the
 /// component's own, so it says only what the app changes.
 ///
@@ -248,6 +283,20 @@ class Styles {
 
   /// Every `Box`.
   final Style? box;
+
+  /// The look the app gives [slot], if any.
+  Style? of(StyleSlot slot) => switch (slot) {
+    .button => button,
+    .primaryButton => primaryButton,
+    .secondaryButton => secondaryButton,
+    .dangerButton => dangerButton,
+    .input => input,
+    .box => box,
+    .tile => tile,
+    .check => check,
+    .toggle => toggle,
+    .page => page,
+  };
 }
 
 /// The design decisions of an app: colours, spacing, shape and type.
@@ -509,4 +558,24 @@ class TokenTheme extends InheritedWidget {
 
   @override
   bool updateShouldNotify(TokenTheme oldWidget) => tokens != oldWidget.tokens;
+}
+
+/// What a `Style` says of the words inside it: how heavy they are and
+/// whether they are in capitals. A `Text` below takes these unless its own
+/// look says otherwise, as it takes the style's ink.
+class TextScope extends InheritedWidget {
+  /// Words below are [weight] heavy and, with [uppercase], in capitals.
+  const TextScope({super.key, this.weight, this.uppercase, required super.child});
+
+  /// How heavy the letters are. Null leaves them as they are.
+  final FontWeight? weight;
+
+  /// Whether the words are shown in capitals. Null leaves them as they are.
+  final bool? uppercase;
+
+  /// The scope in effect at [context], if any.
+  static TextScope? maybeOf(BuildContext context) => context.dependOnInheritedWidgetOfExactType<TextScope>();
+
+  @override
+  bool updateShouldNotify(TextScope oldWidget) => weight != oldWidget.weight || uppercase != oldWidget.uppercase;
 }
