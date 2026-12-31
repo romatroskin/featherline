@@ -42,10 +42,13 @@ enum SizeClass {
   /// 840 wide and above: a tablet, a desktop window.
   expanded;
 
-  /// The size class for a width in logical pixels.
-  static SizeClass of(double width) => width < 600
+  /// The size class for a width in logical pixels: [medium] from 600 and
+  /// [expanded] from 840, unless told otherwise. A theme says where its
+  /// own lie with `Tokens.mediumFrom` and `Tokens.expandedFrom`, and
+  /// `Tokens.sizeClass` goes by those.
+  static SizeClass of(double width, {double mediumFrom = 600, double expandedFrom = 840}) => width < mediumFrom
       ? compact
-      : width < 840
+      : width < expandedFrom
       ? medium
       : expanded;
 }
@@ -271,6 +274,8 @@ class Tokens {
     this.unit = 4,
     this.radius = 12,
     this.contentWidth = 640,
+    this.mediumFrom = 600,
+    this.expandedFrom = 840,
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
     this.styles = const Styles(),
@@ -339,6 +344,20 @@ class Tokens {
   /// desktop the content stays this wide and is centred, so lines of text
   /// and form fields do not stretch across the whole screen.
   final double contentWidth;
+
+  /// The width from which there is room for more than a phone's layout: a
+  /// small tablet, a split view. `Adaptive` shows its `medium` layout from
+  /// here.
+  final double mediumFrom;
+
+  /// The width from which there is room for a tablet's or a desk's layout.
+  /// `Adaptive` shows its `expanded` layout from here, and `Panes` its two
+  /// side by side.
+  final double expandedFrom;
+
+  /// How much room [width] is, by this theme's [mediumFrom] and
+  /// [expandedFrom].
+  SizeClass sizeClass(double width) => SizeClass.of(width, mediumFrom: mediumFrom, expandedFrom: expandedFrom);
 
   /// How long the built-in transitions take: a loaded list fading in, an
   /// error appearing under a field, a checkbox filling. [Duration.zero]
@@ -417,6 +436,8 @@ class Tokens {
     double? unit,
     double? radius,
     double? contentWidth,
+    double? mediumFrom,
+    double? expandedFrom,
     Duration? motion,
     String? fontFamily,
     Styles? styles,
@@ -437,6 +458,8 @@ class Tokens {
       unit: unit ?? this.unit,
       radius: radius ?? this.radius,
       contentWidth: contentWidth ?? this.contentWidth,
+      mediumFrom: mediumFrom ?? this.mediumFrom,
+      expandedFrom: expandedFrom ?? this.expandedFrom,
       motion: motion ?? this.motion,
       fontFamily: fontFamily ?? this.fontFamily,
       styles: styles ?? this.styles,

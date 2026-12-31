@@ -234,6 +234,11 @@ final Screen0 parts = screen(
       ]),
     ),
 
+    Panes(
+      start: () => const Box([Text('The first pane')]),
+      end: () => const Box([Text('The second pane, beside it where there is room')]),
+    ),
+
     const Text('Things that open', kind: TextKind.heading),
     const Accordion('Shipping', [Text('Two days within Mexico.')], subtitle: 'Opens by itself', startOpen: true),
     Accordion('Returns', const [Text('Thirty days, no questions.')], open: returnsOpen),

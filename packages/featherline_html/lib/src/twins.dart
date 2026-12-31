@@ -1043,9 +1043,10 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-layer.fl-fill>*{flex:1;align-self:stretch}
 .fl-adaptive{container-type:inline-size;display:flex;flex-direction:column}
 .fl-layout{display:flex;flex-direction:column}
-.fl-from-600,.fl-from-840{display:none}
-@container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
-@container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
+.fl-from-medium,.fl-from-expanded{display:none}
+.fl-panes{container-type:inline-size;display:flex;flex-direction:column}
+.fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
+.fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
 .fl-callout{display:flex;align-items:flex-start;gap:calc(var(--unit)*2);padding:calc(var(--unit)*4);background:var(--surface);border:1px solid var(--accent);border-radius:var(--radius)}
 .fl-callout>div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*1)}
 .fl-callout.fl-tone-neutral{--accent:var(--border)}

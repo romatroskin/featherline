@@ -104,3 +104,44 @@ Adaptive(compact: () => phoneLayout(), expanded: () => desktopLayout())
 size that is not given uses the next smaller one. The width measured is
 the space the component is given, not the screen. See
 [Wide screens](../screens/wide-screens.md).
+
+An app whose design changes elsewhere says so in its theme, once:
+
+```dart
+Tokens.light.copyWith(mediumFrom: 540, expandedFrom: 960)
+```
+
+## Panes
+
+Two panes, side by side where there is room, and one on each side of
+the fold on a phone that folds:
+
+```dart
+Panes(
+  start: () => OrderList(),
+  end: () => OrderDetail(chosen()),
+  show: chosen() == null ? .start : .end,
+)
+```
+
+* Where the screen folds down the middle, or two screens are joined by a
+  hinge, `start` is on one side and `end` on the other. Nothing is drawn
+  under the hinge.
+* Otherwise, from the theme's `expandedFrom` width, they are side by
+  side, and `start` takes `startShare` of the width (four tenths, unless
+  told).
+* With less room only the one `show` names is there, so a list and what
+  was chosen from it take turns on a phone.
+
+For the fold, `Panes` takes itself to be in the middle of the screen, as
+the content of a full-width page is. A fold that runs across the screen,
+as on a phone stood up like a laptop, is not handled: there it goes by
+width.
+
+In a test, a fold is given to the view:
+
+```dart
+tester.view.displayFeatures = [
+  DisplayFeature(bounds: Rect.fromLTWH(480, 0, 40, 800), type: .hinge, state: .unknown),
+];
+```

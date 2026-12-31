@@ -2075,7 +2075,7 @@ class Adaptive extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final Widget Function() layout = switch (SizeClass.of(constraints.maxWidth)) {
+        final Widget Function() layout = switch (TokenTheme.of(context).sizeClass(constraints.maxWidth)) {
           .compact => compact,
           .medium => medium ?? compact,
           .expanded => expanded ?? medium ?? compact,

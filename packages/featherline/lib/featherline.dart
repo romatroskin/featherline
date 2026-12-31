@@ -45,6 +45,7 @@ export 'src/ui/markdown.dart';
 export 'src/ui/marks.dart';
 export 'src/ui/motion.dart';
 export 'src/ui/pager.dart';
+export 'src/ui/panes.dart';
 export 'src/ui/poses.dart';
 export 'src/ui/pickers.dart';
 export 'src/ui/pull.dart';
