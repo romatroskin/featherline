@@ -56,6 +56,9 @@ void main() {
       await pumpAt(tester, 390, panes('/p/a'));
       expect(find.text('the list'), findsOneWidget);
       expect(find.text('the order'), findsNothing);
+    });
+
+    testWidgets('or the other one', (WidgetTester tester) async {
       await pumpAt(tester, 390, panes('/p/b', show: PanesShow.end));
       expect(find.text('the list'), findsNothing);
       expect(find.text('the order'), findsOneWidget);
