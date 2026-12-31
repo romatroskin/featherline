@@ -3,6 +3,8 @@
 // example/tool/site.dart` writes the same file out as a website.
 import 'package:featherline/featherline.dart';
 
+import 'parts.dart';
+
 class Kite {
   const Kite(this.id, this.name, this.line, this.notes, this.light);
 
@@ -150,5 +152,6 @@ final Screen0 about = screen(
       onTap: () => flights.update((int n) => n + 1),
     ),
     Button('Start again', kind: ButtonKind.danger, onTap: flights() == 0 ? null : () => flights.set(0)),
+    Button('One of each component', kind: ButtonKind.secondary, onTap: parts.go()),
   ]),
 );

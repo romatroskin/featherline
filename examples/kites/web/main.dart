@@ -7,6 +7,7 @@
 import 'package:featherline/core.dart' show Api;
 import 'package:featherline_html/live.dart';
 
+import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
 
-void main() => runLive(<Object>[home, kiteScreen, about, ask, reviewsScreen], apis: <Api>[shop]);
+void main() => runLive(<Object>[home, kiteScreen, about, ask, reviewsScreen, parts], apis: <Api>[shop]);

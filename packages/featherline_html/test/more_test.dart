@@ -1,0 +1,229 @@
+// What the second batch of twins writes.
+import 'package:featherline/core.dart' as core;
+import 'package:featherline_html/src/twins.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+int _made = 0;
+
+Future<Body> body(List<View> children, {bool live = false}) async {
+  final Screen0 only = screen('/more/${_made++}', () => Page(title: 'T', children));
+  return (await settledBody(only.path, live: live))!;
+}
+
+Future<String> written(List<View> children, {bool live = false}) async => (await body(children, live: live)).html;
+
+void main() {
+  test('a row lays its children side by side, and a grid in as many columns as fit', () async {
+    final String html = await written(const <View>[
+      Row(<View>[Text('a'), Spacer(), Expanded(child: Text('b')), SizedBox(width: 8, height: 4)]),
+      Row(<View>[Text('c')], gap: Gap.lg, align: CrossAxisAlignment.start, wrap: true),
+      Grid(<View>[Text('1'), Text('2')], minItemWidth: 120, gap: Gap.sm),
+    ]);
+    expect(html, contains('<div class="fl-row" style="--gap:2;align-items:center">'));
+    expect(html, contains('<div style="flex:1 1 0"></div>'));
+    expect(html, contains('<div class="fl-expanded" style="flex:1 1 0"><p'));
+    expect(html, contains('<div style="flex:none;width:8px;height:4px"></div>'));
+    expect(html, contains('<div class="fl-row" style="--gap:6;align-items:flex-start;flex-wrap:wrap">'));
+    expect(
+      html,
+      contains(
+        '<div class="fl-grid" style="--gap:2;grid-template-columns:repeat(auto-fill,minmax(min(100%,120px),1fr))">',
+      ),
+    );
+  });
+
+  test('a box says its fill, its edge, its padding, and takes a look', () async {
+    final String html = await written(const <View>[
+      Box(<View>[Text('a')]),
+      Box(<View>[Text('b')], fill: BoxFill.primary, outlined: true, padding: Gap.lg, gap: Gap.none, center: true),
+      Box(<View>[Text('c')], fill: BoxFill.none, style: Style(radius: 0, shadow: 4)),
+    ]);
+    expect(html, contains('<div class="fl-box fl-box-surface" style="--pad:4;--gap:2">'));
+    expect(html, contains('<div class="fl-box fl-box-primary fl-outlined fl-center" style="--pad:6;--gap:0">'));
+    expect(html, contains('<div class="fl-box fl-box-none s1" style="--pad:4;--gap:2">'));
+    expect(html, contains('.s1.s1{border-radius:0px;box-shadow:0 2px 8px rgb(0 0 0/.16);}'));
+  });
+
+  test('a picture says what it shows, and one that is only decoration says so', () async {
+    final String html = await written(const <View>[
+      Image('https://x.test/kite "one".png', label: 'A red kite', width: 120, height: 80),
+      Image('assets/dot.png', label: null, fit: BoxFit.contain, rounded: false),
+      Image('a.png', label: 'A', radius: 4),
+    ]);
+    expect(
+      html,
+      contains(
+        '<img class="fl-image" src="https://x.test/kite &quot;one&quot;.png" alt="A red kite" loading="lazy" '
+        'style="object-fit:cover;border-radius:var(--radius);width:120px;height:80px">',
+      ),
+    );
+    expect(html, contains('alt="" loading="lazy" role="presentation" style="object-fit:contain;border-radius:0">'));
+    expect(html, contains('border-radius:4px">'));
+  });
+
+  test('a badge is a label, a dot, or either on the corner of something', () async {
+    final String html = await written(const <View>[
+      Badge('New'),
+      Badge('3', tone: Tone.danger, label: '3 unread'),
+      Badge.dot(),
+      Badge.dot(tone: Tone.success, label: 'Online'),
+      Badge('9', tone: Tone.primary, child: Text('Inbox')),
+    ]);
+    expect(html, contains('<span class="fl-badge fl-tone-neutral">New</span>'));
+    expect(html, contains('<span class="fl-badge fl-tone-danger" aria-label="3 unread">3</span>'));
+    expect(html, contains('<span class="fl-badge fl-dot fl-tone-primary" aria-hidden="true"></span>'));
+    expect(html, contains('<span class="fl-badge fl-dot fl-tone-success" role="img" aria-label="Online"></span>'));
+    expect(
+      html,
+      contains(
+        '<span class="fl-badged"><p class="fl-text fl-body">Inbox</p><span class="fl-badge fl-tone-primary">9</span></span>',
+      ),
+    );
+  });
+
+  test('a callout has its tone, and its action and its close are taps', () async {
+    int acted = 0;
+    int closed = 0;
+    final Body page = await body(<View>[
+      const Callout('Orders placed today are roasted on Monday.', tone: Tone.neutral),
+      Callout(
+        'The card was declined.',
+        title: 'Payment failed',
+        tone: Tone.danger,
+        action: 'Try another',
+        onAction: () => acted++,
+        onDismiss: () => closed++,
+      ),
+    ], live: true);
+    expect(
+      page.html,
+      contains('<div class="fl-callout fl-tone-neutral" role="note"><div><p class="fl-text">Orders placed'),
+    );
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-callout fl-tone-danger" role="alert"><div><p class="fl-callout-title">Payment failed</p>',
+      ),
+    );
+    expect(page.html, contains('data-tap="0">Try another</a>'));
+    expect(
+      page.html,
+      contains('<a class="fl-callout-close" aria-label="Close" role="button" tabindex="0" data-tap="1">'),
+    );
+    page.taps[0]();
+    page.taps[1]();
+    expect((acted, closed), (1, 1));
+  });
+
+  test('an avatar is initials, with the picture over them when there is one', () async {
+    expect(Avatar.initialsOf('ada lovelace'), 'AL');
+    expect(Avatar.initialsOf('  Grace  Brewster   Hopper '), 'GH');
+    expect(Avatar.initialsOf('plato'), 'P');
+    expect(Avatar.initialsOf(''), '');
+    final String html = await written(const <View>[
+      Avatar('Ada Lovelace'),
+      Avatar('Grace Hopper', image: 'g.png', size: 64),
+    ]);
+    expect(
+      html,
+      contains(
+        '<span class="fl-avatar" role="img" aria-label="Ada Lovelace" style="width:40px;height:40px;font-size:16px"><span aria-hidden="true">AL</span></span>',
+      ),
+    );
+    expect(
+      html,
+      contains('font-size:25.6px"><span aria-hidden="true">GH</span><img src="g.png" alt="" loading="lazy"></span>'),
+    );
+  });
+
+  test('a message, a spinner and progress say what they are', () async {
+    final String html = await written(<View>[
+      Message('Nothing yet', detail: 'Add a kite to start.', action: 'Add', onAction: () {}),
+      const Spinner(),
+      const Progress(0.4, label: 'Roasting'),
+      const Progress(null, label: 'Waiting', height: 4, color: Color(0xFF112233)),
+      const Progress(2, label: 'Over'),
+    ]);
+    expect(
+      html,
+      contains(
+        '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p><p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-button fl-secondary"',
+      ),
+    );
+    expect(html, contains('<span class="fl-spinner" role="progressbar" aria-label="Loading"></span>'));
+    expect(
+      html,
+      contains(
+        '<div class="fl-progress" role="progressbar" aria-label="Roasting" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" style="height:6px"><span style="width:40%"></span></div>',
+      ),
+    );
+    expect(
+      html,
+      contains(
+        '<div class="fl-progress fl-unknown" role="progressbar" aria-label="Waiting" style="height:4px;--bar:#112233">',
+      ),
+    );
+    expect(html, contains('aria-valuenow="100" style="height:6px"><span style="width:100%">'));
+  });
+
+  test('an accordion is the reader\'s, or follows a state', () async {
+    final core.Cell<bool> open = core.state(false);
+    final Body page = await body(<View>[
+      const Accordion('Shipping', <View>[Text('Two days.')], subtitle: 'Within Mexico', startOpen: true),
+      Accordion('Returns', const <View>[Text('Thirty days.')], open: open),
+    ], live: true);
+    expect(
+      page.html,
+      contains(
+        '<details class="fl-accordion" open><summary><span class="fl-accordion-title">Shipping</span><span class="fl-tile-subtitle">Within Mexico</span></summary>',
+      ),
+    );
+    expect(
+      page.html,
+      contains('<details class="fl-accordion" data-open="0"><summary><span class="fl-accordion-title">Returns</span>'),
+    );
+    // The browser says it was opened; the state follows, and the page with it.
+    page.checks.single(true);
+    expect(open(), isTrue);
+    expect(
+      (await settledBody('/more/${_made - 1}', live: true))!.html,
+      contains('<details class="fl-accordion" open data-open="0">'),
+    );
+  });
+
+  test('the theme\'s box style reaches every box', () {
+    expect(
+      themeCss(
+        Tokens.light.copyWith(
+          styles: const Styles(box: Style(radius: 20, border: Tint.border)),
+        ),
+        Tokens.dark,
+      ),
+      contains('.fl-box{border:1px solid var(--border);border-radius:20px;}'),
+    );
+  });
+
+  test('every layout an Adaptive is given is written, each for the widths it is for', () async {
+    final String html = await written(<View>[
+      Adaptive(compact: () => const Text('narrow'), expanded: () => const Text('wide')),
+      Adaptive(compact: () => const Text('one'), medium: () => const Text('two'), expanded: () => const Text('three')),
+      Adaptive(compact: () => const Text('only')),
+    ]);
+    expect(
+      html,
+      contains(
+        '<div class="fl-adaptive"><div class="fl-layout fl-until-840"><p class="fl-text fl-body">narrow</p></div><div class="fl-layout fl-from-840"><p',
+      ),
+    );
+    expect(
+      html,
+      contains(
+        '<div class="fl-layout fl-until-600"><p class="fl-text fl-body">one</p></div><div class="fl-layout fl-from-600 fl-until-840"><p',
+      ),
+    );
+    expect(
+      html,
+      contains('<div class="fl-adaptive"><div class="fl-layout"><p class="fl-text fl-body">only</p></div></div>'),
+    );
+  });
+}

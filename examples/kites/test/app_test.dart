@@ -3,6 +3,7 @@ import 'package:featherline/featherline.dart';
 import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
 import 'package:kites_example/server.dart';
 import 'package:kites_example/theme.dart';
@@ -75,5 +76,13 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Ada'), findsOneWidget);
     expect(find.text('My daughter flew the Wren on her own at four.'), findsOneWidget);
+  });
+
+  testWidgets('one of each component is a screen here without a complaint', (WidgetTester tester) async {
+    await tester.pumpWidget(App(home: parts, light: lightTheme, dark: darkTheme));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('One of each'), findsOneWidget);
+    expect(find.text('Payment failed'), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }
