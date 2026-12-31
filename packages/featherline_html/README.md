@@ -74,6 +74,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 |---|---|
 | Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Layers`, `Layer`, `Motion`, `Expanded`, `Spacer`, `SizedBox`, `Text` and `Text.rich`, `Markdown`, `Image` |
 | Rows and actions | `Tile`, `Button`, `Accordion` |
+| Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` (shows its value, without easing) |
 | Labels and reports | `Badge`, `Callout`, `Avatar`, `Message`, `Spinner`, `Progress` |
 | Input | `Input` with `field` and `form`, `Switch`, `Check` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
@@ -87,11 +88,32 @@ itself: `state`, `computed`, `effect`, `api`, `shape`, `resource`,
 `dart run tool/in_step.dart` compares each twin's arguments with its
 widget's, and fails when a twin takes something its widget does not.
 
+## Drawings
+
+A `Draw` runs the app's own painting code against a canvas that writes
+SVG. The drawing is in the page as shapes: there with no script, sharp
+at any size, and in the theme's colours by the stylesheet alone, so it
+follows light and dark with nothing redrawn. When a state it reads
+changes, the page is written again and the shapes are patched.
+
+Why SVG and not a `<canvas>`: one frame of a drawing with moving parts
+was timed three ways in Chrome (rewriting the SVG, patching the SVG's
+attributes, and replaying on a canvas). Up to about 200 shapes all three
+kept every frame; script time was 0.9, 0.5 and 0.1 ms. At 1,000 shapes
+rewriting SVG began to drop frames (3.8 ms of script and slower layout)
+while patching and canvas held. So SVG is right for what a page shows
+and for a drawing that changes with state, and a drawing redrawn every
+frame with hundreds of shapes wants a canvas, which is not here yet.
+(One machine, Chrome without a graphics card: a guide, not a benchmark.)
+
 ## What is not here yet
 
 * **Many components.** About forty have no twin: `Select`, `DateInput`,
   `Slider`, `Table`, `Tabs`, `Icon`, sheets and menus among them. Most
   have a natural element. `Swipe` and dragging to reorder have none.
+* **Drawings that move every frame.** `Animated` shows its value at once,
+  and `Animated.loop` stands still. `Motion` moves on the web as in the app.
+* **A drawing with no size** is made for 320 by 160 and scaled to fit.
 * **`Box` cannot be pressed.** The widget's `press` has no twin yet.
 * **`Adaptive` writes every layout it is given**, and the browser shows
   the one that fits, so what is in two layouts is in the page twice.
