@@ -93,6 +93,54 @@ Widget looksView() => Page(title: 'Styles and your own components', [
     style: const Style(fill: .none, border: .primary, ink: .primary),
     onTap: () => toast('Pressed'),
   ),
+  const Text('Layers, glass and movement', kind: .heading),
+  const Layers([
+    Box(
+      [],
+      style: Style(
+        gradient: [
+          Tint.color(Color(0xFF7A4A2A)),
+          Tint.color(Color(0xFF2A1A10)),
+        ],
+        minHeight: 180,
+        corners: Corners(topLeft: 28, bottomRight: 28),
+      ),
+    ),
+    Layer(
+      at: .bottomLeft,
+      inset: .md,
+      child: Text('Single origin', kind: .title, color: Color(0xFFFFFFFF)),
+    ),
+    Layer(
+      at: .topRight,
+      inset: .md,
+      child: Box(
+        [Text('Frosted', color: Color(0xFFFFFFFF))],
+        padding: .sm,
+        style: Style(
+          fill: Tint.color(Color(0x40FFFFFF)),
+          blur: 10,
+          radius: 999,
+          padX: .md,
+        ),
+      ),
+    ),
+    Layer(
+      at: .bottomRight,
+      inset: .md,
+      child: Box(
+        [Text('Tilted')],
+        padding: .sm,
+        fill: .background,
+        style: Style(rotate: -8, shadow: 6),
+      ),
+    ),
+  ]),
+  Button(
+    'Shrinks when pressed',
+    style: const Style(pressed: Style(scale: 0.94)),
+    onTap: () => toast('Pressed'),
+  ),
   const Text('Rows, checks and switches, restyled', kind: .heading),
   Tile(
     'A row as a card',

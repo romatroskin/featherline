@@ -74,6 +74,21 @@ class Tint {
   String get css => _color?.css ?? (_role!.isEmpty ? 'transparent' : 'var(--$_role)');
 }
 
+/// How round each corner is, where they are not all the same, as
+/// Featherline's `Corners`. A corner left out is square.
+class Corners {
+  const Corners({this.topLeft = 0, this.topRight = 0, this.bottomRight = 0, this.bottomLeft = 0});
+  const Corners.top(double radius) : this(topLeft: radius, topRight: radius);
+  const Corners.bottom(double radius) : this(bottomLeft: radius, bottomRight: radius);
+  const Corners.left(double radius) : this(topLeft: radius, bottomLeft: radius);
+  const Corners.right(double radius) : this(topRight: radius, bottomRight: radius);
+
+  final double topLeft;
+  final double topRight;
+  final double bottomRight;
+  final double bottomLeft;
+}
+
 /// How one component looks, as in Featherline: every part is optional,
 /// and what is left out keeps the component's own look.
 class Style {
@@ -85,6 +100,13 @@ class Style {
     this.borderWidth,
     this.underline,
     this.radius,
+    this.corners,
+    this.clip,
+    this.blur,
+    this.rotate,
+    this.scale,
+    this.moveX,
+    this.moveY,
     this.padX,
     this.padY,
     this.gap,
@@ -108,6 +130,13 @@ class Style {
   final double? borderWidth;
   final bool? underline;
   final double? radius;
+  final Corners? corners;
+  final bool? clip;
+  final double? blur;
+  final double? rotate;
+  final double? scale;
+  final double? moveX;
+  final double? moveY;
   final Gap? padX;
   final Gap? padY;
   final Gap? gap;
@@ -144,7 +173,27 @@ class Style {
     } else if (border != null || borderWidth != null) {
       out.write('border:${px(borderWidth ?? 1)} solid ${(border ?? Tint.border).css};');
     }
-    if (radius != null && !(underline ?? false)) out.write('border-radius:${px(radius!)};');
+    if (!(underline ?? false)) {
+      if (corners != null) {
+        final Corners c = corners!;
+        out.write('border-radius:${px(c.topLeft)} ${px(c.topRight)} ${px(c.bottomRight)} ${px(c.bottomLeft)};');
+      } else if (radius != null) {
+        out.write('border-radius:${px(radius!)};');
+      }
+    }
+    if (blur != null) {
+      // What is behind, blurred, inside the shape.
+      final String how = blur! > 0 ? 'blur(${px(blur!)})' : 'none';
+      out.write('-webkit-backdrop-filter:$how;backdrop-filter:$how;');
+    }
+    if (clip != null || (blur ?? 0) > 0) {
+      out.write('overflow:${(clip ?? false) || (blur ?? 0) > 0 ? 'hidden' : 'visible'};');
+    }
+    // Each on its own, so that a state which says one keeps the others:
+    // the browser moves, then turns, then scales, as the app does.
+    if (moveX != null || moveY != null) out.write('translate:${px(moveX ?? 0)} ${px(moveY ?? 0)};');
+    if (rotate != null) out.write('rotate:${rotate == rotate!.roundToDouble() ? rotate!.round() : rotate}deg;');
+    if (scale != null) out.write('scale:$scale;');
     if (padX != null) {
       out.write('padding-inline:calc(var(--unit)*${padX!.units});${tile ? 'margin-inline:0;' : ''}');
     }
@@ -165,6 +214,19 @@ class Style {
 
   /// The rules for [selector]: its own look, and each state as the
   /// selector a browser already has for it.
+  /// Whether this look, in any of its states, turns, scales or moves.
+  bool get moves =>
+      rotate != null ||
+      scale != null ||
+      moveX != null ||
+      moveY != null ||
+      (hovered?.moves ?? false) ||
+      (selected?.moves ?? false) ||
+      (focused?.moves ?? false) ||
+      (pressed?.moves ?? false) ||
+      (invalid?.moves ?? false) ||
+      (disabled?.moves ?? false);
+
   String rules(String selector, {bool tile = false}) {
     final StringBuffer out = StringBuffer();
     void rule(String suffix, Style? style) {
@@ -178,6 +240,13 @@ class Style {
     }
 
     rule('', this);
+    if (moves) {
+      // Smoothly between states, as the app does.
+      out.write(
+        '${selector.split(',').join(',')}{transition:translate var(--motion),rotate var(--motion),scale var(--motion),'
+        'background-color var(--motion),opacity var(--motion);}',
+      );
+    }
     rule(':hover', hovered);
     rule('[aria-current],:checked', selected);
     rule(':focus-visible', focused);

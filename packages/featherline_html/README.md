@@ -72,13 +72,13 @@ editor, the analyzer and the app go on seeing Featherline itself.
 
 | | |
 |---|---|
-| Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Expanded`, `Spacer`, `SizedBox`, `Text`, `Markdown`, `Image` |
+| Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Layers`, `Layer`, `Expanded`, `Spacer`, `SizedBox`, `Text`, `Markdown`, `Image` |
 | Rows and actions | `Tile`, `Button`, `Accordion` |
 | Labels and reports | `Badge`, `Callout`, `Avatar`, `Message`, `Spinner`, `Progress` |
 | Input | `Input` with `field` and `form`, `Switch`, `Check` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Screens | `screen`, `screenOf` |
-| Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style`, `Tint`, `Color` |
+| Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
 
 Everything in Featherline's core works as it is, because it is the core
 itself: `state`, `computed`, `effect`, `api`, `shape`, `resource`,

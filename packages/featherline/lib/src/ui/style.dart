@@ -1,3 +1,6 @@
+import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/widgets.dart';
 
 import 'tokens.dart';
@@ -113,6 +116,63 @@ class Press {
   );
 }
 
+/// How round each corner is, where they are not all the same: a sheet
+/// round only at the top, a speech bubble with one sharp corner.
+///
+/// ```dart
+/// Style(corners: Corners.top(20))
+/// Style(corners: Corners(topLeft: 16, topRight: 16, bottomRight: 16))
+/// ```
+///
+/// A corner left out is square.
+class Corners {
+  /// Each corner's radius in logical pixels.
+  const Corners({this.topLeft = 0, this.topRight = 0, this.bottomRight = 0, this.bottomLeft = 0});
+
+  /// Round at the top, square at the bottom.
+  const Corners.top(double radius) : this(topLeft: radius, topRight: radius);
+
+  /// Round at the bottom, square at the top.
+  const Corners.bottom(double radius) : this(bottomLeft: radius, bottomRight: radius);
+
+  /// Round on the left, square on the right.
+  const Corners.left(double radius) : this(topLeft: radius, bottomLeft: radius);
+
+  /// Round on the right, square on the left.
+  const Corners.right(double radius) : this(topRight: radius, bottomRight: radius);
+
+  /// The top left corner's radius.
+  final double topLeft;
+
+  /// The top right corner's radius.
+  final double topRight;
+
+  /// The bottom right corner's radius.
+  final double bottomRight;
+
+  /// The bottom left corner's radius.
+  final double bottomLeft;
+
+  /// These corners as Flutter's own kind.
+  BorderRadius get borderRadius => BorderRadius.only(
+    topLeft: Radius.circular(topLeft),
+    topRight: Radius.circular(topRight),
+    bottomRight: Radius.circular(bottomRight),
+    bottomLeft: Radius.circular(bottomLeft),
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is Corners &&
+      other.topLeft == topLeft &&
+      other.topRight == topRight &&
+      other.bottomRight == bottomRight &&
+      other.bottomLeft == bottomLeft;
+
+  @override
+  int get hashCode => Object.hash(topLeft, topRight, bottomRight, bottomLeft);
+}
+
 /// How a box looks: its colours, outline, shape, spacing and shadow, and how
 /// those change while it is hovered, pressed, focused, selected, invalid or
 /// disabled.
@@ -141,6 +201,13 @@ class Style {
     this.borderWidth,
     this.underline,
     this.radius,
+    this.corners,
+    this.clip,
+    this.blur,
+    this.rotate,
+    this.scale,
+    this.moveX,
+    this.moveY,
     this.padX,
     this.padY,
     this.gap,
@@ -178,6 +245,34 @@ class Style {
 
   /// Corner radius. `Tokens.radius` when not given; 999 makes a pill.
   final double? radius;
+
+  /// Each corner's own radius, instead of [radius] for all four.
+  final Corners? corners;
+
+  /// Whether what is inside is cut to the shape, corners included: a
+  /// picture that fills a rounded card.
+  final bool? clip;
+
+  /// How much what is behind is blurred, in logical pixels: frosted glass.
+  /// It shows where the [fill] lets it through, so give the fill a colour
+  /// that is partly clear. What is inside is cut to the shape.
+  final double? blur;
+
+  /// A turn about the middle, in degrees, clockwise. It changes how the
+  /// thing is drawn and not the room it takes, as do [scale], [moveX] and
+  /// [moveY]; all four move smoothly between states.
+  final double? rotate;
+
+  /// How many times its size it is drawn at: 1 is as it is.
+  final double? scale;
+
+  /// How far right it is drawn from where it sits, in logical pixels.
+  /// Negative is left.
+  final double? moveX;
+
+  /// How far down it is drawn from where it sits, in logical pixels.
+  /// Negative is up.
+  final double? moveY;
 
   /// Space left and right of the content.
   final Gap? padX;
@@ -237,6 +332,13 @@ class Style {
       borderWidth: over.borderWidth ?? borderWidth,
       underline: over.underline ?? underline,
       radius: over.radius ?? radius,
+      corners: over.corners ?? corners,
+      clip: over.clip ?? clip,
+      blur: over.blur ?? blur,
+      rotate: over.rotate ?? rotate,
+      scale: over.scale ?? scale,
+      moveX: over.moveX ?? moveX,
+      moveY: over.moveY ?? moveY,
       padX: over.padX ?? padX,
       padY: over.padY ?? padY,
       gap: over.gap ?? gap,
@@ -253,6 +355,19 @@ class Style {
       disabled: _layer(disabled, over.disabled),
     );
   }
+
+  /// Whether this look, in any of its states, turns, scales or moves.
+  bool get moves =>
+      rotate != null ||
+      scale != null ||
+      moveX != null ||
+      moveY != null ||
+      (hovered?.moves ?? false) ||
+      (selected?.moves ?? false) ||
+      (focused?.moves ?? false) ||
+      (pressed?.moves ?? false) ||
+      (invalid?.moves ?? false) ||
+      (disabled?.moves ?? false);
 
   /// The look for [press]: this style with the changes of every state that
   /// applies. When several apply, the later of hovered, selected, focused,
@@ -300,6 +415,12 @@ Widget styled({
   final Gap? padY = look.padY;
   final double? minHeight = look.minHeight;
 
+  final BorderRadius? round = underline
+      ? null
+      : (look.corners?.borderRadius ?? BorderRadius.circular(look.radius ?? tokens.radius));
+  final double blur = look.blur ?? 0;
+  final bool clip = (look.clip ?? false) || blur > 0;
+
   Widget content = child;
   if (ink != null) {
     // Text and icons inside take the ink colour.
@@ -308,8 +429,9 @@ Widget styled({
       child: content,
     );
   }
-  final Widget box = AnimatedContainer(
+  Widget box = AnimatedContainer(
     duration: duration ?? tokens.motion,
+    clipBehavior: clip ? Clip.antiAlias : Clip.none,
     padding: EdgeInsets.symmetric(
       horizontal: padX == null ? 0 : tokens.size(padX),
       vertical: padY == null ? 0 : tokens.size(padY),
@@ -324,7 +446,7 @@ Widget styled({
               end: Alignment.bottomRight,
               colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
             ),
-      borderRadius: underline ? null : BorderRadius.circular(look.radius ?? tokens.radius),
+      borderRadius: round,
       border: border,
       boxShadow: shadow <= 0
           ? null
@@ -334,8 +456,32 @@ Widget styled({
     ),
     child: content,
   );
+  if (blur > 0) {
+    // What is behind, blurred, and only inside the shape.
+    box = ClipRRect(
+      borderRadius: round ?? BorderRadius.zero,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+        child: box,
+      ),
+    );
+  }
   final double? opacity = look.opacity;
-  return opacity == null
-      ? box
-      : AnimatedOpacity(opacity: opacity.clamp(0, 1), duration: duration ?? tokens.motion, child: box);
+  if (opacity != null) {
+    box = AnimatedOpacity(opacity: opacity.clamp(0, 1), duration: duration ?? tokens.motion, child: box);
+  }
+  // Present whenever any state of the style moves it, so that the element
+  // is the same one across states and the move is smooth.
+  if (style.moves) {
+    box = AnimatedContainer(
+      duration: duration ?? tokens.motion,
+      transformAlignment: Alignment.center,
+      transform: Matrix4.identity()
+        ..translateByDouble(look.moveX ?? 0, look.moveY ?? 0, 0, 1)
+        ..rotateZ((look.rotate ?? 0) * math.pi / 180)
+        ..scaleByDouble(look.scale ?? 1, look.scale ?? 1, 1, 1),
+      child: box,
+    );
+  }
+  return box;
 }

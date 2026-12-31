@@ -226,4 +226,47 @@ void main() {
       contains('<div class="fl-adaptive"><div class="fl-layout"><p class="fl-text fl-body">only</p></div></div>'),
     );
   });
+
+  test('layers put the first child under the others, each where it is placed', () async {
+    final String html = await written(const <View>[
+      Layers(<View>[
+        Image('kite.jpg', label: 'A kite', height: 200),
+        Layer.fill(child: Box(<View>[], fill: BoxFill.none)),
+        Layer(at: Place.bottomLeft, inset: Gap.md, child: Text('Heron')),
+        Badge('New'),
+      ]),
+      Layer(at: Place.top, child: Text('Alone')),
+    ]);
+    expect(html, contains('<div class="fl-layers"><img class="fl-image"'));
+    expect(html, contains('<div class="fl-layer fl-fill" style="--inset:0"><div class="fl-box fl-box-none"'));
+    expect(
+      html,
+      contains(
+        '<div class="fl-layer" style="--inset:4;align-items:flex-end;justify-content:flex-start"><p class="fl-text fl-body">Heron</p></div>',
+      ),
+    );
+    expect(
+      html,
+      contains(
+        '<div class="fl-layer" style="--inset:0;align-items:center;justify-content:center"><span class="fl-badge',
+      ),
+    );
+    expect(html, contains('</div></div><p class="fl-text fl-body">Alone</p>'));
+  });
+
+  test('a look says its corners, its cut, its blur and how it is moved', () {
+    expect(
+      const Style(corners: Corners.top(20), clip: true).rules('.x'),
+      '.x{border-radius:20px 20px 0px 0px;overflow:hidden;}',
+    );
+    expect(
+      const Style(blur: 12).rules('.x'),
+      '.x{-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);overflow:hidden;}',
+    );
+    final String moved = const Style(rotate: -3, moveY: 4, pressed: Style(scale: 0.96)).rules('.x');
+    expect(moved, startsWith('.x{translate:0px 4px;rotate:-3deg;}.x{transition:translate var(--motion),'));
+    // A state says only what it changes; the turn and the move stay.
+    expect(moved, endsWith('.x:active{scale:0.96;}'));
+    expect(const Style(fill: Tint.surface).rules('.x'), isNot(contains('transition')));
+  });
 }
