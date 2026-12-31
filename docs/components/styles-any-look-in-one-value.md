@@ -53,3 +53,32 @@ Tokens.light.copyWith(styles: const Styles(
 For a `Check` and a `Switch`, `selected` is the look when ticked or on,
 and `ink` is the colour of the tick or the knob. One `Tile`, `Check` or
 `Switch` takes `style:` too.
+
+## Shape, glass and movement
+
+A `Style` also says how a thing is cut, what shows through it, and how
+it is drawn out of place:
+
+```dart
+Style(corners: Corners.top(20))                           // a sheet: round at the top only
+Style(corners: Corners(topLeft: 28, bottomRight: 28))     // any corner its own
+Style(clip: true)                                         // what is inside is cut to the shape
+Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10)      // frosted glass over what is behind
+Style(rotate: -8)                                         // a sticker, tilted (degrees)
+Style(pressed: Style(scale: 0.94))                        // shrinks under the finger
+Style(hovered: Style(moveY: -2, shadow: 8))               // lifts under the pointer
+```
+
+`rotate`, `scale`, `moveX` and `moveY` change how the thing is drawn and
+not the room it takes, so nothing around it shifts, and they move
+smoothly from one state to the next. A state says only what it changes:
+a card tilted by `rotate` that has `pressed: Style(scale: 0.94)` stays
+tilted while it shrinks.
+
+`blur` shows where the fill lets it through, so give the fill a colour
+that is partly clear.
+
+These are drawn wherever a component draws its look with a `Style` of
+its own: `Box`, `Button`, `Pressable` and what is built from them. A
+`Tile`, `Check` and `Switch` take the colours, borders and radius of a
+style, and not yet these.

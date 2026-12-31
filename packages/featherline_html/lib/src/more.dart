@@ -391,3 +391,65 @@ class Adaptive extends View {
     page.out.write('</div>');
   }
 }
+
+/// Where in the room there is: a corner, an edge, or the middle.
+enum Place {
+  topLeft('flex-start', 'flex-start'),
+  top('flex-start', 'center'),
+  topRight('flex-start', 'flex-end'),
+  left('center', 'flex-start'),
+  center('center', 'center'),
+  right('center', 'flex-end'),
+  bottomLeft('flex-end', 'flex-start'),
+  bottom('flex-end', 'center'),
+  bottomRight('flex-end', 'flex-end');
+
+  const Place(this._down, this._across);
+
+  final String _down;
+  final String _across;
+}
+
+/// Things on top of each other, as Featherline's `Layers`: the first child
+/// gives the size, and every other lies over it, the last on top.
+class Layers extends View {
+  const Layers(this.children);
+
+  final List<View> children;
+
+  @override
+  void _write(_Page page) {
+    if (children.isEmpty) {
+      return;
+    }
+    page.out.write('<div class="fl-layers">');
+    final View first = children.first;
+    (first is Layer ? first.child : first)._write(page);
+    for (final View child in children.skip(1)) {
+      final Layer layer = child is Layer ? child : Layer(child: child);
+      page.out.write(
+        '<div class="fl-layer${layer.fill ? ' fl-fill' : ''}" style="--inset:${layer.inset.units}'
+        '${layer.fill ? '' : ';align-items:${layer.at._down};justify-content:${layer.at._across}'}">',
+      );
+      layer.child._write(page);
+      page.out.write('</div>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// Where one child of a [Layers] sits over the base. Outside a [Layers] it
+/// is only its [child].
+class Layer extends View {
+  const Layer({this.at = Place.center, this.inset = Gap.none, required this.child}) : fill = false;
+
+  const Layer.fill({this.inset = Gap.none, required this.child}) : at = Place.center, fill = true;
+
+  final Place at;
+  final Gap inset;
+  final bool fill;
+  final View child;
+
+  @override
+  void _write(_Page page) => child._write(page);
+}

@@ -991,6 +991,11 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-layers{position:relative;display:flex;flex-direction:column}
+.fl-layers>:first-child{max-width:100%}
+.fl-layer{position:absolute;inset:0;display:flex;padding:calc(var(--unit)*var(--inset));pointer-events:none}
+.fl-layer>*{pointer-events:auto}
+.fl-layer.fl-fill>*{flex:1;align-self:stretch}
 .fl-adaptive{container-type:inline-size;display:flex;flex-direction:column}
 .fl-layout{display:flex;flex-direction:column}
 .fl-from-600,.fl-from-840{display:none}

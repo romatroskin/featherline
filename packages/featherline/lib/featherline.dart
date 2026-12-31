@@ -36,6 +36,7 @@ export 'src/ui/draw.dart';
 export 'src/ui/device_permissions.dart';
 export 'src/ui/device_store.dart';
 export 'src/ui/labels.dart';
+export 'src/ui/layers.dart';
 export 'src/ui/markdown.dart';
 export 'src/ui/marks.dart';
 export 'src/ui/motion.dart';

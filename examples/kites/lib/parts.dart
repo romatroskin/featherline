@@ -67,6 +67,42 @@ final Screen0 parts = screen(
     const Progress(0.4, label: 'Roasting'),
     const Row([Spinner(), Text('Waiting for the roaster', kind: TextKind.caption)]),
 
+    const Text('Design of your own', kind: TextKind.heading),
+    const Layers([
+      Box(
+        [],
+        style: Style(
+          gradient: [Tint.color(Color(0xFF0B7A75)), Tint.color(Color(0xFF0A2A2A))],
+          minHeight: 180,
+          corners: Corners(topLeft: 28, bottomRight: 28),
+        ),
+      ),
+      Layer(
+        at: Place.bottomLeft,
+        inset: Gap.md,
+        child: Text('Heron', kind: TextKind.title, color: Color(0xFFFFFFFF)),
+      ),
+      Layer(
+        at: Place.topRight,
+        inset: Gap.md,
+        child: Box(
+          [Text('Frosted', color: Color(0xFFFFFFFF))],
+          padding: Gap.sm,
+          style: Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10, radius: 999, padX: Gap.md),
+        ),
+      ),
+      Layer(
+        at: Place.bottomRight,
+        inset: Gap.md,
+        child: Box([Text('Tilted')], padding: Gap.sm, fill: BoxFill.background, style: Style(rotate: -8, shadow: 6)),
+      ),
+    ]),
+    Button(
+      'Shrinks when pressed',
+      onTap: () {},
+      style: const Style(pressed: Style(scale: 0.94)),
+    ),
+
     const Text('By the width there is', kind: TextKind.heading),
     Adaptive(
       compact: () => const Box([Text('Narrow: one column, as on a phone.')]),

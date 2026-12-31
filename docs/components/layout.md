@@ -63,6 +63,29 @@ Box([Text(texts().offline)], fill: .primary)
 | `center:` | centres its content |
 | `style:` | a [Style](styles-any-look-in-one-value.md) for anything else |
 
+## Layers
+
+Things on top of each other: words over a picture, a shade over a card,
+a mark in a corner.
+
+```dart
+Layers([
+  Image('assets/heron.jpg', label: 'A kite over the sea', height: 220),
+  Layer.fill(child: Box(const [], style: Style(gradient: [.none, Tint.color(Color(0xAA000000))]))),
+  Layer(at: .bottomLeft, inset: .md, child: Text('Heron', kind: .title)),
+  Layer(at: .topRight, inset: .sm, child: Badge('New', tone: .primary)),
+])
+```
+
+The first child is the base: it is laid out as it would be alone, and
+the whole is its size. Every other child lies over it, in order, the last
+on top. `Layer` says where one sits (`at:` a corner, an edge or the
+middle) and how far in from the edges (`inset:`); `Layer.fill` stretches
+one over the whole base. A child that is not wrapped sits in the middle.
+
+For something that hangs partly outside the base, place it at the corner
+and move it with a style: `Style(moveX: 6, moveY: -6)`.
+
 ## Scroll
 
 Several things of different kinds in one scroll: a header, a strip of

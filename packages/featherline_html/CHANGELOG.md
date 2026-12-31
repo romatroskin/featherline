@@ -17,3 +17,6 @@ A preview. Not published yet.
 * Twins for `Row`, `Grid`, `Box`, `Image`, `Adaptive`, `Badge`, `Callout`,
   `Avatar`, `Message`, `Spinner`, `Progress` and `Accordion`, and for the
   layout names `Expanded`, `Spacer` and `SizedBox`.
+* Twins for `Layers` and `Layer`, and for what `Style` says of shape, glass
+  and movement: `corners`, `clip`, `blur`, `rotate`, `scale`, `moveX`,
+  `moveY`.
