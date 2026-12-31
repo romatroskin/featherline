@@ -19,3 +19,9 @@ pubspec_overrides.yaml
 # What tool/measure.sh makes in the comparison, to build it for a device.
 /examples/compare/*/android/
 /examples/compare/*/ios/
+
+# The Kites example's platform folders are made on each computer.
+/examples/kites/android/
+/examples/kites/ios/
+/examples/kites/.metadata
+/examples/kites/*.iml

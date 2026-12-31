@@ -1,7 +1,7 @@
 // Serves the example's screens, writing each page when it is asked for:
 //
-//   dart run featherline_html:site example/tool/serve.dart [port]
-//   dart run featherline_html:site example/tool/serve.dart --check
+//   dart run featherline_html:site tool/serve.dart [port]
+//   dart run featherline_html:site tool/serve.dart --check
 //
 // With --check it asks itself for a page, changes what the stand-in server
 // says, asks again, and stops.
@@ -11,9 +11,9 @@ import 'dart:io';
 import 'package:featherline_html/serve.dart';
 import 'package:featherline_html/site.dart';
 
-import '../lib/screens.dart';
-import '../lib/server.dart';
-import '../lib/theme.dart';
+import 'package:kites_example/screens.dart';
+import 'package:kites_example/server.dart';
+import 'package:kites_example/theme.dart';
 
 Future<void> main(List<String> arguments) async {
   final bool check = arguments.contains('--check');

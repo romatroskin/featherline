@@ -42,14 +42,17 @@ jobs:
       - name: Test
         run: dart run melos run test
 
-      - name: Write the HTML example as a website, serve it, and check the twins
-        working-directory: packages/featherline_html
+      - name: Write the Kites example as a website, and serve it
+        working-directory: examples/kites
         run: |
-          dart run featherline_html:site example/tool/site.dart build/site
-          dart run featherline_html:site --js example/web/main.dart build/site/app.js
-          dart run featherline_html:site --wasm example/web/main.dart build/site/app.wasm
-          dart run featherline_html:site example/tool/serve.dart --check
-          dart run tool/in_step.dart
+          dart run featherline_html:site tool/site.dart build/site
+          dart run featherline_html:site --js web/main.dart build/site/app.js
+          dart run featherline_html:site --wasm web/main.dart build/site/app.wasm
+          dart run featherline_html:site tool/serve.dart --check
+
+      - name: Check the HTML twins against the widgets
+        working-directory: packages/featherline_html
+        run: dart run tool/in_step.dart
 
       - name: Check the example app
         run: dart run melos run check

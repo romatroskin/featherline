@@ -1,12 +1,12 @@
 // The example's screens, compiled for the pages of the site:
 //
-//   dart run featherline_html:site --js example/web/main.dart build/site/app.js
+//   dart run featherline_html:site --js web/main.dart build/site/app.js
 //
 // It does not import `server.dart`: in a browser there is nothing to
 // answer for the shop but what each page carries.
 import 'package:featherline/core.dart' show Api;
 import 'package:featherline_html/live.dart';
 
-import '../lib/screens.dart';
+import 'package:kites_example/screens.dart';
 
 void main() => runLive(<Object>[home, kiteScreen, about, ask, reviewsScreen], apis: <Api>[shop]);
