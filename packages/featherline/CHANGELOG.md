@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.3
+
+* **`Grid(fill: true)`**: a few children share the whole width, with no
+  column left empty beside them. Two things side by side on a wide screen
+  and one over the other on a phone, with nothing written twice.
+* **A `view` can be one part of a page that scrolls.** Wrapped as
+  `Styled(child: items.view(...))`, it is as tall as what it shows, while
+  waiting and after failing too. Before, a view had to have a height to
+  fill, so a page with one in it could not scroll.
+
 ## 0.6.2
 
 * **Rows cost less to build.** Measured on a phone, 0.6 built a frame of a
