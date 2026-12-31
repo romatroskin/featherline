@@ -1,7 +1,7 @@
 // The example as an app, to set beside the pages:
 //
-//   flutter create . --platforms ios,android     (once; see the Showroom's README for Android)
-//   flutter run -t example/lib/main.dart
+//   flutter create . --platforms ios,android --project-name kites_example   (once)
+//   flutter run
 //
 // The same screens, theme and data as the website. The shop's server is
 // the stand-in.

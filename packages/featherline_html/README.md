@@ -103,13 +103,7 @@ widget's, and fails when a twin takes something its widget does not.
 
 ## The example
 
-`example/` is a small catalogue: a list fetched from a server and narrowed
-by a field and a switch, a page for each kite, a form that is posted, a
-list that comes three at a time, a counter, and a theme made from one
-brand colour. `test/on_flutter_test.dart` runs the same files as an app.
-
-```sh
-dart run featherline_html:site example/tool/site.dart build/site
-dart run featherline_html:site --js example/web/main.dart build/site/app.js
-dart run featherline_html:site example/tool/serve.dart 8080     # written when asked for
-```
+[`examples/kites`](../../examples/kites) is one set of screens run both
+ways: a list fetched from a server and narrowed by a field and a switch,
+a page for each kite, a form that is posted, a list that comes three at a
+time, a counter, and a theme made from one brand colour.

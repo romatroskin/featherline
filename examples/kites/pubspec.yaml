@@ -1,0 +1,19 @@
+name: kites_example
+description: One set of Featherline screens, run as an app and written out as a website.
+publish_to: none
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.5.7
+  featherline_html: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

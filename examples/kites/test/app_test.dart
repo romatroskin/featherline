@@ -3,9 +3,9 @@ import 'package:featherline/featherline.dart';
 import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
-import '../example/lib/screens.dart';
-import '../example/lib/server.dart';
-import '../example/lib/theme.dart';
+import 'package:kites_example/screens.dart';
+import 'package:kites_example/server.dart';
+import 'package:kites_example/theme.dart';
 
 void main() {
   testWidgets('the screens written for both are an app here', (WidgetTester tester) async {
