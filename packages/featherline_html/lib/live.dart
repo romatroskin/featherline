@@ -1,0 +1,111 @@
+/// Makes a page written by `renderSite` live in the browser: taps that are
+/// code work, and what reads a state follows it. For the program compiled
+/// to JavaScript; `dart:js_interop` is not there anywhere else.
+library;
+
+import 'dart:convert';
+import 'dart:js_interop';
+import 'dart:js_interop_unsafe';
+
+import 'package:featherline/core.dart' show Api, Cell, Field, effect;
+
+import 'src/twins.dart';
+
+@JS('flMorph')
+external void _morph(JSString html);
+
+@JS('location.pathname')
+external JSString get _pathname;
+
+@JS('document.getElementById')
+external JSObject? _byId(JSString id);
+
+/// Starts the page the browser is on.
+///
+/// [screens] are the app's screens. They are named so that they exist: a
+/// top-level `final` is not made until it is first used, and a page other
+/// than the home page has not used the others.
+///
+/// [apis] are given the answers the page carries: what the site fetched to
+/// write it. The page is first written here once nothing in it is still
+/// loading, so it never goes back to "Loading" on its way to what it
+/// already shows.
+///
+/// From then on the page is written again, by the same code that wrote it
+/// for the site, inside an effect: every state read while writing is
+/// followed, and when one changes the page is written again and the
+/// difference put in place.
+Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], String base = ''}) async {
+  String address = _pathname.toDart;
+  if (base.isNotEmpty && address.startsWith(base)) {
+    address = address.substring(base.length);
+  }
+  address = address.replaceFirst(RegExp(r'/index\.html$'), '/');
+  if (address.length > 1 && address.endsWith('/')) {
+    address = address.substring(0, address.length - 1);
+  }
+  if (address.isEmpty) {
+    address = '/';
+  }
+
+  final JSObject? carried = _byId('fl-answers'.toJS);
+  if (carried != null) {
+    final Map<String, Object?> answers =
+        jsonDecode((carried['textContent']! as JSString).toDart) as Map<String, Object?>;
+    for (final Api one in apis) {
+      one.use(answered(answers));
+    }
+  }
+
+  List<void Function()> taps = const <void Function()>[];
+  globalContext['flTap'] = ((JSNumber number) {
+    final int i = number.toDartInt;
+    if (i >= 0 && i < taps.length) {
+      taps[i]();
+    }
+  }).toJS;
+
+  // What the user does in a field: typing sets its state, leaving it
+  // touches a form field so that its error may show, Return sends.
+  List<Input> inputs = const <Input>[];
+  globalContext['flField'] = ((JSNumber number, JSString what, JSString text) {
+    final int i = number.toDartInt;
+    if (i < 0 || i >= inputs.length) {
+      return;
+    }
+    final Input input = inputs[i];
+    switch (what.toDart) {
+      case 'input':
+        input.value.set(text.toDart);
+      case 'left':
+        final Cell<String> value = input.value;
+        if (value is Field<String>) {
+          value.touch();
+        }
+      case 'submit':
+        input.onSubmit?.call();
+    }
+  }).toJS;
+
+  List<void Function(bool value)> checks = const <void Function(bool value)>[];
+  globalContext['flCheck'] = ((JSNumber number, JSBoolean value) {
+    final int i = number.toDartInt;
+    if (i >= 0 && i < checks.length) {
+      checks[i](value.toDart);
+    }
+  }).toJS;
+
+  await settledBody(address, base: base, live: true);
+  effect(() {
+    final Body? body = writeBody(address, base: base, live: true);
+    if (body == null) {
+      return;
+    }
+    taps = body.taps;
+    inputs = body.inputs;
+    checks = body.checks;
+    // The way back was put in by the site, which knew where the page was
+    // reached from; the page keeps the one it has. So does what it carries.
+    _morph(body.html.replaceFirst('\u0000back\u0000', '<a data-back></a>').toJS);
+  });
+}

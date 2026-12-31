@@ -1,0 +1,115 @@
+# featherline_html
+
+**A preview.** Writes an app's [Featherline](https://featherline.puffpuff.dev)
+screens out as plain HTML pages: readable by a search engine, light to
+load, and live in the browser. The screens are the app's own code,
+unchanged.
+
+It covers a part of Featherline today, listed below. It is not published,
+and what it offers may change.
+
+```dart
+// lib/screens.dart: an ordinary Featherline screen.
+import 'package:featherline/featherline.dart';
+
+final Screen0 home = screen('/', () => Page(title: 'Kites', [
+  Input(filter, label: 'Find a kite'),
+  kites.view((all) => Column([
+    for (final kite in all.where(matches)) Tile(kite.name, subtitle: kite.line, onTap: kiteScreen.go(kite.id)),
+  ])),
+]));
+```
+
+In the app, Flutter draws it. For the web:
+
+```dart
+// tool/site.dart
+import 'package:featherline_html/site.dart';
+
+Future<void> main() async {
+  shop.use(recorded(overNetwork));               // fetch as usual, and keep the answers
+  final site = await renderSite(home, name: 'Kites', script: '/app.js', light: lightTheme, dark: darkTheme);
+  for (final page in site.entries) { /* write page.value to page.key/index.html */ }
+}
+```
+
+```sh
+dart run featherline_html:site tool/site.dart                          # the pages
+dart run featherline_html:site --js web/main.dart build/site/app.js     # the app, for the browser
+```
+
+## How it works
+
+This package has **twins** of Featherline's components: the same names,
+taking the same arguments, that write HTML where the widgets draw.
+`featherline_html:site` runs or compiles a program with the name
+`package:featherline` meaning the twins. Nothing in the project changes
+for that: a second package map is written under `.dart_tool`, and the
+editor, the analyzer and the app go on seeing Featherline itself.
+
+* **A page is written with its data.** Reading a `resource` starts its
+  fetch; the page is written again once what it showed as loading has
+  come. A title that is fetched is the page's `<title>`.
+* **A tap that opens a screen is a link.** `kiteScreen.go(id)` makes the
+  tap, and the twins remember where each one leads. Every screen reached
+  that way from the home screen is a page.
+* **A page carries what it was written from.** The server's answers go
+  into the page, so in the browser nothing is fetched twice and nothing
+  changes when the app takes over. After that it talks to its server.
+* **A live page is the same code.** The screens are compiled for the
+  browser, and the page is written again there inside one of Featherline's
+  own `effect`s: when a state it read changes, it is written again and
+  only the difference is put into the document. A field keeps its caret,
+  and a row that stays is the same element.
+* **The theme is the app's.** `Tokens` become CSS variables, light and
+  dark; `Styles` and a `style:` become rules, and their states (`hovered`,
+  `focused`, `pressed`, `disabled`, `invalid`, `selected`) the selectors a
+  browser already has.
+* **A screen that cannot be a page says so when the site is built:** it
+  uses a name the twins do not have, and the build stops at that name.
+
+## What has a twin
+
+| | |
+|---|---|
+| Layout and text | `Page`, `Column`, `Text`, `Markdown` |
+| Rows and actions | `Tile`, `Button` |
+| Input | `Input` with `field` and `form`, `Switch`, `Check` |
+| Data | `resource.view`, `paged.list` (with "Show more") |
+| Screens | `screen`, `screenOf` |
+| Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style`, `Tint`, `Color` |
+
+Everything in Featherline's core works as it is, because it is the core
+itself: `state`, `computed`, `effect`, `api`, `shape`, `resource`,
+`resources`, `paged`, `field`, `form` and their rules.
+
+`dart run tool/in_step.dart` compares each twin's arguments with its
+widget's, and fails when a twin takes something its widget does not.
+
+## What is not here yet
+
+* **Most components.** About fifty have no twin: `Row`, `Grid`, `Box`,
+  `Image`, `Select`, `DateInput`, `Slider`, `Accordion`, `Table`, sheets
+  and menus among them. Most have a natural element. `Swipe` and dragging
+  to reorder have none.
+* **A server for many people at once.** `serveSite` writes one page at a
+  time, because an app's state is one for the whole program.
+* **One page that changes.** Following a link loads a page, and a state
+  lasts as long as its page unless it is stored.
+* **A small script.** The example's is 324 KB, 104 KB sent, with nothing
+  yet done to make it smaller.
+* **Featherline's own tools.** Quill, Plume and a screen's examples do not
+  know about pages.
+
+## The example
+
+`example/` is a small catalogue: a list fetched from a server and narrowed
+by a field and a switch, a page for each kite, a form that is posted, a
+list that comes three at a time, a counter, and a theme made from one
+brand colour. `test/on_flutter_test.dart` runs the same files as an app.
+
+```sh
+dart run featherline_html:site example/tool/site.dart build/site
+dart run featherline_html:site --js example/web/main.dart build/site/app.js
+dart run featherline_html:site example/tool/serve.dart 8080     # written when asked for
+```
