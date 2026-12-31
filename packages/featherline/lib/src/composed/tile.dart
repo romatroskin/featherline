@@ -78,11 +78,15 @@ class Tile extends Component {
       press: Press(selected: selected),
       // What is at either end keeps its own size, whatever it is: words
       // alone in a row would otherwise share the room with the title.
-      child: Row(gap: Gap.sm, [
-        if (leading != null) Styled(child: leading),
-        Expanded(child: main),
-        if (trailing != null) Styled(child: trailing),
-      ]),
+      // With nothing at its ends the row is its words alone: one row to lay
+      // out in place of two, in a list that builds many.
+      child: leading == null && trailing == null
+          ? main
+          : Row(gap: Gap.sm, [
+              if (leading != null) Styled(child: leading),
+              Expanded(child: main),
+              if (trailing != null) Styled(child: trailing),
+            ]),
     );
     return selected ? Meaning(selected: true, child: row) : row;
   }

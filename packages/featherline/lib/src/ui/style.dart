@@ -608,6 +608,18 @@ Widget styled({
   // behind them.
   final Gap? bleed = look.bleed;
   final bool wider = bleed != null && shaped && look.padX == null && look.pad == null;
+  // Only room and measures, the same in every state: nothing to ease from
+  // one look to the next, so nothing that animates is built. A list of
+  // rows is mostly these.
+  final bool still =
+      !painted &&
+      !clip &&
+      style.hovered == null &&
+      style.pressed == null &&
+      style.focused == null &&
+      style.selected == null &&
+      style.disabled == null &&
+      style.invalid == null;
 
   Widget box;
   if (plain) {
@@ -635,6 +647,22 @@ Widget styled({
         ),
       ],
     );
+  } else if (still) {
+    box = padding == EdgeInsets.zero ? content : Padding(padding: padding, child: content);
+    if (sized) {
+      box = ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: width ?? minWidth ?? 0,
+          maxWidth: width ?? maxWidth ?? double.infinity,
+          minHeight: height ?? minHeight ?? 0,
+          maxHeight: height ?? double.infinity,
+        ),
+        child: box,
+      );
+    }
+    if (aspect != null && aspect > 0 && width == null && look.height == null) {
+      box = AspectRatio(aspectRatio: aspect, child: box);
+    }
   } else {
     box = AnimatedContainer(
       duration: time,

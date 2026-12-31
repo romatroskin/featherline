@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/rendering.dart' show FlexParentData, RenderAbstractViewport, RenderFlex;
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
@@ -53,7 +53,7 @@ Widget _fadeBetween(BuildContext context, String kind, Widget child) {
   );
 }
 
-List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded = true}) {
+List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
   final out = <Widget>[];
   for (final Widget child in children) {
     if (out.isNotEmpty && gap > 0) {
@@ -61,10 +61,6 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded
     }
     if (child is Fills) {
       out.add(Expanded(child: child));
-    } else if (!bounded) {
-      // With no limit on its width, a row is as wide as its children, and
-      // nothing in it can be asked to take "the room that is left".
-      out.add(child);
     } else if (axis == Axis.horizontal && child is Text) {
       // Text in a row takes the room that is left and wraps, instead of
       // running off the edge when a translation is longer.
@@ -252,18 +248,62 @@ class Row extends StatelessWidget {
     }
     // A row may sit where its width is not limited, such as the trailing
     // end of a tile. There it wraps its children instead of filling a width
-    // that does not exist.
-    return LayoutBuilder(
-      builder: (BuildContext context, BoxConstraints constraints) {
-        final bool bounded = constraints.hasBoundedWidth;
-        return fl.Row(
-          mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
-          crossAxisAlignment: align,
-          children: _layOut(children, space, Axis.horizontal, bounded: bounded),
-        );
-      },
-    );
+    // that does not exist: [_RenderRow] sees to that as it is laid out, so
+    // that nothing has to be built again to find out.
+    return _RowFlex(crossAxisAlignment: align, children: _layOut(children, space, Axis.horizontal));
   }
+}
+
+/// A row that fills its width where it has one, and is as wide as its
+/// children where it has none.
+class _RowFlex extends Flex {
+  const _RowFlex({required super.crossAxisAlignment, required super.children}) : super(direction: Axis.horizontal);
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _RenderRow(
+    crossAxisAlignment: crossAxisAlignment,
+    textDirection: getEffectiveTextDirection(context),
+    textBaseline: textBaseline,
+  );
+}
+
+class _RenderRow extends RenderFlex {
+  _RenderRow({required super.crossAxisAlignment, super.textDirection, super.textBaseline});
+
+  /// Runs [layout] with no child asking for "the room that is left" where
+  /// [given] has no limit to its width: there is no such room to share,
+  /// and Flutter refuses to lay out a row that asks for it.
+  T _whereBounded<T>(BoxConstraints given, T Function() layout) {
+    if (given.hasBoundedWidth) {
+      return layout();
+    }
+    final List<(FlexParentData, int?)> asked = <(FlexParentData, int?)>[];
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+      final FlexParentData data = child.parentData! as FlexParentData;
+      if (data.flex != null) {
+        asked.add((data, data.flex));
+        data.flex = null;
+      }
+    }
+    try {
+      return layout();
+    } finally {
+      for (final (FlexParentData data, int? flex) in asked) {
+        data.flex = flex;
+      }
+    }
+  }
+
+  @override
+  void performLayout() => _whereBounded(constraints, super.performLayout);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) =>
+      _whereBounded(constraints, () => super.computeDryLayout(constraints));
+
+  @override
+  double? computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) =>
+      _whereBounded(constraints, () => super.computeDryBaseline(constraints, baseline));
 }
 
 /// Shows the controls below it as if they were held down, focused from
@@ -368,10 +408,54 @@ class Pressable extends StatefulWidget {
   State<Pressable> createState() => _PressableState();
 }
 
-class _PressableState extends State<Pressable> {
+class _PressableState extends State<Pressable> with SingleTickerProviderStateMixin {
   bool _down = false;
   bool _focused = false;
   bool _hovered = false;
+
+  /// What fades the control while it is held. Made at the first press: a
+  /// list builds many controls, and most of them are never pressed.
+  AnimationController? _fade;
+  double _fadeTo = 1;
+  bool _built = false;
+
+  static const Duration _fadeTime = Duration(milliseconds: 90);
+
+  /// How much of the control shows: all of it at rest, less while held, and
+  /// less again when it is switched off.
+  Animation<double> _showing(bool enabled, bool down) {
+    final double target = !enabled ? 0.45 : (down ? 0.6 : 1);
+    final AnimationController? fade = _fade;
+    if (fade == null) {
+      if (target == 1) {
+        _fadeTo = 1;
+        return kAlwaysCompleteAnimation;
+      }
+      // Faded as it first appears: it starts that way. Later, it eases.
+      final AnimationController made = AnimationController(
+        vsync: this,
+        duration: _fadeTime,
+        value: _built ? _fadeTo : target,
+      );
+      _fade = made;
+      _fadeTo = target;
+      if (made.value != target) {
+        made.animateTo(target);
+      }
+      return made;
+    }
+    if (target != _fadeTo) {
+      _fadeTo = target;
+      fade.animateTo(target);
+    }
+    return fade;
+  }
+
+  @override
+  void dispose() {
+    _fade?.dispose();
+    super.dispose();
+  }
 
   void _setDown(bool value) {
     if (_down != value) {
@@ -381,6 +465,12 @@ class _PressableState extends State<Pressable> {
 
   @override
   Widget build(BuildContext context) {
+    final Widget built = _build(context);
+    _built = true;
+    return built;
+  }
+
+  Widget _build(BuildContext context) {
     final VoidCallback? onTap = widget.onTap;
     final bool enabled = onTap != null;
     final String? label = widget.label;
@@ -427,9 +517,8 @@ class _PressableState extends State<Pressable> {
         onTapCancel: enabled ? () => _setDown(false) : null,
         child: ConstrainedBox(
           constraints: const BoxConstraints(minWidth: _minTarget, minHeight: _minTarget),
-          child: AnimatedOpacity(
-            opacity: !enabled ? 0.45 : (down ? 0.6 : 1),
-            duration: const Duration(milliseconds: 90),
+          child: FadeTransition(
+            opacity: _showing(enabled, down),
             child: widget.builder(
               context,
               // A control that says it is selected also looks it: its style's
