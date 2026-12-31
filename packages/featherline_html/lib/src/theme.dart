@@ -524,6 +524,8 @@ class Tokens {
     this.unit = 4,
     this.radius = 12,
     this.contentWidth = 640,
+    this.mediumFrom = 600,
+    this.expandedFrom = 840,
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
     this.styles = const Styles(),
@@ -561,6 +563,8 @@ class Tokens {
   final double unit;
   final double radius;
   final double contentWidth;
+  final double mediumFrom;
+  final double expandedFrom;
   final Duration motion;
   final String? fontFamily;
   final Styles styles;
@@ -611,6 +615,8 @@ class Tokens {
     double? unit,
     double? radius,
     double? contentWidth,
+    double? mediumFrom,
+    double? expandedFrom,
     Duration? motion,
     String? fontFamily,
     Styles? styles,
@@ -629,6 +635,8 @@ class Tokens {
     unit: unit ?? this.unit,
     radius: radius ?? this.radius,
     contentWidth: contentWidth ?? this.contentWidth,
+    mediumFrom: mediumFrom ?? this.mediumFrom,
+    expandedFrom: expandedFrom ?? this.expandedFrom,
     motion: motion ?? this.motion,
     fontFamily: fontFamily ?? this.fontFamily,
     styles: styles ?? this.styles,
@@ -656,6 +664,10 @@ String themeCss(Tokens light, Tokens dark, {String base = ''}) {
   return ':root{${light._variables}}'
       '@media (prefers-color-scheme:dark){:root{${dark._variables}}}'
       '$base'
+      // Where the layouts of `Adaptive` and `Panes` change: the light theme's,
+      // since a query cannot read a variable.
+      '@container (min-width:${_num(light.mediumFrom)}px){.fl-from-medium{display:flex}.fl-until-medium{display:none}}'
+      '@container (min-width:${_num(light.expandedFrom)}px){.fl-from-expanded{display:flex}.fl-until-expanded{display:none}}'
       '$lightRules'
       '${darkRules.isEmpty || darkRules == lightRules ? '' : '@media (prefers-color-scheme:dark){$darkRules}'}';
 }

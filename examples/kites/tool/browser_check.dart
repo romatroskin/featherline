@@ -281,11 +281,45 @@ Future<void> main(List<String> arguments) async {
     );
 
     // By the width there is.
-    const String narrow = '[...document.querySelectorAll(".fl-layout")].map(e=>getComputedStyle(e).display!=="none")';
+    const String narrow =
+        '[...document.querySelectorAll(".fl-adaptive .fl-layout")].map(e=>getComputedStyle(e).display!=="none")';
     check('a narrow window shows the narrow layout', await browser.eval(narrow), <bool>[true, false]);
     await browser.size(1000, 760);
     await Future<void>.delayed(const Duration(milliseconds: 100));
     check('a wide one shows the wide layout', await browser.eval(narrow), <bool>[false, true]);
+
+    // A page keeps its words to a readable width, where there is room for
+    // one pane; given the whole window, there is room for two.
+    check(
+      'in a page as wide as its words, panes take turns',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-panes .fl-layout")].map(e=>getComputedStyle(e).display!=="none")',
+      ),
+      <bool>[true, false],
+    );
+    await browser.eval('document.querySelector(".fl-page").style.maxWidth="none"');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'two panes are side by side in a wide window',
+      await browser.eval(
+        '(()=>{const p=[...document.querySelectorAll(".fl-panes .fl-layout")].map(e=>getComputedStyle(e).display!=="none");'
+        'const b=[...document.querySelectorAll(".fl-panes .fl-from-expanded .fl-box")].map(e=>e.getBoundingClientRect());'
+        'return [p, b.length===2 && b[0].right<=b[1].left && Math.abs(b[0].top-b[1].top)<1]})()',
+      ),
+      <Object>[
+        <bool>[false, true],
+        true,
+      ],
+    );
+    await browser.size(390, 760);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'and one at a time in a narrow one',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-panes .fl-layout")].map(e=>getComputedStyle(e).display!=="none")',
+      ),
+      <bool>[true, false],
+    );
 
     check('nothing was thrown, and nothing logged as an error', browser.errors, <String>[]);
   } finally {

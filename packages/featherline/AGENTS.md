@@ -579,7 +579,7 @@ await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // 
 
 ## Components at a glance
 
-`Page(title:, [...])`, `Column`, `Row`, `Grid`, `Box`, `Layers([base, Layer(at:, child:)])`, `Text(kind:, look:, align:)`, `Text.rich([Span(...)])`,
+`Page(title:, [...])`, `Column`, `Row`, `Grid`, `Panes(start:, end:, show:)` (two panes; either side of a fold), `Box`, `Layers([base, Layer(at:, child:)])`, `Text(kind:, look:, align:)`, `Text.rich([Span(...)])`,
 `Markdown`, `Input(field, label:)`, `Button(text, onTap:)`,
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,

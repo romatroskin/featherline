@@ -176,13 +176,13 @@ void main() {
     expect(
       html,
       contains(
-        '<div class="fl-adaptive"><div class="fl-layout fl-until-840"><p class="fl-text fl-body">narrow</p></div><div class="fl-layout fl-from-840"><p',
+        '<div class="fl-adaptive"><div class="fl-layout fl-until-expanded"><p class="fl-text fl-body">narrow</p></div><div class="fl-layout fl-from-expanded"><p',
       ),
     );
     expect(
       html,
       contains(
-        '<div class="fl-layout fl-until-600"><p class="fl-text fl-body">one</p></div><div class="fl-layout fl-from-600 fl-until-840"><p',
+        '<div class="fl-layout fl-until-medium"><p class="fl-text fl-body">one</p></div><div class="fl-layout fl-from-medium fl-until-expanded"><p',
       ),
     );
     expect(
@@ -378,6 +378,21 @@ void main() {
     );
     page.taps.single();
     expect(pressed, 1);
+  });
+  test('the theme says where layouts change, and panes are written both ways', () async {
+    final String css = themeCss(Tokens.light.copyWith(mediumFrom: 500, expandedFrom: 700), Tokens.dark);
+    expect(css, contains('@container (min-width:500px){.fl-from-medium{display:flex}.fl-until-medium{display:none}}'));
+    expect(css, contains('@container (min-width:700px){.fl-from-expanded{display:flex}'));
+    final String html = await written(<View>[
+      Panes(start: () => const Text('the list'), end: () => const Text('the order'), show: PanesShow.end),
+    ]);
+    expect(
+      html,
+      contains(
+        '<div class="fl-panes"><div class="fl-layout fl-until-expanded"><p class="fl-text fl-body">the order</p></div>'
+        '<div class="fl-layout fl-from-expanded" style="--gap:4"><div style="flex:400 1 0"><p class="fl-text fl-body">the list</p>',
+      ),
+    );
   });
 }
 

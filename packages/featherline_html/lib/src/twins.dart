@@ -1005,9 +1005,10 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-layer.fl-fill>*{flex:1;align-self:stretch}
 .fl-adaptive{container-type:inline-size;display:flex;flex-direction:column}
 .fl-layout{display:flex;flex-direction:column}
-.fl-from-600,.fl-from-840{display:none}
-@container (min-width:600px){.fl-from-600{display:flex}.fl-until-600{display:none}}
-@container (min-width:840px){.fl-from-840{display:flex}.fl-until-840{display:none}}
+.fl-from-medium,.fl-from-expanded{display:none}
+.fl-panes{container-type:inline-size;display:flex;flex-direction:column}
+.fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
+.fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
 .fl-message{display:flex;flex-direction:column;align-items:center;gap:calc(var(--unit)*2);padding:calc(var(--unit)*6);text-align:center}
 .fl-message .fl-press{margin-top:calc(var(--unit)*2)}
 .fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}

@@ -423,7 +423,7 @@ class _TabsViewState extends State<_TabsView> {
     final _TabSet tabSet = widget.tabSet;
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final bool wide = SizeClass.of(constraints.maxWidth) != SizeClass.compact;
+        final bool wide = TokenTheme.of(context).sizeClass(constraints.maxWidth) != SizeClass.compact;
         return Watch(() {
           final int current = tabSet.index().clamp(0, tabSet.items.length - 1);
           _visited.add(current);
@@ -582,7 +582,8 @@ Widget _panel(BuildContext context, {required bool bottom, required String? labe
   final EdgeInsets insets = MediaQuery.viewInsetsOf(context);
   // On a phone a sheet sits at the bottom edge; on a wide screen it would be
   // a stripe across the window, so it is centred like a dialog instead.
-  final bool atBottom = bottom && SizeClass.of(MediaQuery.sizeOf(context).width) == SizeClass.compact;
+  final bool atBottom =
+      bottom && TokenTheme.of(context).sizeClass(MediaQuery.sizeOf(context).width) == SizeClass.compact;
   return SafeArea(
     bottom: !atBottom,
     child: Padding(

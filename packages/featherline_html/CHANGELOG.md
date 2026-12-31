@@ -25,6 +25,8 @@ A preview. Not published yet.
   offset, a border on some sides.
 * Twins for `Motion`, `Pose` and `Ease` (keyframes the browser runs, with no
   script) and for `Text.rich` and `Span`.
+* A twin for `Panes`; `Adaptive` and `Panes` change layout at the widths the
+  theme gives.
 * `Draw` is written as SVG by the app's own painting code, with twins for
   `Canvas`, `Paints`, `Path` and the geometry. `Animated` shows its value.
 * A component of the app's own (`Component`, with `Pressable` and

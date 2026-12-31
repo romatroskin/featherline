@@ -13,11 +13,10 @@ What this version does not do. Read it before relying on Featherline for an app.
   the app is closed until the user taps it.
 * A download or an upload that stops starts over; it does not go on from
   where it stopped. Neither goes on while the app is in the background.
-* Folding phones: nothing knows about a hinge or a fold. `Adaptive` goes
-  by width alone, so content can sit under a hinge when an app spans two
-  screens.
-* `Adaptive` changes layout at 600 and 840 wide, and an app cannot move
-  those.
+* Folding phones: `Panes` puts one pane on each side of a fold or hinge
+  that runs down the screen. Nothing else knows about a fold: `Adaptive`
+  and `Grid` go by width alone, a fold across the screen is not handled,
+  and the check tool and Plume cannot show a screen folded.
 * A gradient is a straight one; there is no round gradient. A component
   has one shadow, not several, and none drawn inside it.
 * `Motion` cannot follow a scroll or a finger; `Pull` gives a number that

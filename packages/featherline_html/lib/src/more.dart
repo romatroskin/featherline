@@ -247,7 +247,8 @@ class Accordion extends View {
 }
 
 /// Content chosen by the width there is, as Featherline's `Adaptive`:
-/// [medium] from 600 wide, [expanded] from 840. A page is written before
+/// [medium] and [expanded] from the widths the theme gives (600 and 840
+/// unless it says). A page is written before
 /// anyone knows how wide its reader's window is, so every layout given is
 /// written, and the browser shows the one that fits.
 class Adaptive extends View {
@@ -261,15 +262,15 @@ class Adaptive extends View {
   void _write(_Page page) {
     final List<(int, View Function())> layouts = <(int, View Function())>[
       (0, compact),
-      if (medium != null) (600, medium!),
-      if (expanded != null) (840, expanded!),
+      if (medium != null) (1, medium!),
+      if (expanded != null) (2, expanded!),
     ];
     page.out.write('<div class="fl-adaptive">');
     for (int i = 0; i < layouts.length; i++) {
       final int from = layouts[i].$1;
       final int? until = i + 1 < layouts.length ? layouts[i + 1].$1 : null;
       page.out.write(
-        '<div class="fl-layout${from == 0 ? '' : ' fl-from-$from'}${until == null ? '' : ' fl-until-$until'}">',
+        '<div class="fl-layout${from == 0 ? '' : ' fl-from-${_sizes[from]}'}${until == null ? '' : ' fl-until-${_sizes[until]}'}">',
       );
       layouts[i].$2()._write(page);
       page.out.write('</div>');
@@ -653,6 +654,43 @@ class FeatherlineStrings {
 /// Featherline's own words, for a component that says what a built-in one
 /// says: `strings.loading`.
 FeatherlineStrings get strings => const FeatherlineStrings();
+
+const List<String> _sizes = <String>['compact', 'medium', 'expanded'];
+
+/// Which of two panes is shown when there is room for one.
+enum PanesShow { start, end }
+
+/// Two panes side by side where there is room, as Featherline's `Panes`.
+/// A page is written before the window's width is known, so both layouts
+/// are written and the browser shows the one that fits. A page knows
+/// nothing of a fold yet: on a phone that folds it goes by width.
+class Panes extends View {
+  const Panes({
+    required this.start,
+    required this.end,
+    this.show = PanesShow.start,
+    this.startShare = 0.4,
+    this.gap = Gap.md,
+  });
+
+  final View Function() start;
+  final View Function() end;
+  final PanesShow show;
+  final double startShare;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-panes"><div class="fl-layout fl-until-expanded">');
+    (show == PanesShow.start ? start : end)()._write(page);
+    page.out.write('</div><div class="fl-layout fl-from-expanded" style="--gap:${gap.units}">');
+    page.out.write('<div style="flex:${(startShare * 1000).round()} 1 0">');
+    start()._write(page);
+    page.out.write('</div><div style="flex:${((1 - startShare) * 1000).round()} 1 0">');
+    end()._write(page);
+    page.out.write('</div></div></div>');
+  }
+}
 
 /// A place in the theme's `Styles`, as Featherline's `StyleSlot`: on a
 /// page, the class the theme's rules for it are written for.
