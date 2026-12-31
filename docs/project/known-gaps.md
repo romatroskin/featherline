@@ -18,10 +18,9 @@ What this version does not do. Read it before relying on Featherline for an app.
   and `Grid` go by width alone, a fold across the screen is not handled,
   and the check tool and Plume cannot show a screen folded.
 * A component has one shadow, not several, and none drawn inside it.
-* What takes the room there is (a `view` that is waited for, `ListOf`,
-  `Message`, `Scroll`) cannot be a child of a `Column` that is itself
-  inside a scrolling `Page`: Flutter refuses to lay it out. Make it a
-  child of the page itself, or wrap it in `Styled(child: ...)`.
+* A list or a `Scroll` cannot be a child of a `Column` that is itself
+  inside a scrolling `Page`: it needs a height to fill. A `view` can, as
+  `Styled(child: items.view(...))`.
 * `Motion` cannot follow a scroll or a finger; `Pull` gives a number that
   follows a finger, for a component that does.
 * Writing an app out as web pages (`featherline_html`) is a preview. What

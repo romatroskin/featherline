@@ -44,11 +44,17 @@ Duration _motion(BuildContext context) =>
 /// Cross-fades between the states of something that loads: waiting, failed,
 /// and showing data. [kind] names the state; the fade runs when it changes,
 /// not when the data inside a state does.
-Widget _fadeBetween(BuildContext context, String kind, Widget child) {
+///
+/// [tall] is whether there is a height to fill. Where there is none, as in
+/// a page that scrolls, the states are as tall as what they show.
+Widget _fadeBetween(BuildContext context, String kind, Widget child, {bool tall = true}) {
   return AnimatedSwitcher(
     duration: _motion(context),
-    layoutBuilder: (Widget? current, List<Widget> previous) =>
-        Stack(fit: StackFit.expand, children: <Widget>[...previous, ?current]),
+    layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+      fit: tall ? StackFit.expand : StackFit.passthrough,
+      alignment: AlignmentDirectional.topStart,
+      children: <Widget>[...previous, ?current],
+    ),
     child: KeyedSubtree(key: ValueKey<String>(kind), child: child),
   );
 }
@@ -1942,33 +1948,51 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
   @override
   Widget build(BuildContext context) {
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
-    return Watch(() {
-      final Async<T> current = source();
-      if (current.hasData) {
-        final Widget child = builder(current.data as T);
-        return _fadeBetween(
-          context,
-          'data',
-          child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
-        );
-      }
-      if (current case Failed<T>(error: final Object problem)) {
-        return _fadeBetween(
-          context,
-          'failed',
-          error?.call(problem) ??
-              Message(
-                strings.somethingWentWrong,
-                detail: '$problem',
-                action: strings.tryAgain,
-                onAction: () {
-                  source.reload();
-                },
-              ),
-        );
-      }
-      return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()));
-    });
+    // Where there is a height to fill, the view fills it. Inside something
+    // that scrolls there is none: the view is then as tall as what it
+    // shows, and what it says while waiting or failing does not scroll.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints given) {
+        final bool tall = given.hasBoundedHeight;
+        return Watch(() {
+          final Async<T> current = source();
+          if (current.hasData) {
+            final Widget child = builder(current.data as T);
+            return _fadeBetween(
+              context,
+              'data',
+              child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
+              tall: tall,
+            );
+          }
+          if (current case Failed<T>(error: final Object problem)) {
+            void again() {
+              source.reload();
+            }
+
+            return _fadeBetween(
+              context,
+              'failed',
+              error?.call(problem) ??
+                  (tall
+                      ? Message(
+                          strings.somethingWentWrong,
+                          detail: '$problem',
+                          action: strings.tryAgain,
+                          onAction: again,
+                        )
+                      : Column(gap: Gap.md, align: CrossAxisAlignment.center, [
+                          Text(strings.somethingWentWrong, kind: TextKind.heading, align: TextAlign.center),
+                          Text('$problem', kind: TextKind.caption, align: TextAlign.center),
+                          Button(strings.tryAgain, onTap: again, kind: ButtonKind.secondary),
+                        ])),
+              tall: tall,
+            );
+          }
+          return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()), tall: tall);
+        });
+      },
+    );
   }
 }
 
@@ -1977,6 +2001,11 @@ extension ResourceView<T> on Resource<T> {
   /// Builds [builder] with the data once there is some, and shows a spinner
   /// or an error with a retry button otherwise. A refresh keeps the old
   /// data visible. Takes up the remaining space of its [Page] or [Column].
+  ///
+  /// A page with a view in it does not scroll: the view has the room that
+  /// is left. For a view that is one part of a long page, wrap it:
+  /// `Styled(child: kites.view(...))` is as tall as what it shows, and the
+  /// page scrolls.
   Widget view(Widget Function(T data) builder, {Widget? loading, Widget Function(Object error)? error}) =>
       _ResourceView<T>(this, builder, loading, error);
 }
