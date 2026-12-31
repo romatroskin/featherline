@@ -64,7 +64,10 @@ boundaries, `const`, keys, disposal and the inspector.
 | `docs/` | the manual; the site is built from it on every merge |
 | `packages/featherline/AGENTS.md` | the guide for agents **building apps with** Featherline |
 
-## The direction now (0.6 is out; toward 0.7)
+## The direction now (0.6 is out)
+
+Additive work ships as 0.6.x patch releases. 0.7 waits for a breaking
+change.
 
 1. **Everything built from primitives.** See `docs/project/primitives.md`.
    A component in `lib/src/composed` is a `Component`, imports only
