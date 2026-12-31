@@ -73,7 +73,11 @@ together, they fit.
   there, from buttons and fields to menus, swipe actions and a progress
   ring. Each is made from a few public parts: `Pressable` for touch,
   `Anchored` to float a panel, `Animated` for motion, `Pull` for dragging
-  and `Draw` for a canvas in the theme's colours. A component built on
+  and `Draw` for a canvas in the theme's colours.
+- **Any design, without leaving Featherline.** A `Style` takes exact
+  measures, any corner, gradients, frosted glass, shadows and a tilt or
+  scale for each state. `Layers` stacks things, `TextLook` names your text
+  styles, and `Motion` moves them. A component built on
   them follows the theme and dark mode, and the check judges it in every
   state.
 - **Written for agents too.** One guide, short enough to read whole,

@@ -86,6 +86,24 @@ class Chip extends Component {
 }
 ```
 
+A design of your own is said in the same few parts. A `Style` takes
+exact measures, any corner, a gradient at any angle, frosted glass, a
+shadow in your colour, and a tilt or a scale for each state; `Layers`
+puts things on top of each other; `TextLook` names the design's text
+styles; `Motion` brings a thing in, or keeps it moving:
+
+```dart
+Layers([
+  Image('assets/heron.jpg', label: 'A kite over the sea', height: 220),
+  Layer(at: .bottomLeft, inset: .md, child: Text('Heron', look: display)),
+  Layer(
+    at: .topRight,
+    inset: .md,
+    child: Box([Text('New')], style: Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10, radius: 999)),
+  ),
+])
+```
+
 That chip has a full touch target, works from the keyboard, is announced
 as a button and follows the theme. `Anchored` floats a panel beside a
 control, `Animated` moves a number, `Pull` follows a finger and `Draw`

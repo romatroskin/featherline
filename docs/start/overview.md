@@ -23,12 +23,13 @@ forms `field`, `form` and the rules `required`, `minLength`, `maxLength`,
 
 Components: `Page`, `Column`, `Row`, `Text`, `Input`, `Button`, `Check`,
 `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Scroll`, `Tile`, `ListOf`, `DataTable`, `Message`, `Spinner`, `Grid`,
-`Adaptive`, `Box`, `Icon`, `Image`, `Markdown`, `Tooltip`, `Menu`,
+`Adaptive`, `Box`, `Layers`, `Icon`, `Image`, `Markdown`, `Tooltip`, `Menu`,
 `Swipe`, `Badge`, `Avatar`, `Callout`, `Accordion`, `Unfold`, `Progress`,
 `Ring`, `Skeleton`.
 
 Your own are made with `Component`, `Box` and `Style`, and these parts:
-`Pressable` (touch, keyboard and screen reader), `Anchored` (a panel that
+`Pressable` (touch, keyboard and screen reader), `Layers` (things on top of each other), `Motion` (movement said as
+poses), `TextLook` (text styles of your own), `Anchored` (a panel that
 floats beside a control), `Animated` (a number that eases), `Pull` (a
 number that follows a finger) and `Draw` (a canvas in the theme's
 colours). Also `Watch` for a narrow rebuild and `App` as the root.

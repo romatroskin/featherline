@@ -55,7 +55,10 @@ parts, and so can yours be:
 | `Animated` | a number that eases, and stands still under reduced motion |
 | `Pull` | a number that follows a finger |
 | `Draw` | a canvas with paints in the theme's colours |
-| `Box` and `Style` | any look, in one value, with a look for each state |
+| `Box` and `Style` | any look, in one value, with a look for each state: measures, corners, gradient, glass, shadow, tilt and scale |
+| `Layers` | things on top of each other |
+| `TextLook` | text styles of your own, and `Text.rich` for words that differ in a line |
+| `Motion` | movement said as poses: comes in, pulses, runs again |
 
 A component built on them follows the theme and dark mode. See
 [Your own components](https://featherline.puffpuff.dev/components/your-own-components/).

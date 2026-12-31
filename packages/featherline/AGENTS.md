@@ -413,6 +413,46 @@ Every component of your own goes in the map that `checkComponents` reads
 built from `Pressable`, `Anchored`, `Animated` and `Draw` are in the
 manual's cookbook (`docs/components/cookbook.md`).
 
+### A design of your own
+
+Everything a design asks for is said in `Style`, `Text` and three parts.
+Do not reach for raw Flutter for any of these:
+
+```dart
+// Text styles the design names, each once. The four kinds are restyled in the theme with Tokens(texts:).
+const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1, height: 1.05);
+Text('Fly further', look: display, align: TextAlign.center)
+Text.rich([Span('Fly '), Span('further', look: TextLook(ink: .primary))])     // words that differ in one line
+
+// A colour the theme has no role for, with its light and dark value.
+const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
+
+// Exact measures, shape, glass, gradient, shadow, borders.
+Style(pad: Edges(left: 12, top: 6, right: 12, bottom: 10), width: 280, maxWidth: 420, aspect: 16 / 9)
+Style(corners: Corners.top(20), clip: true)
+Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10)
+Style(gradient: [.primary, .surface], gradientAngle: 180, gradientStops: [0, 1])
+Style(shadow: 8, shadowTint: accent, shadowY: 6, border: .border, borderEdges: Edges(bottom: 1))
+
+// Movement with a state: said in the style, and it eases by itself.
+Style(rotate: -8, pressed: Style(scale: 0.94), hovered: Style(moveY: -2))
+
+// Things on top of each other: the first child gives the size.
+Layers([
+  Image('assets/heron.jpg', label: 'A kite over the sea', height: 220),
+  Layer(at: .bottomLeft, inset: .md, child: Text('Heron', kind: .title)),
+  Layer.fill(child: Box(const [], style: Style(gradient: [.none, Tint.color(Color(0xAA000000))]))),
+])
+
+// Movement no state stands for: comes in, pulses, shakes when `play` changes.
+Motion(from: Pose(opacity: 0, moveY: 16), delay: Duration(milliseconds: 60 * i), child: card)
+Motion(steps: [Pose.rest, Pose(scale: 1.08), Pose.rest], repeat: true, ease: .smooth, child: dot)
+```
+
+`rotate`, `scale`, `moveX`, `moveY` and `Motion` change how a thing is
+drawn, never the room it takes. Every part of a `Style` works the same on
+`Box`, `Button`, `Tile`, `Check` and `Switch`.
+
 ### Texts
 
 ```dart
@@ -539,7 +579,7 @@ await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // 
 
 ## Components at a glance
 
-`Page(title:, [...])`, `Column`, `Row`, `Grid`, `Box`, `Text(kind:)`,
+`Page(title:, [...])`, `Column`, `Row`, `Grid`, `Box`, `Layers([base, Layer(at:, child:)])`, `Text(kind:, look:, align:)`, `Text.rich([Span(...)])`,
 `Markdown`, `Input(field, label:)`, `Button(text, onTap:)`,
 `Check`, `Switch`, `Choose`, `Segments`, `Select`, `DateInput`, `TimeInput`, `Slider`, `Stepper`, `Pager`, `Tile(title, subtitle:, leading:, trailing:, onTap:)`,
 `ListOf`, `DataTable`, `Message`, `Spinner`, `Icon`, `Image(source, label:)`,
@@ -553,6 +593,7 @@ A panel of your own that floats beside a control: `Anchored(open:, onClose:, pan
 A number that eases, for a component of your own that animates: `Animated(value:, builder: (t) => ...)`,
 `Animated.loop(builder:)`; both already respect reduced motion.
 A number that follows a finger, for a component that is dragged: `Pull(axis:, stops:, at:, builder: (px) => ...)`.
+Movement of your own: `Motion(from: Pose(...), child:)`, `Motion(steps: [...], repeat: true, child:)`.
 A drawing in the theme's colours: `Draw(width:, height:, label:, (canvas, size, paints) { canvas.drawOval(Offset.zero & size, paints.fill(.primary)); })`.
 
 Arguments used most: `Page(title:, actions: [...], [children])`,
