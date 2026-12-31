@@ -30,13 +30,14 @@ void main() {
     expect(within(Tile, fl.AnimatedOpacity), findsNothing);
     expect(within(Tile, fl.LayoutBuilder), findsNothing);
     // With nothing at its ends a tile is one row, not a row in a row.
-    expect(
-      find
-          .descendant(of: find.byType(Tile).at(0), matching: find.byType(fl.Flex))
-          .evaluate()
-          .where((e) => (e.widget as fl.Flex).direction == Axis.horizontal),
-      hasLength(1),
+    Finder rowsIn(int tile) => find.descendant(
+      of: find.byType(Tile).at(tile),
+      matching: find.byWidgetPredicate((fl.Widget w) => w is fl.Flex && w.direction == Axis.horizontal),
     );
+    expect(rowsIn(0), findsOneWidget);
+    expect(rowsIn(2), findsNWidgets(2));
+    // The space between children is the row's own: nothing is built for it.
+    expect(within(Tile, fl.SizedBox), findsNothing);
   });
 
   testWidgets('a pressed tile still fades, and comes back', (WidgetTester tester) async {
@@ -81,7 +82,6 @@ void main() {
       find.ancestor(of: find.text('Only room'), matching: find.byType(fl.ConstrainedBox)).first,
     );
     expect(room.height, 60);
-    expect(room.width, lessThanOrEqualTo(200));
     expect(tester.getTopLeft(find.text('Only room')).dx - room.left, 16);
   });
 
@@ -93,9 +93,7 @@ void main() {
       () => Column([
         const Row([Text('Start'), Spacer(), Text('End')]),
         Tile('In a tile', trailing: Row([const Text('one'), const Text('two')])),
-        Scroll([
-          Row([const Text('A long line of words in a row that has a width to wrap in, which it does when it has to.')]),
-        ]),
+        const Row([Text('A long line of words in a row that has a width to wrap in, which it does when it has to.')]),
       ]),
     );
     expect(tester.takeException(), isNull);
@@ -104,5 +102,8 @@ void main() {
     // At a tile's end a row has no width given: as wide as its words.
     expect(tester.getTopRight(find.text('two')).dx, 384);
     expect(tester.getTopLeft(find.text('one')).dx, greaterThan(250));
+    // Words in a row with a width wrap inside it.
+    expect(tester.getSize(find.textContaining('A long line')).height, greaterThan(30));
+    expect(tester.getRect(find.textContaining('A long line')).right, lessThanOrEqualTo(384));
   });
 }

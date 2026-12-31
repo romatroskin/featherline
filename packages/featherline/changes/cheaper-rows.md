@@ -9,3 +9,7 @@
   * A control's fade while held is made at its first press, not for every
     control built.
   * A `Tile` with nothing at its ends is one row instead of a row in a row.
+  * The space between the children of a `Row`, a `Column` or a `Box` is the
+    row's own; no widget is built for each gap.
+  * A look asks the device whether it wants less motion only when it has
+    something to ease.
