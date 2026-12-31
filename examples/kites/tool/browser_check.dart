@@ -343,6 +343,46 @@ Future<void> main(List<String> arguments) async {
       <Object>[false, '100%'],
     );
 
+    // A hint is in the page, hidden until the pointer rests or the keyboard arrives; a menu opens beside its button.
+    check(
+      'a tooltip is words beside its control, said to a screen reader and hidden until wanted',
+      await browser.eval(
+        '(()=>{const p=document.querySelector(".fl-rest>.fl-panel[role=tooltip]");return [p.textContent,getComputedStyle(p).visibility,'
+        'document.querySelector(".fl-rest [aria-description]").getAttribute("aria-description")]})()',
+      ),
+      <String>['Opens the wind chart', 'hidden', 'Opens the wind chart'],
+    );
+    await browser.click('.fl-press[aria-label="Wind"]');
+    await browser.until('document.querySelector(".fl-anchored.fl-open .fl-panel")', what: 'the menu to open');
+    check(
+      'a menu is a named list under its button, with what cannot be chosen marked',
+      await browser.eval(
+        '(()=>{const p=document.querySelector(".fl-anchored.fl-open .fl-panel"),b=document.querySelector(".fl-press[aria-label=\\"Wind\\"]").getBoundingClientRect(),r=p.getBoundingClientRect();'
+        'return [p.querySelector("[role=group]").getAttribute("aria-label"),p.querySelectorAll(".fl-press").length,p.querySelectorAll(".fl-press[aria-disabled]").length,r.top>=b.bottom,Math.abs(r.left-b.left)<1,r.right<=innerWidth]})()',
+      ),
+      <Object>['Wind', 5, 1, true, true, true],
+    );
+    await browser.eval('document.body.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}))');
+    await browser.until('!document.querySelector(".fl-anchored.fl-open")', what: 'Escape to close the menu');
+    await browser.click('.fl-press[aria-label="Wind"]');
+    await browser.until('document.querySelector(".fl-anchored.fl-open .fl-panel")', what: 'the menu to open again');
+    await browser.eval('document.querySelector("h1").click()');
+    await browser.until('!document.querySelector(".fl-anchored.fl-open")', what: 'a press outside to close the menu');
+    await browser.click('.fl-press[aria-label="Wind"]');
+    await browser.until(
+      'document.querySelector(".fl-anchored.fl-open .fl-panel")',
+      what: 'the menu to open a third time',
+    );
+    await browser.eval(
+      '[...document.querySelectorAll(".fl-anchored.fl-open .fl-panel .fl-press")].find(e=>e.textContent==="Strong").click()',
+    );
+    await browser.until('!document.querySelector(".fl-anchored.fl-open")', what: 'choosing to close the menu');
+    check(
+      'choosing from a menu does what the item says',
+      await browser.eval('document.querySelector(".fl-press[aria-current]").getAttribute("aria-label")'),
+      'Strong',
+    );
+
     // A sheet is the browser's dialog, and answers with what it was closed with.
     await browser.click('.fl-press[aria-label="Choose a wind"]');
     await browser.until('document.querySelector("dialog.fl-sheet[open]")', what: 'the sheet to open');

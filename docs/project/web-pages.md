@@ -68,7 +68,7 @@ difference is put in place: taps, typing, forms, lists that load more,
 
 ## What has no page yet
 
-* `drawer`, menus, tooltips and the pickers.
+* `drawer` and the pickers.
 * A drawing that moves every frame; `Animated` shows its value at once.
 * Moving between screens without loading a page.
 * Featherline's own words in languages other than English.

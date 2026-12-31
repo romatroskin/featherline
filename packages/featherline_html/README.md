@@ -84,6 +84,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Your own | `Component` (with `keep` and `tokens`), `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
 | Scrolling and icons | `Scroll`, `Icon` with `IconData` (name the font in `SiteInfo.fonts`) |
+| Floating | `Anchored`, `Menu`, `Tooltip` |
 | Asking and telling | `confirm`, `alert`, `toast`, `sheet` and `close` on a live page |
 | From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` (built from the primitives; nothing written for the web) |
 | Screens | `screen`, `screenOf` |
@@ -150,7 +151,7 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 ## What is not here yet
 
 * **Many components.** About forty have no twin: `Select`, `DateInput`,
-  `Slider`, `Table`, `Tabs`, sheets, menus and tooltips among them. Most
+  `Slider`, `Table`, `Tabs` and the pickers among them. Most
   have a natural element. `Swipe` and dragging to reorder have none.
 * **`confirm`, `alert`, `toast` and `sheet` need a live page.** On a page
   with no script nobody is asked and no sheet is shown. `drawer` has no

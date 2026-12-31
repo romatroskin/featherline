@@ -29,9 +29,9 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message`, `Ring`, `Stepper` | built from primitives, one source |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message`, `Ring`, `Stepper`, `Menu`, `Tooltip` | built from primitives, one source |
 | `Accordion` | stays written for each side: on a page it is the browser's own `<details>`, which opens with no script |
-| `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | not started |
+| `Tabs`, the pickers, `DataTable` | not started |
 
 ## What the audit found
 
