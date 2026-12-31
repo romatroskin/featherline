@@ -186,20 +186,24 @@ final Screen0 home = screen(
         'For a light wind only',
         trailing: Switch(lightOnly(), label: 'For a light wind only', onChanged: lightOnly.set),
       ),
-      kites.view((List<Kite> all) {
-        final List<Kite> found = all.where(matches).toList();
-        return Column(gap: Gap.none, [
-          for (final Kite one in found)
-            Tile(
-              one.name,
-              subtitle: one.line,
-              leading: Draw(kiteArt(coloursOf(one.id).$1, coloursOf(one.id).$2), label: null, width: 40, height: 52),
-              trailing: Text('€${one.price}'),
-              onTap: kiteScreen.go(one.id),
-            ),
-          if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
-        ]);
-      }),
+      // What is waited for takes the room there is; in a column that
+      // scrolls it is as tall as what it shows.
+      Styled(
+        child: kites.view((List<Kite> all) {
+          final List<Kite> found = all.where(matches).toList();
+          return Column(gap: Gap.none, [
+            for (final Kite one in found)
+              Tile(
+                one.name,
+                subtitle: one.line,
+                leading: Draw(kiteArt(coloursOf(one.id).$1, coloursOf(one.id).$2), label: null, width: 40, height: 52),
+                trailing: Text('€${one.price}'),
+                onTap: kiteScreen.go(one.id),
+              ),
+            if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
+          ]);
+        }),
+      ),
     ]),
     const Styled(
       style: Style(fill: Tint.surface, radius: 28, padX: Gap.lg, padY: Gap.lg),
