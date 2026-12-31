@@ -37,3 +37,16 @@ dart run featherline_html:site tool/serve.dart 8080
 
 `flutter test` runs the screens as an app; the commands above are run in
 the repository's checks.
+
+## Checking it in a browser
+
+After writing the site and its script, this opens it in Chrome without a
+window and uses it as a reader would: typing, ticking, sending the form,
+asking for more of a list, and changing the window's width.
+
+```sh
+dart run tool/browser_check.dart build/site
+```
+
+It needs Chrome on the machine (`CHROME` says where, if it is not found)
+and no package: `tool/browser.dart` drives it with `dart:io` alone.

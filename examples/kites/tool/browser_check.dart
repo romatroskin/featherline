@@ -1,0 +1,208 @@
+// Opens the written site in a real browser and uses it as a reader would:
+//
+//   dart run featherline_html:site tool/site.dart build/site
+//   dart run featherline_html:site --js web/main.dart build/site/app.js
+//   dart run tool/browser_check.dart build/site
+//
+// What the unit tests cannot say is here: that a page comes alive without
+// changing, and that taps, typing, ticks and the width of the window do in
+// the browser what they do in the app.
+import 'dart:convert';
+import 'dart:io';
+
+import 'browser.dart';
+
+int _failed = 0;
+
+void check(String what, Object? got, Object? wanted) {
+  final bool right = jsonEncode(got) == jsonEncode(wanted);
+  stdout.writeln(
+    '${right ? 'ok  ' : 'FAIL'} $what${right ? '' : '\n       got ${jsonEncode(got)}, wanted ${jsonEncode(wanted)}'}',
+  );
+  if (!right) {
+    _failed++;
+  }
+}
+
+Future<void> main(List<String> arguments) async {
+  final String folder = arguments.firstOrNull ?? 'build/site';
+  if (!File('$folder/index.html').existsSync() || !File('$folder/app.js').existsSync()) {
+    stderr.writeln('No written site in $folder. Write it first: see the top of this file.');
+    exit(2);
+  }
+  final String? chrome = findChrome();
+  if (chrome == null) {
+    stderr.writeln('No Chrome found. Set CHROME to where it is.');
+    exit(2);
+  }
+  final HttpServer site = await serveFolder(folder);
+  final String at = 'http://127.0.0.1:${site.port}';
+  final Browser browser = await Browser.start(chrome);
+  try {
+    // The shop's server does not exist: nothing may reach for it unasked,
+    // and what is asked of it is answered here.
+    await browser.answer('https://shop.example/*', (String method, String url) {
+      if (url.contains('/reviews')) {
+        return '{"items":[{"who":"Asked for","said":"From the browser."}],"next":null}';
+      }
+      return '{"ok":true}';
+    });
+    // Counts every change made to a page from the moment it is read.
+    await browser.first(
+      'window.changes=0;document.addEventListener("DOMContentLoaded",()=>new MutationObserver(l=>window.changes+=l.length)'
+      '.observe(document.querySelector("main"),{subtree:true,childList:true,attributes:true,characterData:true}))',
+    );
+    await browser.size(390, 760);
+
+    // Coming alive.
+    await browser.open('$at/');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check('the home page comes alive without a change', await browser.eval('window.changes'), 0);
+    check('and without asking the server for what it carries', browser.requests.length, 0);
+    check(
+      'three kites are listed',
+      await browser.eval('document.querySelectorAll("[data-key^=\\"/kites/\\"]").length'),
+      3,
+    );
+
+    // Typing: the list follows, the field keeps its text, its caret and the focus.
+    await browser.click('.fl-field input');
+    await browser.type('ren');
+    await browser.until(
+      'document.querySelectorAll("[data-key^=\\"/kites/\\"]").length === 1',
+      what: 'the list to be filtered',
+    );
+    check(
+      'typing filters the list',
+      await browser.eval('document.querySelector("[data-key^=\\"/kites/\\"] .fl-tile-title").textContent'),
+      'Wren',
+    );
+    await browser.eval('document.querySelector(".fl-field input").setSelectionRange(1,1)');
+    await browser.type('X');
+    await browser.until('document.body.textContent.includes("No kite like that.")', what: 'the empty list');
+    check(
+      'the field keeps its text, its caret and the focus',
+      await browser.eval(
+        '(()=>{const i=document.querySelector(".fl-field input");return [i.value,i.selectionStart,document.activeElement===i]})()',
+      ),
+      <Object>['rXen', 2, true],
+    );
+    await browser.eval('(()=>{const i=document.querySelector(".fl-field input");i.select()})()');
+    await browser.press('Tab');
+
+    // A switch, and rows that stay the same rows.
+    await browser.open('$at/');
+    await browser.eval('window.kept=document.querySelector("[data-key=\\"/kites/heron\\"]")');
+    await browser.click('.fl-switch');
+    await browser.until(
+      'document.querySelectorAll("[data-key^=\\"/kites/\\"]").length < 3',
+      what: 'the switch to filter',
+    );
+    check('the switch is on', await browser.eval('document.querySelector(".fl-switch").checked'), true);
+    check(
+      'a row that stays is the same element',
+      await browser.eval('window.kept===document.querySelector("[data-key=\\"/kites/heron\\"]")'),
+      true,
+    );
+
+    // A link is a link.
+    await browser.click('[data-key="/kites/heron"] a');
+    await browser.until('location.pathname.startsWith("/kites/heron")', what: 'the kite\'s page');
+    await browser.until('window.flTap');
+    check('a row leads to its page', await browser.eval('document.querySelector("h1").textContent'), 'Heron');
+
+    // A form: errors when a field is left, and the answer reaching the server.
+    await browser.open('$at/ask/');
+    check(
+      'no errors before anything is touched',
+      await browser.eval('document.querySelectorAll(".fl-error").length'),
+      0,
+    );
+    await browser.click('input[type=email]');
+    await browser.type('not-an-address');
+    await browser.press('Tab');
+    await browser.until('document.querySelectorAll(".fl-error").length === 1', what: 'the email\'s error');
+    check(
+      'the email is marked',
+      await browser.eval('document.querySelector("input[type=email]").getAttribute("aria-invalid")'),
+      'true',
+    );
+    await browser.eval('document.querySelector("input[type=email]").select()');
+    await browser.click('input[type=email]');
+    await browser.eval('document.querySelector("input[type=email]").select()');
+    await browser.type('ada@example.com');
+    await browser.click('textarea');
+    await browser.type('Does the Heron fly in rain?');
+    await browser.click('.fl-button');
+    await browser.until(
+      'document.body.textContent.includes("Sent. We answer within a day.")',
+      what: 'the form to be sent',
+    );
+    final List<({String method, String url, String? body})> posted = browser.requests
+        .where((r) => r.method == 'POST')
+        .toList();
+    check('one POST reached the server', posted.map((r) => r.url).toList(), <String>['https://shop.example/questions']);
+    check(
+      'with what was typed',
+      (jsonDecode(posted.single.body ?? '{}') as Map<String, Object?>).values.toSet().containsAll(<String>{
+        'ada@example.com',
+        'Does the Heron fly in rain?',
+      }),
+      true,
+    );
+
+    // More of a list.
+    await browser.open('$at/reviews/');
+    final int shown = (await browser.eval('document.querySelectorAll(".fl-tile").length'))! as int;
+    await browser.click('[data-tap]');
+    await browser.until('document.querySelectorAll(".fl-tile").length === ${shown + 1}', what: 'more reviews');
+    check('"Show more" asks for the next part', browser.requests.last.url.contains('/reviews?after='), true);
+
+    // One of each.
+    await browser.open('$at/parts/');
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    check('the page of parts comes alive without a change', await browser.eval('window.changes'), 0);
+    await browser.click('details[data-open] summary');
+    await browser.until(
+      'document.body.textContent.includes("Returns is open.")',
+      what: 'the state to follow the accordion',
+    );
+    await browser.click('details:not([data-open]) summary');
+    await browser.click('.fl-check');
+    await browser.until('!document.querySelector(".fl-check").checked', what: 'the tick box');
+    check(
+      'an accordion of the reader\'s stays as they left it',
+      await browser.eval('document.querySelector("details:not([data-open])").open'),
+      false,
+    );
+    check(
+      'one bound to a state stays open',
+      await browser.eval('document.querySelector("details[data-open]").open'),
+      true,
+    );
+    final int callouts = (await browser.eval('document.querySelectorAll(".fl-callout").length'))! as int;
+    await browser.click('.fl-callout-close');
+    await browser.until(
+      'document.querySelectorAll(".fl-callout").length === ${callouts - 1}',
+      what: 'the callout to close',
+    );
+    check('closing a callout takes it away', true, true);
+
+    // By the width there is.
+    const String narrow = '[...document.querySelectorAll(".fl-layout")].map(e=>getComputedStyle(e).display!=="none")';
+    check('a narrow window shows the narrow layout', await browser.eval(narrow), <bool>[true, false]);
+    await browser.size(1000, 760);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check('a wide one shows the wide layout', await browser.eval(narrow), <bool>[false, true]);
+
+    check('nothing was thrown, and nothing logged as an error', browser.errors, <String>[]);
+  } finally {
+    await browser.close();
+    await site.close(force: true);
+  }
+  if (_failed > 0) {
+    stderr.writeln('$_failed did not hold.');
+    exit(1);
+  }
+  stdout.writeln('All as it should be.');
+}
