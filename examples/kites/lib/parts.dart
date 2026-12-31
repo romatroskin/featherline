@@ -87,6 +87,22 @@ class Tally extends Component {
 
 final Cell<int> lines = state(2);
 
+// Choosing: each is the phone's own picker in the app and the browser's own
+// control on a page.
+final Cell<String> size = state('m');
+final Cell<String> sail = state('ripstop');
+final Cell<String> view = state('list');
+final Cell<double> lineLength = state(30);
+final Cell<DateTime?> flyOn = state<DateTime?>(null);
+final Cell<Time?> flyAt = state<Time?>(null);
+final Cell<DateRange?> away = state<DateRange?>(null);
+
+const List<(String, String, int)> stock = [
+  ('Heron', 'Light wind', 3),
+  ('Kestrel', 'Steady wind', 12),
+  ('Wren', 'Any wind', 7),
+];
+
 final Cell<String> wind = state('Light');
 
 void bars(Canvas canvas, Size size, Paints paints) {
@@ -296,6 +312,40 @@ final Screen0 parts = screen(
     const Tally('Flights'),
     const Tally('Landings'),
 
+    const Text('Choosing', kind: TextKind.heading),
+    Select(size, label: 'Size', options: const {'s': 'Small', 'm': 'Medium', 'l': 'Large'}),
+    Choose(sail, label: 'Sail', options: const {'ripstop': 'Ripstop', 'silk': 'Silk'}),
+    Segments(view, label: 'Show as', options: const {'list': 'List', 'grid': 'Grid'}),
+    Slider(lineLength, label: 'Line', min: 10, max: 60, step: 5, format: (double metres) => '${metres.round()} m'),
+    DateInput(flyOn, label: 'Fly on', clearable: true),
+    TimeInput(flyAt, label: 'At', step: 15, clearable: true),
+    DateRangeInput(away, label: 'Away', clearable: true),
+    const Text('One at a time', kind: TextKind.heading),
+    Pager(
+      const ['Heron', 'Kestrel', 'Wren'],
+      (String name) => Box([Text(name, kind: TextKind.heading), const Text('Swipe for the next')]),
+      label: 'Kites',
+      height: 120,
+      peek: 0.15,
+    ),
+    Swipe(
+      end: [
+        SwipeAction('Archive', onTap: () => wind.set('Steady')),
+        SwipeAction('Delete', tone: Tone.danger, onTap: () => wind.set('Light')),
+      ],
+      child: const Tile('A row with things behind it', subtitle: 'Swiped in the app, a mark at its end on a page'),
+    ),
+    Text('Chosen: ${size()}, ${sail()}, ${view()}, ${lineLength().round()} m'),
+    const Text('A table', kind: TextKind.heading),
+    DataTable<(String, String, int)>(
+      stock,
+      label: 'Kites in stock',
+      columns: [
+        DataColumn('Kite', (row) => Text(row.$1), sortBy: (row) => row.$1),
+        DataColumn('For', (row) => Text(row.$2)),
+        DataColumn('In stock', (row) => Text('${row.$3}'), end: true, sortBy: (row) => row.$3),
+      ],
+    ),
     const Text('A drawing of your own', kind: TextKind.heading),
     Row([
       Draw(width: 72, height: 72, label: '${(ticked() ? 75 : 40)} percent', (Canvas canvas, Size size, Paints paints) {

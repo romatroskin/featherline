@@ -84,8 +84,11 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Your own | `Component` (with `keep` and `tokens`), `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
 | Scrolling and icons | `Scroll`, `Icon` with `IconData` (name the font in `SiteInfo.fonts`) |
+| Choosing | `Select`, `Choose`, `Segments`, `Slider`, `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`: the browser's own controls |
+| Lists, tables and tabs | `ListOf`, `DataTable` (a `<table>`), `tabs` and `tab` (pages that link to each other) |
+| Swiping | `Pager` (a strip that stops at each thing), `Swipe` (its actions under a mark at the row's end) |
 | Floating | `Anchored`, `Menu`, `Tooltip` |
-| Asking and telling | `confirm`, `alert`, `toast`, `sheet` and `close` on a live page |
+| Asking and telling | `confirm`, `alert`, `toast`, `sheet`, `drawer` and `close` on a live page |
 | From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` (built from the primitives; nothing written for the web) |
 | Screens | `screen`, `screenOf` |
 | Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
@@ -150,12 +153,14 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 
 ## What is not here yet
 
-* **Many components.** About forty have no twin: `Select`, `DateInput`,
-  `Slider`, `Table`, `Tabs` and the pickers among them. Most
-  have a natural element. `Swipe` and dragging to reorder have none.
-* **`confirm`, `alert`, `toast` and `sheet` need a live page.** On a page
-  with no script nobody is asked and no sheet is shown. `drawer` has no
-  page form.
+* **A few components.** `Pull`, `Mark` and dragging to reorder have no
+  twin yet.
+* **`confirm`, `alert`, `toast`, `sheet` and `drawer` need a live page.**
+  On a page with no script nobody is asked and nothing opens.
+* **`tabs` takes no `requires`**, and a `Pager` does not say which of its
+  things is in sight: `page` and `dots` do nothing.
+  A `Select`'s `search` does nothing: a browser's select finds an option
+  as its name is typed.
 * **`tokens` in a component is the light theme.** A `Tint` follows light
   and dark; a colour read from `tokens` does not.
 * **Drawings that move every frame.** `Animated` shows its value at once,

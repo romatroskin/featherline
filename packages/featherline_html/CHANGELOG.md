@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.2
+
+* **Choosing, as the browser's own controls**: `Select` is a `<select>`,
+  `Choose` a radio group, `Segments` a row of radio buttons, `Slider` a
+  range, `DateInput`, `TimeInput` and `DateTimeInput` the browser's date
+  and time fields. Each is bound to its state on a live page.
+* **`DataTable` is a `<table>`**: a heading puts the rows in order, and
+  again the other way round; a row with `onTap` is a link.
+* **`tabs` and `tab`**: each tab is a page of its own, and every one
+  carries the row of links to the others, along the foot of a narrow
+  window and the top of a wide one. A site is found from its tabs.
+* **`drawer`**: a sheet at the side.
+* **`ListOf`** with its sections, header and footer; **`Pager`** as a strip
+  that scrolls sideways and stops at each thing, with no script;
+  **`Swipe`**, whose actions are under a mark at the row's end;
+  **`DateRangeInput`** as two date fields; **`Watch`** and **`Unfold`**.
+
 ## 0.1.1
 
 * `Ring` and `Stepper` are on a page, from the app's own source.

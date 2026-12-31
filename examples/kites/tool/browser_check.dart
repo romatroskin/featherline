@@ -343,6 +343,76 @@ Future<void> main(List<String> arguments) async {
       <Object>[false, '100%'],
     );
 
+    // Choosing, with the browser's own controls, and a table put in order by a heading.
+    await browser.eval(
+      '(()=>{const s=document.querySelector("select[data-set]");s.value="2";s.dispatchEvent(new Event("change",{bubbles:true}))})()',
+    );
+    await browser.until('document.body.textContent.includes("Chosen: l,")', what: 'the select to choose');
+    await browser.eval(
+      '(()=>{const r=document.querySelectorAll(".fl-radio")[1];r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))})()',
+    );
+    await browser.until('document.body.textContent.includes("Chosen: l, silk,")', what: 'the radio to choose');
+    await browser.eval('[...document.querySelectorAll(".fl-segment")].find(e=>e.textContent==="Grid").click()');
+    await browser.until('document.body.textContent.includes("Chosen: l, silk, grid,")', what: 'the segment to choose');
+    await browser.eval(
+      '(()=>{const r=document.querySelector("input[type=range]");r.value="45";r.dispatchEvent(new Event("input",{bubbles:true}))})()',
+    );
+    await browser.until('document.body.textContent.includes("grid, 45 m")', what: 'the range to move');
+    check(
+      'what was chosen shows in each control after the page is written again',
+      await browser.eval(
+        '[document.querySelector("select[data-set]").value,document.querySelectorAll(".fl-radio")[1].checked,'
+        'document.querySelector(".fl-segment[aria-checked=true]").textContent,document.querySelector(".fl-slider output").textContent]',
+      ),
+      <Object>['2', true, 'Grid', '45 m'],
+    );
+    check(
+      'a table is a table, with its columns named',
+      await browser.eval(
+        '[document.querySelector("table.fl-table").getAttribute("aria-label"),[...document.querySelectorAll(".fl-table th")].map(e=>e.textContent.trim()).join("|"),document.querySelector(".fl-table tbody tr td").textContent]',
+      ),
+      <Object>['Kites in stock', 'Kite|For|In stock', 'Heron'],
+    );
+    await browser.eval('[...document.querySelectorAll(".fl-table .fl-sort")][1].click()');
+    await browser.until(
+      'document.querySelector(".fl-table th[aria-sort=ascending]")',
+      what: 'the table to be put in order',
+    );
+    check(
+      'a heading puts the rows in order',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-table tbody tr")].map(r=>r.lastElementChild.textContent).join(",")',
+      ),
+      '3,7,12',
+    );
+    await browser.eval('[...document.querySelectorAll(".fl-table .fl-sort")][1].click()');
+    await browser.until(
+      'document.querySelector(".fl-table th[aria-sort=descending]")',
+      what: 'the order to turn round',
+    );
+    check(
+      'and again turns the order round',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-table tbody tr")].map(r=>r.lastElementChild.textContent).join(",")',
+      ),
+      '12,7,3',
+    );
+
+    // A carousel is a strip that stops at each; what is behind a row is under a mark at its end.
+    check(
+      'a carousel scrolls sideways and stops at each of its things',
+      await browser.eval(
+        '(()=>{const p=document.querySelector(".fl-pager");const s=getComputedStyle(p);return [p.getAttribute("aria-label"),p.children.length,s.scrollSnapType.startsWith("x"),p.scrollWidth>p.clientWidth]})()',
+      ),
+      <Object>['Kites', 3, true, true],
+    );
+    await browser.eval('document.querySelector(".fl-swipe-more>summary").click()');
+    await browser.eval('[...document.querySelectorAll(".fl-swipe-action")].find(e=>e.textContent==="Archive").click()');
+    await browser.until(
+      'document.querySelector(".fl-press[aria-current]").getAttribute("aria-label") === "Steady"',
+      what: 'the row\'s action to run',
+    );
+
     // A hint is in the page, hidden until the pointer rests or the keyboard arrives; a menu opens beside its button.
     check(
       'a tooltip is words beside its control, said to a screen reader and hidden until wanted',
