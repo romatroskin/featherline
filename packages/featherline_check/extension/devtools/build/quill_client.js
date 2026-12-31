@@ -294,7 +294,7 @@ export class Quill {
     } catch (problem) {
       // An app from before 0.5.6 has no such function to run.
       if (/could not run|failed in the app/.test(problem.message)) {
-        throw new QuillProblem('The app cannot scroll for Quill. It needs featherline 0.5.6 or later.');
+        throw new QuillProblem(`The app could not scroll: ${problem.message} (An app older than featherline 0.5.6 cannot scroll for Quill at all.)`);
       }
       throw problem;
     }

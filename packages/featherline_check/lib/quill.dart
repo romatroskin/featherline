@@ -478,8 +478,11 @@ class Quill {
   Future<Object?> scroll(String direction) async {
     try {
       return await _act('quillScroll(${_literal(direction)})');
-    } on QuillProblem {
-      throw const QuillProblem('The app cannot scroll for Quill. It needs featherline 0.5.6 or later.');
+    } on QuillProblem catch (problem) {
+      throw QuillProblem(
+        'The app could not scroll: ${problem.message} '
+        '(An app older than featherline 0.5.6 cannot scroll for Quill at all.)',
+      );
     }
   }
 
