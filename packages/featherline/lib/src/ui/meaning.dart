@@ -20,6 +20,7 @@ class Meaning extends StatelessWidget {
     super.key,
     this.label,
     this.value,
+    this.selected = false,
     this.image = false,
     this.live = false,
     this.hidden = false,
@@ -31,6 +32,9 @@ class Meaning extends StatelessWidget {
 
   /// How much, or which, said after the label: `40%`.
   final String? value;
+
+  /// Whether it is the chosen one of several: a row that is selected.
+  final bool selected;
 
   /// Whether it is a picture.
   final bool image;
@@ -50,12 +54,13 @@ class Meaning extends StatelessWidget {
       return ExcludeSemantics(child: child);
     }
     final String? label = this.label;
-    if (label == null && value == null && !image && !live) {
+    if (label == null && value == null && !image && !live && !selected) {
       return child;
     }
     return Semantics(
       label: label,
       value: value,
+      selected: selected ? true : null,
       image: image ? true : null,
       liveRegion: live ? true : null,
       excludeSemantics: label != null,

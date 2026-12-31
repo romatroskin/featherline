@@ -274,6 +274,7 @@ class Style {
     this.shiftX,
     this.shiftY,
     this.hug,
+    this.bleed,
     this.padX,
     this.padY,
     this.pad,
@@ -358,6 +359,11 @@ class Style {
   /// How far down it is drawn from where it sits, as a share of its own
   /// height. Negative is up.
   final double? shiftY;
+
+  /// How much wider than what is inside a fill or an outline is drawn, on
+  /// each side, when the look gives no side padding of its own. What a row
+  /// uses, so that being selected does not move its words.
+  final Gap? bleed;
 
   /// Whether it stays as small as what is inside it, at the start of the
   /// room it has, where its parent would stretch it: a label as wide as
@@ -474,6 +480,7 @@ class Style {
       shiftX: over.shiftX ?? shiftX,
       shiftY: over.shiftY ?? shiftY,
       hug: over.hug ?? hug,
+      bleed: over.bleed ?? bleed,
       padX: over.padX ?? padX,
       padY: over.padY ?? padY,
       gap: over.gap ?? gap,
@@ -566,38 +573,94 @@ Widget styled({
       child: content,
     );
   }
-  Widget box = AnimatedContainer(
-    duration: time,
-    clipBehavior: clip ? Clip.antiAlias : Clip.none,
-    padding: paddingOf(look, tokens),
-    constraints: minHeight == null && minWidth == null && maxWidth == null && width == null && height == null
-        ? null
-        : BoxConstraints(
-            minWidth: width ?? minWidth ?? 0,
-            maxWidth: width ?? maxWidth ?? double.infinity,
-            minHeight: height ?? minHeight ?? 0,
-            maxHeight: height ?? double.infinity,
+  final EdgeInsets padding = paddingOf(look, tokens);
+  // No look of its own for focus: the app's standard ring.
+  final BoxBorder? ring = press.focused && style.focused == null ? tokens.focusRing(true) : null;
+  final bool shaped =
+      look.fill?.of(tokens) != null ||
+      (look.gradient?.length ?? 0) > 1 ||
+      look.border?.of(tokens) != null ||
+      ring != null;
+  final bool sized = minHeight != null || minWidth != null || maxWidth != null || width != null || height != null;
+  final bool painted = shaped || (look.shadow ?? 0) > 0;
+  // Nothing to draw and nothing to hold: the child as it is, with nothing
+  // round it.
+  final bool plain =
+      !painted &&
+      !sized &&
+      !clip &&
+      padding == EdgeInsets.zero &&
+      look.opacity == null &&
+      (look.shiftX ?? 0) == 0 &&
+      (look.shiftY ?? 0) == 0 &&
+      aspect == null &&
+      !style.moves;
+  // A fill or an outline with no side padding of its own is drawn wider
+  // than what is inside, where the look asks: a row's words stay in line
+  // with the rows around it, and do not touch the edge of what is drawn
+  // behind them.
+  final Gap? bleed = look.bleed;
+  final bool wider = bleed != null && shaped && look.padX == null && look.pad == null;
+
+  Widget box;
+  if (plain) {
+    box = content;
+  } else if (wider) {
+    box = Stack(
+      clipBehavior: Clip.none,
+      children: <Widget>[
+        PositionedDirectional(
+          start: -tokens.size(bleed),
+          end: -tokens.size(bleed),
+          top: 0,
+          bottom: 0,
+          // Blurred here, so that the cut follows what is drawn and not the
+          // narrower content.
+          child: blurOf(
+            look,
+            tokens,
+            child: DecoratedBox(decoration: decorationOf(look, tokens, border: ring)),
           ),
-    decoration: decorationOf(
-      look,
-      tokens,
-      // No look of its own for focus: the app's standard ring.
-      border: press.focused && style.focused == null ? tokens.focusRing(true) : null,
-    ),
-    child: content,
-  );
-  if (aspect != null && aspect > 0 && width == null && look.height == null) {
-    // As wide as there is room for, and as tall as that makes it.
-    box = AspectRatio(aspectRatio: aspect, child: box);
+        ),
+        Padding(
+          padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
+          child: content,
+        ),
+      ],
+    );
+  } else {
+    box = AnimatedContainer(
+      duration: time,
+      clipBehavior: clip ? Clip.antiAlias : Clip.none,
+      padding: padding,
+      constraints: !sized
+          ? null
+          : BoxConstraints(
+              minWidth: width ?? minWidth ?? 0,
+              maxWidth: width ?? maxWidth ?? double.infinity,
+              minHeight: height ?? minHeight ?? 0,
+              maxHeight: height ?? double.infinity,
+            ),
+      // Only where there is something to paint, or a shape to cut to.
+      decoration: painted || clip ? decorationOf(look, tokens, border: ring) : null,
+      child: content,
+    );
+    if (aspect != null && aspect > 0 && width == null && look.height == null) {
+      // As wide as there is room for, and as tall as that makes it.
+      box = AspectRatio(aspectRatio: aspect, child: box);
+    }
   }
-  box = withEffects(
-    style: style,
-    look: look,
-    tokens: tokens,
-    duration: time,
-    direction: Directionality.maybeOf(context),
-    child: box,
-  );
+  if (!plain) {
+    box = withEffects(
+      style: style,
+      look: look,
+      tokens: tokens,
+      duration: time,
+      direction: Directionality.maybeOf(context),
+      blurred: !wider,
+      child: box,
+    );
+  }
   if (look.hug ?? false) {
     box = Align(alignment: AlignmentDirectional.centerStart, widthFactor: 1, heightFactor: 1, child: box);
   }
