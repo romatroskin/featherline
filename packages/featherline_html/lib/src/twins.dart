@@ -96,6 +96,10 @@ class _Page {
     return ' ${bases.putIfAbsent(rules, () => 'b${bases.length + 1}')}';
   }
 
+  /// How many components of the app's own have been written: each is told
+  /// apart by its number, for what it keeps.
+  int components = 0;
+
   /// The movements used, each with the name of its keyframes. The same
   /// movement given twice is one set of keyframes.
   final Map<String, String> motions = <String, String>{};
@@ -619,6 +623,9 @@ class Body {
 /// without, it is marked as needing the app. It is never called here, so
 /// nothing it does can happen while a page is written.
 Body? writeBody(String address, {String base = '', bool live = false}) {
+  // What a screen keeps is told apart by its address.
+  _keepAt = address;
+  _keepScope = '';
   View? view;
   for (final _Screen one in _screens) {
     view = one.at(address);
@@ -727,10 +734,14 @@ Future<(String document, List<String> links)?> writeDocument(
   Tokens light = Tokens.light,
   Tokens dark = Tokens.dark,
   bool afresh = false,
+  SiteInfo info = const SiteInfo(),
 }) async {
   if (afresh) {
     _kept.clear();
+    // One visitor's page keeps nothing of another's.
+    _keptThings.clear();
   }
+  _siteTokens = light;
   _used.clear();
   Body? body = await settledBody(address, base: base, live: script != null);
   if (body == null) {
@@ -757,10 +768,11 @@ Future<(String document, List<String> links)?> writeDocument(
   );
   final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
   return (
-    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+    '<!doctype html>\n<html lang="${_a(info.language)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>${_e(title)}</title>'
-        '<style>${themeCss(light, dark, base: _style)}</style>'
+        '${info._head(address, title, html, base)}'
+        '<style>${info._fontFaces(base)}${themeCss(light, dark, base: _style)}</style>'
         '${script == null ? '' : '<script>$_liveScript</script>${_start('$base$script')}'}'
         '</head><body>$html$carried</body></html>\n',
     body.links,
@@ -787,6 +799,7 @@ Future<Site> renderSite(
   String? script,
   Object? light,
   Object? dark,
+  SiteInfo info = const SiteInfo(),
 }) async {
   if (home is! Screen0) {
     throw ArgumentError(
@@ -795,6 +808,7 @@ Future<Site> renderSite(
   }
   // One build: what is fetched for one page is the same on the next.
   _kept.clear();
+  _keptThings.clear();
   final Site site = <String, String>{};
   final List<String> waiting = <String>[home.path];
   final Map<String, String> cameFrom = <String, String>{};
@@ -811,6 +825,7 @@ Future<Site> renderSite(
       from: cameFrom[address],
       light: light as Tokens? ?? Tokens.light,
       dark: dark as Tokens? ?? Tokens.dark,
+      info: info,
     );
     if (page == null) {
       continue;
@@ -820,6 +835,18 @@ Future<Site> renderSite(
       waiting.add(leads);
     }
     site[address] = page.$1;
+  }
+  final String? url = info.url;
+  if (url != null) {
+    // For those that read a site without opening it: every page there is,
+    // and that all of it may be read. An address that ends in a file's
+    // name is a file, to be written as it is.
+    final String root = url.endsWith('/') ? url.substring(0, url.length - 1) : url;
+    site['/sitemap.xml'] =
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '${site.keys.map((String address) => '  <url><loc>${_e('$root$base${address == '/' ? '/' : address}')}</loc></url>\n').join()}'
+        '</urlset>\n';
+    site['/robots.txt'] = 'User-agent: *\nAllow: /\nSitemap: $root$base/sitemap.xml\n';
   }
   return site;
 }
@@ -891,6 +918,25 @@ function flMorph(html){
   if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
 }
 function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
+// A question, a notice and a passing word: each made of plain elements
+// and the browser's own dialog, and each answered to the app as a promise.
+window.flAsk=(title,detail,action,cancel,danger)=>new Promise(done=>{
+  const d=document.createElement('dialog');d.className='fl-dialog';
+  const h=document.createElement('p');h.className='fl-text fl-heading';h.textContent=title;d.append(h);
+  if(detail){const p=document.createElement('p');p.className='fl-text fl-body';p.textContent=detail;d.append(p)}
+  const row=document.createElement('div');row.className='fl-dialog-actions';
+  const end=v=>{d.close();d.remove();done(v)};
+  const add=(label,kind,v)=>{const b=document.createElement('button');b.type='button';b.className='fl-dialog-button fl-'+kind;b.textContent=label;b.onclick=()=>end(v);row.append(b);return b};
+  if(cancel)add(cancel,'secondary',false);
+  const yes=add(action,danger?'danger':'primary',true);d.append(row);
+  d.addEventListener('cancel',e=>{e.preventDefault();end(false)});
+  document.body.append(d);d.showModal();yes.focus()});
+window.flToast=(text,action,ms)=>new Promise(done=>{
+  const t=document.createElement('div');t.className='fl-toast';t.setAttribute('role','status');
+  const s=document.createElement('span');s.textContent=text;t.append(s);
+  let over=false;const end=v=>{if(over)return;over=true;t.remove();done(v)};
+  if(action){const b=document.createElement('button');b.type='button';b.textContent=action;b.onclick=()=>end(true);t.append(b)}
+  document.body.append(t);setTimeout(()=>end(false),ms)});
 document.addEventListener('click',flTapped);
 document.addEventListener('keydown',e=>{
   const field=e.target.closest('[data-input]');
@@ -951,6 +997,18 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-dialog{border:0;border-radius:var(--radius);padding:calc(var(--unit)*6);background:var(--background);color:var(--text);width:min(420px,calc(100vw - 32px));box-sizing:border-box;box-shadow:0 12px 40px rgb(0 0 0/.3)}
+.fl-dialog::backdrop{background:rgb(0 0 0/.4)}
+.fl-dialog .fl-text{margin:0 0 calc(var(--unit)*2)}
+.fl-dialog-actions{display:flex;justify-content:flex-end;gap:calc(var(--unit)*2);margin-top:calc(var(--unit)*4)}
+.fl-dialog-button,.fl-toast button{font:inherit;font-weight:600;border:0;border-radius:var(--radius);min-height:48px;padding:0 calc(var(--unit)*4);cursor:pointer}
+.fl-dialog-button.fl-primary{background:var(--primary);color:var(--on-primary)}
+.fl-dialog-button.fl-secondary{background:var(--surface);color:var(--text)}
+.fl-dialog-button.fl-danger{background:var(--danger);color:var(--background)}
+.fl-dialog-button:focus-visible,.fl-toast button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.fl-toast{position:fixed;left:50%;bottom:calc(var(--unit)*6);transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--unit)*3);max-width:calc(100vw - 32px);box-sizing:border-box;padding:calc(var(--unit)*3) calc(var(--unit)*4);border-radius:var(--radius);background:var(--text);color:var(--background);box-shadow:0 6px 24px rgb(0 0 0/.25);z-index:10}
+.fl-toast button{background:transparent;color:inherit;text-decoration:underline;min-height:0;padding:0}
+.fl-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;font-style:normal;font-weight:normal;-webkit-font-smoothing:antialiased}
 .fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
 :where(.fl-styled){border-radius:var(--radius)}
 .fl-styled.fl-center{align-items:center;justify-content:center}
@@ -1025,4 +1083,121 @@ void _writeButton(_Page page, String label, void Function()? onTap, ButtonKind k
     ' aria-label="${_a(label)}"><div class="fl-styled fl-center fl-button fl-${kind.name}">'
     '<p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>${_e(label)}</p></div></a>',
   );
+}
+
+/// A font the site's pages use: the family as the app names it, and where
+/// its file is.
+class SiteFont {
+  const SiteFont(this.family, this.src, {this.weight, this.italic = false});
+
+  /// The family: what the theme's `fontFamily`, a `TextLook`'s `font` or an
+  /// icon's `IconData.family` says.
+  final String family;
+
+  /// The address of the font's file, on the site or elsewhere.
+  final String src;
+
+  /// The weight this file is, such as `700` or, for a font of many weights,
+  /// `100 900`. Left out, the browser takes it for every weight.
+  final String? weight;
+
+  /// Whether this file is the slanted letters.
+  final bool italic;
+}
+
+/// What a site says of itself to those who do not open it: search engines,
+/// and a chat or feed that shows a link as a card.
+///
+/// ```dart
+/// renderSite(
+///   home,
+///   info: SiteInfo(
+///     url: 'https://kites.example',
+///     description: 'Kites for light wind, made to order.',
+///     image: '/share.png',
+///     descriptions: {'/about': 'Who makes the kites, and how.'},
+///     fonts: [SiteFont('Inter', '/fonts/inter.woff2', weight: '100 900')],
+///   ),
+/// )
+/// ```
+class SiteInfo {
+  const SiteInfo({
+    this.url,
+    this.description,
+    this.descriptions = const <String, String>{},
+    this.image,
+    this.fonts = const <SiteFont>[],
+    this.language = 'en',
+  });
+
+  /// Where the site is, such as `https://kites.example`. With it each page
+  /// says its own address, and the site gains `sitemap.xml` and
+  /// `robots.txt`.
+  final String? url;
+
+  /// What the site is, in a sentence: a page's description, where
+  /// [descriptions] has none for it. Left out, a page is described by its
+  /// own first words.
+  final String? description;
+
+  /// A description for a page, by its address.
+  final Map<String, String> descriptions;
+
+  /// The picture shown with a link to the site: an address on the site
+  /// (`/share.png`) or a whole one.
+  final String? image;
+
+  /// The fonts the pages use.
+  final List<SiteFont> fonts;
+
+  /// The language the pages are written in, as a browser names it.
+  final String language;
+
+  String _fontFaces(String base) => fonts
+      .map(
+        (SiteFont font) =>
+            '@font-face{font-family:${jsonEncode(font.family)};src:url(${jsonEncode(_at(font.src, base))});'
+            '${font.weight == null ? '' : 'font-weight:${font.weight};'}'
+            '${font.italic ? 'font-style:italic;' : ''}font-display:swap}',
+      )
+      .join();
+
+  static String _at(String address, String base) => address.startsWith('/') ? '$base$address' : address;
+
+  /// The first words of a page, for a description nobody wrote.
+  static String _firstWords(String html) {
+    final int from = html.indexOf('</header>');
+    String text = (from < 0 ? html : html.substring(from))
+        .replaceAll(RegExp(r'<style>.*?</style>', dotAll: true), ' ')
+        .replaceAll(RegExp(r'<svg.*?</svg>', dotAll: true), ' ')
+        .replaceAll(RegExp(r'<[^>]*>'), ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    if (text.length > 155) {
+      text = text.substring(0, 155);
+      final int space = text.lastIndexOf(' ');
+      text = '${text.substring(0, space > 80 ? space : 155)}…';
+    }
+    return text;
+  }
+
+  String _head(String address, String title, String html, String base) {
+    final String said = descriptions[address] ?? description ?? _firstWords(html);
+    final String? url = this.url;
+    final String? root = url == null ? null : (url.endsWith('/') ? url.substring(0, url.length - 1) : url);
+    final String? here = root == null ? null : '$root$base${address == '/' ? '/' : address}';
+    final String? image = this.image;
+    final String? picture = image == null ? null : (image.startsWith('/') && root != null ? '$root$base$image' : image);
+    return '${said.isEmpty ? '' : '<meta name="description" content="${_a(said)}">'}'
+        '${here == null ? '' : '<link rel="canonical" href="${_a(here)}"><meta property="og:url" content="${_a(here)}">'}'
+        '<meta property="og:type" content="website"><meta property="og:title" content="${_a(title)}">'
+        '${said.isEmpty ? '' : '<meta property="og:description" content="${_a(said)}">'}'
+        '${picture == null ? '' : '<meta property="og:image" content="${_a(picture)}"><meta name="twitter:card" content="summary_large_image">'}'
+        '${fonts.map((SiteFont font) => '<link rel="preload" as="font" crossorigin href="${_a(_at(font.src, base))}">').join()}';
+  }
 }

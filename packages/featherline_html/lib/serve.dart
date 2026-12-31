@@ -42,6 +42,7 @@ Future<HttpServer> serveSite(
   Object? dark,
   List<Object> fresh = const <Object>[],
   String? files,
+  SiteInfo info = const SiteInfo(),
 }) async {
   final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
   Future<void> turn = Future<void>.value();
@@ -77,6 +78,7 @@ Future<HttpServer> serveSite(
           afresh: true,
           light: light as Tokens? ?? Tokens.light,
           dark: dark as Tokens? ?? Tokens.dark,
+          info: info,
         );
         if (page == null) {
           response.statusCode = HttpStatus.notFound;

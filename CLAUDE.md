@@ -80,11 +80,11 @@ boundaries, `const`, keys, disposal and the inspector.
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
    step. `examples/kites/tool/browser_check.dart` uses the written site in
    a real browser, in CI.
-3. Still to do for 0.6 on the web: twins for `Icon`, `Scroll` and the
-   floating layer under menus and tooltips; `confirm`, `alert`, `sheet`,
-   `toast`; a component's `keep` and `tokens`; a page's description, share
-   picture, sitemap and fonts. Then a web section in the manual, new
-   screenshots, a simulator pass on iOS and Android, and the release.
+3. Done on the web for 0.6: `Icon`, `Scroll`, `confirm`, `alert`, `toast`,
+   a component's `keep` and `tokens`, and `SiteInfo` (description, share
+   picture, canonical address, fonts, sitemap). Not on a page yet: `sheet`,
+   menus, tooltips, pickers. Left before the release: new screenshots, a
+   simulator pass on iOS and Android, the package's name, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 
 ## Checking work

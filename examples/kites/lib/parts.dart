@@ -52,6 +52,39 @@ class Stat extends Component {
   Widget build() => Box([Text(value, kind: TextKind.heading), Text(label, kind: TextKind.caption)]);
 }
 
+/// A third, with state of its own: each counts for itself, and keeps its
+/// count while the screen is open.
+class Tally extends Component {
+  const Tally(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build() {
+    final Cell<int> count = keep('count', () => state(0));
+    return Row([
+      Button('$name: ${count()}', kind: ButtonKind.secondary, onTap: () => count.set(count() + 1)),
+      Button(
+        'Clear',
+        kind: ButtonKind.danger,
+        onTap: count() == 0
+            ? null
+            : () async {
+                if (await confirm(
+                  'Clear $name?',
+                  detail: 'Its count goes back to nothing.',
+                  action: 'Clear',
+                  danger: true,
+                )) {
+                  count.set(0);
+                  toast('$name cleared');
+                }
+              },
+      ),
+    ]);
+  }
+}
+
 final Cell<String> wind = state('Light');
 
 void bars(Canvas canvas, Size size, Paints paints) {
@@ -213,6 +246,8 @@ final Screen0 parts = screen(
       const Chip('Off', onTap: null),
     ]),
     Row([Stat(wind(), 'Wind chosen'), const Stat('3', 'Kites that suit it')]),
+    const Tally('Flights'),
+    const Tally('Landings'),
 
     const Text('A drawing of your own', kind: TextKind.heading),
     Row([

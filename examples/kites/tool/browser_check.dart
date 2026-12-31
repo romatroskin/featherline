@@ -57,6 +57,14 @@ Future<void> main(List<String> arguments) async {
     // Coming alive.
     await browser.open('$at/');
     await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'a page says what it is to those who do not open it',
+      await browser.eval(
+        '[document.querySelector("meta[name=description]").content,document.querySelector("link[rel=canonical]").href,'
+        'document.querySelector("meta[property=\\"og:title\\"]").content]',
+      ),
+      <String>['Kites for light wind, made to order.', 'https://kites.example/', 'Kites'],
+    );
     check('the home page comes alive without a change', await browser.eval('window.changes'), 0);
     check('and without asking the server for what it carries', browser.requests.length, 0);
     check(
@@ -246,6 +254,55 @@ Future<void> main(List<String> arguments) async {
         'const f=m.querySelector(".fl-expanded").getBoundingClientRect();return [m.getAttribute("aria-valuetext"),Math.round(f.width/t.width*10)]})()',
       ),
       <Object>['40%', 4],
+    );
+
+    // A component with state of its own, a question put to the reader, and a passing word.
+    await browser.click('.fl-press[aria-label="Landings: 0"]');
+    await browser.until('document.querySelector(".fl-press[aria-label=\\"Landings: 1\\"]")', what: 'a tally to count');
+    await browser.click('.fl-press[aria-label="Landings: 1"]');
+    await browser.until(
+      'document.querySelector(".fl-press[aria-label=\\"Landings: 2\\"]")',
+      what: 'a tally to count again',
+    );
+    check(
+      'each keeps its own count',
+      await browser.eval('!!document.querySelector(".fl-press[aria-label=\\"Flights: 0\\"]")'),
+      true,
+    );
+    await browser.click('.fl-press[aria-label="Strong"]');
+    await browser.until('document.querySelector(".fl-press[aria-current]").getAttribute("aria-label") === "Strong"');
+    check(
+      'and keeps it when the page is written again',
+      await browser.eval('!!document.querySelector(".fl-press[aria-label=\\"Landings: 2\\"]")'),
+      true,
+    );
+    await browser.eval('[...document.querySelectorAll(".fl-press[aria-label=\\"Clear\\"]")][1].click()');
+    await browser.until('document.querySelector("dialog.fl-dialog[open]")', what: 'the question');
+    check(
+      'a question is asked in a dialog',
+      await browser.eval('document.querySelector("dialog.fl-dialog p").textContent'),
+      'Clear Landings?',
+    );
+    await browser.eval('document.querySelector(".fl-dialog-button.fl-secondary").click()');
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    check(
+      'saying no leaves things as they were',
+      await browser.eval(
+        '!!document.querySelector(".fl-press[aria-label=\\"Landings: 2\\"]") && !document.querySelector("dialog")',
+      ),
+      true,
+    );
+    await browser.eval('[...document.querySelectorAll(".fl-press[aria-label=\\"Clear\\"]")][1].click()');
+    await browser.until('document.querySelector("dialog.fl-dialog[open]")', what: 'the question again');
+    await browser.eval('document.querySelector(".fl-dialog-button.fl-danger").click()');
+    await browser.until(
+      'document.querySelector(".fl-press[aria-label=\\"Landings: 0\\"]")',
+      what: 'the count to clear',
+    );
+    check(
+      'saying yes does it, and a passing word says so',
+      await browser.eval('(document.querySelector(".fl-toast")||{}).textContent'),
+      'Landings cleared',
     );
 
     // A drawing is shapes in the page, and is drawn again when its state changes.
