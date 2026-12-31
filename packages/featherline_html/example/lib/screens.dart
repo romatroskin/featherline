@@ -50,9 +50,11 @@ final Screen0 home = screen(
     ),
     kites.view((List<Kite> all) {
       final List<Kite> found = all.where(matches).toList();
-      return Column(gap: Gap.none, [
-        for (final Kite one in found) Tile(one.name, subtitle: one.line, onTap: kiteScreen.go(one.id)),
-        if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
+      return Column([
+        Column(gap: Gap.none, [
+          for (final Kite one in found) Tile(one.name, subtitle: one.line, onTap: kiteScreen.go(one.id)),
+          if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
+        ]),
         Button('Ask about a kite', onTap: ask.go()),
         Button('What flyers say', kind: ButtonKind.secondary, onTap: reviewsScreen.go()),
         Button('About this page', kind: ButtonKind.secondary, onTap: about.go()),
