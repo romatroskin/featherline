@@ -68,11 +68,11 @@ class _Page {
   final Map<String, String> looks = <String, String>{};
 
   /// The class for [style], or nothing when there is none: ` s3`.
-  String look(Style? style, {bool tile = false}) {
+  String look(Style? style, {bool tile = false, String? within}) {
     if (style == null) {
       return '';
     }
-    final String rules = style.rules('.\u0001', tile: tile);
+    final String rules = style.rules('.\u0001', tile: tile, within: within);
     if (rules.isEmpty) {
       return '';
     }
@@ -1026,6 +1026,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
+.fl-press{display:flex;flex-direction:column;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent}
+.fl-press[aria-disabled]{cursor:default}
+.fl-press:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 .fl-draw{display:block;flex:none;max-width:100%}
 .fl-motion{display:flex;flex-direction:column}
 @media (prefers-reduced-motion:reduce){.fl-motion{animation:none!important}}

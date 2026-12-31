@@ -78,6 +78,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Labels and reports | `Badge`, `Callout`, `Avatar`, `Message`, `Spinner`, `Progress` |
 | Input | `Input` with `field` and `form`, `Switch`, `Check` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
+| Your own | `Component`, `Pressable`, `Box(press:)` |
 | Screens | `screen`, `screenOf` |
 | Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
 
@@ -87,6 +88,39 @@ itself: `state`, `computed`, `effect`, `api`, `shape`, `resource`,
 
 `dart run tool/in_step.dart` compares each twin's arguments with its
 widget's, and fails when a twin takes something its widget does not.
+
+## Components of your own
+
+A component an app writes for itself, as a `Component` built from
+Featherline's own, needs nothing done for the web: the same class is a
+widget in the app and a part of the page.
+
+```dart
+class Chip extends Component {
+  const Chip(this.label, {required this.onTap, this.chosen = false});
+  final String label;
+  final VoidCallback? onTap;
+  final bool chosen;
+
+  @override
+  Widget build() => Pressable(
+    label: label,
+    selected: chosen,
+    onTap: onTap,
+    builder: (context, press) => Box(
+      press: press,
+      style: const Style(radius: 999, border: .border, selected: Style(fill: .primary, ink: .onPrimary)),
+      [Text(label, kind: .caption)],
+    ),
+  );
+}
+```
+
+`Pressable` becomes a button (or a link, when its tap is a screen's
+`go`), and the box inside follows that element's hover, press, focus
+and chosen state through the stylesheet.
+
+Not yet for a component: `keep` (state of its own) and `tokens`.
 
 ## Drawings
 
@@ -114,7 +148,6 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 * **Drawings that move every frame.** `Animated` shows its value at once,
   and `Animated.loop` stands still. `Motion` moves on the web as in the app.
 * **A drawing with no size** is made for 320 by 160 and scaled to fit.
-* **`Box` cannot be pressed.** The widget's `press` has no twin yet.
 * **`Adaptive` writes every layout it is given**, and the browser shows
   the one that fits, so what is in two layouts is in the page twice.
 * **A server for many people at once.** `serveSite` writes one page at a

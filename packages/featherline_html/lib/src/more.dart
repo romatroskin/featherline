@@ -109,6 +109,7 @@ class Box extends View {
     this.padding = Gap.md,
     this.gap = Gap.sm,
     this.style,
+    this.press = const Press(),
     this.center = false,
   });
 
@@ -118,13 +119,17 @@ class Box extends View {
   final Gap padding;
   final Gap gap;
   final Style? style;
+
+  /// The states of what this box is inside, as a `Pressable` hands them
+  /// on: the box's look then follows that element's hover, press and focus.
+  final Press press;
   final bool center;
 
   @override
   void _write(_Page page) {
     page.out.write(
       '<div class="fl-box fl-box-${fill.name}${outlined ? ' fl-outlined' : ''}${center ? ' fl-center' : ''}'
-      '${page.look(style)}" style="--pad:${padding.units};--gap:${gap.units}">',
+      '${page.look(style, within: press._within ? '.fl-press' : null)}" style="--pad:${padding.units};--gap:${gap.units}">',
     );
     for (final View child in children) {
       child._write(page);
@@ -539,3 +544,98 @@ class Motion extends View {
     page.out.write('</div>');
   }
 }
+
+/// What Featherline's components are: the twin of Flutter's `Widget`, so
+/// that a component of the app's own reads the same on both sides.
+typedef Widget = View;
+
+/// Where something is built. A page has nothing to ask it; it is here so
+/// that code written for the app compiles.
+class BuildContext {
+  const BuildContext._();
+}
+
+/// A component of the app's own, as Featherline's `Component`: what
+/// [build] returns, made from other components.
+///
+/// ```dart
+/// class Stat extends Component {
+///   const Stat(this.value, this.label);
+///   final String value;
+///   final String label;
+///
+///   @override
+///   Widget build() => Box([Text(value, kind: TextKind.heading), Text(label, kind: TextKind.caption)]);
+/// }
+/// ```
+///
+/// The same class is a widget in the app and a part of the page here.
+abstract class Component extends View {
+  const Component({Object? key});
+
+  /// Describes the component.
+  View build();
+
+  @override
+  void _write(_Page page) => build()._write(page);
+}
+
+/// Whether something is pressed, focused, hovered and so on, as
+/// Featherline's `Press`. On a page the browser knows these, and the
+/// stylesheet follows them; a `Pressable` hands one on so that a `Box`
+/// inside can say whose states its look follows.
+class Press {
+  const Press({
+    this.pressed = false,
+    this.focused = false,
+    this.hovered = false,
+    this.enabled = true,
+    this.selected = false,
+    this.invalid = false,
+  }) : _within = false;
+
+  const Press._within({this.enabled = true, this.selected = false})
+    : pressed = false,
+      focused = false,
+      hovered = false,
+      invalid = false,
+      _within = true;
+
+  final bool pressed;
+  final bool focused;
+  final bool hovered;
+  final bool enabled;
+  final bool selected;
+  final bool invalid;
+  final bool _within;
+}
+
+/// Anything that can be pressed, as Featherline's `Pressable`: what
+/// [builder] makes becomes a button, or a link when [onTap] is a screen's
+/// `go`. Hover, press, focus and [selected] are the browser's own, and a
+/// `Box` given the [Press] follows them with its `Style`.
+class Pressable extends View {
+  const Pressable({required this.onTap, required this.builder, this.label, this.selected});
+
+  final void Function()? onTap;
+  final View Function(BuildContext context, Press press) builder;
+  final String? label;
+  final bool? selected;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<a class="fl-press" ${onTap == null ? 'role="button" aria-disabled="true"' : page.tap(onTap!)}'
+      '${label == null ? '' : ' aria-label="${_a(label!)}"'}'
+      '${selected ?? false ? ' aria-current="true"' : ''}>',
+    );
+    builder(const BuildContext._(), Press._within(enabled: onTap != null, selected: selected ?? false))._write(page);
+    page.out.write('</a>');
+  }
+}
+
+/// Something to call, with nothing to say: the twin of Flutter's name.
+typedef VoidCallback = void Function();
+
+/// Something to call with a new value: the twin of Flutter's name.
+typedef ValueChanged<T> = void Function(T value);

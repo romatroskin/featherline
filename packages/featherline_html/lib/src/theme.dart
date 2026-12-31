@@ -350,14 +350,17 @@ class Style {
       (invalid?.moves ?? false) ||
       (disabled?.moves ?? false);
 
-  String rules(String selector, {bool tile = false}) {
+  /// The rules of this look for [selector]. With [within], the states are
+  /// those of an ancestor that selector finds: a box inside something
+  /// pressable changes when that is hovered, pressed or chosen.
+  String rules(String selector, {bool tile = false, String? within}) {
     final StringBuffer out = StringBuffer();
     void rule(String suffix, Style? style) {
       final String own = style?._own(tile: tile) ?? '';
       if (own.isNotEmpty) {
         // A list of selectors, each with the state on it.
         out.write(
-          '${selector.split(',').map((String one) => suffix.split(',').map((String s) => '$one$s').join(',')).join(',')}{$own}',
+          '${selector.split(',').map((String one) => suffix.split(',').map((String s) => within == null || s.isEmpty ? '$one$s' : '$within$s $one').join(',')).join(',')}{$own}',
         );
       }
     }

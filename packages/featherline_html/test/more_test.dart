@@ -384,4 +384,72 @@ void main() {
       ),
     );
   });
+
+  test('a component of the app\'s own is what it builds, and what is pressable is a button', () async {
+    int pressed = 0;
+    final Body page = await body(<View>[
+      const _Stat('182 kg', 'Roasted'),
+      _Chip('Orange', chosen: true, onTap: () => pressed++),
+      const _Chip('Off', onTap: null),
+    ], live: true);
+    expect(
+      page.html,
+      contains('<div class="fl-box fl-box-surface" style="--pad:4;--gap:2"><h2 class="fl-text fl-heading">182 kg</h2>'),
+    );
+    expect(
+      page.html,
+      contains(
+        '<a class="fl-press" role="button" tabindex="0" data-tap="0" aria-label="Orange" aria-current="true"><div class="fl-box fl-box-surface fl-center s1"',
+      ),
+    );
+    expect(page.html, contains('<a class="fl-press" role="button" aria-disabled="true" aria-label="Off">'));
+    // The box's states are those of what it is inside.
+    expect(page.html, contains('.s1.s1{border:1px solid var(--border);border-radius:999px;}'));
+    expect(page.html, contains('.fl-press:hover .s1.s1{background:var(--surface);}'));
+    expect(
+      page.html,
+      contains(
+        '.fl-press[aria-current] .s1.s1,.fl-press:checked .s1.s1{background:var(--primary);color:var(--on-primary);}',
+      ),
+    );
+    page.taps.single();
+    expect(pressed, 1);
+  });
+}
+
+class _Stat extends Component {
+  const _Stat(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build() => Box(<View>[Text(value, kind: TextKind.heading), Text(label, kind: TextKind.caption)]);
+}
+
+class _Chip extends Component {
+  const _Chip(this.label, {required this.onTap, this.chosen = false});
+
+  final String label;
+  final void Function()? onTap;
+  final bool chosen;
+
+  @override
+  Widget build() => Pressable(
+    label: label,
+    selected: chosen,
+    onTap: onTap,
+    builder: (BuildContext context, Press press) => Box(
+      press: press,
+      padding: Gap.sm,
+      center: true,
+      style: const Style(
+        radius: 999,
+        border: Tint.border,
+        hovered: Style(fill: Tint.surface),
+        selected: Style(fill: Tint.primary, ink: Tint.onPrimary),
+      ),
+      <View>[Text(label, kind: TextKind.caption)],
+    ),
+  );
 }

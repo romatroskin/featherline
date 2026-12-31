@@ -10,6 +10,50 @@ const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1
 const TextLook eyebrow = TextLook(size: 12, weight: FontWeight.w600, spacing: 1.2, ink: Tint.muted);
 const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
 
+/// A component of this app's own: a small label that can be chosen. The
+/// same class is a widget in the app and a button on the page.
+class Chip extends Component {
+  const Chip(this.label, {super.key, required this.onTap, this.chosen = false});
+
+  final String label;
+  final VoidCallback? onTap;
+  final bool chosen;
+
+  @override
+  Widget build() => Pressable(
+    label: label,
+    selected: chosen,
+    onTap: onTap,
+    builder: (context, press) => Box(
+      press: press,
+      padding: Gap.sm,
+      center: true,
+      style: const Style(
+        radius: 999,
+        border: Tint.border,
+        padX: Gap.md,
+        hovered: Style(fill: Tint.surface),
+        pressed: Style(scale: 0.95),
+        selected: Style(fill: Tint.primary, ink: Tint.onPrimary, border: Tint.primary),
+      ),
+      [Text(label, kind: TextKind.caption)],
+    ),
+  );
+}
+
+/// Another: a number with what it counts.
+class Stat extends Component {
+  const Stat(this.value, this.label, {super.key});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build() => Box([Text(value, kind: TextKind.heading), Text(label, kind: TextKind.caption)]);
+}
+
+final Cell<String> wind = state('Light');
+
 void bars(Canvas canvas, Size size, Paints paints) {
   const List<double> week = [0.3, 0.45, 0.4, 0.6, 0.75, 0.7, 1];
   final double wide = size.width / week.length;
@@ -161,6 +205,14 @@ final Screen0 parts = screen(
         shadow: 4,
       ),
     ),
+
+    const Text('Components of your own', kind: TextKind.heading),
+    Row(wrap: true, [
+      for (final String one in const ['Light', 'Steady', 'Strong'])
+        Chip(one, chosen: wind() == one, onTap: () => wind.set(one)),
+      const Chip('Off', onTap: null),
+    ]),
+    Row([Stat(wind(), 'Wind chosen'), const Stat('3', 'Kites that suit it')]),
 
     const Text('A drawing of your own', kind: TextKind.heading),
     Row([

@@ -27,3 +27,5 @@ A preview. Not published yet.
   script) and for `Text.rich` and `Span`.
 * `Draw` is written as SVG by the app's own painting code, with twins for
   `Canvas`, `Paints`, `Path` and the geometry. `Animated` shows its value.
+* A component of the app's own (`Component`, with `Pressable` and
+  `Box(press:)`) is a part of the page with nothing done for it.
