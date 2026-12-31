@@ -152,7 +152,12 @@ class Image extends View {
     this.fit = BoxFit.cover,
     this.rounded = true,
     this.radius,
+    this.placeholder = true,
   });
+
+  /// Whether something stands in if the picture never comes. False hides
+  /// it then, so that what is under it shows.
+  final bool placeholder;
 
   final String source;
   final String? label;
@@ -173,7 +178,7 @@ class Image extends View {
     };
     final String round = !rounded ? '0' : (radius == null ? 'var(--radius)' : _px(radius!));
     page.out.write(
-      '<img class="fl-image" src="${_a(source)}" alt="${_a(label ?? '')}" loading="lazy"'
+      '<img class="fl-image" src="${_a(source)}" alt="${_a(label ?? '')}" loading="lazy"${placeholder ? '' : ' onerror="this.style.display=\'none\'"'}'
       '${label == null ? ' role="presentation"' : ''}'
       ' style="object-fit:$how;border-radius:$round'
       '${width == null ? '' : ';width:${_px(width!)}'}${height == null ? '' : ';height:${_px(height!)}'}">',
@@ -216,39 +221,6 @@ class Callout extends View {
   }
 }
 
-/// Who someone is, as a circle: their picture, or their initials until it
-/// is there. As Featherline's `Avatar`.
-class Avatar extends View {
-  const Avatar(this.name, {this.image, this.size = 40});
-
-  final String name;
-  final String? image;
-  final double size;
-
-  /// The first letters of the first and last words of [name].
-  static String initialsOf(String name) {
-    final List<String> words = name.trim().split(RegExp(r'\s+')).where((String word) => word.isNotEmpty).toList();
-    if (words.isEmpty) {
-      return '';
-    }
-    String first(String word) => String.fromCharCode(word.runes.first).toUpperCase();
-    return words.length == 1 ? first(words.first) : first(words.first) + first(words.last);
-  }
-
-  @override
-  void _write(_Page page) {
-    page.out.write(
-      '<span class="fl-avatar" role="img" aria-label="${_a(name)}" '
-      'style="width:${_px(size)};height:${_px(size)};font-size:${_px(size * 0.4)}">'
-      '<span aria-hidden="true">${_e(initialsOf(name))}</span>',
-    );
-    if (image != null) {
-      page.out.write('<img src="${_a(image!)}" alt="" loading="lazy">');
-    }
-    page.out.write('</span>');
-  }
-}
-
 /// A few words in the middle of the room there is, for when there is
 /// nothing to show or something went wrong, as Featherline's `Message`.
 class Message extends View {
@@ -269,36 +241,6 @@ class Message extends View {
       page.out.write('<a class="fl-button fl-secondary" ${page.tap(onAction!)}>${_e(action!)}</a>');
     }
     page.out.write('</div>');
-  }
-}
-
-/// Something is being waited for.
-class Spinner extends View {
-  const Spinner();
-
-  @override
-  void _write(_Page page) => page.out.write('<span class="fl-spinner" role="progressbar" aria-label="Loading"></span>');
-}
-
-/// How far along something is: from 0 to 1, or with no number while that
-/// is not known. As Featherline's `Progress`.
-class Progress extends View {
-  const Progress(this.value, {required this.label, this.height = 6, this.color});
-
-  final double? value;
-  final String label;
-  final double height;
-  final Color? color;
-
-  @override
-  void _write(_Page page) {
-    final double? part = value?.clamp(0, 1).toDouble();
-    page.out.write(
-      '<div class="fl-progress${part == null ? ' fl-unknown' : ''}" role="progressbar" aria-label="${_a(label)}"'
-      '${part == null ? '' : ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="${(part * 100).round()}"'}'
-      ' style="height:${_px(height)}${color == null ? '' : ';--bar:${color!.css}'}">'
-      '<span style="width:${part == null ? '40%' : '${(part * 100).toStringAsFixed(part * 100 == (part * 100).roundToDouble() ? 0 : 2)}%'}"></span></div>',
-    );
   }
 }
 
@@ -439,7 +381,15 @@ class Layer extends View {
 /// How a thing is drawn at one moment of a [Motion], as Featherline's
 /// `Pose`.
 class Pose {
-  const Pose({this.opacity = 1, this.rotate = 0, this.scale = 1, this.moveX = 0, this.moveY = 0});
+  const Pose({
+    this.opacity = 1,
+    this.rotate = 0,
+    this.scale = 1,
+    this.moveX = 0,
+    this.moveY = 0,
+    this.shiftX = 0,
+    this.shiftY = 0,
+  });
 
   static const Pose rest = Pose();
 
@@ -448,9 +398,19 @@ class Pose {
   final double scale;
   final double moveX;
   final double moveY;
+  final double shiftX;
+  final double shiftY;
+
+  String _along(double share, double pixels, {bool across = false}) {
+    if (share == 0) {
+      return '${_num(pixels)}px';
+    }
+    final String part = across ? 'calc(${_num(share * 100)}%*var(--dir,1))' : '${_num(share * 100)}%';
+    return pixels == 0 ? part : 'calc($part + ${_num(pixels)}px)';
+  }
 
   String get _css =>
-      'opacity:${_num(opacity)};translate:${_num(moveX)}px ${_num(moveY)}px;rotate:${_num(rotate)}deg;scale:${_num(scale)}';
+      'opacity:${_num(opacity)};translate:${_along(shiftX, moveX, across: true)} ${_along(shiftY, moveY)};rotate:${_num(rotate)}deg;scale:${_num(scale)}';
 }
 
 /// How a [Motion] gathers and loses speed between one pose and the next.
@@ -620,15 +580,18 @@ typedef ValueChanged<T> = void Function(T value);
 /// A child drawn with a `Style` and nothing else, as Featherline's
 /// `Styled`: no padding, fill or look from the theme.
 class Styled extends View {
-  const Styled({required this.style, this.press = const Press(), this.child});
+  const Styled({required this.style, this.press = const Press(), this.center = false, this.child});
 
   final Style style;
   final Press press;
+  final bool center;
   final View? child;
 
   @override
   void _write(_Page page) {
-    page.out.write('<div class="fl-styled${page.look(style, within: press._within ? '.fl-press' : null)}">');
+    page.out.write(
+      '<div class="fl-styled${center ? ' fl-center' : ''}${page.look(style, within: press._within ? '.fl-press' : null)}">',
+    );
     child?._write(page);
     page.out.write('</div>');
   }
@@ -637,9 +600,17 @@ class Styled extends View {
 /// What something is, for those who do not see it, as Featherline's
 /// `Meaning`.
 class Meaning extends View {
-  const Meaning({this.label, this.image = false, this.live = false, this.hidden = false, required this.child});
+  const Meaning({
+    this.label,
+    this.value,
+    this.image = false,
+    this.live = false,
+    this.hidden = false,
+    required this.child,
+  });
 
   final String? label;
+  final String? value;
   final bool image;
   final bool live;
   final bool hidden;
@@ -647,13 +618,16 @@ class Meaning extends View {
 
   @override
   void _write(_Page page) {
-    if (!hidden && label == null && !image && !live) {
+    if (!hidden && label == null && value == null && !image && !live) {
       child._write(page);
       return;
     }
     // Words said in place of what is inside: the role of a picture does
     // that, since what is inside a picture is not read out.
-    final String role = image || label != null ? ' role="img"' : '';
+    // With an amount, it is something that progresses.
+    final String role = value != null
+        ? ' role="progressbar" aria-valuetext="${_a(value!)}"'
+        : (image || label != null ? ' role="img"' : '');
     page.out.write(
       '<div class="fl-meaning"${hidden ? ' aria-hidden="true"' : role}'
       '${label == null || hidden ? '' : ' aria-label="${_a(label!)}"'}'
@@ -663,3 +637,22 @@ class Meaning extends View {
     page.out.write('</div>');
   }
 }
+
+/// Featherline's own words, as its `FeatherlineStrings`. A page is written
+/// in English for now.
+class FeatherlineStrings {
+  const FeatherlineStrings();
+
+  String get back => 'Back';
+  String get tryAgain => 'Try again';
+  String get loading => 'Loading';
+  String get somethingWentWrong => 'Something went wrong';
+  String get nothingHere => 'Nothing here';
+  String get close => 'Close';
+  String get cancel => 'Cancel';
+  String get ok => 'OK';
+}
+
+/// Featherline's own words, for a component that says what a built-in one
+/// says: `strings.loading`.
+FeatherlineStrings get strings => const FeatherlineStrings();

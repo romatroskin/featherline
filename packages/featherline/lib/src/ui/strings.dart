@@ -260,3 +260,9 @@ class _SystemLocaleSyncState extends State<SystemLocaleSync> with WidgetsBinding
   @override
   Widget build(BuildContext context) => widget.child;
 }
+
+/// Featherline's own words, in the language in effect where the screen
+/// body or [Component] being built sits: `strings.loading`,
+/// `strings.close`. For a component of your own that says what a built-in
+/// one says.
+FeatherlineStrings get strings => FeatherlineStrings.of(buildContext);

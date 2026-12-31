@@ -136,55 +136,32 @@ void main() {
     expect((acted, closed), (1, 1));
   });
 
-  test('an avatar is initials, with the picture over them when there is one', () async {
-    expect(Avatar.initialsOf('ada lovelace'), 'AL');
-    expect(Avatar.initialsOf('  Grace  Brewster   Hopper '), 'GH');
-    expect(Avatar.initialsOf('plato'), 'P');
-    expect(Avatar.initialsOf(''), '');
-    final String html = await written(const <View>[
-      Avatar('Ada Lovelace'),
-      Avatar('Grace Hopper', image: 'g.png', size: 64),
+  test('a message says what it is', () async {
+    final String html = await written(<View>[
+      Message('Nothing yet', detail: 'Add a kite to start.', action: 'Add', onAction: () {}),
     ]);
     expect(
       html,
       contains(
-        '<span class="fl-avatar" role="img" aria-label="Ada Lovelace" style="width:40px;height:40px;font-size:16px"><span aria-hidden="true">AL</span></span>',
+        '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p>'
+        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-button fl-secondary"',
       ),
-    );
-    expect(
-      html,
-      contains('font-size:25.6px"><span aria-hidden="true">GH</span><img src="g.png" alt="" loading="lazy"></span>'),
     );
   });
 
-  test('a message, a spinner and progress say what they are', () async {
-    final String html = await written(<View>[
-      Message('Nothing yet', detail: 'Add a kite to start.', action: 'Add', onAction: () {}),
-      const Spinner(),
-      const Progress(0.4, label: 'Roasting'),
-      const Progress(null, label: 'Waiting', height: 4, color: Color(0xFF112233)),
-      const Progress(2, label: 'Over'),
+  test('the pieces Featherline\'s own components are made of', () async {
+    final String html = await written(const <View>[
+      Meaning(label: 'Roasting', value: '40%', child: Text('bar')),
+      Styled(style: Style(), center: true, child: Text('mid')),
+      Motion(steps: <Pose>[Pose(shiftX: -1), Pose(shiftX: 3, moveX: 2)], repeat: true, child: Text('travels')),
+      Image('a.png', label: null, placeholder: false),
     ]);
-    expect(
-      html,
-      contains(
-        '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p><p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-button fl-secondary"',
-      ),
-    );
-    expect(html, contains('<span class="fl-spinner" role="progressbar" aria-label="Loading"></span>'));
-    expect(
-      html,
-      contains(
-        '<div class="fl-progress" role="progressbar" aria-label="Roasting" aria-valuemin="0" aria-valuemax="100" aria-valuenow="40" style="height:6px"><span style="width:40%"></span></div>',
-      ),
-    );
-    expect(
-      html,
-      contains(
-        '<div class="fl-progress fl-unknown" role="progressbar" aria-label="Waiting" style="height:4px;--bar:#112233">',
-      ),
-    );
-    expect(html, contains('aria-valuenow="100" style="height:6px"><span style="width:100%">'));
+    expect(html, contains('<div class="fl-meaning" role="progressbar" aria-valuetext="40%" aria-label="Roasting">'));
+    expect(html, contains('<div class="fl-styled fl-center">'));
+    expect(html, contains('0%{opacity:1;translate:calc(-100%*var(--dir,1)) 0px;'));
+    expect(html, contains('100%{opacity:1;translate:calc(calc(300%*var(--dir,1)) + 2px) 0px;'));
+    expect(html, contains('''onerror="this.style.display='none'"'''));
+    expect(strings.loading, 'Loading');
   });
 
   test('an accordion is the reader\'s, or follows a state', () async {
@@ -294,7 +271,7 @@ void main() {
   test('a look says its measures, its gradient, its shadow and its sides', () {
     expect(
       const Style(pad: Edges(left: 12, top: 6, right: 3, bottom: 10), width: 80, aspect: 2).rules('.x'),
-      '.x{padding:6px 3px 10px 12px;width:80px;aspect-ratio:2;box-sizing:border-box;align-self:flex-start;}',
+      '.x{padding:6px 3px 10px 12px;width:80px;aspect-ratio:2;box-sizing:border-box;}',
     );
     expect(
       const Style(gradient: <Tint>[Tint.primary, Tint.surface]).rules('.x'),
