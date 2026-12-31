@@ -326,7 +326,7 @@ final Screen0 parts = screen(
       (String name) => Box([Text(name, kind: TextKind.heading), const Text('Swipe for the next')]),
       label: 'Kites',
       height: 120,
-      peek: 24,
+      peek: 0.15,
     ),
     Swipe(
       end: [

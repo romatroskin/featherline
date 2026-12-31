@@ -1153,7 +1153,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-pager{display:flex;gap:calc(var(--unit)*var(--gap));overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;box-sizing:border-box}
 .fl-pager::-webkit-scrollbar{display:none}
 .fl-pager:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
-.fl-slide{flex:0 0 var(--each);scroll-snap-align:center;min-width:0;display:flex;flex-direction:column}
+.fl-slide{flex:0 0 var(--each);scroll-snap-align:start;min-width:0;display:flex;flex-direction:column}
 .fl-slide>*{flex:1;min-height:0}
 .fl-swipe{display:flex;align-items:center;gap:calc(var(--unit)*2)}
 .fl-swipe-row{flex:1;min-width:0;display:flex;flex-direction:column}

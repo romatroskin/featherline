@@ -567,7 +567,7 @@ class Pager<T> extends View {
     this.width,
     this.gap = Gap.sm,
     this.dots = true,
-  });
+  }) : assert(peek >= 0 && peek <= 0.4, 'peek is the part of the next item that shows, from 0 to 0.4');
 
   final List<T> items;
   final View Function(T item) item;
@@ -581,12 +581,12 @@ class Pager<T> extends View {
 
   @override
   void _write(_Page page) {
-    final String each = width != null
-        ? '${_plain(width!)}px'
-        : (peek > 0 ? 'calc(100% - ${_plain(peek * 2)}px)' : '100%');
+    // [peek] is the part of the next one that shows, from 0 to 0.4: each is
+    // that much narrower than the strip.
+    final String each = width != null ? '${_plain(width!)}px' : (peek > 0 ? '${_plain((1 - peek) * 100)}%' : '100%');
     page.out.write(
       '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="${_a(label)}" tabindex="0" '
-      'style="height:${_plain(height)}px;--gap:${gap.units};--each:$each${peek > 0 ? ';padding-inline:${_plain(peek)}px' : ''}">',
+      'style="height:${_plain(height)}px;--gap:${gap.units};--each:$each">',
     );
     for (int i = 0; i < items.length; i++) {
       page.out.write('<div class="fl-slide" role="group" aria-label="${i + 1} of ${items.length}">');

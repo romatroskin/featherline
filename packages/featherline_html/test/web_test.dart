@@ -434,7 +434,13 @@ void main() {
         Watch(() => const Text('Watched')),
         const Unfold(<View>[Text('Shut')], open: false),
         const Unfold(<View>[Text('Opened')], open: true, gap: Gap.sm),
-        Pager<String>(const <String>['One', 'Two'], (String name) => Text(name), label: 'Things', height: 80, peek: 12),
+        Pager<String>(
+          const <String>['One', 'Two'],
+          (String name) => Text(name),
+          label: 'Things',
+          height: 80,
+          peek: 0.25,
+        ),
         Swipe(
           end: <SwipeAction>[
             SwipeAction('Archive', onTap: () => archived++),
@@ -462,7 +468,7 @@ void main() {
       page.html,
       contains(
         '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="Things" tabindex="0" '
-        'style="height:80px;--gap:2;--each:calc(100% - 24px);padding-inline:12px">'
+        'style="height:80px;--gap:2;--each:75%">'
         '<div class="fl-slide" role="group" aria-label="1 of 2"><p class="fl-text fl-body">One</p></div>',
       ),
     );
