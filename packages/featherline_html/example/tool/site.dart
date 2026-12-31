@@ -38,7 +38,7 @@ Future<void> main(List<String> arguments) async {
   }
 
   check(
-    site.keys.toSet().containsAll(<String>{'/', '/kites/heron', '/kites/kestrel', '/kites/wren', '/about'}),
+    site.keys.toSet().containsAll(<String>{'/', '/kites/heron', '/kites/kestrel', '/kites/wren', '/about', '/ask'}),
     'every screen that a tap leads to is a page',
   );
   final String front = site['/']!;
@@ -65,6 +65,16 @@ Future<void> main(List<String> arguments) async {
   check(site['/about']!.contains('No flights yet.'), 'what a state says at the start is in the page');
   check(!site['/about']!.contains('fl-answers'), 'a page that fetched nothing carries nothing');
   check(!front.contains('\u0000'), 'no marks are left in the text');
+  check(
+    front.contains('<span class="fl-label">Find a kite</span>') && front.contains('<input type="text" value=""'),
+    'a text field is the browser\'s own, with its label',
+  );
+  final String form = site['/ask']!;
+  check(
+    form.contains('<input type="email"') && form.contains('<textarea rows="3"'),
+    'a form is fields of the right kind',
+  );
+  check(!form.contains('class="fl-error"'), 'a form shows no errors before it is touched');
   check(flights() == 0, 'no tap was run while the site was written');
   stdout.writeln(exitCode == 0 ? 'All as it should be.' : 'Something is not.');
 }

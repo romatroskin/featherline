@@ -57,6 +57,10 @@ final Stub server = stub({
       for (final Map<String, Object?> one in _kites) <String, Object?>{...one, 'notes': ''},
     ];
   },
+  'POST /questions': (StubCall call) {
+    asked++;
+    return <String, Object?>{'ok': true};
+  },
   'GET /kites/:id': (StubCall call) {
     asked++;
     return _kites.firstWhere((Map<String, Object?> one) => one['id'] == call.path['id']);

@@ -27,15 +27,53 @@ final Api shop = api('https://shop.example');
 final Resource<List<Kite>> kites = resource(() => shop.get('/kites', shape: kiteShape.list));
 final Resources<String, Kite> kite = resources((String id) => shop.get('/kites/$id', shape: kiteShape));
 
+/// What the list is narrowed to, as it is typed.
+final Cell<String> filter = state('');
+
+bool matches(Kite one) => '${one.name} ${one.line}'.toLowerCase().contains(filter().trim().toLowerCase());
+
 final Screen0 home = screen(
   '/',
   () => Page(title: 'Kites', [
-    kites.view(
-      (List<Kite> all) => Column(gap: Gap.none, [
-        for (final Kite one in all) Tile(one.name, subtitle: one.line, onTap: kiteScreen.go(one.id)),
+    Input(filter, label: 'Find a kite', hint: 'A name, or a word'),
+    kites.view((List<Kite> all) {
+      final List<Kite> found = all.where(matches).toList();
+      return Column(gap: Gap.none, [
+        for (final Kite one in found) Tile(one.name, subtitle: one.line, onTap: kiteScreen.go(one.id)),
+        if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
+        Button('Ask about a kite', onTap: ask.go()),
         Button('About this page', kind: ButtonKind.secondary, onTap: about.go()),
-      ]),
-    ),
+      ]);
+    }),
+  ]),
+);
+
+// A form: two fields with rules, sent to the server.
+final Field<String> email = field('', [
+  required('Your address, so we can answer'),
+  validEmail('That is not an address'),
+]);
+final Field<String> question = field('', [required('What would you like to know?'), maxLength(400)]);
+final Cell<bool> sent = state(false);
+final FormGroup askForm = form(
+  [email, question],
+  submit: () async {
+    await shop.post('/questions', body: {'email': email(), 'question': question()});
+    sent.set(true);
+  },
+);
+
+final Screen0 ask = screen(
+  '/ask',
+  () => Page(title: 'Ask about a kite', [
+    if (sent())
+      const Text('Sent. We answer within a day.', kind: TextKind.heading)
+    else ...[
+      Input(email, label: 'Your email', kind: InputKind.email, onSubmit: askForm.action),
+      Input(question, label: 'Your question', lines: 3),
+      if (askForm.submitError != null) const Text('That did not go through. Try again.', kind: TextKind.caption),
+      Button(askForm.isSubmitting ? 'Sending' : 'Send', onTap: askForm.action),
+    ],
   ]),
 );
 

@@ -1,5 +1,6 @@
 // The same screens as the website's, drawn by Flutter.
 import 'package:featherline/featherline.dart';
+import 'package:flutter/widgets.dart' show EditableText;
 import 'package:flutter_test/flutter_test.dart';
 
 import '../example/lib/screens.dart';
@@ -23,5 +24,36 @@ void main() {
     expect(find.textContaining('Keep the bridle dry', findRichText: true), findsOneWidget);
     // The title came with the kite.
     expect(find.text('Heron'), findsOneWidget);
+  });
+
+  testWidgets('the filter and the form are the same code too', (WidgetTester tester) async {
+    shop.use(server.answer);
+    filter.set('');
+    await tester.pumpWidget(App(home: home));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.enterText(find.byType(EditableText), 'sled');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Wren'), findsOneWidget);
+    expect(find.text('Heron'), findsNothing);
+
+    await tester.tap(find.text('Ask about a kite'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    // Sent empty: the rules say what is missing, and nothing is posted.
+    final int before = asked;
+    await tester.tap(find.text('Send'));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Your address, so we can answer'), findsOneWidget);
+    expect(asked, before);
+
+    await tester.enterText(find.byType(EditableText).first, 'ada@example.com');
+    await tester.enterText(find.byType(EditableText).last, 'Does the Heron fly in rain?');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.text('Send'));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Sent. We answer within a day.'), findsOneWidget);
+    expect(asked, before + 1);
   });
 }

@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:featherline/core.dart' show Api, effect;
+import 'package:featherline/core.dart' show Api, Cell, Field, effect;
 
 import 'src/twins.dart';
 
@@ -65,6 +65,28 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
     }
   }).toJS;
 
+  // What the user does in a field: typing sets its state, leaving it
+  // touches a form field so that its error may show, Return sends.
+  List<Input> inputs = const <Input>[];
+  globalContext['flField'] = ((JSNumber number, JSString what, JSString text) {
+    final int i = number.toDartInt;
+    if (i < 0 || i >= inputs.length) {
+      return;
+    }
+    final Input input = inputs[i];
+    switch (what.toDart) {
+      case 'input':
+        input.value.set(text.toDart);
+      case 'left':
+        final Cell<String> value = input.value;
+        if (value is Field<String>) {
+          value.touch();
+        }
+      case 'submit':
+        input.onSubmit?.call();
+    }
+  }).toJS;
+
   await settledBody(address, base: base, live: true);
   effect(() {
     final Body? body = writeBody(address, base: base, live: true);
@@ -72,6 +94,7 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
       return;
     }
     taps = body.taps;
+    inputs = body.inputs;
     // The way back was put in by the site, which knew where the page was
     // reached from; the page keeps the one it has. So does what it carries.
     _morph(body.html.replaceFirst('\u0000back\u0000', '<a data-back></a>').toJS);

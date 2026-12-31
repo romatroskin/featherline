@@ -48,6 +48,9 @@ class _Page {
   /// What the page showed as still being fetched.
   final List<core.Resource<Object?>> waiting = <core.Resource<Object?>>[];
 
+  /// The text fields in the page, by number.
+  final List<Input> inputs = <Input>[];
+
   /// A place in the text to put the address a tap leads to, once known.
   String tap(void Function() onTap) {
     taps.add(onTap);
@@ -129,6 +132,52 @@ class Column extends View {
       child._write(page);
     }
     page.out.write('</div>');
+  }
+}
+
+/// What a text field is for, as in Featherline.
+enum InputKind { text, email, number, phone, url, password }
+
+/// A text field bound to a piece of state, as Featherline's `Input`: the
+/// browser's own field, with its label, and under it the error of a form
+/// field once the user has left it or tried to send the form.
+class Input extends View {
+  const Input(this.value, {required this.label, this.hint, this.kind = InputKind.text, this.lines = 1, this.onSubmit});
+
+  final core.Cell<String> value;
+  final String label;
+  final String? hint;
+  final InputKind kind;
+  final int lines;
+  final void Function()? onSubmit;
+
+  @override
+  void _write(_Page page) {
+    final int number = page.inputs.length;
+    page.inputs.add(this);
+    final core.Cell<String> value = this.value;
+    final String? error = value is core.Field<String> ? value.error : null;
+    final String common =
+        'data-input="$number"${hint == null ? '' : ' placeholder="${_a(hint!)}"'}'
+        '${error == null ? '' : ' aria-invalid="true"'}';
+    page.out.write('<label class="fl-field"><span class="fl-label">${_e(label)}</span>');
+    if (lines > 1) {
+      page.out.write('<textarea rows="$lines" $common>${_e(value())}</textarea>');
+    } else {
+      final (String type, String? mode) = switch (kind) {
+        InputKind.text => ('text', null),
+        InputKind.email => ('email', null),
+        InputKind.number => ('text', 'decimal'),
+        InputKind.phone => ('tel', null),
+        InputKind.url => ('url', null),
+        InputKind.password => ('password', null),
+      };
+      page.out.write('<input type="$type"${mode == null ? '' : ' inputmode="$mode"'} value="${_a(value())}" $common>');
+    }
+    if (error != null) {
+      page.out.write('<span class="fl-error" role="alert">${_e(error)}</span>');
+    }
+    page.out.write('</label>');
   }
 }
 
@@ -406,7 +455,10 @@ typedef Site = Map<String, String>;
 /// One page's body as written: its title, its HTML, the taps in it by
 /// number, and the addresses its links lead to.
 class Body {
-  Body(this.title, this.html, this.taps, this.links, this.waiting);
+  Body(this.title, this.html, this.taps, this.links, this.waiting, this.inputs);
+
+  /// The text fields in the page, by number.
+  final List<Input> inputs;
 
   /// What the page showed as still being fetched.
   final List<core.Resource<Object?>> waiting;
@@ -451,7 +503,7 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
       html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
     }
   }
-  return Body(page.title, html, page.taps, links, page.waiting);
+  return Body(page.title, html, page.taps, links, page.waiting, page.inputs);
 }
 
 /// Writes the body of the page at [address] once nothing in it is still
@@ -486,14 +538,15 @@ core.Transport recorded(core.Transport inner) => (core.Request request) async {
   return reply;
 };
 
-/// A transport that gives the [answers] a page carries, and has no other:
-/// the prototype does not go on to the network.
+/// A transport that gives each of the [answers] a page carries once, and
+/// asks the network for everything else: what the page was written with
+/// is not fetched again, and from then on the app talks to its server.
 core.Transport answered(Map<String, Object?> answers) => (core.Request request) async {
-  final Object? known = answers[_request(request)];
+  final Object? known = answers.remove(_request(request));
   if (known is Map<String, Object?>) {
     return core.Reply(known['status']! as int, known['body']);
   }
-  throw const core.Offline('The page did not carry an answer to this request.');
+  return core.overNetwork(request);
 };
 
 /// Writes every page that can be reached from [home] by taps that open a
@@ -575,6 +628,11 @@ function flPatch(old,now){
   if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
   for(const a of [...old.attributes])if(!now.hasAttribute(a.name))old.removeAttribute(a.name);
   for(const a of [...now.attributes])if(old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  // What a field holds is not its attribute once it has been typed in. It
+  // is set only when the state says something other than what is there,
+  // so typing, which made the state say it, leaves the caret alone.
+  if(old.nodeName==='INPUT'){const v=now.getAttribute('value')??'';if(old.value!==v)old.value=v;return}
+  if(old.nodeName==='TEXTAREA'){if(old.value!==now.value)old.value=now.value;return}
   const o=[...old.childNodes],n=[...now.childNodes];
   for(let i=0;i<n.length;i++){
     if(i>=o.length)old.appendChild(n[i]);
@@ -592,7 +650,13 @@ function flMorph(html){
 }
 function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
 document.addEventListener('click',flTapped);
-document.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')flTapped(e)});
+document.addEventListener('keydown',e=>{
+  const field=e.target.closest('[data-input]');
+  if(field){if(e.key==='Enter'&&field.nodeName==='INPUT'&&window.flField){e.preventDefault();window.flField(+field.dataset.input,'submit','')}return}
+  if(e.key==='Enter'||e.key===' ')flTapped(e);
+});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
+document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
 """;
 
 /// The default tokens, light and dark, and each component's look. The
@@ -622,6 +686,11 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 syste
 .fl-tile-main{flex:1;display:flex;flex-direction:column;padding:calc(var(--unit)*3) 0;color:inherit;text-decoration:none}
 a.fl-tile-main:hover{background:var(--surface)}
 .fl-tile-subtitle{font-size:13px;color:var(--muted)}
+.fl-field{display:flex;flex-direction:column;gap:calc(var(--unit)*1)}
+.fl-label{font-size:13px;color:var(--muted)}
+.fl-field input,.fl-field textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:calc(var(--unit)*2) calc(var(--unit)*3)}
+.fl-field [aria-invalid]{border-color:var(--danger)}
+.fl-error{font-size:13px;color:var(--danger)}
 .fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
 .fl-markdown>*{margin:0 0 calc(var(--unit)*4)}
 .fl-markdown a{color:var(--primary)}
