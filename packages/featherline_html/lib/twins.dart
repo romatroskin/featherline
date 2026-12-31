@@ -16,6 +16,8 @@ export 'src/twins.dart'
         recorded,
         renderSite,
         settledBody,
+        siteName,
+        siteOf,
         themeCss,
         writeBody,
         writeDocument;

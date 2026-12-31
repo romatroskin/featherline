@@ -80,7 +80,7 @@ one source. The rest are the browser's own elements:
 | `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput` | the browser's date and time fields |
 | `DataTable` | `<table>`; a heading puts the rows in order |
 | `Accordion` | `<details>`, which opens with no script |
-| `tabs` | each tab is a page, and every one links to the others |
+| `tabs` | each tab is a page, and every one links to the others: along the foot on a phone; in a wide window, a header with the site's name on every page |
 | `ListOf` | a column, with its sections |
 | `Pager` | a strip that scrolls sideways and stops at each thing |
 | `Swipe` | the row, with its actions under a mark at its end |

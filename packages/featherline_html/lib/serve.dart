@@ -44,6 +44,8 @@ Future<HttpServer> serveSite(
   String? files,
   SiteInfo info = const SiteInfo(),
 }) async {
+  // The site's header is the tabs of its home, the first of the screens.
+  siteOf(screens);
   final HttpServer server = await HttpServer.bind(InternetAddress.loopbackIPv4, port);
   Future<void> turn = Future<void>.value();
   server.listen((HttpRequest request) {

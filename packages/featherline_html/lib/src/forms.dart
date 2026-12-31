@@ -444,13 +444,24 @@ Screen0 tabs(String path, List<TabItem> items) {
 
 /// Writes the row of links from one tab to the others, with the one this
 /// page is marked.
-void _writeTabs(_Page page, List<TabItem> items, Screen0 here) {
+///
+/// With no [here], the page is not one of the tabs: the row is then only
+/// the site's header in a wide window, and none of its links is marked.
+void _writeTabs(_Page page, List<TabItem> items, Screen0? here) {
   final int at = items.indexWhere((TabItem item) => identical(item.screen, here));
-  page.out.write('<nav class="fl-tabs" aria-label="Tabs">');
+  final String? name = siteName;
+  // A page headed by the site's own name does not say it twice in a wide
+  // window, where the name is already at the top.
+  final String named = name != null && page.title == name ? ' fl-named' : '';
+  page.out.write('<nav class="${here == null ? 'fl-tabs-wide' : 'fl-tabs'}$named" aria-label="Tabs">');
+  if (name != null) {
+    // The site's name, which leads home. Shown in a wide window only.
+    page.out.write('<a class="fl-brand" ${page.tap(items.first.screen.go(), role: false)}>${_e(name)}</a>');
+  }
   for (int i = 0; i < items.length; i++) {
     final TabItem item = items[i];
     // The page that is the tabs themselves shows the first.
-    final bool current = at < 0 ? i == 0 : i == at;
+    final bool current = here != null && (at < 0 ? i == 0 : i == at);
     page.out.write(
       '<a class="fl-tab" ${page.tap(item.screen.go(), role: false)}${current ? ' aria-current="page"' : ''}>',
     );

@@ -410,6 +410,44 @@ void main() {
     expect(site.keys, containsAll(<String>['/web/tabs$n', '/web/inbox$n', '/web/search$n']));
   });
 
+  test('a named site has a header: its name, and the tabs, on every page', () async {
+    final int n = _made++;
+    final Screen0 about = screen('/web/about$n', () => const Page(title: 'About', <View>[Text('Us')]));
+    final Screen0 shop = screen(
+      '/web/shop$n',
+      () => Page(title: 'Wind', <View>[
+        Pressable(label: 'About', onTap: about.go(), builder: (_, _) => const Text('About')),
+      ]),
+    );
+    final Screen0 cart = screen('/web/cart$n', () => const Page(title: 'Cart', <View>[Text('Empty')]));
+    final Screen0 home = tabs('/web/named$n', <TabItem>[
+      tab(shop, label: () => 'Shop'),
+      tab(cart, label: () => 'Cart'),
+    ]);
+    final Site site = await renderSite(home, name: 'Wind');
+    final String front = site['/web/named$n']!;
+    expect(front, contains('<meta name="application-name" content="Wind">'));
+    // The name leads home. The page headed by it is marked, so that a wide
+    // window does not say it twice.
+    expect(
+      front,
+      contains('<nav class="fl-tabs fl-named" aria-label="Tabs"><a class="fl-brand" href="/web/shop$n">Wind</a>'),
+    );
+    expect(site['/web/cart$n'], contains('<nav class="fl-tabs" aria-label="Tabs"><a class="fl-brand"'));
+    // A page that is not a tab has the header for a wide window, with no
+    // tab marked, and keeps its way back.
+    final String other = site['/web/about$n']!;
+    expect(
+      other,
+      contains('<nav class="fl-tabs-wide" aria-label="Tabs"><a class="fl-brand" href="/web/shop$n">Wind</a>'),
+    );
+    expect(other, isNot(contains('aria-current="page"')));
+    // What a page says of itself is its own words, not the links around it.
+    expect(other, contains('<meta name="description" content="Us">'));
+    expect(other, contains('class="fl-back"'));
+    siteName = null;
+  });
+
   test('a drawer is a sheet at the side', () async {
     final Screen0 only = screen('/web/${_made++}', () => const Page(title: 'T', <View>[Text('Under')]));
     String? answer = 'unset';

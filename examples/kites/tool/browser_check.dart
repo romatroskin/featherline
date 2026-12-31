@@ -171,6 +171,47 @@ Future<void> main(List<String> arguments) async {
       ),
       'Shop* /shop, Order /order, More /more',
     );
+    // In a wide window the tabs are the site's header: its name, which
+    // leads home, and the links; it stays at the top, on every page.
+    check(
+      'on a phone the name of the site is not in the tabs',
+      await browser.eval('getComputedStyle(document.querySelector(".fl-brand")).display'),
+      'none',
+    );
+    await browser.size(1200, 800);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'in a wide window the header has the name at its start and stays at the top',
+      await browser.eval(
+        '(()=>{const n=document.querySelector(".fl-tabs"),b=n.querySelector(".fl-brand");window.scrollTo(0,400);'
+        'const out=[b.textContent,new URL(b.href).pathname,'
+        'b.getBoundingClientRect().left<n.querySelector(".fl-tab").getBoundingClientRect().left,'
+        'Math.round(n.getBoundingClientRect().top)];window.scrollTo(0,0);return out})()',
+      ),
+      <Object>['Kites', '/shop', true, 0],
+    );
+    check(
+      'and the page does not say the name twice',
+      await browser.eval('getComputedStyle(document.querySelector(".fl-page-top")).position'),
+      'absolute',
+    );
+    await browser.open('$at/kites/heron/');
+    check(
+      'a page that is not a tab has the header too, with no tab marked',
+      await browser.eval(
+        '(()=>{const n=document.querySelector(".fl-tabs-wide");return [getComputedStyle(n).display,'
+        'n.querySelector(".fl-brand").textContent,!!n.querySelector("[aria-current]"),document.querySelector("h1").textContent]})()',
+      ),
+      <Object>['flex', 'Kites', false, 'Heron'],
+    );
+    await browser.size(390, 760);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'which a phone does not show',
+      await browser.eval('getComputedStyle(document.querySelector(".fl-tabs-wide")).display'),
+      'none',
+    );
+    await browser.open('$at/');
     await browser.click('.fl-tab[href\$="/order"]');
     await browser.until('document.querySelector("h1").textContent === "Order"', what: 'the Order tab to open');
     check(
