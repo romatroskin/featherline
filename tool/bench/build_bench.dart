@@ -78,7 +78,8 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       final int elements = tester.allElements.length;
-      final int renderObjects = tester.allRenderObjects.length;
+      // Many widgets share one render object: each is counted once.
+      final int renderObjects = tester.allRenderObjects.toSet().length;
 
       // Every row built again, many times: the first few are thrown away.
       final List<int> again = <int>[];

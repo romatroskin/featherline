@@ -39,6 +39,35 @@ What can be said, and what cannot:
   and not the code; what holds across all three is the difference between
   the two sides, 1.6 to 1.8 MB.
 
+### The same change, counted on one machine
+
+A phone's runs differ by a few parts in a hundred, which is as much as
+the change. So the rows were also built in a test, 300 at a time, with
+the change next to the two published versions, on one machine in turn
+(`tool/bench.sh`; it runs for every change to the framework). The counts
+are exact. The times are from a test run with Flutter's checks on, so
+they are slower than an app's and mean something only next to each other.
+
+| 300 tiles, each a button with two lines | With cheaper rows | 0.6.1 | 0.5.8, before the rebuild |
+|---|---|---|---|
+| Widgets in the tree | 9,470 | 12,169 | 9,469 |
+| Building every row again | 72 ms | 117 ms | 91 ms |
+| Building it from nothing | 198 ms | 302 ms | 264 ms |
+
+| | With cheaper rows | 0.6.1 | 0.5.8 |
+|---|---|---|---|
+| 300 tiles with something at each end, built again | 141 ms | 172 ms | 183 ms |
+| 300 rows of words and two buttons, built again | 100 ms | 128 ms | 134 ms |
+
+* **A row is as many widgets as before the rebuild**: 9,470 against 9,469
+  for 300, where 0.6.1 had 12,169, nine more for each row.
+* **In this test, building the rows again takes about a fifth less than
+  0.5.8 and over a third less than 0.6.1.** Each side's three rounds lay
+  within a tenth of each other, and the sides do not overlap.
+* This is building rows and nothing else. A frame on the phone is also
+  the list, the text and the drawing, which is why the phone moved by a
+  few parts in a hundred and this by tens.
+
 ### With 0.6.1, where components are built from primitives
 
 31 December 2026, the same iPhone and the same journey, three runs on each
