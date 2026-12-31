@@ -53,12 +53,12 @@ Widget _fadeBetween(BuildContext context, String kind, Widget child) {
   );
 }
 
-List<Widget> _layOut(List<Widget> children, double gap, Axis axis) {
+/// The children of a row or a column, each taking the room it should. The
+/// space between them is the row's or the column's own `spacing`, so that
+/// nothing is built for it.
+List<Widget> _layOut(List<Widget> children, Axis axis) {
   final out = <Widget>[];
   for (final Widget child in children) {
-    if (out.isNotEmpty && gap > 0) {
-      out.add(axis == Axis.vertical ? SizedBox(height: gap) : SizedBox(width: gap));
-    }
     if (child is Fills) {
       out.add(Expanded(child: child));
     } else if (axis == Axis.horizontal && child is Text) {
@@ -206,7 +206,8 @@ class Column extends StatelessWidget {
     return fl.Column(
       crossAxisAlignment: align,
       mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
-      children: _layOut(children, TokenTheme.of(context).size(gap), Axis.vertical),
+      spacing: TokenTheme.of(context).size(gap),
+      children: _layOut(children, Axis.vertical),
     );
   }
 }
@@ -250,25 +251,27 @@ class Row extends StatelessWidget {
     // end of a tile. There it wraps its children instead of filling a width
     // that does not exist: [_RenderRow] sees to that as it is laid out, so
     // that nothing has to be built again to find out.
-    return _RowFlex(crossAxisAlignment: align, children: _layOut(children, space, Axis.horizontal));
+    return _RowFlex(crossAxisAlignment: align, spacing: space, children: _layOut(children, Axis.horizontal));
   }
 }
 
 /// A row that fills its width where it has one, and is as wide as its
 /// children where it has none.
 class _RowFlex extends Flex {
-  const _RowFlex({required super.crossAxisAlignment, required super.children}) : super(direction: Axis.horizontal);
+  const _RowFlex({required super.crossAxisAlignment, required super.spacing, required super.children})
+    : super(direction: Axis.horizontal);
 
   @override
   RenderFlex createRenderObject(BuildContext context) => _RenderRow(
     crossAxisAlignment: crossAxisAlignment,
     textDirection: getEffectiveTextDirection(context),
     textBaseline: textBaseline,
+    spacing: spacing,
   );
 }
 
 class _RenderRow extends RenderFlex {
-  _RenderRow({required super.crossAxisAlignment, super.textDirection, super.textBaseline});
+  _RenderRow({required super.crossAxisAlignment, super.textDirection, super.textBaseline, super.spacing});
 
   /// Runs [layout] with no child asking for "the room that is left" where
   /// [given] has no limit to its width: there is no such room to share,
@@ -619,7 +622,8 @@ class Box extends StatelessWidget {
     final Widget content = fl.Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-      children: _layOut(children, tokens.size(look.at(press).gap ?? gap), Axis.vertical),
+      spacing: tokens.size(look.at(press).gap ?? gap),
+      children: _layOut(children, Axis.vertical),
     );
     return styled(
       context: context,

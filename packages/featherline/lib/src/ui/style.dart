@@ -554,11 +554,17 @@ Widget styled({
   required Widget child,
   Press press = const Press(),
   Duration? duration,
+  bool calm = false,
 }) {
   final Tokens tokens = TokenTheme.of(context);
   final Style look = style.at(press);
   final Color? ink = look.ink?.of(tokens);
-  final Duration time = duration ?? tokens.motion;
+  // How long a change takes: [duration] where given; none where [calm] and
+  // the device asks for less motion. Asked for only where something eases,
+  // so that a look with nothing to ease does not follow the device's
+  // settings for nothing.
+  Duration time() =>
+      duration ?? (calm && (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : tokens.motion);
   final bool clip = (look.clip ?? false) || (look.blur ?? 0) > 0;
   final double? aspect = look.aspect;
   final double? width = look.width;
@@ -665,7 +671,7 @@ Widget styled({
     }
   } else {
     box = AnimatedContainer(
-      duration: time,
+      duration: time(),
       clipBehavior: clip ? Clip.antiAlias : Clip.none,
       padding: padding,
       constraints: !sized
@@ -690,7 +696,10 @@ Widget styled({
       style: style,
       look: look,
       tokens: tokens,
-      duration: time,
+      // Only what fades, slides or turns takes time.
+      duration: look.opacity != null || (look.shiftX ?? 0) != 0 || (look.shiftY ?? 0) != 0 || style.moves
+          ? time()
+          : Duration.zero,
       direction: Directionality.maybeOf(context),
       blurred: !wider,
       child: box,
@@ -778,7 +787,7 @@ class Styled extends StatelessWidget {
     context: context,
     style: style,
     press: press,
-    duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
+    calm: true,
     child: child == null ? const SizedBox.shrink() : _inside(child!),
   );
 }
