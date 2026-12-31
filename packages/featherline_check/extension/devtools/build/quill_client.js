@@ -301,6 +301,31 @@ export class Quill {
 
   tap(label) { return this.act(`quillTap(${literal(label)})`); }
 
+  /** Swipes a finger across what is named `label`: left, right, up or down. */
+  swipe(label, direction) { return this.gesture(`quillSwipe(${literal(label)}, ${literal(direction)})`); }
+  /** Holds a finger on what is named `label`: a long press. */
+  hold(label) { return this.gesture(`quillHold(${literal(label)})`); }
+  /** Drags what is named `label` by so many pixels; with `held`, after resting on it. */
+  drag(label, dx, dy, held = false) { return this.gesture(`quillDrag(${literal(label)}, ${Number(dx)}, ${Number(dy)}, ${held ? 'true' : 'false'})`); }
+  /** A finger takes time: the app answers at once and says how long. */
+  async gesture(expression) {
+    let done;
+    try {
+      done = await this.act(expression);
+    } catch (problem) {
+      // An app from before 0.6.1 has no such function to run.
+      if (/could not run|failed in the app/.test(problem.message)) {
+        throw new QuillProblem(`${problem.message} (Swiping, holding and dragging need featherline 0.6.1 in the app.)`);
+      }
+      throw problem;
+    }
+    if (done && typeof done.takes === 'number') {
+      await wait(done.takes + 300);
+      await this.settle();
+    }
+    return done;
+  }
+
   /** Raises the value named `label` a step: a stepper, a slider. */
   raise(label) { return this.step('quillRaise', label); }
   /** Lowers the value named `label` a step. */

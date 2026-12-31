@@ -484,6 +484,37 @@ class Quill {
     }
   }
 
+  /// Swipes a finger across what is named [label], towards [direction].
+  Future<Object?> swipe(String label, String direction) =>
+      _gesture('quillSwipe(${_literal(label)}, ${_literal(direction)})');
+
+  /// Holds a finger on what is named [label].
+  Future<Object?> hold(String label) => _gesture('quillHold(${_literal(label)})');
+
+  /// Drags what is named [label] by [dx] and [dy]; with [held], after
+  /// resting on it.
+  Future<Object?> drag(String label, double dx, double dy, {bool held = false}) =>
+      _gesture('quillDrag(${_literal(label)}, $dx, $dy, $held)');
+
+  /// A finger takes time: the app answers at once and says how long.
+  Future<Object?> _gesture(String expression) async {
+    final Object? done;
+    try {
+      done = await _act(expression);
+    } on QuillProblem catch (problem) {
+      // An app from before 0.6.1 has no such function to run.
+      if (problem.message.contains('could not run') || problem.message.contains('failed in the app')) {
+        throw QuillProblem('${problem.message} (Swiping, holding and dragging need featherline 0.6.1 in the app.)');
+      }
+      rethrow;
+    }
+    if (done is Map<String, Object?> && done['takes'] is num) {
+      await Future<void>.delayed(Duration(milliseconds: (done['takes']! as num).round() + 300));
+      await _settle();
+    }
+    return done;
+  }
+
   /// Types [text] into the field named [label].
   Future<Object?> enter(String label, String text) async {
     final String ask = 'quillEnter(${_literal(label)}, ${_literal(text)})';
@@ -686,6 +717,9 @@ Then, from the app's folder:
   dart run featherline_check:quill tap "<label>"    press a control, then show the screen
   dart run featherline_check:quill enter "<label>" "<text>"
   dart run featherline_check:quill raise "<label>"  or lower: step a stepper or a slider, then show the screen
+  dart run featherline_check:quill swipe "<label>" left   or right, up, down: a finger across it
+  dart run featherline_check:quill hold "<label>"   a long press
+  dart run featherline_check:quill drag "<label>" <dx> <dy>   drag it by so many pixels; drag-held rests on it first
   dart run featherline_check:quill scroll down      or up, left, right: move the screen, then show it
   dart run featherline_check:quill scroll to "<label>"   scroll until something with that name is on screen
   dart run featherline_check:quill look dark        or light, or system: how the app is drawn, for this run only
@@ -730,6 +764,30 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
       final String label = need(1, 'the name of a stepper or a slider');
       return <String, Object?>{
         'did': _done(arguments.first == 'raise' ? await quill.raise(label) : await quill.lower(label)),
+        'screen': await quill.see(),
+      };
+    case 'swipe':
+      return <String, Object?>{
+        'did': _done(await quill.swipe(need(1, 'the name of what to swipe'), need(2, 'left, right, up or down'))),
+        'screen': await quill.see(),
+      };
+    case 'hold':
+      return <String, Object?>{
+        'did': _done(await quill.hold(need(1, 'the name of what to hold'))),
+        'screen': await quill.see(),
+      };
+    case 'drag' || 'drag-held':
+      final double? dx = double.tryParse(need(2, 'how far across, in pixels'));
+      final double? dy = double.tryParse(need(3, 'how far down, in pixels'));
+      if (dx == null || dy == null) {
+        throw const QuillProblem(
+          '`drag` takes two numbers: how far across and how far down, as in `drag "Row" 0 120`.',
+        );
+      }
+      return <String, Object?>{
+        'did': _done(
+          await quill.drag(need(1, 'the name of what to drag'), dx, dy, held: arguments.first == 'drag-held'),
+        ),
         'screen': await quill.see(),
       };
     case 'enter':
