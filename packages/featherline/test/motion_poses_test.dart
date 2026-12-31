@@ -172,7 +172,10 @@ void main() {
         ),
       );
       await tester.pump();
-      final fl.Text drawn = tester.widget<fl.Text>(find.text('Fly further NOW', findRichText: true));
+      expect(find.text('Fly further NOW', findRichText: true), findsOneWidget);
+      final fl.Text drawn = tester.widget<fl.Text>(
+        find.byWidgetPredicate((fl.Widget one) => one is fl.Text && one.textSpan != null),
+      );
       expect(drawn.style!.fontSize, 20);
       expect(drawn.textAlign, TextAlign.center);
       final List<fl.InlineSpan> parts = (drawn.textSpan! as fl.TextSpan).children!;
