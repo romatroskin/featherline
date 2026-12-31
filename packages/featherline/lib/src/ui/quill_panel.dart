@@ -10,6 +10,7 @@ import '../core/quill.dart';
 import '../core/reactive.dart';
 import '../core/storage.dart';
 import '../composed/button.dart';
+import '../composed/tile.dart';
 import 'components.dart';
 import 'segments.dart';
 import 'tokens.dart';

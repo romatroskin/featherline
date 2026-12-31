@@ -201,6 +201,7 @@ class Style {
     this.shiftX,
     this.shiftY,
     this.hug,
+    this.bleed,
     this.padX,
     this.padY,
     this.pad,
@@ -243,6 +244,7 @@ class Style {
   final double? shiftX;
   final double? shiftY;
   final bool? hug;
+  final Gap? bleed;
   final Gap? padX;
   final Gap? padY;
   final Gap? gap;
@@ -339,6 +341,12 @@ class Style {
     if (hug != null) out.write(hug! ? 'width:fit-content;' : 'width:auto;');
     if (rotate != null) out.write('rotate:${rotate == rotate!.roundToDouble() ? rotate!.round() : rotate}deg;');
     if (scale != null) out.write('scale:$scale;');
+    // Drawn that much wider than what is inside, on each side: room inside
+    // and the same taken back outside. Side padding of its own, below,
+    // undoes it.
+    if (bleed != null) {
+      out.write('margin-inline:calc(var(--unit)*-${bleed!.units});padding-inline:calc(var(--unit)*${bleed!.units});');
+    }
     if (padX != null) {
       out.write('padding-inline:calc(var(--unit)*${padX!.units});${tile ? 'margin-inline:0;' : ''}');
     }
@@ -395,6 +403,7 @@ class Style {
           shiftX: over.shiftX ?? shiftX,
           shiftY: over.shiftY ?? shiftY,
           hug: over.hug ?? hug,
+          bleed: over.bleed ?? bleed,
           padX: over.padX ?? padX,
           padY: over.padY ?? padY,
           pad: over.pad ?? pad,
@@ -495,7 +504,7 @@ class Styles {
   final Style? box;
 
   String get _css =>
-      '${tile?.rules('.fl-tile', tile: true) ?? ''}'
+      '${tile?.rules('.fl-tile-look', tile: true) ?? ''}'
       '${check?.rules('.fl-check-look', within: '.fl-press') ?? ''}'
       '${toggle?.rules('.fl-switch-look', within: '.fl-press') ?? ''}'
       '${page?.rules('.fl-page') ?? ''}'

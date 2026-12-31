@@ -70,14 +70,12 @@ boundaries, `const`, keys, disposal and the inspector.
    A component in `lib/src/composed` is a `Component`, imports only
    `package:featherline/featherline.dart`, and keeps its name, arguments
    and tests. When one needs something the primitives cannot say, the
-   primitive gains it, on both sides. Done (once #178 is merged): `Badge`,
-   `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`,
-   `Check`, `Switch`. Not yet, with what each still needs from the
-   primitives: `Tile` (a look drawn wider than its content), `Message` (a
-   part that fills the room left and scrolls), `Ring` (a child shrunk to
-   fit), `Accordion` (a component's own state on the web), `Stepper` (a
-   value a screen reader can raise and lower), then `Tabs`, `Menu`,
-   `Tooltip`, the pickers, `DataTable`.
+   primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
+   `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`.
+   Not yet: `Message` (waits for `Scroll` on the web), `Ring` (a child
+   shrunk to fit), `Stepper` (a value a screen reader can raise and
+   lower), then `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
+   `Accordion` stays written per side: on a page it is `<details>`.
 2. **`featherline_html`** is the headliner of 0.6. Each primitive has an
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
    step. `examples/kites/tool/browser_check.dart` uses the written site in

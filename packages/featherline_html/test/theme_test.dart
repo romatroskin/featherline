@@ -106,9 +106,9 @@ void main() {
       css,
       contains('.fl-field input:focus-visible,.fl-field textarea:focus-visible{border:1px solid var(--primary);}'),
     );
-    expect(css, contains('.fl-tile:hover{background:var(--surface);}'));
+    expect(css, contains('.fl-tile-look:hover{background:var(--surface);}'));
     // The dark theme has no styles of its own here: nothing is said twice.
-    expect('fl-tile:hover'.allMatches(css).length, 1);
+    expect('fl-tile-look:hover'.allMatches(css).length, 1);
   });
 
   test('the theme is applied in the app\'s order: variables, the components\' own looks, then the theme\'s', () {
@@ -125,7 +125,11 @@ void main() {
     );
   });
 
-  test('a row with padding of its own is not drawn wider than its words', () {
+  test('a look drawn wider than its content is not, once it has side padding of its own', () {
+    expect(
+      const Style(bleed: Gap.sm, fill: Tint.surface).rules('.fl-tile', tile: true),
+      '.fl-tile{background:var(--surface);margin-inline:calc(var(--unit)*-2);padding-inline:calc(var(--unit)*2);}',
+    );
     expect(const Style(fill: Tint.surface).rules('.fl-tile', tile: true), '.fl-tile{background:var(--surface);}');
     expect(
       const Style(fill: Tint.surface, padX: Gap.md).rules('.fl-tile', tile: true),
@@ -147,12 +151,15 @@ void main() {
           style: Style(radius: 4),
           child: Text('B'),
         ),
-        Tile(
-          'C',
+        Styled(
+          base: Style(bleed: Gap.sm),
+          slots: <StyleSlot>[StyleSlot.tile],
+          press: Press(selected: true),
           style: Style(
             fill: Tint.surface,
             hovered: Style(fill: Tint.primary),
           ),
+          child: Text('C'),
         ),
         Styled(slots: <StyleSlot>[StyleSlot.button, StyleSlot.primaryButton], child: Text('D')),
       ]),
@@ -161,12 +168,16 @@ void main() {
     expect(
       html,
       contains(
-        '<style>.s1.s1{border-radius:4px;}.s2.s2{background:var(--surface);}.s2.s2:hover{background:var(--primary);}</style>',
+        '<style>:where(.b1){margin-inline:calc(var(--unit)*-2);padding-inline:calc(var(--unit)*2);}'
+        '.s1.s1{border-radius:4px;}.s2.s2{background:var(--surface);}.s2.s2:hover{background:var(--primary);}</style>',
       ),
     );
     expect(html, contains('<div class="fl-styled fl-button fl-primary s1"><p class="fl-text fl-body">A</p></div>'));
     expect(html, contains('<div class="fl-styled fl-button fl-primary s1"><p class="fl-text fl-body">B</p></div>'));
-    expect(html, contains('<div class="fl-tile s2" data-key="C">'));
+    expect(
+      html,
+      contains('<div class="fl-styled fl-tile-look b1 s2" aria-current="true"><p class="fl-text fl-body">C</p></div>'),
+    );
     expect(html, contains('<div class="fl-styled fl-button fl-primary"><p class="fl-text fl-body">D</p></div>'));
   });
 }

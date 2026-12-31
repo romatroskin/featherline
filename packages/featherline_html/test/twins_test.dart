@@ -59,14 +59,14 @@ void main() {
         '/taps/from',
         () => Page(title: 'From', <View>[
           Pressable(label: 'Go there', onTap: there.go(), builder: (_, _) => const Text('Go there')),
-          Tile('Seven', onTap: numbered.go(7)),
+          Pressable(label: 'Seven', onTap: numbered.go(7), builder: (_, _) => const Text('Seven')),
           Pressable(label: 'Count', onTap: () => ran++, builder: (_, _) => const Text('Count')),
           Pressable(label: 'Off', onTap: null, builder: (_, _) => const Text('Off')),
         ]),
       );
       final Body plain = (await settledBody(from.path))!;
       expect(plain.html, contains('<a class="fl-press" href="/taps/there" aria-label="Go there">'));
-      expect(plain.html, contains('<a class="fl-tile-main" href="/taps/n/7">'));
+      expect(plain.html, contains('<a class="fl-press" href="/taps/n/7" aria-label="Seven">'));
       expect(plain.html, contains('role="button" aria-disabled="true" data-needs-app aria-label="Count">'));
       expect(plain.html, contains('<a class="fl-press" role="button" aria-disabled="true" aria-label="Off">'));
       expect(plain.links, <String>['/taps/there', '/taps/n/7']);
@@ -82,12 +82,6 @@ void main() {
       expect((await settledBody('/taps/n/42'))!.title, 'N 42');
       expect(await settledBody('/taps/n'), isNull);
       expect(await settledBody('/no/such/page'), isNull);
-    });
-
-    test('a row says what it is: where it leads, or what it says', () async {
-      final String html = await written(<View>[Tile('Leads', onTap: there.go()), const Tile('Says')]);
-      expect(html, contains('data-key="/taps/there"'));
-      expect(html, contains('data-key="Says"'));
     });
   });
 

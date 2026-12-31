@@ -50,7 +50,10 @@ void main() {
     '/site',
     () => Page(title: 'Birds', <View>[
       birds.view(
-        (List<Bird> all) => Column(<View>[for (final Bird b in all) Tile(b.name, onTap: birdScreen.go(b.id))]),
+        (List<Bird> all) => Column(<View>[
+          for (final Bird b in all)
+            Pressable(label: b.name, onTap: birdScreen.go(b.id), builder: (_, _) => Text(b.name)),
+        ]),
       ),
     ]),
   );
@@ -58,7 +61,7 @@ void main() {
     '/site/birds/:id',
     (String id) => Page(title: bird(id).data?.name ?? 'Bird', <View>[bird(id).view((Bird b) => Text(b.name))]),
   );
-  final Screen0 logScreen = screen('/site/log', () => Page(title: 'Log', <View>[log.list((String e) => Tile(e))]));
+  final Screen0 logScreen = screen('/site/log', () => Page(title: 'Log', <View>[log.list((String e) => Text(e))]));
 
   setUp(() {
     asked = 0;

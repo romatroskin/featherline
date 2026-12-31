@@ -586,9 +586,13 @@ class Styled extends View {
   @override
   void _write(_Page page) {
     final String? within = press._within ? '.fl-press' : null;
+    // A look that is drawn wider than its content: side padding given later undoes that.
+    final bool bleeds = base?.bleed != null || style?.bleed != null;
     page.out.write(
       '<div class="fl-styled${center ? ' fl-center' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
-      '${page.base(base, within: within)}${page.look(style, within: within)}">',
+      '${page.base(base, within: within, tile: bleeds)}${page.look(style, within: within, tile: bleeds)}"'
+      // Chosen, where nothing pressable says so for it.
+      '${!press._within && press.selected ? ' aria-current="true"' : ''}>',
     );
     child?._write(page);
     page.out.write('</div>');
@@ -601,6 +605,7 @@ class Meaning extends View {
   const Meaning({
     this.label,
     this.value,
+    this.selected = false,
     this.image = false,
     this.live = false,
     this.hidden = false,
@@ -609,6 +614,7 @@ class Meaning extends View {
 
   final String? label;
   final String? value;
+  final bool selected;
   final bool image;
   final bool live;
   final bool hidden;
@@ -616,7 +622,7 @@ class Meaning extends View {
 
   @override
   void _write(_Page page) {
-    if (!hidden && label == null && value == null && !image && !live) {
+    if (!hidden && label == null && value == null && !image && !live && !selected) {
       child._write(page);
       return;
     }
@@ -629,7 +635,7 @@ class Meaning extends View {
     page.out.write(
       '<div class="fl-meaning"${hidden ? ' aria-hidden="true"' : role}'
       '${label == null || hidden ? '' : ' aria-label="${_a(label!)}"'}'
-      '${live && !hidden ? ' aria-live="polite"' : ''}>',
+      '${live && !hidden ? ' aria-live="polite"' : ''}${selected && !hidden ? ' aria-current="true"' : ''}>',
     );
     child._write(page);
     page.out.write('</div>');

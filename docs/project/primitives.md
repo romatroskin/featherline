@@ -29,10 +29,12 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch` | built from primitives, one source |
-| `Message`, `Ring` | next: `Message` needs a part that fills the room left and scrolls, `Ring` one that shrinks its child to fit |
-| `Tile` | next: it needs a look drawn wider than its content |
-| `Accordion`, `Stepper`, `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | after those |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` | built from primitives, one source |
+| `Message` | waits for `Scroll` on the web: it fills the room left and scrolls when too tall |
+| `Accordion` | stays written for each side: on a page it is the browser's own `<details>`, which opens with no script |
+| `Ring` | needs a child shrunk to fit |
+| `Stepper` | needs a value a screen reader can raise and lower |
+| `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | not started |
 
 ## What the audit found
 
@@ -53,6 +55,9 @@ widgets. The reasons were few, and each is now a part of a primitive:
 | An amount said aloud | `Meaning(value:)` |
 | Featherline's own words, in the app's language | `strings` |
 | The app's theme restyling a component | `Styled(base:, slots:, style:)`: the component's own look, then the theme's for each `StyleSlot`, then the one for this use |
+| A look drawn wider than its content, so a selected row's words do not move | `Style(bleed:)` |
+| A look with nothing to draw adding nothing to the tree | `Styled` and `Box` draw only what a look asks |
+| A row that is the chosen one, said as that | `Meaning(selected:)` |
 | Something ticked or switched, said as that | `Pressable(checked:)`, `Pressable(toggled:)` |
 | A mark in the colour of the words around it | `Tint.ink` |
 | A knob that slides | `Style(shiftX:)`, which now moves smoothly |

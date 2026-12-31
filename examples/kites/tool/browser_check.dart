@@ -61,7 +61,7 @@ Future<void> main(List<String> arguments) async {
     check('and without asking the server for what it carries', browser.requests.length, 0);
     check(
       'three kites are listed',
-      await browser.eval('document.querySelectorAll("[data-key^=\\"/kites/\\"]").length'),
+      await browser.eval('document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length'),
       3,
     );
 
@@ -69,12 +69,12 @@ Future<void> main(List<String> arguments) async {
     await browser.click('.fl-field input');
     await browser.type('ren');
     await browser.until(
-      'document.querySelectorAll("[data-key^=\\"/kites/\\"]").length === 1',
+      'document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length === 1',
       what: 'the list to be filtered',
     );
     check(
       'typing filters the list',
-      await browser.eval('document.querySelector("[data-key^=\\"/kites/\\"] .fl-tile-title").textContent'),
+      await browser.eval('document.querySelector(".fl-tile-look .fl-press[href^=\\"/kites/\\"] p").textContent'),
       'Wren',
     );
     await browser.eval('document.querySelector(".fl-field input").setSelectionRange(1,1)');
@@ -92,10 +92,12 @@ Future<void> main(List<String> arguments) async {
 
     // A switch, and rows that stay the same rows.
     await browser.open('$at/');
-    await browser.eval('window.kept=document.querySelector("[data-key=\\"/kites/heron\\"]")');
+    await browser.eval(
+      'window.kept=document.querySelector(".fl-press[href=\\"/kites/heron\\"]").closest(".fl-tile-look")',
+    );
     await browser.click('.fl-press[role=switch]');
     await browser.until(
-      'document.querySelectorAll("[data-key^=\\"/kites/\\"]").length < 3',
+      'document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length < 3',
       what: 'the switch to filter',
     );
     check(
@@ -105,12 +107,14 @@ Future<void> main(List<String> arguments) async {
     );
     check(
       'a row that stays is the same element',
-      await browser.eval('window.kept===document.querySelector("[data-key=\\"/kites/heron\\"]")'),
+      await browser.eval(
+        'window.kept===document.querySelector(".fl-press[href=\\"/kites/heron\\"]").closest(".fl-tile-look")',
+      ),
       true,
     );
 
     // A link is a link.
-    await browser.click('[data-key="/kites/heron"] a');
+    await browser.click('.fl-press[href="/kites/heron"]');
     await browser.until('location.pathname.startsWith("/kites/heron")', what: 'the kite\'s page');
     await browser.until('window.flTap');
     check('a row leads to its page', await browser.eval('document.querySelector("h1").textContent'), 'Heron');
@@ -157,9 +161,9 @@ Future<void> main(List<String> arguments) async {
 
     // More of a list.
     await browser.open('$at/reviews/');
-    final int shown = (await browser.eval('document.querySelectorAll(".fl-tile").length'))! as int;
+    final int shown = (await browser.eval('document.querySelectorAll(".fl-tile-look").length'))! as int;
     await browser.click('[data-tap]');
-    await browser.until('document.querySelectorAll(".fl-tile").length === ${shown + 1}', what: 'more reviews');
+    await browser.until('document.querySelectorAll(".fl-tile-look").length === ${shown + 1}', what: 'more reviews');
     check('"Show more" asks for the next part', browser.requests.last.url.contains('/reviews?after='), true);
 
     // One of each.
