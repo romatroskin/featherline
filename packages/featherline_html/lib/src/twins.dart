@@ -238,12 +238,14 @@ void _box(_Page page, bool value, String label, void Function(bool value)? onCha
 }
 
 class Text extends View {
-  const Text(this.data, {this.kind = TextKind.body, this.color, this.maxLines});
+  const Text(this.data, {this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align});
 
   final String data;
   final TextKind kind;
   final Color? color;
   final int? maxLines;
+  final TextLook? look;
+  final TextAlign? align;
 
   @override
   void _write(_Page page) {
@@ -253,8 +255,11 @@ class Text extends View {
       TextKind.body || TextKind.caption => 'p',
     };
     final String clamp = maxLines == null ? '' : '-webkit-line-clamp:$maxLines;';
-    final String ink = color == null ? '' : 'color:${color!.css};';
-    final String style = clamp.isEmpty && ink.isEmpty ? '' : ' style="$clamp$ink"';
+    // The look first, so that a colour given outright wins, as in the app.
+    final String ink = '${look?.css ?? ''}${color == null ? '' : 'color:${color!.css};'}';
+    final String side = align == null ? '' : 'text-align:${align!.name};';
+    final String all = '$clamp$ink$side';
+    final String style = all.isEmpty ? '' : ' style="${_a(all)}"';
     page.out.write(
       '<$tag class="fl-text fl-${kind.name}"$style${maxLines == null ? '' : ' data-clamp'}>${_e(data)}</$tag>',
     );

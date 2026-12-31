@@ -79,7 +79,7 @@ void main() {
     );
     expect(
       const Style(gradient: <Tint>[Tint.primary, Tint.surface]).rules('.g'),
-      '.g{background:linear-gradient(135deg,var(--primary),var(--surface));}',
+      '.g{background:linear-gradient(to bottom right,var(--primary),var(--surface));}',
     );
     expect(const Style().rules('.e'), isEmpty);
   });

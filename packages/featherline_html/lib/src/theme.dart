@@ -49,13 +49,89 @@ class FontWeight {
 /// How a column lines its children up across it.
 enum CrossAxisAlignment { start, end, center, stretch }
 
+/// Which side lines of text keep to: the twin of Flutter's `TextAlign`.
+enum TextAlign { left, right, center, justify, start, end }
+
+/// A measure for each side, in pixels, as Featherline's `Edges`.
+class Edges {
+  const Edges({this.left = 0, this.top = 0, this.right = 0, this.bottom = 0});
+  const Edges.all(double value) : this(left: value, top: value, right: value, bottom: value);
+  const Edges.symmetric({double x = 0, double y = 0}) : this(left: x, top: y, right: x, bottom: y);
+
+  final double left;
+  final double top;
+  final double right;
+  final double bottom;
+
+  String get _css => '${_num(top)}px ${_num(right)}px ${_num(bottom)}px ${_num(left)}px';
+}
+
+String _num(double value) => value == value.roundToDouble() ? '${value.round()}' : '$value';
+
+/// How words look, as Featherline's `TextLook`: every part is optional.
+class TextLook {
+  const TextLook({
+    this.size,
+    this.weight,
+    this.height,
+    this.spacing,
+    this.font,
+    this.ink,
+    this.italic,
+    this.uppercase,
+    this.underline,
+  });
+
+  final double? size;
+  final FontWeight? weight;
+  final double? height;
+  final double? spacing;
+  final String? font;
+  final Tint? ink;
+  final bool? italic;
+  final bool? uppercase;
+  final bool? underline;
+
+  /// As declarations of a stylesheet.
+  String get css =>
+      '${size == null ? '' : 'font-size:${_num(size!)}px;'}'
+      '${weight == null ? '' : 'font-weight:${weight!.value};'}'
+      '${height == null ? '' : 'line-height:${_num(height!)};'}'
+      '${spacing == null ? '' : 'letter-spacing:${_num(spacing!)}px;'}'
+      '${font == null ? '' : 'font-family:${jsonEncode(font)},var(--font,system-ui),sans-serif;'}'
+      '${ink == null ? '' : 'color:${ink!.css};'}'
+      '${italic == null ? '' : 'font-style:${italic! ? 'italic' : 'normal'};'}'
+      '${uppercase == null ? '' : 'text-transform:${uppercase! ? 'uppercase' : 'none'};'}'
+      '${underline == null ? '' : 'text-decoration:${underline! ? 'underline' : 'none'};'}';
+}
+
+/// The look of the four kinds of text, as Featherline's `Texts`.
+class Texts {
+  const Texts({this.title, this.heading, this.body, this.caption});
+
+  final TextLook? title;
+  final TextLook? heading;
+  final TextLook? body;
+  final TextLook? caption;
+
+  String get _css =>
+      '${title == null ? '' : '.fl-title{${title!.css}}'}'
+      '${heading == null ? '' : '.fl-heading{${heading!.css}}'}'
+      '${body == null ? '' : '.fl-body{${body!.css}}'}'
+      '${caption == null ? '' : '.fl-caption{${caption!.css}}'}';
+}
+
 /// A colour by its role in the theme, or one given outright.
 class Tint {
-  const Tint.color(Color color) : _color = color, _role = null;
+  const Tint.color(Color color) : _color = color, _dark = null, _role = null;
 
-  const Tint._(String role) : _color = null, _role = role;
+  /// A colour of the app's own that follows light and dark.
+  const Tint.pair(Color light, Color dark) : _color = light, _dark = dark, _role = null;
+
+  const Tint._(String role) : _color = null, _dark = null, _role = role;
 
   final Color? _color;
+  final Color? _dark;
   final String? _role;
 
   static const Tint none = Tint._('');
@@ -71,7 +147,9 @@ class Tint {
   static const Tint warning = Tint._('warning');
 
   /// As CSS writes it: the theme's variable, so that light and dark follow.
-  String get css => _color?.css ?? (_role!.isEmpty ? 'transparent' : 'var(--$_role)');
+  String get css => _dark != null
+      ? 'light-dark(${_color!.css},${_dark.css})'
+      : (_color?.css ?? (_role!.isEmpty ? 'transparent' : 'var(--$_role)'));
 }
 
 /// How round each corner is, where they are not all the same, as
@@ -95,9 +173,12 @@ class Style {
   const Style({
     this.fill,
     this.gradient,
+    this.gradientAngle,
+    this.gradientStops,
     this.ink,
     this.border,
     this.borderWidth,
+    this.borderEdges,
     this.underline,
     this.radius,
     this.corners,
@@ -109,12 +190,21 @@ class Style {
     this.moveY,
     this.padX,
     this.padY,
+    this.pad,
     this.gap,
     this.shadow,
+    this.shadowTint,
+    this.shadowX,
+    this.shadowY,
     this.opacity,
     this.weight,
     this.uppercase,
     this.minHeight,
+    this.width,
+    this.height,
+    this.minWidth,
+    this.maxWidth,
+    this.aspect,
     this.hovered,
     this.selected,
     this.focused,
@@ -145,6 +235,18 @@ class Style {
   final FontWeight? weight;
   final bool? uppercase;
   final double? minHeight;
+  final double? width;
+  final double? height;
+  final double? minWidth;
+  final double? maxWidth;
+  final double? aspect;
+  final Edges? pad;
+  final double? gradientAngle;
+  final List<double>? gradientStops;
+  final Edges? borderEdges;
+  final Tint? shadowTint;
+  final double? shadowX;
+  final double? shadowY;
   final Style? hovered;
   final Style? selected;
   final Style? focused;
@@ -159,7 +261,16 @@ class Style {
     final StringBuffer out = StringBuffer();
     String px(double value) => value == value.roundToDouble() ? '${value.round()}px' : '${value}px';
     if (gradient != null && gradient!.length > 1) {
-      out.write('background:linear-gradient(135deg,${gradient!.map((Tint t) => t.css).join(',')});');
+      final List<double>? stops = gradientStops != null && gradientStops!.length == gradient!.length
+          ? gradientStops
+          : null;
+      final List<String> colours = <String>[
+        for (int i = 0; i < gradient!.length; i++)
+          '${gradient![i].css}${stops == null ? '' : ' ${_num(stops[i] * 100)}%'}',
+      ];
+      // Left out, from the top left corner to the bottom right.
+      final String way = gradientAngle == null ? 'to bottom right' : '${_num(gradientAngle!)}deg';
+      out.write('background:linear-gradient($way,${colours.join(',')});');
     } else if (fill != null) {
       out.write('background:${fill!.css};');
     }
@@ -170,6 +281,8 @@ class Style {
         'border-style:solid;border-width:0 0 ${px(borderWidth ?? 1)} 0;'
         'border-color:${(border ?? Tint.border).css};border-radius:0;',
       );
+    } else if (borderEdges != null) {
+      out.write('border-style:solid;border-width:${borderEdges!._css};border-color:${(border ?? Tint.border).css};');
     } else if (border != null || borderWidth != null) {
       out.write('border:${px(borderWidth ?? 1)} solid ${(border ?? Tint.border).css};');
     }
@@ -198,11 +311,21 @@ class Style {
       out.write('padding-inline:calc(var(--unit)*${padX!.units});${tile ? 'margin-inline:0;' : ''}');
     }
     if (padY != null) out.write('padding-block:calc(var(--unit)*${padY!.units});');
+    if (pad != null) out.write('padding:${pad!._css};${tile ? 'margin-inline:0;' : ''}');
+    if (width != null) out.write('width:${px(width!)};');
+    if (height != null) out.write('height:${px(height!)};');
+    if (minWidth != null) out.write('min-width:${px(minWidth!)};');
+    if (maxWidth != null) out.write('max-width:${px(maxWidth!)};');
+    if (aspect != null) out.write('aspect-ratio:${_num(aspect!)};');
+    if (width != null || height != null || maxWidth != null) out.write('box-sizing:border-box;align-self:flex-start;');
     if (gap != null) out.write('gap:calc(var(--unit)*${gap!.units});');
     if (shadow != null) {
       // As the app draws it: twice as soft as it is deep, and a sixth dark.
       out.write(
-        shadow == 0 ? 'box-shadow:none;' : 'box-shadow:0 ${px(shadow! / 2)} ${px(shadow! * 2)} rgb(0 0 0/.16);',
+        shadow == 0
+            ? 'box-shadow:none;'
+            : 'box-shadow:${shadowX == null ? '0' : px(shadowX!)} ${px(shadowY ?? shadow! / 2)} ${px(shadow! * 2)} '
+                  '${shadowTint?.css ?? 'rgb(0 0 0/.16)'};',
       );
     }
     if (opacity != null) out.write('opacity:$opacity;');
@@ -316,6 +439,7 @@ class Tokens {
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
     this.styles = const Styles(),
+    this.texts = const Texts(),
   }) : _success = success,
        _warning = warning;
 
@@ -352,6 +476,7 @@ class Tokens {
   final Duration motion;
   final String? fontFamily;
   final Styles styles;
+  final Texts texts;
 
   bool get _isDark =>
       ((background.value >> 16) & 0xff) + ((background.value >> 8) & 0xff) + (background.value & 0xff) < 384;
@@ -401,6 +526,7 @@ class Tokens {
     Duration? motion,
     String? fontFamily,
     Styles? styles,
+    Texts? texts,
   }) => Tokens(
     background: background ?? this.background,
     surface: surface ?? this.surface,
@@ -418,6 +544,7 @@ class Tokens {
     motion: motion ?? this.motion,
     fontFamily: fontFamily ?? this.fontFamily,
     styles: styles ?? this.styles,
+    texts: texts ?? this.texts,
   );
 
   String get _variables {
@@ -436,8 +563,8 @@ class Tokens {
 /// each kind of component, which is the order the app applies them in.
 /// The dark theme applies where the reader's device asks for dark.
 String themeCss(Tokens light, Tokens dark, {String base = ''}) {
-  final String lightRules = light.styles._css;
-  final String darkRules = dark.styles._css;
+  final String lightRules = '${light.texts._css}${light.styles._css}';
+  final String darkRules = '${dark.texts._css}${dark.styles._css}';
   return ':root{${light._variables}}'
       '@media (prefers-color-scheme:dark){:root{${dark._variables}}}'
       '$base'

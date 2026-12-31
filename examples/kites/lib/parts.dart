@@ -6,6 +6,10 @@ final Cell<bool> returnsOpen = state(false);
 final Cell<bool> noticeShown = state(true);
 final Cell<bool> ticked = state(true);
 
+const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1, height: 1.05);
+const TextLook eyebrow = TextLook(size: 12, weight: FontWeight.w600, spacing: 1.2, ink: Tint.muted);
+const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
+
 final Screen0 parts = screen(
   '/parts',
   () => Page(title: 'One of each', [
@@ -68,6 +72,8 @@ final Screen0 parts = screen(
     const Row([Spinner(), Text('Waiting for the roaster', kind: TextKind.caption)]),
 
     const Text('Design of your own', kind: TextKind.heading),
+    const Text('NEW THIS WEEK', look: eyebrow),
+    const Text('Fly further', look: display),
     const Layers([
       Box(
         [],
@@ -101,6 +107,34 @@ final Screen0 parts = screen(
       'Shrinks when pressed',
       onTap: () {},
       style: const Style(pressed: Style(scale: 0.94)),
+    ),
+    const Row([
+      Box(
+        [],
+        style: Style(fill: accent, width: 56, aspect: 1, shadow: 8, shadowTint: accent, shadowY: 6),
+      ),
+      Box(
+        [Text('Lines above and below')],
+        fill: BoxFill.none,
+        style: Style(
+          border: accent,
+          borderEdges: Edges(top: 2, bottom: 2),
+          radius: 0,
+          pad: Edges.symmetric(x: 4, y: 10),
+        ),
+      ),
+    ]),
+    const Tile(
+      'A row as a card',
+      subtitle: 'Gradient, corners and a shadow of its own',
+      style: Style(
+        gradient: [Tint.surface, Tint.background],
+        gradientAngle: 180,
+        corners: Corners.top(20),
+        padX: Gap.md,
+        padY: Gap.sm,
+        shadow: 4,
+      ),
     ),
 
     const Text('By the width there is', kind: TextKind.heading),

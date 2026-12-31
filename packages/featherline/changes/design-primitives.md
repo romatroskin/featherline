@@ -5,5 +5,4 @@
   radius, with `Corners.top` and the like), `clip`, `blur` (frosted glass),
   and `rotate`, `scale`, `moveX`, `moveY`, which change how a thing is
   drawn without changing the room it takes and move smoothly between
-  states. Drawn by `Box`, `Button`, `Pressable` and what is built from
-  them.
+  states.

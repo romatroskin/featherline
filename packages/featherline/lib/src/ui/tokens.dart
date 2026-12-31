@@ -65,6 +65,122 @@ enum TextKind {
   caption,
 }
 
+/// How words look: a text style of the app's own.
+///
+/// ```dart
+/// const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1, height: 1.05);
+/// const TextLook eyebrow = TextLook(size: 12, weight: FontWeight.w600, spacing: 1.2, uppercase: true, ink: .muted);
+///
+/// Text('Fly further', look: display)
+/// ```
+///
+/// Every part is optional, and a part left out keeps what the text's kind
+/// says. Give the app's four kinds their look in the theme, with [Texts].
+class TextLook {
+  /// A look for words.
+  const TextLook({
+    this.size,
+    this.weight,
+    this.height,
+    this.spacing,
+    this.font,
+    this.ink,
+    this.italic,
+    this.uppercase,
+    this.underline,
+  });
+
+  /// The size of the letters in logical pixels.
+  final double? size;
+
+  /// How heavy the letters are.
+  final FontWeight? weight;
+
+  /// The height of a line, as a multiple of [size]: 1.3 by default.
+  final double? height;
+
+  /// Room added between letters, in logical pixels. Negative draws them
+  /// closer.
+  final double? spacing;
+
+  /// The font family, instead of the theme's.
+  final String? font;
+
+  /// The colour, by its role in the theme.
+  final Tint? ink;
+
+  /// Whether the letters slant.
+  final bool? italic;
+
+  /// Whether the words are shown in capitals.
+  final bool? uppercase;
+
+  /// Whether a line is drawn under the words.
+  final bool? underline;
+
+  /// This look with [over] on top: what [over] says wins.
+  TextLook merge(TextLook? over) => over == null
+      ? this
+      : TextLook(
+          size: over.size ?? size,
+          weight: over.weight ?? weight,
+          height: over.height ?? height,
+          spacing: over.spacing ?? spacing,
+          font: over.font ?? font,
+          ink: over.ink ?? ink,
+          italic: over.italic ?? italic,
+          uppercase: over.uppercase ?? uppercase,
+          underline: over.underline ?? underline,
+        );
+
+  /// [under] with this look laid over it, in the colours of [tokens].
+  TextStyle over(TextStyle under, Tokens tokens) => under.copyWith(
+    fontSize: size,
+    fontWeight: weight,
+    height: height,
+    letterSpacing: spacing,
+    fontFamily: font,
+    color: ink?.of(tokens),
+    fontStyle: italic == null ? null : (italic! ? FontStyle.italic : FontStyle.normal),
+    decoration: underline == null ? null : (underline! ? TextDecoration.underline : TextDecoration.none),
+  );
+}
+
+/// The look of the app's four kinds of text, set once in the theme:
+///
+/// ```dart
+/// Tokens.light.copyWith(
+///   texts: const Texts(
+///     title: TextLook(size: 34, weight: FontWeight.w800, spacing: -0.5),
+///     caption: TextLook(size: 12, spacing: 0.2),
+///   ),
+/// )
+/// ```
+class Texts {
+  /// Looks for the kinds of text. One left out keeps Featherline's.
+  const Texts({this.title, this.heading, this.body, this.caption});
+
+  /// The look of [TextKind.title].
+  final TextLook? title;
+
+  /// The look of [TextKind.heading].
+  final TextLook? heading;
+
+  /// The look of [TextKind.body].
+  final TextLook? body;
+
+  /// The look of [TextKind.caption].
+  final TextLook? caption;
+
+  /// The look given for [kind], if any.
+  TextLook? of(TextKind kind) => switch (kind) {
+    .title => title,
+    .heading => heading,
+    .body => body,
+    .caption => caption,
+  };
+}
+
 /// The app's look for the built-in components. Each style is laid over the
 /// component's own, so it says only what the app changes.
 ///
@@ -151,11 +267,19 @@ class Tokens {
     this.motion = const Duration(milliseconds: 200),
     this.fontFamily,
     this.styles = const Styles(),
+    this.texts = const Texts(),
   }) : _success = success,
        _warning = warning;
 
   /// The app's own look for the built-in components, laid over theirs.
   final Styles styles;
+
+  /// The look of the four kinds of text. See [Texts].
+  final Texts texts;
+
+  /// Whether this is a dark theme: its background is nearer black than
+  /// white. A [Tint.pair] shows its dark colour here.
+  bool get isDark => background.computeLuminance() < 0.5;
 
   /// Page background.
   final Color background;
@@ -289,6 +413,7 @@ class Tokens {
     Duration? motion,
     String? fontFamily,
     Styles? styles,
+    Texts? texts,
   }) {
     return Tokens(
       background: background ?? this.background,
@@ -308,6 +433,7 @@ class Tokens {
       motion: motion ?? this.motion,
       fontFamily: fontFamily ?? this.fontFamily,
       styles: styles ?? this.styles,
+      texts: texts ?? this.texts,
     );
   }
 
@@ -327,7 +453,7 @@ class Tokens {
       .body => (16.0, FontWeight.w400, text),
       .caption => (13.0, FontWeight.w400, muted),
     };
-    return TextStyle(
+    final TextStyle base = TextStyle(
       fontSize: fontSize,
       fontWeight: weight,
       color: color,
@@ -335,6 +461,7 @@ class Tokens {
       fontFamily: fontFamily,
       decoration: TextDecoration.none,
     );
+    return texts.of(kind)?.over(base, this) ?? base;
   }
 
   /// Colour pairs that fail the WCAG AA text contrast minimum, described in

@@ -80,7 +80,7 @@ List<Widget> _layOut(List<Widget> children, double gap, Axis axis, {bool bounded
 /// Text in one of the app's text roles.
 class Text extends StatelessWidget {
   /// Text showing [data] in the look of [kind].
-  const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines});
+  const Text(this.data, {super.key, this.kind = TextKind.body, this.color, this.maxLines, this.look, this.align});
 
   /// The words to show.
   final String data;
@@ -94,12 +94,27 @@ class Text extends StatelessWidget {
   /// Limits the text to this many lines, ending with an ellipsis.
   final int? maxLines;
 
+  /// A look of the app's own, over the kind's: a size, a weight, the room
+  /// between letters. See [TextLook].
+  final TextLook? look;
+
+  /// Which side the lines keep to. Left out, the start.
+  final TextAlign? align;
+
   @override
   Widget build(BuildContext context) {
-    final TextStyle style = TokenTheme.of(context).textStyle(kind);
+    final Tokens tokens = TokenTheme.of(context);
+    final TextLook? look = this.look;
+    TextStyle style = tokens.textStyle(kind);
+    if (look != null) {
+      style = look.over(style, tokens);
+    }
+    // In capitals where the look says, or the kind's look in the theme.
+    final bool capitals = look?.uppercase ?? tokens.texts.of(kind)?.uppercase ?? false;
     return fl.Text(
-      data,
+      capitals ? data.toUpperCase() : data,
       style: color == null ? style : style.copyWith(color: color),
+      textAlign: align,
       maxLines: maxLines,
       overflow: maxLines == null ? null : TextOverflow.ellipsis,
     );
@@ -573,18 +588,22 @@ class Check extends StatelessWidget {
                     .merge(tokens.styles.check)
                     .merge(style)
                     .at(Press(selected: value, focused: press.focused, pressed: press.pressed, hovered: press.hovered));
-                final Color? line = look.border?.of(tokens);
-                return AnimatedContainer(
+                return withEffects(
+                  style: _look.merge(tokens.styles.check).merge(style),
+                  look: look,
+                  tokens: tokens,
                   duration: _motion(context),
-                  decoration: BoxDecoration(
-                    color: look.fill?.of(tokens),
-                    borderRadius: BorderRadius.circular(look.radius ?? 6),
-                    border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 2),
-                  ),
-                  child: SizedBox(
-                    width: 24,
-                    height: 24,
-                    child: value ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary)) : null,
+                  radius: 6,
+                  child: AnimatedContainer(
+                    duration: _motion(context),
+                    decoration: decorationOf(look, tokens, radius: 6, borderWidth: 2),
+                    child: SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: value
+                          ? CustomPaint(painter: _TickPainter(look.ink?.of(tokens) ?? tokens.onPrimary))
+                          : null,
+                    ),
                   ),
                 );
               },
@@ -653,11 +672,7 @@ class Switch extends StatelessWidget {
                   height: 32,
                   // The knob keeps its place whatever the border's width.
                   padding: EdgeInsets.all(5 - edge),
-                  decoration: BoxDecoration(
-                    color: look.fill?.of(tokens),
-                    borderRadius: BorderRadius.circular(look.radius ?? 16),
-                    border: line == null ? null : Border.all(color: line, width: edge),
-                  ),
+                  decoration: decorationOf(look, tokens, radius: 16, borderWidth: 2),
                   child: AnimatedAlign(
                     duration: _motion(context),
                     alignment: value ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
@@ -993,19 +1008,29 @@ class Tile extends StatelessWidget {
       ],
     );
     final Style look = _look.merge(tokens.styles.tile).merge(style).at(Press(selected: selected));
-    final Color? fill = look.fill?.of(tokens);
+    final Style whole = _look.merge(tokens.styles.tile).merge(style);
+    final bool filled = look.fill?.of(tokens) != null || (look.gradient?.length ?? 0) > 1;
     final Color? line = look.border?.of(tokens);
     final Gap? padX = look.padX;
-    final Gap? padY = look.padY;
-    final bool plain = fill == null && line == null && padX == null && padY == null && (look.shadow ?? 0) == 0;
+    final EdgeInsets padding = paddingOf(look, tokens);
+    final bool plain =
+        !filled &&
+        line == null &&
+        padX == null &&
+        look.padY == null &&
+        look.pad == null &&
+        (look.shadow ?? 0) == 0 &&
+        (look.blur ?? 0) == 0 &&
+        look.opacity == null &&
+        !whole.moves;
     // An unstyled row that is not selected is drawn as it is, with nothing
     // around it.
     // A look with a fill or an outline and no padding of its own, as when a
     // row is selected, is drawn a little wider than the row. The row's
     // words stay in line with the rows around it, and do not touch the
     // edge of what is drawn behind them.
-    final bool wider = !plain && padX == null && (fill != null || line != null);
-    final Widget dressed = plain
+    final bool wider = !plain && padX == null && look.pad == null && (filled || line != null);
+    final Widget drawn = plain
         ? row
         : wider
         ? Stack(
@@ -1016,43 +1041,23 @@ class Tile extends StatelessWidget {
                 end: -tokens.size(.sm),
                 top: 0,
                 bottom: 0,
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: fill,
-                    borderRadius: BorderRadius.circular(look.radius ?? tokens.radius),
-                    border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 1),
-                  ),
-                ),
+                // Blurred here, so that the cut follows what is drawn and not
+                // the narrower row.
+                child: blurOf(look, tokens, child: DecoratedBox(decoration: decorationOf(look, tokens))),
               ),
               Padding(
-                padding: EdgeInsets.symmetric(vertical: padY == null ? 0 : tokens.size(padY)),
+                padding: EdgeInsets.only(top: padding.top, bottom: padding.bottom),
                 child: row,
               ),
             ],
           )
         : DecoratedBox(
-            decoration: BoxDecoration(
-              color: fill,
-              borderRadius: BorderRadius.circular(look.radius ?? tokens.radius),
-              border: line == null ? null : Border.all(color: line, width: look.borderWidth ?? 1),
-              boxShadow: (look.shadow ?? 0) == 0
-                  ? null
-                  : <BoxShadow>[
-                      BoxShadow(
-                        color: const Color(0x26000000),
-                        blurRadius: look.shadow! * 2,
-                        offset: Offset(0, look.shadow! / 2),
-                      ),
-                    ],
-            ),
-            child: Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: padX == null ? 0 : tokens.size(padX),
-                vertical: padY == null ? 0 : tokens.size(padY),
-              ),
-              child: row,
-            ),
+            decoration: decorationOf(look, tokens),
+            child: Padding(padding: padding, child: row),
           );
+    final Widget dressed = plain
+        ? drawn
+        : withEffects(style: whole, look: look, tokens: tokens, duration: tokens.motion, blurred: !wider, child: drawn);
     return selected ? Semantics(selected: true, child: dressed) : dressed;
   }
 }
