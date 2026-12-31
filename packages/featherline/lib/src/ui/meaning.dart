@@ -26,6 +26,8 @@ class Meaning extends StatelessWidget {
     this.hidden = false,
     this.onRaise,
     this.onLower,
+    this.raised,
+    this.lowered,
     required this.child,
   });
 
@@ -54,6 +56,13 @@ class Meaning extends StatelessWidget {
   /// What lowers the [value] a step. Null where it cannot go lower.
   final VoidCallback? onLower;
 
+  /// What the [value] would be a step higher, said by some screen readers
+  /// before it is raised. Left out, the value as it is.
+  final String? raised;
+
+  /// What the [value] would be a step lower.
+  final String? lowered;
+
   /// What is shown.
   final Widget child;
 
@@ -74,6 +83,9 @@ class Meaning extends StatelessWidget {
       liveRegion: live ? true : null,
       onIncrease: onRaise,
       onDecrease: onLower,
+      // Flutter wants what it would become wherever there is a value.
+      increasedValue: onRaise == null || value == null ? null : (raised ?? value),
+      decreasedValue: onLower == null || value == null ? null : (lowered ?? value),
       excludeSemantics: label != null,
       child: child,
     );

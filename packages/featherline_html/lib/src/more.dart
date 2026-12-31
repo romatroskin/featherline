@@ -607,6 +607,8 @@ class Meaning extends View {
     this.hidden = false,
     this.onRaise,
     this.onLower,
+    this.raised,
+    this.lowered,
     required this.child,
   });
 
@@ -617,6 +619,10 @@ class Meaning extends View {
   /// reader steps with the arrow keys.
   final void Function()? onRaise;
   final void Function()? onLower;
+
+  /// What the value would become: a page has no way to say it.
+  final String? raised;
+  final String? lowered;
   final bool selected;
   final bool image;
   final bool live;

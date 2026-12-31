@@ -81,7 +81,8 @@ void main() {
         ]),
       );
       final round = boxOf(tester, find.byType(Box).at(0)).gradient! as fl.RadialGradient;
-      expect((round.center, round.radius, round.stops), (fl.Alignment.center, 0.5, <double>[0.2, 1]));
+      expect((round.center, round.radius), (fl.Alignment.center, 0.5));
+      expect(round.stops, <double>[0.2, 1]);
       expect(round.colors, hasLength(2));
     });
 

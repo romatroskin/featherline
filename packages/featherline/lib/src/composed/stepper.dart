@@ -77,6 +77,8 @@ class Stepper extends Component {
       value: formatNumber(current),
       onRaise: canRaise ? raise : null,
       onLower: canLower ? lower : null,
+      raised: formatNumber((current + step).clamp(min, max)),
+      lowered: formatNumber((current - step).clamp(min, max)),
       child: Row([
         Expanded(child: Text(label)),
         // One soft shape holding both buttons and the number, like a field.
