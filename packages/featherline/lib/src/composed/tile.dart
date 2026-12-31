@@ -76,7 +76,13 @@ class Tile extends Component {
       slots: const [StyleSlot.tile],
       style: style,
       press: Press(selected: selected),
-      child: Row(gap: Gap.sm, [?leading, Expanded(child: main), ?trailing]),
+      // What is at either end keeps its own size, whatever it is: words
+      // alone in a row would otherwise share the room with the title.
+      child: Row(gap: Gap.sm, [
+        if (leading != null) Styled(child: leading),
+        Expanded(child: main),
+        if (trailing != null) Styled(child: trailing),
+      ]),
     );
     return selected ? Meaning(selected: true, child: row) : row;
   }
