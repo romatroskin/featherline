@@ -1,0 +1,974 @@
+// The same names as Featherline's components, taking the same arguments,
+// that write HTML.
+//
+// This is the prototype's whole answer to "what does a twin cost": each
+// component below is its twin, and the stylesheet at the end is the theme.
+import 'dart:convert';
+
+import 'package:featherline/core.dart' as core;
+
+part 'theme.dart';
+
+/// What a screen builds. Here, something that can write itself as HTML.
+abstract class View {
+  const View();
+
+  void _write(_Page page);
+}
+
+/// The spacing steps, as in Featherline.
+enum Gap {
+  none(0),
+  xs(1),
+  sm(2),
+  md(4),
+  lg(6),
+  xl(8);
+
+  const Gap(this.units);
+  final int units;
+}
+
+/// The roles of text, as in Featherline.
+enum TextKind { title, heading, body, caption }
+
+/// The roles of a button, as in Featherline.
+enum ButtonKind { primary, secondary, danger }
+
+const HtmlEscape _escape = HtmlEscape(HtmlEscapeMode.element);
+const HtmlEscape _attribute = HtmlEscape(HtmlEscapeMode.attribute);
+String _e(String text) => _escape.convert(text);
+String _a(String text) => _attribute.convert(text);
+
+/// One page while it is written: its text so far, and the taps whose
+/// meaning is found out afterwards.
+class _Page {
+  final StringBuffer out = StringBuffer();
+  final List<void Function()> taps = <void Function()>[];
+  String title = '';
+
+  /// What the page showed as still being fetched.
+  final List<Future<void> Function()> waiting = <Future<void> Function()>[];
+
+  /// Everything fetched that the page showed, loaded or not: how to fetch
+  /// each again.
+  final List<Future<void> Function()> shown = <Future<void> Function()>[];
+
+  /// The boxes that are ticked or not, by number.
+  final List<void Function(bool value)> checks = <void Function(bool value)>[];
+
+  /// The text fields in the page, by number.
+  final List<Input> inputs = <Input>[];
+
+  /// The looks given to one component for one use, each with the class
+  /// that carries it. The same look given twice is one class.
+  final Map<String, String> looks = <String, String>{};
+
+  /// The class for [style], or nothing when there is none: ` s3`.
+  String look(Style? style) {
+    if (style == null) {
+      return '';
+    }
+    final String rules = style.rules('.\u0001');
+    if (rules.isEmpty) {
+      return '';
+    }
+    return ' ${looks.putIfAbsent(rules, () => 's${looks.length + 1}')}';
+  }
+
+  /// The rules of the looks used, for the page's stylesheet.
+  String get lookCss => <String>[
+    // Twice the class, so that a look given for one use wins over the
+    // component's own and the theme's, whatever order they are written in.
+    for (final MapEntry<String, String> one in looks.entries) one.key.replaceAll('\u0001', '${one.value}.${one.value}'),
+  ].join();
+
+  /// A place in the text to put the address a tap leads to, once known.
+  String tap(void Function() onTap) {
+    taps.add(onTap);
+    return '\u0000tap${taps.length - 1}\u0000';
+  }
+}
+
+/// Shows a resource, as Featherline's `resource.view` does: what [builder]
+/// makes of the data once there is some, and otherwise that it is being
+/// fetched, or that it failed with a way to try again.
+extension ResourceView<T> on core.Resource<T> {
+  View view(View Function(T data) builder, {View? loading, View Function(Object error)? error}) =>
+      _ResourceView<T>(this, builder, loading, error);
+}
+
+class _ResourceView<T> extends View {
+  const _ResourceView(this.resource, this.builder, this.loading, this.error);
+
+  final core.Resource<T> resource;
+  final View Function(T data) builder;
+  final View? loading;
+  final View Function(Object error)? error;
+
+  @override
+  void _write(_Page page) {
+    // Reading it here is what starts the fetch, and what makes a live page
+    // follow it.
+    final core.Async<T> now = resource();
+    page.shown.add(resource.reload);
+    // What it has may be from before, shown while it is fetched again: a
+    // page being written waits for the fetch all the same.
+    if (now.isLoading && now.hasData) {
+      page.waiting.add(resource.reload);
+    }
+    if (now.hasData) {
+      builder(now.data as T)._write(page);
+    } else if (now.error != null) {
+      if (error != null) {
+        error!(now.error!)._write(page);
+      } else {
+        page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
+        Button('Try again', kind: ButtonKind.secondary, onTap: resource.reload)._write(page);
+        page.out.write('</div>');
+      }
+    } else {
+      page.waiting.add(resource.reload);
+      if (loading != null) {
+        loading!._write(page);
+      } else {
+        page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+      }
+    }
+  }
+}
+
+/// Shows a list that comes a page at a time, as Featherline's
+/// `paged.list`: its rows, then a way to fetch more while there is more.
+/// (In the app the next page comes when the end is scrolled to; a page of
+/// HTML asks.)
+extension PagedList<T, C> on core.Paged<T, C> {
+  View list(View Function(T item) item, {String? empty, View? header, bool Function(T item)? where}) =>
+      _PagedList<T, C>(this, item, empty, header, where);
+}
+
+class _PagedList<T, C> extends View {
+  const _PagedList(this.paged, this.item, this.empty, this.header, this.where);
+
+  final core.Paged<T, C> paged;
+  final View Function(T item) item;
+  final String? empty;
+  final View? header;
+  final bool Function(T item)? where;
+
+  @override
+  void _write(_Page page) {
+    final core.Async<List<T>> now = paged();
+    page.shown.add(paged.reload);
+    if (now.isLoading && now.hasData) {
+      page.waiting.add(paged.reload);
+    }
+    page.out.write('<div class="fl-column" style="--gap:0">');
+    header?._write(page);
+    if (now.hasData) {
+      final List<T> rows = where == null ? now.data! : now.data!.where(where!).toList();
+      for (final T row in rows) {
+        item(row)._write(page);
+      }
+      if (rows.isEmpty && !paged.hasMore) {
+        page.out.write('<p class="fl-text fl-caption">${_e(empty ?? 'Nothing here.')}</p>');
+      }
+      if (paged.hasMore) {
+        Button(
+          paged.isLoadingMore ? 'Loading' : 'Show more',
+          kind: ButtonKind.secondary,
+          onTap: paged.isLoadingMore ? null : paged.loadMore,
+        )._write(page);
+      }
+    } else if (now.error != null) {
+      page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
+      Button('Try again', kind: ButtonKind.secondary, onTap: paged.reload)._write(page);
+      page.out.write('</div>');
+    } else {
+      page.waiting.add(paged.reload);
+      page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// A switch, as Featherline's: only the control, for a `Tile` to hold.
+class Switch extends View {
+  const Switch(this.value, {required this.label, required this.onChanged, this.style});
+
+  final Style? style;
+
+  final bool value;
+  final String label;
+  final void Function(bool value)? onChanged;
+
+  @override
+  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-switch${page.look(style)}', 'switch');
+}
+
+/// A tick box, as Featherline's: only the control, for a `Tile` to hold.
+class Check extends View {
+  const Check(this.value, {required this.label, required this.onChanged, this.style});
+
+  final Style? style;
+
+  final bool value;
+  final String label;
+  final void Function(bool value)? onChanged;
+
+  @override
+  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-check${page.look(style)}', null);
+}
+
+void _box(_Page page, bool value, String label, void Function(bool value)? onChanged, String look, String? role) {
+  String which = ' disabled';
+  if (onChanged != null) {
+    which = ' data-check="${page.checks.length}"';
+    page.checks.add(onChanged);
+  }
+  page.out.write(
+    '<input type="checkbox" class="$look"${role == null ? '' : ' role="$role"'} aria-label="${_a(label)}"'
+    '${value ? ' checked' : ''}$which>',
+  );
+}
+
+class Text extends View {
+  const Text(this.data, {this.kind = TextKind.body, this.color, this.maxLines});
+
+  final String data;
+  final TextKind kind;
+  final Color? color;
+  final int? maxLines;
+
+  @override
+  void _write(_Page page) {
+    final String tag = switch (kind) {
+      TextKind.title => 'h1',
+      TextKind.heading => 'h2',
+      TextKind.body || TextKind.caption => 'p',
+    };
+    final String clamp = maxLines == null ? '' : '-webkit-line-clamp:$maxLines;';
+    final String ink = color == null ? '' : 'color:${color!.css};';
+    final String style = clamp.isEmpty && ink.isEmpty ? '' : ' style="$clamp$ink"';
+    page.out.write(
+      '<$tag class="fl-text fl-${kind.name}"$style${maxLines == null ? '' : ' data-clamp'}>${_e(data)}</$tag>',
+    );
+  }
+}
+
+class Column extends View {
+  const Column(this.children, {this.gap = Gap.md, this.align = CrossAxisAlignment.stretch});
+
+  final List<View> children;
+  final Gap gap;
+  final CrossAxisAlignment align;
+
+  @override
+  void _write(_Page page) {
+    page.out.write(
+      '<div class="fl-column" style="--gap:${gap.units}'
+      '${align == CrossAxisAlignment.stretch ? '' : ';align-items:${align == CrossAxisAlignment.center ? 'center' : 'flex-${align.name}'}'}">',
+    );
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// What a text field is for, as in Featherline.
+enum InputKind { text, email, number, phone, url, password }
+
+/// A text field bound to a piece of state, as Featherline's `Input`: the
+/// browser's own field, with its label, and under it the error of a form
+/// field once the user has left it or tried to send the form.
+class Input extends View {
+  const Input(
+    this.value, {
+    required this.label,
+    this.hint,
+    this.kind = InputKind.text,
+    this.lines = 1,
+    this.onSubmit,
+    this.style,
+  });
+
+  final Style? style;
+
+  final core.Cell<String> value;
+  final String label;
+  final String? hint;
+  final InputKind kind;
+  final int lines;
+  final void Function()? onSubmit;
+
+  @override
+  void _write(_Page page) {
+    final int number = page.inputs.length;
+    page.inputs.add(this);
+    final core.Cell<String> value = this.value;
+    final String? error = value is core.Field<String> ? value.error : null;
+    final String common =
+        'data-input="$number"${page.look(style).isEmpty ? '' : ' class="${page.look(style).trim()}"'}${hint == null ? '' : ' placeholder="${_a(hint!)}"'}'
+        '${error == null ? '' : ' aria-invalid="true"'}';
+    page.out.write('<label class="fl-field"><span class="fl-label">${_e(label)}</span>');
+    if (lines > 1) {
+      page.out.write('<textarea rows="$lines" $common>${_e(value())}</textarea>');
+    } else {
+      final (String type, String? mode) = switch (kind) {
+        InputKind.text => ('text', null),
+        InputKind.email => ('email', null),
+        InputKind.number => ('text', 'decimal'),
+        InputKind.phone => ('tel', null),
+        InputKind.url => ('url', null),
+        InputKind.password => ('password', null),
+      };
+      page.out.write('<input type="$type"${mode == null ? '' : ' inputmode="$mode"'} value="${_a(value())}" $common>');
+    }
+    if (error != null) {
+      page.out.write('<span class="fl-error" role="alert">${_e(error)}</span>');
+    }
+    page.out.write('</label>');
+  }
+}
+
+class Button extends View {
+  const Button(this.label, {required this.onTap, this.kind = ButtonKind.primary, this.style});
+
+  final String label;
+  final void Function()? onTap;
+  final ButtonKind kind;
+  final Style? style;
+
+  @override
+  void _write(_Page page) {
+    final void Function()? onTap = this.onTap;
+    if (onTap == null) {
+      page.out.write('<button class="fl-button fl-${kind.name}${page.look(style)}" disabled>${_e(label)}</button>');
+    } else {
+      // A link when the tap is a screen's `go`; a button otherwise.
+      page.out.write('<a class="fl-button fl-${kind.name}${page.look(style)}" ${page.tap(onTap)}>${_e(label)}</a>');
+    }
+  }
+}
+
+class Tile extends View {
+  const Tile(this.title, {this.subtitle, this.leading, this.trailing, this.onTap, this.selected = false, this.style});
+
+  final Style? style;
+
+  final String title;
+  final String? subtitle;
+  final View? leading;
+  final View? trailing;
+  final void Function()? onTap;
+  final bool selected;
+
+  @override
+  void _write(_Page page) {
+    final void Function()? onTap = this.onTap;
+    // What a row is, so that a list which loses or gains rows keeps the
+    // rest as they are: where it leads, or failing that what it says.
+    final String key = (onTap == null ? null : _leadsTo[onTap]) ?? title;
+    page.out.write(
+      '<div class="fl-tile${page.look(style)}" data-key="${_a(key)}"${selected ? ' aria-current="true"' : ''}>',
+    );
+    leading?._write(page);
+    page.out.write(onTap == null ? '<div class="fl-tile-main">' : '<a class="fl-tile-main" ${page.tap(onTap)}>');
+    page.out.write('<span class="fl-tile-title">${_e(title)}</span>');
+    if (subtitle != null) {
+      page.out.write('<span class="fl-tile-subtitle">${_e(subtitle!)}</span>');
+    }
+    page.out.write(onTap == null ? '</div>' : '</a>');
+    trailing?._write(page);
+    page.out.write('</div>');
+  }
+}
+
+class Page extends View {
+  const Page(
+    this.children, {
+    required this.title,
+    this.actions = const <View>[],
+    this.gap = Gap.md,
+    this.fullWidth = false,
+  });
+
+  final bool fullWidth;
+
+  final List<View> children;
+  final String title;
+  final List<View> actions;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    page.title = title;
+    // The looks given for one use are written first in the page, where
+    // the script that keeps it live can change them with the rest.
+    page.out.write('<main class="fl-page${fullWidth ? ' fl-wide' : ''}">\u0000looks\u0000<header class="fl-page-top">');
+    // The way back is put in by the site, which knows where this page is.
+    page.out.write('\u0000back\u0000<h1 class="fl-text fl-title">${_e(title)}</h1>');
+    if (actions.isNotEmpty) {
+      page.out.write('<div class="fl-actions">');
+      for (final View action in actions) {
+        action._write(page);
+      }
+      page.out.write('</div>');
+    }
+    page.out.write('</header><div class="fl-column" style="--gap:${gap.units}">');
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div></main>');
+  }
+}
+
+/// Markdown, read by the same reader the app uses and written as the HTML
+/// it stands for.
+class Markdown extends View {
+  const Markdown(this.data, {this.onLink, this.lineBreaks = true, this.selectable = true});
+
+  final String data;
+  final void Function(String address)? onLink;
+  final bool lineBreaks;
+  final bool selectable;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-markdown">');
+    _blocks(page.out, core.parseMarkdown(data, lineBreaks: lineBreaks));
+    page.out.write('</div>');
+  }
+
+  static void _spans(StringBuffer out, List<core.MdSpan> spans) {
+    for (final core.MdSpan span in spans) {
+      if (span.lineBreak) {
+        out.write('<br>');
+        continue;
+      }
+      if (span.image != null && span.link == null) {
+        out.write('<img src="${_a(span.image!)}" alt="${_a(span.text)}">');
+        continue;
+      }
+      String inner = _e(span.text);
+      if (span.code) inner = '<code>$inner</code>';
+      if (span.bold) inner = '<strong>$inner</strong>';
+      if (span.italic) inner = '<em>$inner</em>';
+      if (span.strike) inner = '<del>$inner</del>';
+      if (span.small) inner = '<small>$inner</small>';
+      if (span.link != null) inner = '<a href="${_a(span.link!)}">$inner</a>';
+      out.write(inner);
+    }
+  }
+
+  static void _blocks(StringBuffer out, List<core.MdBlock> blocks) {
+    for (final core.MdBlock block in blocks) {
+      switch (block) {
+        case core.MdHeading(:final int level, :final List<core.MdSpan> spans):
+          // The page's own title is the one h1.
+          final int tag = (level + 1).clamp(2, 6);
+          out.write('<h$tag>');
+          _spans(out, spans);
+          out.write('</h$tag>');
+        case core.MdParagraph(:final List<core.MdSpan> spans):
+          out.write('<p>');
+          _spans(out, spans);
+          out.write('</p>');
+        case core.MdCode(:final String text, :final String? language):
+          out.write(
+            '<pre><code${language == null ? '' : ' class="language-${_a(language)}"'}>${_e(text)}</code></pre>',
+          );
+        case core.MdQuote(:final List<core.MdBlock> blocks):
+          out.write('<blockquote>');
+          _blocks(out, blocks);
+          out.write('</blockquote>');
+        case core.MdList(:final List<core.MdItem> items, :final bool ordered, :final int start):
+          out.write(ordered ? '<ol${start == 1 ? '' : ' start="$start"'}>' : '<ul>');
+          for (final core.MdItem item in items) {
+            out.write(item.checked == null ? '<li>' : '<li class="fl-task">');
+            if (item.checked != null) {
+              out.write('<input type="checkbox" disabled${item.checked! ? ' checked' : ''}> ');
+            }
+            _blocks(out, item.blocks);
+            out.write('</li>');
+          }
+          out.write(ordered ? '</ol>' : '</ul>');
+        case core.MdRule():
+          out.write('<hr>');
+        case core.MdDetails(:final List<core.MdSpan> summary, :final List<core.MdBlock> blocks, :final bool open):
+          out.write('<details${open ? ' open' : ''}><summary>');
+          _spans(out, summary);
+          out.write('</summary>');
+          _blocks(out, blocks);
+          out.write('</details>');
+        case core.MdTable(:final List<List<core.MdSpan>> header, :final List<List<List<core.MdSpan>>> rows):
+          out.write('<table><thead><tr>');
+          for (final List<core.MdSpan> cell in header) {
+            out.write('<th>');
+            _spans(out, cell);
+            out.write('</th>');
+          }
+          out.write('</tr></thead><tbody>');
+          for (final List<List<core.MdSpan>> row in rows) {
+            out.write('<tr>');
+            for (final List<core.MdSpan> cell in row) {
+              out.write('<td>');
+              _spans(out, cell);
+              out.write('</td>');
+            }
+            out.write('</tr>');
+          }
+          out.write('</tbody></table>');
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Screens.
+
+/// The address each "open this screen" tap leads to. `go` makes the tap,
+/// so it can be remembered here and found again when a component is given
+/// it: a closure cannot be read, but it can be recognised.
+final Expando<String> _leadsTo = Expando<String>('where a tap leads');
+
+void Function() _tapTo(String address) {
+  void tap() {}
+  _leadsTo[tap] = address;
+  return tap;
+}
+
+final List<_Screen> _screens = <_Screen>[];
+
+abstract class _Screen {
+  _Screen(this.path) {
+    _screens.add(this);
+  }
+
+  final String path;
+
+  /// The page at [address], if it is one of this screen's.
+  View? at(String address);
+}
+
+/// A screen with no argument, as Featherline's `screen`.
+final class Screen0 extends _Screen {
+  Screen0._(super.path, this._build);
+
+  final View Function() _build;
+
+  /// A tap that opens the screen, as in Featherline: `onTap: home.go()`.
+  void Function() go() => _tapTo(path);
+
+  /// Opens the screen now. A page of HTML has nothing to open it in.
+  Future<void> open() async {}
+
+  @override
+  View? at(String address) => address == path ? _build() : null;
+}
+
+/// A screen that takes one argument from its path, as Featherline's
+/// `screenOf`.
+final class Screen1<A> extends _Screen {
+  Screen1._(super.path, this._build, this._parse, this._format);
+
+  final View Function(A arg) _build;
+  final A Function(String text)? _parse;
+  final String Function(A arg)? _format;
+
+  late final RegExp _pattern = RegExp('^${path.replaceAll(RegExp(r':\w+'), '([^/]+)')}\$');
+
+  /// A tap that opens the screen for [arg]: `onTap: kiteScreen.go(id)`.
+  void Function() go(A arg) {
+    final String text = _format?.call(arg) ?? '$arg';
+    return _tapTo(path.replaceFirst(RegExp(r':\w+'), Uri.encodeComponent(text)));
+  }
+
+  /// Opens the screen for [arg] now. A page of HTML has nothing to open it in.
+  Future<void> open(A arg) async {}
+
+  @override
+  View? at(String address) {
+    final RegExpMatch? match = _pattern.firstMatch(address);
+    if (match == null) {
+      return null;
+    }
+    final String text = Uri.decodeComponent(match[1]!);
+    final A arg = switch (A) {
+      const (int) => int.parse(text) as A,
+      const (double) => double.parse(text) as A,
+      const (bool) => (text == 'true') as A,
+      const (String) => text as A,
+      _ => _parse!(text),
+    };
+    return _build(arg);
+  }
+}
+
+Screen0 screen(String path, View Function() build) => Screen0._(path, build);
+
+Screen1<A> screenOf<A>(
+  String path,
+  View Function(A arg) build, {
+  A Function(String text)? parse,
+  String Function(A arg)? format,
+}) => Screen1<A>._(path, build, parse, format);
+
+// ---------------------------------------------------------------------------
+// The site.
+
+/// The pages of a site, by address.
+typedef Site = Map<String, String>;
+
+/// One page's body as written: its title, its HTML, the taps in it by
+/// number, and the addresses its links lead to.
+class Body {
+  Body(this.title, this.html, this.taps, this.links, this.waiting, this.inputs, this.checks, this.shown);
+
+  /// Everything fetched that the page showed: how to fetch each again.
+  final List<Future<void> Function()> shown;
+
+  /// The boxes that are ticked or not, by number.
+  final List<void Function(bool value)> checks;
+
+  /// The text fields in the page, by number.
+  final List<Input> inputs;
+
+  /// What the page showed as still being fetched: how to wait for each.
+  final List<Future<void> Function()> waiting;
+
+  final String title;
+  final String html;
+  final List<void Function()> taps;
+  final List<String> links;
+}
+
+/// Writes the body of the page at [address], or null when no screen is
+/// there.
+///
+/// A tap made by a screen's `go` is a link to that screen. Any other tap is
+/// code. With [live] it is numbered, for the script in the page to call;
+/// without, it is marked as needing the app. It is never called here, so
+/// nothing it does can happen while a page is written.
+Body? writeBody(String address, {String base = '', bool live = false}) {
+  View? view;
+  for (final _Screen one in _screens) {
+    view = one.at(address);
+    if (view != null) {
+      break;
+    }
+  }
+  if (view == null) {
+    return null;
+  }
+  final _Page page = _Page();
+  view._write(page);
+  String html = page.out.toString();
+  final List<String> links = <String>[];
+  for (int i = 0; i < page.taps.length; i++) {
+    final String? leads = _leadsTo[page.taps[i]];
+    final String mark = '\u0000tap$i\u0000';
+    if (leads != null) {
+      html = html.replaceFirst(mark, 'href="${_a('$base$leads')}"');
+      links.add(leads);
+    } else if (live) {
+      html = html.replaceFirst(mark, 'role="button" tabindex="0" data-tap="$i"');
+    } else {
+      html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
+    }
+  }
+  html = html.replaceFirst('\u0000looks\u0000', page.looks.isEmpty ? '' : '<style>${page.lookCss}</style>');
+  return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks, page.shown);
+}
+
+/// Writes the body of the page at [address] once nothing in it is still
+/// being fetched: writes it, waits for what it showed as loading, and
+/// writes it again, until it is whole or [rounds] have passed (one thing
+/// fetched may lead to another).
+Future<Body?> settledBody(String address, {String base = '', bool live = false, int rounds = 20}) async {
+  Body? body = writeBody(address, base: base, live: live);
+  for (int round = 0; body != null && body.waiting.isNotEmpty && round < rounds; round++) {
+    await Future.wait(<Future<void>>[for (final Future<void> Function() wait in body.waiting) wait()]);
+    body = writeBody(address, base: base, live: live);
+  }
+  return body;
+}
+
+/// The answers the server has given, by request, kept so that what is
+/// asked twice while a site is built is fetched once and is the same on
+/// every page; and which of them the page being written has used.
+final Map<String, Object?> _kept = <String, Object?>{};
+final Set<String> _used = <String>{};
+
+String _request(core.Request request) => '${request.method} ${request.url}';
+
+/// [inner] with every answer it gives to a GET kept: a page being written
+/// carries the answers it used, so the browser need not ask again, and a
+/// request made again for another page is answered from what was kept.
+///
+/// ```dart
+/// shop.use(recorded(server.answer));
+/// ```
+core.Transport recorded(core.Transport inner) => (core.Request request) async {
+  if (request.method != 'GET') {
+    return inner(request);
+  }
+  final String key = _request(request);
+  final Object? kept = _kept[key];
+  if (kept is Map<String, Object?>) {
+    _used.add(key);
+    return core.Reply(kept['status']! as int, kept['body']);
+  }
+  final core.Reply reply = await inner(request);
+  _kept[key] = <String, Object?>{'status': reply.status, 'body': reply.body};
+  _used.add(key);
+  return reply;
+};
+
+/// A transport that gives each of the [answers] a page carries once, and
+/// asks the network for everything else: what the page was written with
+/// is not fetched again, and from then on the app talks to its server.
+core.Transport answered(Map<String, Object?> answers, {core.Transport otherwise = core.overNetwork}) =>
+    (core.Request request) async {
+      final Object? known = answers.remove(_request(request));
+      if (known is Map<String, Object?>) {
+        return core.Reply(known['status']! as int, known['body']);
+      }
+      return otherwise(request);
+    };
+
+/// Writes the page at [address] as a complete HTML document once it is
+/// whole, or null when no screen is there. Also gives where its links lead.
+///
+/// [from] is the page this one was reached from, for its way back.
+/// [light] and [dark] are the app's themes; without them, Featherline's
+/// default ones. With [afresh], nothing fetched before is trusted: every
+/// thing the page shows is fetched again, as a server does for a request.
+Future<(String document, List<String> links)?> writeDocument(
+  String address, {
+  String base = '',
+  String? name,
+  String? script,
+  String? from,
+  Tokens light = Tokens.light,
+  Tokens dark = Tokens.dark,
+  bool afresh = false,
+}) async {
+  if (afresh) {
+    _kept.clear();
+  }
+  _used.clear();
+  Body? body = await settledBody(address, base: base, live: script != null);
+  if (body == null) {
+    return null;
+  }
+  if (body.shown.isNotEmpty) {
+    // What the page shows may have been fetched before it was written: for
+    // another page, or for an earlier request. Fetching each thing again
+    // says which answers this page stands on (from what was kept, if they
+    // were already fetched for this build), and for a request that starts
+    // afresh brings them up to date. Then the page is written from them.
+    await Future.wait(<Future<void>>[for (final Future<void> Function() again in body.shown) again()]);
+    body = (await settledBody(address, base: base, live: script != null))!;
+  }
+  // What the page stands on goes with it, for the browser.
+  final Map<String, Object?> answers = <String, Object?>{for (final String key in _used) key: _kept[key]};
+  final String carried = script == null || answers.isEmpty
+      ? ''
+      : '<script type="application/json" id="fl-answers">'
+            '${jsonEncode(answers).replaceAll('<', r'\u003c')}</script>';
+  final String html = body.html.replaceFirst(
+    '\u0000back\u0000',
+    from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
+  );
+  final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
+  return (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>${_e(title)}</title>'
+        '<style>${themeCss(light, dark)}$_style</style>'
+        '${script == null ? '' : '<script>$_liveScript</script>${_start('$base$script')}'}'
+        '</head><body>$html$carried</body></html>\n',
+    body.links,
+  );
+}
+
+/// Writes every page that can be reached from [home] by taps that open a
+/// screen, as complete HTML documents.
+///
+/// [base] is put before every address, for a site that is not at the root
+/// of its host. A page waits for what it fetches, so it is written with
+/// its data. With [script], the address of the app compiled for the
+/// browser (`app.js`, or `app.wasm`), the pages are live: taps that are
+/// code work, and what reads a state follows it. [light] and [dark] are
+/// the app's own themes, the `Tokens` it gives its `App`.
+///
+/// [home] is the app's home screen. It is taken as an [Object] because
+/// where this is written the name `Screen0` means Featherline's, and where
+/// it runs it means the one here.
+Future<Site> renderSite(
+  Object home, {
+  String base = '',
+  String? name,
+  String? script,
+  Object? light,
+  Object? dark,
+}) async {
+  if (home is! Screen0) {
+    throw ArgumentError(
+      'renderSite has to run through `dart run featherline_html:site`, which builds against the HTML twins.',
+    );
+  }
+  // One build: what is fetched for one page is the same on the next.
+  _kept.clear();
+  final Site site = <String, String>{};
+  final List<String> waiting = <String>[home.path];
+  final Map<String, String> cameFrom = <String, String>{};
+  while (waiting.isNotEmpty) {
+    final String address = waiting.removeAt(0);
+    if (site.containsKey(address)) {
+      continue;
+    }
+    final (String, List<String>)? page = await writeDocument(
+      address,
+      base: base,
+      name: name,
+      script: script,
+      from: cameFrom[address],
+      light: light as Tokens? ?? Tokens.light,
+      dark: dark as Tokens? ?? Tokens.dark,
+    );
+    if (page == null) {
+      continue;
+    }
+    for (final String leads in page.$2) {
+      cameFrom.putIfAbsent(leads, () => address);
+      waiting.add(leads);
+    }
+    site[address] = page.$1;
+  }
+  return site;
+}
+
+/// The tag that starts the app: a script for JavaScript; for WebAssembly
+/// (`app.wasm`) a module that loads it with the `.mjs` Dart writes beside it.
+String _start(String script) {
+  if (!script.endsWith('.wasm')) {
+    return '<script defer src="${_a(script)}"></script>';
+  }
+  final String loader = '${script.substring(0, script.length - 5)}.mjs';
+  return '<script type="module">import{compileStreaming}from${jsonEncode(loader)};'
+      'const app=await compileStreaming(fetch(${jsonEncode(script)}));'
+      '(await app.instantiate({})).invokeMain();</script>';
+}
+
+/// What a live page needs from the browser, in its own language: put a
+/// newly written body in place of the old by changing only what differs
+/// (so a field keeps its caret and the page its scroll), and pass taps on.
+const String _liveScript = r"""
+function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
+function flPatch(old,now){
+  if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
+  for(const a of [...old.attributes])if(!now.hasAttribute(a.name))old.removeAttribute(a.name);
+  for(const a of [...now.attributes])if(old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  // What a field holds is not its attribute once it has been typed in. It
+  // is set only when the state says something other than what is there,
+  // so typing, which made the state say it, leaves the caret alone.
+  if(old.nodeName==='INPUT'&&old.type==='checkbox'){const c=now.hasAttribute('checked');if(old.checked!==c)old.checked=c;return}
+  if(old.nodeName==='INPUT'){const v=now.getAttribute('value')??'';if(old.value!==v)old.value=v;return}
+  if(old.nodeName==='TEXTAREA'){if(old.value!==now.value)old.value=now.value;return}
+  const o=[...old.childNodes],n=[...now.childNodes];
+  // Children that say what they are (rows) are matched by that: one that
+  // stays is moved into place and patched, not rewritten as its neighbour.
+  if(n.some(c=>c.dataset&&c.dataset.key)){
+    const key=c=>c.dataset?c.dataset.key:undefined;
+    const had=new Map();for(const c of o)if(key(c)&&!had.has(key(c)))had.set(key(c),c);
+    const wanted=new Set(n.map(key).filter(Boolean));
+    let at=old.firstChild;
+    // A row that is gone is taken out as it is come to, so that what
+    // follows it is compared with what followed it.
+    const skip=()=>{while(at&&key(at)&&!wanted.has(key(at))){const next=at.nextSibling;old.removeChild(at);at=next}};
+    for(const c of n){
+      skip();
+      const mine=key(c)?had.get(key(c)):null;
+      if(mine&&flSame(mine,c)){had.delete(key(c));flPatch(mine,c);if(mine!==at)old.insertBefore(mine,at);else at=at.nextSibling}
+      else if(!key(c)&&at&&!key(at)&&flSame(at,c)){flPatch(at,c);at=at.nextSibling}
+      else old.insertBefore(c,at);
+    }
+    while(at){const next=at.nextSibling;old.removeChild(at);at=next}
+    return;
+  }
+  for(let i=0;i<n.length;i++){
+    if(i>=o.length)old.appendChild(n[i]);
+    else if(flSame(o[i],n[i]))flPatch(o[i],n[i]);
+    else old.replaceChild(n[i],o[i]);
+  }
+  for(let i=n.length;i<o.length;i++)old.removeChild(o[i]);
+}
+function flMorph(html){
+  const t=document.createElement('template');t.innerHTML=html;
+  const back=document.querySelector('.fl-back');
+  for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
+  const now=t.content.firstElementChild,old=document.body.firstElementChild;
+  if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
+}
+function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
+document.addEventListener('click',flTapped);
+document.addEventListener('keydown',e=>{
+  const field=e.target.closest('[data-input]');
+  if(field){if(e.key==='Enter'&&field.nodeName==='INPUT'&&window.flField){e.preventDefault();window.flField(+field.dataset.input,'submit','')}return}
+  if(e.key==='Enter'||e.key===' ')flTapped(e);
+});
+document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
+document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
+""";
+
+/// The default tokens, light and dark, and each component's look. The
+/// numbers are Featherline's own: its colours, its text sizes, its unit.
+const String _style = '''
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(--font,system-ui),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.fl-page.fl-wide{max-width:none}
+.fl-page{max-width:var(--content);margin:0 auto;padding:calc(var(--unit)*4)}
+.fl-page-top{display:flex;align-items:center;gap:calc(var(--unit)*2);margin-bottom:calc(var(--unit)*4)}
+.fl-page-top .fl-title{flex:1}
+.fl-back{font-size:32px;line-height:1;text-decoration:none;color:var(--text);padding:0 calc(var(--unit)*2)}
+.fl-actions{display:flex;gap:calc(var(--unit)*2)}
+.fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap))}
+.fl-text{margin:0}
+.fl-title{font-size:28px;font-weight:700}
+.fl-heading{font-size:20px;font-weight:600}
+.fl-caption{font-size:13px;color:var(--muted)}
+[data-clamp]{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.fl-button{display:inline-flex;justify-content:center;align-items:center;padding:calc(var(--unit)*2) calc(var(--unit)*4);border:0;border-radius:var(--radius);font:inherit;font-weight:600;text-decoration:none;cursor:pointer}
+.fl-primary{background:var(--primary);color:var(--on-primary)}
+.fl-secondary{background:var(--surface);color:var(--text)}
+.fl-danger{background:var(--danger);color:var(--background)}
+.fl-button[disabled],.fl-button[aria-disabled]{opacity:.5;cursor:default}
+.fl-tile{display:flex;align-items:center;gap:calc(var(--unit)*3);border-bottom:1px solid var(--border)}
+.fl-tile-main{flex:1;display:flex;flex-direction:column;padding:calc(var(--unit)*3) 0;color:inherit;text-decoration:none}
+a.fl-tile-main:hover{background:var(--surface)}
+.fl-tile-subtitle{font-size:13px;color:var(--muted)}
+.fl-field{display:flex;flex-direction:column;gap:calc(var(--unit)*1)}
+.fl-label{font-size:13px;color:var(--muted)}
+.fl-field input,.fl-field textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:calc(var(--unit)*2) calc(var(--unit)*3)}
+.fl-field [aria-invalid]{border-color:var(--danger)}
+.fl-error{font-size:13px;color:var(--danger)}
+.fl-switch,.fl-check{width:20px;height:20px;accent-color:var(--primary)}
+.fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
+.fl-markdown>*{margin:0 0 calc(var(--unit)*4)}
+.fl-markdown a{color:var(--primary)}
+.fl-markdown pre{background:var(--surface);padding:calc(var(--unit)*3);border-radius:var(--radius);overflow-x:auto}
+.fl-markdown code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.fl-markdown blockquote{margin-left:0;padding-left:calc(var(--unit)*3);border-left:3px solid var(--border);color:var(--muted)}
+.fl-markdown table{border-collapse:collapse}
+.fl-markdown th,.fl-markdown td{border:1px solid var(--border);padding:calc(var(--unit)*2) calc(var(--unit)*3);text-align:left}
+.fl-markdown li>p{margin:0 0 calc(var(--unit)*2)}
+.fl-markdown li.fl-task{list-style:none;margin-left:-1.4em}
+.fl-markdown li.fl-task>p:first-of-type{display:inline}
+.fl-markdown img{max-width:100%}
+.fl-markdown summary{font-weight:600;cursor:pointer}
+''';

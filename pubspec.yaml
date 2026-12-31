@@ -9,6 +9,7 @@ workspace:
   - packages/featherline
   - packages/featherline_check
   - packages/featherline_notifications
+  - packages/featherline_html
   - packages/featherline_plume
   - packages/featherline_push_firebase
   - packages/featherline_push_firebase/example

@@ -1,0 +1,55 @@
+// Writes the example's screens out as a website:
+//
+//   dart run featherline_html:site example/tool/site.dart [folder] [--wasm] [--static]
+//
+// That command runs this file with `package:featherline` meaning the HTML
+// twins, so the screens it imports are compiled against them.
+import 'dart:io';
+
+import 'package:featherline_html/site.dart';
+
+import '../lib/screens.dart';
+import '../lib/server.dart';
+import '../lib/theme.dart';
+
+Future<void> main(List<String> arguments) async {
+  final String folder = arguments.where((String a) => !a.startsWith('--')).firstOrNull ?? 'build/site';
+  // Live pages, with the app compiled for the browser beside them (see
+  // example/web/main.dart), unless told `--static`.
+  final bool live = !arguments.contains('--static');
+  final String app = arguments.contains('--wasm') ? '/app.wasm' : '/app.js';
+
+  // The site's build is answered by the stand-in server, and what it
+  // answers is remembered for the pages to carry.
+  shop.use(recorded(server.answer));
+  final Site site = await renderSite(
+    home,
+    name: 'Kites',
+    script: live ? app : null,
+    // The shop's own theme, the one its app is given.
+    light: lightTheme,
+    dark: darkTheme,
+  );
+
+  for (final MapEntry<String, String> page in site.entries) {
+    final File file = File('$folder${page.key == '/' ? '' : page.key}/index.html')..createSync(recursive: true);
+    file.writeAsStringSync(page.value);
+    stdout.writeln('${page.key.padRight(18)} ${page.value.length} bytes');
+  }
+  // What the build must come to, said here so that a run in CI fails loudly
+  // if the example stops being a whole site. The tests in `test/` say the
+  // rest.
+  const Set<String> pages = <String>{
+    '/',
+    '/kites/heron',
+    '/kites/kestrel',
+    '/kites/wren',
+    '/about',
+    '/ask',
+    '/reviews',
+  };
+  if (!site.keys.toSet().containsAll(pages) || site.values.any((String page) => page.contains('fl-loading"'))) {
+    stderr.writeln('The example did not come out whole: ${site.keys.join(' ')}');
+    exitCode = 1;
+  }
+}
