@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.8
+
+* `core.dart` gives `brandTheme` and `BrandTheme`: the colours made from
+  one brand colour, light and dark, as plain numbers, for programs with no
+  Flutter in them. A test keeps the core free of Flutter.
+* **Text of your own**: `TextLook` (size, weight, line height, room between
+  letters, font, colour, italic, capitals, underline) on `Text(look:)`, and
+  `Tokens.texts` to restyle the four kinds everywhere. `Text` takes
+  `align:`. `FontWeight` and `TextAlign` come with Featherline's import.
+* **Exact measures in a `Style`**: `pad` with `Edges` for each side,
+  `width`, `height`, `minWidth`, `maxWidth` and `aspect`.
+* **Gradient, shadow and border in full**: `gradientAngle`,
+  `gradientStops`, `shadowTint`, `shadowX`, `shadowY`, and `borderEdges`
+  for a border on some sides only.
+* **Colours of your own**: `Tint.pair(light, dark)` follows light and dark
+  like a role of the theme.
+* **One way of drawing**: `Tile`, `Check` and `Switch` now draw their style
+  as `Box` and `Button` do, so gradients, corners, blur, shadows and
+  movement work on them too. A styled row's shadow is a touch darker than
+  before, to match the rest.
+* **`Layers`**: things on top of each other. The first child gives the
+  size; `Layer(at:, inset:)` places another over it, and `Layer.fill`
+  stretches one across it.
+* **`Style` says shape, glass and movement**: `corners` (each corner's own
+  radius, with `Corners.top` and the like), `clip`, `blur` (frosted glass),
+  and `rotate`, `scale`, `moveX`, `moveY`, which change how a thing is
+  drawn without changing the room it takes and move smoothly between
+  states.
+* **`Motion`**: movement of your own, said as poses. `from:` for something
+  that comes in, `steps:` for keyframes, `repeat:` for one that never
+  stops, `delay:` to stagger, `play:` to run again. A `Pose` is opacity,
+  turn, scale and move; `Ease` is how it gathers speed. Layout is never
+  changed, and reduced motion is honoured.
+* **`Text.rich`** with `Span`: words that differ inside one line.
+* Quill's picture is taken after a frame is whole, and tried again if it
+  fails, so a screen with something that never stops moving can be
+  pictured.
+
 ## 0.5.7
 
 * `Markdown` follows links by name (`[text][name]`, `[name][]`, `[name]`,

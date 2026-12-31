@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4
+
+* `quill scroll` says what went wrong in the app, where it used to say only
+  that the app was too old.
+
 ## 0.4.3
 
 * `quill scroll down`, `up`, `left` and `right` move the page, and

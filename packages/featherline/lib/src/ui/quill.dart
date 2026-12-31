@@ -13,6 +13,7 @@ import 'dart:ui' as ui show Image, ImageByteFormat;
 import 'dart:ui' show CheckedState, SemanticsFlags, Tristate;
 
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 SemanticsHandle? _watching;
@@ -202,8 +203,7 @@ String quillPictureStart() {
   try {
     final RenderView view = RendererBinding.instance.renderViews.first;
     // ignore: invalid_use_of_protected_member
-    final ContainerLayer? layer = view.debugLayer;
-    if (layer is! OffsetLayer) {
+    if (view.debugLayer is! OffsetLayer) {
       _pictureProblem = 'The app has not drawn a frame yet.';
       return jsonEncode(false);
     }
@@ -212,22 +212,33 @@ String quillPictureStart() {
     // the picture smaller when the screen is wider than the picture may be.
     final Size pixels = view.flutterView.physicalSize;
     final double ratio = math.min(1, 900 / pixels.width);
-    unawaited(
-      layer
-          .toImage(Offset.zero & pixels, pixelRatio: ratio)
-          .then((ui.Image image) async {
-            final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
-            image.dispose();
-            if (data == null) {
-              _pictureProblem = 'The picture could not be written as a PNG.';
-            } else {
-              _picture = base64Encode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
-            }
-          })
-          .catchError((Object error) {
-            _pictureProblem = '$error';
-          }),
-    );
+    Future<void> take(int triesLeft) async {
+      // After a frame is whole. Between two frames of something that never
+      // stops moving, a layer can be without its drawing.
+      final SchedulerBinding frames = SchedulerBinding.instance;
+      if (frames.hasScheduledFrame || frames.schedulerPhase != SchedulerPhase.idle) {
+        // Not for ever: an app in the background draws no frame.
+        await frames.endOfFrame.timeout(const Duration(milliseconds: 500), onTimeout: () {});
+      }
+      try {
+        // ignore: invalid_use_of_protected_member
+        final ui.Image image = await (view.debugLayer! as OffsetLayer).toImage(Offset.zero & pixels, pixelRatio: ratio);
+        final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
+        image.dispose();
+        if (data == null) {
+          _pictureProblem = 'The picture could not be written as a PNG.';
+        } else {
+          _picture = base64Encode(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes));
+        }
+      } on Object catch (error) {
+        if (triesLeft > 0) {
+          return take(triesLeft - 1);
+        }
+        _pictureProblem = '$error';
+      }
+    }
+
+    unawaited(take(3));
     // The app may be idle: give it an event, so the work above runs.
     Timer.run(() {});
     return jsonEncode(true);
