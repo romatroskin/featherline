@@ -57,6 +57,11 @@ Future<void> main(List<String> arguments) async {
   final Uri core = rootOf(featherline).resolve('lib/core.dart');
   // Featherline's own library gives its components and its core together.
   File('${made.path}/lib/core.dart').writeAsStringSync("export '$core';\n");
+  // The theme made from a brand colour is in the core's folder but not in
+  // what `core.dart` gives; the twins reach it by its own path.
+  Directory('${made.path}/lib/src/core').createSync(recursive: true);
+  File('${made.path}/lib/src/core/brand.dart')
+      .writeAsStringSync("export '${rootOf(featherline).resolve('lib/src/core/brand.dart')}';\n");
   File('${made.path}/lib/featherline.dart')
       .writeAsStringSync("export 'package:featherline_html/twins.dart';\nexport 'core.dart';\n");
 

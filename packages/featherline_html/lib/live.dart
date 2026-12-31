@@ -87,6 +87,14 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
     }
   }).toJS;
 
+  List<void Function(bool value)> checks = const <void Function(bool value)>[];
+  globalContext['flCheck'] = ((JSNumber number, JSBoolean value) {
+    final int i = number.toDartInt;
+    if (i >= 0 && i < checks.length) {
+      checks[i](value.toDart);
+    }
+  }).toJS;
+
   await settledBody(address, base: base, live: true);
   effect(() {
     final Body? body = writeBody(address, base: base, live: true);
@@ -95,6 +103,7 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
     }
     taps = body.taps;
     inputs = body.inputs;
+    checks = body.checks;
     // The way back was put in by the site, which knew where the page was
     // reached from; the page keeps the one it has. So does what it carries.
     _morph(body.html.replaceFirst('\u0000back\u0000', '<a data-back></a>').toJS);

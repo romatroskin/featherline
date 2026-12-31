@@ -9,4 +9,4 @@ import 'package:featherline_html/live.dart';
 
 import '../lib/screens.dart';
 
-void main() => runLive(<Object>[home, kiteScreen, about, ask], apis: <Api>[shop]);
+void main() => runLive(<Object>[home, kiteScreen, about, ask, reviewsScreen], apis: <Api>[shop]);

@@ -6,6 +6,8 @@
 import 'dart:convert';
 
 import 'package:featherline/core.dart' as core;
+// ignore: implementation_imports
+import 'package:featherline/src/core/brand.dart' show BrandTheme, brandTheme;
 
 /// What a screen builds. Here, something that can write itself as HTML.
 abstract class View {
@@ -46,7 +48,10 @@ class _Page {
   String title = '';
 
   /// What the page showed as still being fetched.
-  final List<core.Resource<Object?>> waiting = <core.Resource<Object?>>[];
+  final List<Future<void> Function()> waiting = <Future<void> Function()>[];
+
+  /// The boxes that are ticked or not, by number.
+  final List<void Function(bool value)> checks = <void Function(bool value)>[];
 
   /// The text fields in the page, by number.
   final List<Input> inputs = <Input>[];
@@ -90,7 +95,7 @@ class _ResourceView<T> extends View {
         page.out.write('</div>');
       }
     } else {
-      page.waiting.add(resource);
+      page.waiting.add(resource.reload);
       if (loading != null) {
         loading!._write(page);
       } else {
@@ -98,6 +103,92 @@ class _ResourceView<T> extends View {
       }
     }
   }
+}
+
+/// Shows a list that comes a page at a time, as Featherline's
+/// `paged.list`: its rows, then a way to fetch more while there is more.
+/// (In the app the next page comes when the end is scrolled to; a page of
+/// HTML asks.)
+extension PagedList<T, C> on core.Paged<T, C> {
+  View list(View Function(T item) item, {String? empty, View? header, bool Function(T item)? where}) =>
+      _PagedList<T, C>(this, item, empty, header, where);
+}
+
+class _PagedList<T, C> extends View {
+  const _PagedList(this.paged, this.item, this.empty, this.header, this.where);
+
+  final core.Paged<T, C> paged;
+  final View Function(T item) item;
+  final String? empty;
+  final View? header;
+  final bool Function(T item)? where;
+
+  @override
+  void _write(_Page page) {
+    final core.Async<List<T>> now = paged();
+    page.out.write('<div class="fl-column" style="--gap:0">');
+    header?._write(page);
+    if (now.hasData) {
+      final List<T> rows = where == null ? now.data! : now.data!.where(where!).toList();
+      for (final T row in rows) {
+        item(row)._write(page);
+      }
+      if (rows.isEmpty && !paged.hasMore) {
+        page.out.write('<p class="fl-text fl-caption">${_e(empty ?? 'Nothing here.')}</p>');
+      }
+      if (paged.hasMore) {
+        Button(
+          paged.isLoadingMore ? 'Loading' : 'Show more',
+          kind: ButtonKind.secondary,
+          onTap: paged.isLoadingMore ? null : paged.loadMore,
+        )._write(page);
+      }
+    } else if (now.error != null) {
+      page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
+      Button('Try again', kind: ButtonKind.secondary, onTap: paged.reload)._write(page);
+      page.out.write('</div>');
+    } else {
+      page.waiting.add(paged.reload);
+      page.out.write('<p class="fl-text fl-caption fl-loading" role="status">Loading</p>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// A switch, as Featherline's: only the control, for a `Tile` to hold.
+class Switch extends View {
+  const Switch(this.value, {required this.label, required this.onChanged});
+
+  final bool value;
+  final String label;
+  final void Function(bool value)? onChanged;
+
+  @override
+  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-switch', 'switch');
+}
+
+/// A tick box, as Featherline's: only the control, for a `Tile` to hold.
+class Check extends View {
+  const Check(this.value, {required this.label, required this.onChanged});
+
+  final bool value;
+  final String label;
+  final void Function(bool value)? onChanged;
+
+  @override
+  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-check', null);
+}
+
+void _box(_Page page, bool value, String label, void Function(bool value)? onChanged, String look, String? role) {
+  String which = ' disabled';
+  if (onChanged != null) {
+    which = ' data-check="${page.checks.length}"';
+    page.checks.add(onChanged);
+  }
+  page.out.write(
+    '<input type="checkbox" class="$look"${role == null ? '' : ' role="$role"'} aria-label="${_a(label)}"'
+    '${value ? ' checked' : ''}$which>',
+  );
 }
 
 class Text extends View {
@@ -213,7 +304,10 @@ class Tile extends View {
   @override
   void _write(_Page page) {
     final void Function()? onTap = this.onTap;
-    page.out.write('<div class="fl-tile"${selected ? ' aria-current="true"' : ''}>');
+    // What a row is, so that a list which loses or gains rows keeps the
+    // rest as they are: where it leads, or failing that what it says.
+    final String key = (onTap == null ? null : _leadsTo[onTap]) ?? title;
+    page.out.write('<div class="fl-tile" data-key="${_a(key)}"${selected ? ' aria-current="true"' : ''}>');
     leading?._write(page);
     page.out.write(onTap == null ? '<div class="fl-tile-main">' : '<a class="fl-tile-main" ${page.tap(onTap)}>');
     page.out.write('<span class="fl-tile-title">${_e(title)}</span>');
@@ -455,13 +549,16 @@ typedef Site = Map<String, String>;
 /// One page's body as written: its title, its HTML, the taps in it by
 /// number, and the addresses its links lead to.
 class Body {
-  Body(this.title, this.html, this.taps, this.links, this.waiting, this.inputs);
+  Body(this.title, this.html, this.taps, this.links, this.waiting, this.inputs, this.checks);
+
+  /// The boxes that are ticked or not, by number.
+  final List<void Function(bool value)> checks;
 
   /// The text fields in the page, by number.
   final List<Input> inputs;
 
-  /// What the page showed as still being fetched.
-  final List<core.Resource<Object?>> waiting;
+  /// What the page showed as still being fetched: how to wait for each.
+  final List<Future<void> Function()> waiting;
 
   final String title;
   final String html;
@@ -503,7 +600,7 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
       html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
     }
   }
-  return Body(page.title, html, page.taps, links, page.waiting, page.inputs);
+  return Body(page.title, html, page.taps, links, page.waiting, page.inputs, page.checks);
 }
 
 /// Writes the body of the page at [address] once nothing in it is still
@@ -513,7 +610,7 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
 Future<Body?> settledBody(String address, {String base = '', bool live = false, int rounds = 20}) async {
   Body? body = writeBody(address, base: base, live: live);
   for (int round = 0; body != null && body.waiting.isNotEmpty && round < rounds; round++) {
-    await Future.wait(<Future<void>>[for (final core.Resource<Object?> one in body.waiting) one.reload()]);
+    await Future.wait(<Future<void>>[for (final Future<void> Function() wait in body.waiting) wait()]);
     body = writeBody(address, base: base, live: live);
   }
   return body;
@@ -549,19 +646,60 @@ core.Transport answered(Map<String, Object?> answers) => (core.Request request) 
   return core.overNetwork(request);
 };
 
+/// Writes the page at [address] as a complete HTML document once it is
+/// whole, or null when no screen is there. Also gives where its links lead.
+///
+/// [from] is the page this one was reached from, for its way back.
+/// [brand], a colour as `0xAARRGGBB`, gives the theme Featherline makes
+/// from it, light and dark; without it the default theme is used.
+Future<(String document, List<String> links)?> writeDocument(
+  String address, {
+  String base = '',
+  String? name,
+  String? script,
+  String? from,
+  int? brand,
+}) async {
+  _answers.clear();
+  final Body? body = await settledBody(address, base: base, live: script != null);
+  if (body == null) {
+    return null;
+  }
+  // What was fetched to write this page goes with it, for the browser.
+  final String carried = script == null || _answers.isEmpty
+      ? ''
+      : '<script type="application/json" id="fl-answers">'
+            '${jsonEncode(_answers).replaceAll('<', r'\u003c')}</script>';
+  final String html = body.html.replaceFirst(
+    '\u0000back\u0000',
+    from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
+  );
+  final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
+  return (
+    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        '<title>${_e(title)}</title>'
+        '<style>${_colours(brand)}$_style</style>'
+        '${script == null ? '' : '<script>$_liveScript</script>${_start('$base$script')}'}'
+        '</head><body>$html$carried</body></html>\n',
+    body.links,
+  );
+}
+
 /// Writes every page that can be reached from [home] by taps that open a
 /// screen, as complete HTML documents.
 ///
 /// [base] is put before every address, for a site that is not at the root
 /// of its host. A page waits for what it fetches, so it is written with
 /// its data. With [script], the address of the app compiled for the
-/// browser (`app.js`, or `app.wasm`), the pages are live: taps that are code work, and what reads
-/// a state follows it.
+/// browser (`app.js`, or `app.wasm`), the pages are live: taps that are
+/// code work, and what reads a state follows it. [brand] is the app's
+/// brand colour.
 ///
 /// [home] is the app's home screen. It is taken as an [Object] because
 /// where this is written the name `Screen0` means Featherline's, and where
 /// it runs it means the one here.
-Future<Site> renderSite(Object home, {String base = '', String? name, String? script}) async {
+Future<Site> renderSite(Object home, {String base = '', String? name, String? script, int? brand}) async {
   if (home is! Screen0) {
     throw ArgumentError(
       'renderSite has to run through `dart run featherline_html:site`, which builds against the HTML twins.',
@@ -575,37 +713,39 @@ Future<Site> renderSite(Object home, {String base = '', String? name, String? sc
     if (site.containsKey(address)) {
       continue;
     }
-    _answers.clear();
-    final Body? body = await settledBody(address, base: base, live: script != null);
-    if (body == null) {
+    final (String, List<String>)? page = await writeDocument(
+      address,
+      base: base,
+      name: name,
+      script: script,
+      from: cameFrom[address],
+      brand: brand,
+    );
+    if (page == null) {
       continue;
     }
-    // What was fetched to write this page goes with it, for the browser.
-    final String carried = script == null || _answers.isEmpty
-        ? ''
-        : '<script type="application/json" id="fl-answers">'
-              '${jsonEncode(_answers).replaceAll('<', r'\u003c')}</script>';
-    for (final String leads in body.links) {
+    for (final String leads in page.$2) {
       cameFrom.putIfAbsent(leads, () => address);
       waiting.add(leads);
     }
-    final String? from = cameFrom[address];
-    final String html = body.html.replaceFirst(
-      '\u0000back\u0000',
-      from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
-    );
-    site[address] = _document(body.title, '$html$carried', name, script == null ? null : '$base$script');
+    site[address] = page.$1;
   }
   return site;
 }
 
-String _document(String title, String body, String? name, String? script) =>
-    '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
-    '<meta name="viewport" content="width=device-width, initial-scale=1">'
-    '<title>${_e(name == null || name == title ? title : '$title · $name')}</title>'
-    '<style>$_style</style>'
-    '${script == null ? '' : '<script>$_liveScript</script>${_start(script)}'}'
-    '</head><body>$body</body></html>\n';
+String _hex(int argb) => '#${(argb & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+String _variables(BrandTheme theme) =>
+    '--background:${_hex(theme.background)};--surface:${_hex(theme.surface)};--text:${_hex(theme.text)};'
+    '--muted:${_hex(theme.muted)};--primary:${_hex(theme.primary)};--on-primary:${_hex(theme.onPrimary)};'
+    '--danger:${_hex(theme.danger)};--border:${_hex(theme.border)}';
+
+/// The colours, as the variables the stylesheet reads: the default theme,
+/// or the one Featherline's own `brandTheme` makes from [brand].
+String _colours(int? brand) => brand == null
+    ? ''
+    : ':root{${_variables(brandTheme(brand))}}'
+          '@media (prefers-color-scheme:dark){:root{${_variables(brandTheme(brand, dark: true))}}}';
 
 /// The tag that starts the app: a script for JavaScript; for WebAssembly
 /// (`app.wasm`) a module that loads it with the `.mjs` Dart writes beside it.
@@ -631,9 +771,30 @@ function flPatch(old,now){
   // What a field holds is not its attribute once it has been typed in. It
   // is set only when the state says something other than what is there,
   // so typing, which made the state say it, leaves the caret alone.
+  if(old.nodeName==='INPUT'&&old.type==='checkbox'){const c=now.hasAttribute('checked');if(old.checked!==c)old.checked=c;return}
   if(old.nodeName==='INPUT'){const v=now.getAttribute('value')??'';if(old.value!==v)old.value=v;return}
   if(old.nodeName==='TEXTAREA'){if(old.value!==now.value)old.value=now.value;return}
   const o=[...old.childNodes],n=[...now.childNodes];
+  // Children that say what they are (rows) are matched by that: one that
+  // stays is moved into place and patched, not rewritten as its neighbour.
+  if(n.some(c=>c.dataset&&c.dataset.key)){
+    const key=c=>c.dataset?c.dataset.key:undefined;
+    const had=new Map();for(const c of o)if(key(c)&&!had.has(key(c)))had.set(key(c),c);
+    const wanted=new Set(n.map(key).filter(Boolean));
+    let at=old.firstChild;
+    // A row that is gone is taken out as it is come to, so that what
+    // follows it is compared with what followed it.
+    const skip=()=>{while(at&&key(at)&&!wanted.has(key(at))){const next=at.nextSibling;old.removeChild(at);at=next}};
+    for(const c of n){
+      skip();
+      const mine=key(c)?had.get(key(c)):null;
+      if(mine&&flSame(mine,c)){had.delete(key(c));flPatch(mine,c);if(mine!==at)old.insertBefore(mine,at);else at=at.nextSibling}
+      else if(!key(c)&&at&&!key(at)&&flSame(at,c)){flPatch(at,c);at=at.nextSibling}
+      else old.insertBefore(c,at);
+    }
+    while(at){const next=at.nextSibling;old.removeChild(at);at=next}
+    return;
+  }
   for(let i=0;i<n.length;i++){
     if(i>=o.length)old.appendChild(n[i]);
     else if(flSame(o[i],n[i]))flPatch(o[i],n[i]);
@@ -655,6 +816,7 @@ document.addEventListener('keydown',e=>{
   if(field){if(e.key==='Enter'&&field.nodeName==='INPUT'&&window.flField){e.preventDefault();window.flField(+field.dataset.input,'submit','')}return}
   if(e.key==='Enter'||e.key===' ')flTapped(e);
 });
+document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
 """;
@@ -662,8 +824,8 @@ document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.clos
 /// The default tokens, light and dark, and each component's look. The
 /// numbers are Featherline's own: its colours, its text sizes, its unit.
 const String _style = '''
-:root{--background:#fff;--surface:#f2f4f7;--text:#14161a;--muted:#555d6b;--primary:#2456e6;--on-primary:#fff;--danger:#b3261e;--border:#d5d9e0;--unit:4px;--radius:10px;--content:720px;color-scheme:light dark}
-@media (prefers-color-scheme:dark){:root{--background:#101216;--surface:#1b1e24;--text:#f2f4f7;--muted:#a6afbd;--primary:#8fb0ff;--on-primary:#0b1b45;--danger:#ffb4ab;--border:#3a404c}}
+:where(:root){--background:#fff;--surface:#f2f4f7;--text:#14161a;--muted:#555d6b;--primary:#2456e6;--on-primary:#fff;--danger:#b3261e;--border:#d5d9e0;--unit:4px;--radius:10px;--content:720px;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:where(:root){--background:#101216;--surface:#1b1e24;--text:#f2f4f7;--muted:#a6afbd;--primary:#8fb0ff;--on-primary:#0b1b45;--danger:#ffb4ab;--border:#3a404c}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .fl-page{max-width:var(--content);margin:0 auto;padding:calc(var(--unit)*4)}
@@ -691,6 +853,7 @@ a.fl-tile-main:hover{background:var(--surface)}
 .fl-field input,.fl-field textarea{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:calc(var(--unit)*2) calc(var(--unit)*3)}
 .fl-field [aria-invalid]{border-color:var(--danger)}
 .fl-error{font-size:13px;color:var(--danger)}
+.fl-switch,.fl-check{width:20px;height:20px;accent-color:var(--primary)}
 .fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
 .fl-markdown>*{margin:0 0 calc(var(--unit)*4)}
 .fl-markdown a{color:var(--primary)}

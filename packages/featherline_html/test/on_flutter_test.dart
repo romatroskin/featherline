@@ -37,6 +37,16 @@ void main() {
     expect(find.text('Wren'), findsOneWidget);
     expect(find.text('Heron'), findsNothing);
 
+    // The switch narrows the list too.
+    await tester.enterText(find.byType(EditableText), '');
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tap(find.byType(Switch));
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Heron'), findsOneWidget);
+    expect(find.text('Wren'), findsNothing);
+    await tester.tap(find.byType(Switch));
+    await tester.pump(const Duration(milliseconds: 300));
+
     await tester.tap(find.text('Ask about a kite'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
@@ -55,5 +65,14 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(find.text('Sent. We answer within a day.'), findsOneWidget);
     expect(asked, before + 1);
+  });
+
+  testWidgets('a list that comes a page at a time', (WidgetTester tester) async {
+    shop.use(server.answer);
+    await tester.pumpWidget(App(home: reviewsScreen));
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Ada'), findsOneWidget);
+    expect(find.text('My daughter flew the Wren on her own at four.'), findsOneWidget);
   });
 }

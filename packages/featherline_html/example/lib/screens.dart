@@ -4,12 +4,15 @@
 import 'package:featherline/featherline.dart';
 
 class Kite {
-  const Kite(this.id, this.name, this.line, this.notes);
+  const Kite(this.id, this.name, this.line, this.notes, this.light);
 
   final String id;
   final String name;
   final String line;
   final String notes;
+
+  /// Whether it flies in a light wind.
+  final bool light;
 }
 
 final Shape<Kite> kiteShape = shape<Kite>(Kite.new, {
@@ -17,6 +20,7 @@ final Shape<Kite> kiteShape = shape<Kite>(Kite.new, {
   'name': (Kite k) => k.name,
   'line': (Kite k) => k.line,
   'notes': (Kite k) => k.notes,
+  'light': (Kite k) => k.light,
 });
 
 /// The shop's server. There is no such host: the app's tests and the site's
@@ -30,22 +34,51 @@ final Resources<String, Kite> kite = resources((String id) => shop.get('/kites/$
 /// What the list is narrowed to, as it is typed.
 final Cell<String> filter = state('');
 
-bool matches(Kite one) => '${one.name} ${one.line}'.toLowerCase().contains(filter().trim().toLowerCase());
+/// Whether only kites for a light wind are shown.
+final Cell<bool> lightOnly = state(false);
+
+bool matches(Kite one) =>
+    (!lightOnly() || one.light) && '${one.name} ${one.line}'.toLowerCase().contains(filter().trim().toLowerCase());
 
 final Screen0 home = screen(
   '/',
   () => Page(title: 'Kites', [
     Input(filter, label: 'Find a kite', hint: 'A name, or a word'),
+    Tile(
+      'For a light wind only',
+      trailing: Switch(lightOnly(), label: 'For a light wind only', onChanged: lightOnly.set),
+    ),
     kites.view((List<Kite> all) {
       final List<Kite> found = all.where(matches).toList();
       return Column(gap: Gap.none, [
         for (final Kite one in found) Tile(one.name, subtitle: one.line, onTap: kiteScreen.go(one.id)),
         if (found.isEmpty) const Text('No kite like that.', kind: TextKind.caption),
         Button('Ask about a kite', onTap: ask.go()),
+        Button('What flyers say', kind: ButtonKind.secondary, onTap: reviewsScreen.go()),
         Button('About this page', kind: ButtonKind.secondary, onTap: about.go()),
       ]);
     }),
   ]),
+);
+
+// A list that comes three at a time.
+class Review {
+  const Review(this.who, this.said);
+
+  final String who;
+  final String said;
+}
+
+final Shape<Review> reviewShape = shape<Review>(Review.new, {'who': (Review r) => r.who, 'said': (Review r) => r.said});
+
+final Paged<Review, int> reviews = paged((int? after) async {
+  final Map<String, Object?> answer = await shop.get<Map<String, Object?>>('/reviews', query: {'after': after ?? 0});
+  return Chunk<Review>(reviewShape.list.fromJson(answer['items']), next: answer['next'] as int?);
+});
+
+final Screen0 reviewsScreen = screen(
+  '/reviews',
+  () => Page(title: 'What flyers say', [reviews.list((Review one) => Tile(one.who, subtitle: one.said))]),
 );
 
 // A form: two fields with rules, sent to the server.

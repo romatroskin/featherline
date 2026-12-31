@@ -48,6 +48,8 @@ jobs:
           dart run featherline_html:site example/tool/site.dart build/site
           dart run featherline_html:site --js example/web/main.dart build/site/app.js
           dart run featherline_html:site --wasm example/web/main.dart build/site/app.wasm
+          dart run featherline_html:site example/tool/serve.dart --check
+          dart run tool/in_step.dart
 
       - name: Check the example app
         run: dart run melos run check

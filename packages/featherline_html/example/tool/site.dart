@@ -21,7 +21,8 @@ Future<void> main(List<String> arguments) async {
   // The site's build is answered by the stand-in server, and what it
   // answers is remembered for the pages to carry.
   shop.use(recorded(server.answer));
-  final Site site = await renderSite(home, name: 'Kites', script: live ? app : null);
+  // The colours are the ones Featherline makes from the shop's brand colour.
+  final Site site = await renderSite(home, name: 'Kites', script: live ? app : null, brand: 0xFF0B7A75);
 
   for (final MapEntry<String, String> page in site.entries) {
     final File file = File('$folder${page.key == '/' ? '' : page.key}/index.html')..createSync(recursive: true);
@@ -38,7 +39,15 @@ Future<void> main(List<String> arguments) async {
   }
 
   check(
-    site.keys.toSet().containsAll(<String>{'/', '/kites/heron', '/kites/kestrel', '/kites/wren', '/about', '/ask'}),
+    site.keys.toSet().containsAll(<String>{
+      '/',
+      '/kites/heron',
+      '/kites/kestrel',
+      '/kites/wren',
+      '/about',
+      '/ask',
+      '/reviews',
+    }),
     'every screen that a tap leads to is a page',
   );
   final String front = site['/']!;
@@ -53,7 +62,7 @@ Future<void> main(List<String> arguments) async {
   check(heron.contains('<title>Heron · Kites</title>'), 'a title that comes from fetched data is the page title');
   check(heron.contains('class="fl-back" href="/"'), 'a page reached from another has a way back');
   check(!site.values.any((String page) => page.contains('fl-loading')), 'no page was written while still loading');
-  check(asked == 4, 'the server was asked once for the list and once for each kite, not more ($asked)');
+  check(asked == 5, 'the server was asked once for each thing a page shows, not more ($asked)');
   check(
     !live || (heron.contains('id="fl-answers"') && heron.contains('GET https://shop.example/kites/heron')),
     'a live page carries the answers it was written with',
@@ -69,6 +78,21 @@ Future<void> main(List<String> arguments) async {
     front.contains('<span class="fl-label">Find a kite</span>') && front.contains('<input type="text" value=""'),
     'a text field is the browser\'s own, with its label',
   );
+  check(
+    front.contains('role="switch"') && front.contains('data-key="/kites/heron"'),
+    'a switch is one, and a row says what it is',
+  );
+  check(
+    front.contains('--primary:#') &&
+        !front.contains('--primary:#2456e6;--on-primary:#fff;--danger:#b3261e;--border:#d5d9e0}@'),
+    'the colours come from the brand',
+  );
+  final String said = site['/reviews']!;
+  check(
+    said.contains('Ada') && said.contains('Linus') && !said.contains('Margaret'),
+    'a paged list is written with its first page',
+  );
+  check(said.contains('Show more'), 'and offers the next');
   final String form = site['/ask']!;
   check(
     form.contains('<input type="email"') && form.contains('<textarea rows="3"'),
