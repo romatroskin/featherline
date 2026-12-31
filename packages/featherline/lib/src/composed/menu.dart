@@ -78,11 +78,11 @@ class Menu extends Component {
   );
 
   // A row is at least as tall as a touch target, with its words in the
-  // middle of that height.
+  // middle of that height: the room above and below them makes it so.
   static const Style _row = Style(
     fill: Tint.none,
     radius: 8,
-    padX: Gap.md,
+    pad: Edges.symmetric(x: 16, y: 14),
     minHeight: 48,
     hovered: Style(fill: Tint.background),
     pressed: Style(fill: Tint.background),
@@ -92,7 +92,7 @@ class Menu extends Component {
     fill: Tint.none,
     ink: Tint.danger,
     radius: 8,
-    padX: Gap.md,
+    pad: Edges.symmetric(x: 16, y: 14),
     minHeight: 48,
     hovered: Style(fill: Tint.background),
     pressed: Style(fill: Tint.background),
@@ -115,7 +115,7 @@ class Menu extends Component {
                 onTap();
               },
         builder: (context, press) =>
-            Styled(style: item.danger ? _dangerRow : _row, press: press, child: Row([Text(item.label, maxLines: 1)])),
+            Styled(style: item.danger ? _dangerRow : _row, press: press, child: Text(item.label, maxLines: 1)),
       );
     }
 
