@@ -85,6 +85,8 @@ class Tally extends Component {
   }
 }
 
+final Cell<int> lines = state(2);
+
 final Cell<String> wind = state('Light');
 
 void bars(Canvas canvas, Size size, Paints paints) {
@@ -255,6 +257,27 @@ final Screen0 parts = screen(
         action: 'Count one',
         onAction: () => wind.set('Steady'),
       ),
+    ),
+    Row([
+      Ring(lines() / 4, label: 'Lines rigged', size: 56, child: Text('${lines()} of 4')),
+      const Ring(null, label: 'Waiting for wind'),
+    ]),
+    Stepper(lines, label: 'Lines', max: 4),
+    Button(
+      'Choose a wind',
+      kind: ButtonKind.secondary,
+      onTap: () async {
+        // A sheet answers with what it was closed with.
+        final String? chosen = await sheet<String>(
+          () => Column([
+            const Text('Which wind today?', kind: TextKind.heading),
+            for (final String one in const ['Light', 'Steady', 'Strong']) Tile(one, onTap: () => close(one)),
+          ]),
+        );
+        if (chosen != null) {
+          wind.set(chosen);
+        }
+      },
     ),
     const Tally('Flights'),
     const Tally('Landings'),

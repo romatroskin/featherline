@@ -84,7 +84,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Your own | `Component` (with `keep` and `tokens`), `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
 | Scrolling and icons | `Scroll`, `Icon` with `IconData` (name the font in `SiteInfo.fonts`) |
-| Asking and telling | `confirm`, `alert`, `toast` on a live page |
+| Asking and telling | `confirm`, `alert`, `toast`, `sheet` and `close` on a live page |
 | From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` (built from the primitives; nothing written for the web) |
 | Screens | `screen`, `screenOf` |
 | Theme | `Tokens` (and `Tokens.from`), `Styles`, `Style` (with `Corners`, blur, clip, rotate, scale and move), `Tint`, `Color` |
@@ -152,8 +152,9 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 * **Many components.** About forty have no twin: `Select`, `DateInput`,
   `Slider`, `Table`, `Tabs`, sheets, menus and tooltips among them. Most
   have a natural element. `Swipe` and dragging to reorder have none.
-* **`sheet` shows nothing** and answers null. `confirm`, `alert` and
-  `toast` work on a live page; on a page with no script nobody is asked.
+* **`confirm`, `alert`, `toast` and `sheet` need a live page.** On a page
+  with no script nobody is asked and no sheet is shown. `drawer` has no
+  page form.
 * **`tokens` in a component is the light theme.** A `Tint` follows light
   and dark; a colour read from `tokens` does not.
 * **Drawings that move every frame.** `Animated` shows its value at once,

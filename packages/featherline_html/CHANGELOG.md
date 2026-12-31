@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.1
+
+* `Ring` and `Stepper` are on a page, from the app's own source.
+  `Styled(fit:)` and `Meaning(onRaise:, onLower:)` have twins: a number to
+  step takes the arrow keys.
+* `sheet` and `close` on a live page: the sheet is the browser's dialog, at
+  the foot of a narrow window and in the middle of a wide one.
+* `Style(gradientRound:)` is a round gradient on a page too.
+* Under a look's ink, captions take the ink too, as in the app. Before, a
+  caption in a filled, selected chip kept its quiet colour.
+
 ## 0.1.0
 
 A preview: the first version.

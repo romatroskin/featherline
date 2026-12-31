@@ -70,6 +70,22 @@ void main() {
       expect((across.end as fl.Alignment).x, closeTo(1, 0.001));
     });
 
+    testWidgets('a round gradient goes outward from the middle', (WidgetTester tester) async {
+      await open(
+        tester,
+        () => const Column([
+          Box(
+            [],
+            style: Style(gradient: [.primary, .surface], gradientRound: true, gradientStops: [0.2, 1]),
+          ),
+        ]),
+      );
+      final round = boxOf(tester, find.byType(Box).at(0)).gradient! as fl.RadialGradient;
+      expect((round.center, round.radius), (fl.Alignment.center, 0.5));
+      expect(round.stops, <double>[0.2, 1]);
+      expect(round.colors, hasLength(2));
+    });
+
     testWidgets('a shadow has its colour and falls where it is told', (WidgetTester tester) async {
       await open(
         tester,

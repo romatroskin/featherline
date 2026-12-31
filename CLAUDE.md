@@ -64,7 +64,10 @@ boundaries, `const`, keys, disposal and the inspector.
 | `docs/` | the manual; the site is built from it on every merge |
 | `packages/featherline/AGENTS.md` | the guide for agents **building apps with** Featherline |
 
-## The direction now (toward 0.6)
+## The direction now (0.6 is out)
+
+Additive work ships as 0.6.x patch releases. 0.7 waits for a breaking
+change.
 
 1. **Everything built from primitives.** See `docs/project/primitives.md`.
    A component in `lib/src/composed` is a `Component`, imports only
@@ -72,9 +75,7 @@ boundaries, `const`, keys, disposal and the inspector.
    and tests. When one needs something the primitives cannot say, the
    primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
    `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`,
-   `Message`. Not yet: `Ring` (a child
-   shrunk to fit), `Stepper` (a value a screen reader can raise and
-   lower), then `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
+   `Message`, `Ring`, `Stepper`. Not yet: `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
    `Accordion` stays written per side: on a page it is `<details>`.
 2. **`featherline_html`** is the headliner of 0.6. Each primitive has an
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
@@ -82,8 +83,8 @@ boundaries, `const`, keys, disposal and the inspector.
    a real browser, in CI.
 3. Done on the web for 0.6: `Icon`, `Scroll`, `confirm`, `alert`, `toast`,
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
-   picture, canonical address, fonts, sitemap). Not on a page yet: `sheet`,
-   menus, tooltips, pickers. Left before the release: new screenshots, a
+   picture, canonical address, fonts, sitemap). `sheet` came after. Not on a page yet:
+   `drawer`, menus, tooltips, pickers. Left before the release: new screenshots, a
    simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

@@ -29,10 +29,8 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message` | built from primitives, one source |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`, `Message`, `Ring`, `Stepper` | built from primitives, one source |
 | `Accordion` | stays written for each side: on a page it is the browser's own `<details>`, which opens with no script |
-| `Ring` | needs a child shrunk to fit |
-| `Stepper` | needs a value a screen reader can raise and lower |
 | `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | not started |
 
 ## What the audit found

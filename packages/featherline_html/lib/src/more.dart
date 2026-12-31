@@ -555,6 +555,7 @@ class Styled extends View {
     this.style,
     this.press = const Press(),
     this.center = false,
+    this.fit = false,
     this.child,
   });
 
@@ -568,6 +569,10 @@ class Styled extends View {
   final Style? style;
   final Press press;
   final bool center;
+
+  /// Whether what is inside is drawn smaller to fit the room there is. The
+  /// page's script measures it; on a page with no script but this one's.
+  final bool fit;
   final View? child;
 
   @override
@@ -576,13 +581,17 @@ class Styled extends View {
     // A look that is drawn wider than its content: side padding given later undoes that.
     final bool bleeds = base?.bleed != null || style?.bleed != null;
     page.out.write(
-      '<div class="fl-styled${center ? ' fl-center' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
+      '<div class="fl-styled${center ? ' fl-center' : ''}${fit ? ' fl-fit' : ''}${slots.map((StyleSlot slot) => ' ${slot._name}').join()}'
       '${page.base(base, within: within, tile: bleeds)}${page.look(style, within: within, tile: bleeds)}"'
       // Chosen, where nothing pressable says so for it.
       '${!press._within && press.selected ? ' aria-current="true"' : ''}>',
     );
+    // What is shrunk is one piece, whatever is inside.
+    if (fit) {
+      page.out.write('<div class="fl-fit-in">');
+    }
     child?._write(page);
-    page.out.write('</div>');
+    page.out.write(fit ? '</div></div>' : '</div>');
   }
 }
 
@@ -596,11 +605,24 @@ class Meaning extends View {
     this.image = false,
     this.live = false,
     this.hidden = false,
+    this.onRaise,
+    this.onLower,
+    this.raised,
+    this.lowered,
     required this.child,
   });
 
   final String? label;
   final String? value;
+
+  /// What raises and lowers the value: with either, it is a number the
+  /// reader steps with the arrow keys.
+  final void Function()? onRaise;
+  final void Function()? onLower;
+
+  /// What the value would become: a page has no way to say it.
+  final String? raised;
+  final String? lowered;
   final bool selected;
   final bool image;
   final bool live;
@@ -609,8 +631,33 @@ class Meaning extends View {
 
   @override
   void _write(_Page page) {
-    if (!hidden && label == null && value == null && !image && !live && !selected) {
+    if (!hidden &&
+        label == null &&
+        value == null &&
+        !image &&
+        !live &&
+        !selected &&
+        onRaise == null &&
+        onLower == null) {
       child._write(page);
+      return;
+    }
+    if (!hidden && (onRaise != null || onLower != null)) {
+      // A number to step: the keyboard's arrows raise and lower it.
+      page.out.write(
+        '<div class="fl-meaning fl-adjust" role="spinbutton" tabindex="0"'
+        '${label == null ? '' : ' aria-label="${_a(label!)}"'}${value == null ? '' : ' aria-valuetext="${_a(value!)}"'}'
+        '${onRaise == null ? '' : ' data-raise="${page.taps.length}"'}',
+      );
+      if (onRaise != null) {
+        page.taps.add(onRaise!);
+      }
+      page.out.write('${onLower == null ? '' : ' data-lower="${page.taps.length}"'}>');
+      if (onLower != null) {
+        page.taps.add(onLower!);
+      }
+      child._write(page);
+      page.out.write('</div>');
       return;
     }
     // Words said in place of what is inside: the role of a picture does
@@ -830,6 +877,53 @@ void toast(String text, {String? action, VoidCallback? onAction, Duration durati
   }
 }
 
-/// A panel over the page, as Featherline's `sheet`. Not on a page yet:
-/// nothing is shown, and the answer is null.
-Future<T?> sheet<T>(View Function() content) => Future<T?>.value();
+/// A sheet that is open: what it shows, and who waits for its answer.
+class _OpenSheet {
+  _OpenSheet(this.content, this.answer);
+
+  final View Function() content;
+  final void Function(Object? result) answer;
+}
+
+final List<_OpenSheet> _sheets = <_OpenSheet>[];
+
+/// Counts the sheets opened and closed, so that a live page is written
+/// again when one is.
+final core.Cell<int> _sheetsChanged = core.state(0);
+
+/// A panel over the page, as Featherline's `sheet`: [content] in the
+/// browser's own dialog, at the foot of a narrow window and in the middle
+/// of a wide one. Its answer is what [close] is given; closing it with
+/// Escape, or by pressing beside it, answers null. On a page that is not
+/// live nothing is shown and the answer is null.
+Future<T?> sheet<T>(View Function() content) {
+  if (_asker == null) {
+    return Future<T?>.value();
+  }
+  final Completer<T?> done = Completer<T?>();
+  _sheets.add(_OpenSheet(content, (Object? result) => done.complete(result is T ? result : null)));
+  _sheetsChanged.set(_sheetsChanged.peek() + 1);
+  return done.future;
+}
+
+/// Closes the sheet on top, as Featherline's `close`: [result] is what
+/// the `sheet` that opened it answers.
+void close<T extends Object?>([T? result]) {
+  if (_sheets.isEmpty) {
+    return;
+  }
+  final _OpenSheet top = _sheets.removeLast();
+  _sheetsChanged.set(_sheetsChanged.peek() + 1);
+  top.answer(result);
+}
+
+/// Writes the sheets that are open, each over the one before.
+void _writeSheets(_Page page) {
+  // Read, so that a live page follows.
+  _sheetsChanged();
+  for (final _OpenSheet open in _sheets) {
+    page.out.write('<dialog class="fl-sheet"><div class="fl-column" style="--gap:4">');
+    open.content()._write(page);
+    page.out.write('</div></dialog>');
+  }
+}

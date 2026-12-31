@@ -17,12 +17,11 @@ What this version does not do. Read it before relying on Featherline for an app.
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,
   and the check tool and Plume cannot show a screen folded.
-* A gradient is a straight one; there is no round gradient. A component
-  has one shadow, not several, and none drawn inside it.
+* A component has one shadow, not several, and none drawn inside it.
 * `Motion` cannot follow a scroll or a finger; `Pull` gives a number that
   follows a finger, for a component that does.
-* Writing an app out as web pages (`featherline_html`) is a preview in the
-  repository and is not published.
+* Writing an app out as web pages (`featherline_html`) is a preview. What
+  has no page yet is listed in [An app as web pages](web-pages.md).
 
 ## By design
 

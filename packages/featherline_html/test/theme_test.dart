@@ -59,12 +59,12 @@ void main() {
     expect(
       css,
       startsWith(
-        '.x{background:var(--surface);color:var(--text);border:2px solid var(--border);border-radius:8px;'
+        '.x{background:var(--surface);color:var(--text);--muted:var(--text);border:2px solid var(--border);border-radius:8px;'
         'padding-inline:calc(var(--unit)*6);padding-block:calc(var(--unit)*2);box-shadow:0 3px 12px rgb(0 0 0/.16);'
         'opacity:0.9;text-transform:uppercase;min-height:44px;}',
       ),
     );
-    expect(css, contains('.x:hover{background:var(--primary);color:var(--on-primary);}'));
+    expect(css, contains('.x:hover{background:var(--primary);color:var(--on-primary);--muted:var(--on-primary);}'));
     expect(css, contains('.x:focus-visible{border:1px solid var(--primary);}'));
     expect(css, contains('.x:active{opacity:0.7;}'));
     expect(css, contains('.x[disabled],.x[aria-disabled]{opacity:0.4;}'));
@@ -80,6 +80,14 @@ void main() {
     expect(
       const Style(gradient: <Tint>[Tint.primary, Tint.surface]).rules('.g'),
       '.g{background:linear-gradient(to bottom right,var(--primary),var(--surface));}',
+    );
+    expect(
+      const Style(
+        gradient: <Tint>[Tint.primary, Tint.surface],
+        gradientRound: true,
+        gradientStops: <double>[0.2, 1],
+      ).rules('.r'),
+      '.r{background:radial-gradient(circle closest-side,var(--primary) 20%,var(--surface) 100%);}',
     );
     expect(const Style().rules('.e'), isEmpty);
   });

@@ -258,6 +258,7 @@ class Style {
     this.gradient,
     this.gradientAngle,
     this.gradientStops,
+    this.gradientRound,
     this.ink,
     this.border,
     this.borderWidth,
@@ -423,6 +424,11 @@ class Style {
   /// one for each colour. Left out, they are spread evenly.
   final List<double>? gradientStops;
 
+  /// Whether the [gradient] goes outward from the middle, in a circle that
+  /// reaches the nearer sides, instead of across. [gradientAngle] then says
+  /// nothing.
+  final bool? gradientRound;
+
   /// How thick the border is on each side, instead of [borderWidth] on
   /// all four. A side at 0 has none.
   final Edges? borderEdges;
@@ -497,6 +503,7 @@ class Style {
       pad: over.pad ?? pad,
       gradientAngle: over.gradientAngle ?? gradientAngle,
       gradientStops: over.gradientStops ?? gradientStops,
+      gradientRound: over.gradientRound ?? gradientRound,
       borderEdges: over.borderEdges ?? borderEdges,
       shadowTint: over.shadowTint ?? shadowTint,
       shadowX: over.shadowX ?? shadowX,
@@ -689,6 +696,7 @@ class Styled extends StatelessWidget {
     this.style,
     this.press = const Press(),
     this.center = false,
+    this.fit = false,
     this.child,
   });
 
@@ -710,17 +718,25 @@ class Styled extends StatelessWidget {
   /// instead of filling it: a mark in the middle of a row that stretches.
   final bool center;
 
+  /// Whether what is inside is drawn smaller, never larger, when the room
+  /// there is would not hold it: words in the middle of a ring. It sits in
+  /// the middle of that room.
+  final bool fit;
+
   /// What is drawn inside. Left out, the style is drawn alone, at the size
   /// it gives.
   final Widget? child;
+
+  Widget _inside(Widget child) => fit
+      ? FittedBox(fit: BoxFit.scaleDown, child: child)
+      : (center ? Center(widthFactor: 1, heightFactor: 1, child: child) : child);
 
   @override
   Widget build(BuildContext context) {
     final Widget? child = this.child;
     if (base == null && style == null && slots.isEmpty) {
       // Nothing to draw: only where the child sits.
-      final Widget inside = child ?? const SizedBox.shrink();
-      return center ? Center(widthFactor: 1, heightFactor: 1, child: inside) : inside;
+      return _inside(child ?? const SizedBox.shrink());
     }
     final Styles app = TokenTheme.of(context).styles;
     Style look = base ?? const Style();
@@ -735,9 +751,7 @@ class Styled extends StatelessWidget {
     style: style,
     press: press,
     duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
-    child: child == null
-        ? const SizedBox.shrink()
-        : (center ? Center(widthFactor: 1, heightFactor: 1, child: child) : child!),
+    child: child == null ? const SizedBox.shrink() : _inside(child!),
   );
 }
 
@@ -780,8 +794,16 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
   }
   final List<Tint>? blend = look.gradient;
   final double shadow = look.shadow ?? 0;
-  LinearGradient? gradient;
-  if (blend != null && blend.length > 1) {
+  Gradient? gradient;
+  if (blend != null && blend.length > 1 && (look.gradientRound ?? false)) {
+    final List<double>? stops = look.gradientStops;
+    // From the middle to the nearer sides, as a stylesheet's
+    // `circle closest-side`.
+    gradient = RadialGradient(
+      stops: stops != null && stops.length == blend.length ? stops : null,
+      colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
+    );
+  } else if (blend != null && blend.length > 1) {
     final List<double>? stops = look.gradientStops;
     final double? angle = look.gradientAngle;
     // As a stylesheet counts: 0 runs up, and it turns clockwise.

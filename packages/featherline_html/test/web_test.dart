@@ -1,5 +1,7 @@
 // What a site says of itself, and what a page gained for 0.6: scrolling,
 // icons, what a component keeps, and questions put to the reader.
+import 'dart:async';
+
 import 'package:featherline/core.dart' as core;
 import 'package:featherline_html/src/twins.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -144,6 +146,10 @@ void main() {
     expect(said, endsWith('word…'));
   });
 
+  test('a sheet is nothing until a page is live', () async {
+    expect(await sheet<String>(() => const Text('Never shown')), isNull);
+  });
+
   test('a question is the browser\'s to ask; until a page is live the answer is no', () async {
     expect(await confirm('Delete it?'), isFalse);
     final List<String> asked = <String>[];
@@ -164,5 +170,38 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(asked, <String>['Delete it?|For good.|Delete|Cancel|true', 'Saved|null|OK|null|false', 'Removed|Undo|4']);
     expect(undone, 1);
+  });
+
+  test('on a live page a sheet is a dialog in the page, and closing it answers', () async {
+    // The test before gave the twins a way to ask, as a live page does.
+    final Screen0 only = screen('/web/${_made++}', () => const Page(title: 'T', <View>[Text('Under')]));
+    String? answer = 'unset';
+    unawaited(
+      sheet<String>(
+        () => Column(<View>[
+          const Text('Pick'),
+          Pressable(label: 'One', onTap: () => close('one'), builder: (_, _) => const Text('One')),
+        ]),
+      ).then((String? value) => answer = value),
+    );
+    Body page = (await settledBody(only.path, live: true))!;
+    expect(
+      page.html,
+      contains(
+        '<p class="fl-text fl-body">Under</p></div><dialog class="fl-sheet"><div class="fl-column" style="--gap:4">',
+      ),
+    );
+    expect(page.html, endsWith('</dialog></main>'));
+    // A page that is not live has no sheet in it.
+    expect((await settledBody(only.path))!.html, isNot(contains('fl-sheet')));
+    page.taps.last();
+    await Future<void>.delayed(Duration.zero);
+    expect(answer, 'one');
+    expect((await settledBody(only.path, live: true))!.html, isNot(contains('fl-sheet')));
+    // Closed with nothing, as by Escape: no answer.
+    unawaited(sheet<String>(() => const Text('Pick')).then((String? value) => answer = value));
+    close<Object?>();
+    await Future<void>.delayed(Duration.zero);
+    expect(answer, isNull);
   });
 }
