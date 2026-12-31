@@ -29,9 +29,9 @@ These are written for each platform, by hand.
 
 | Component | State |
 |---|---|
-| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button` | built from primitives, one source |
+| `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch` | built from primitives, one source |
 | `Message`, `Ring` | next: `Message` needs a part that fills the room left and scrolls, `Ring` one that shrinks its child to fit |
-| `Tile`, `Check`, `Switch` | after those |
+| `Tile` | next: it needs a look drawn wider than its content |
 | `Accordion`, `Stepper`, `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable` | after those |
 
 ## What the audit found
@@ -53,6 +53,9 @@ widgets. The reasons were few, and each is now a part of a primitive:
 | An amount said aloud | `Meaning(value:)` |
 | Featherline's own words, in the app's language | `strings` |
 | The app's theme restyling a component | `Styled(base:, slots:, style:)`: the component's own look, then the theme's for each `StyleSlot`, then the one for this use |
+| Something ticked or switched, said as that | `Pressable(checked:)`, `Pressable(toggled:)` |
+| A mark in the colour of the words around it | `Tint.ink` |
+| A knob that slides | `Style(shiftX:)`, which now moves smoothly |
 | Words taking their weight and capitals from the style around them | a `Style`'s `weight` and `uppercase` reach the `Text` inside |
 | A picture laid over something that should show through | `Image(placeholder: false)` |
 | Letters that do not grow with the device's text size | `TextLook(scales: false)` |

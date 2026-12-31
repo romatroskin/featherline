@@ -151,8 +151,13 @@ class Tint {
   static const Tint success = Tint._('success');
   static const Tint warning = Tint._('warning');
 
+  /// The colour of the words around.
+  static const Tint ink = Tint._('\u0000ink');
+
   /// As CSS writes it: the theme's variable, so that light and dark follow.
-  String get css => _dark != null
+  String get css => _role == '\u0000ink'
+      ? 'currentColor'
+      : _dark != null
       ? 'light-dark(${_color!.css},${_dark.css})'
       : (_color?.css ?? (_role!.isEmpty ? 'transparent' : 'var(--$_role)'));
 }
@@ -421,6 +426,8 @@ class Style {
       scale != null ||
       moveX != null ||
       moveY != null ||
+      shiftX != null ||
+      shiftY != null ||
       (hovered?.moves ?? false) ||
       (selected?.moves ?? false) ||
       (focused?.moves ?? false) ||
@@ -452,7 +459,7 @@ class Style {
       );
     }
     rule(':hover', hovered);
-    rule('[aria-current],:checked', selected);
+    rule('[aria-current],[aria-checked=true],:checked', selected);
     rule(':focus-visible', focused);
     rule(':active', pressed);
     rule('[aria-invalid]', invalid);
@@ -489,8 +496,8 @@ class Styles {
 
   String get _css =>
       '${tile?.rules('.fl-tile', tile: true) ?? ''}'
-      '${check?.rules('.fl-check') ?? ''}'
-      '${toggle?.rules('.fl-switch') ?? ''}'
+      '${check?.rules('.fl-check-look', within: '.fl-press') ?? ''}'
+      '${toggle?.rules('.fl-switch-look', within: '.fl-press') ?? ''}'
       '${page?.rules('.fl-page') ?? ''}'
       '${button?.rules('.fl-button', within: '.fl-press') ?? ''}'
       '${primaryButton?.rules('.fl-button.fl-primary', within: '.fl-press') ?? ''}'

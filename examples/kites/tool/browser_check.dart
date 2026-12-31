@@ -93,12 +93,16 @@ Future<void> main(List<String> arguments) async {
     // A switch, and rows that stay the same rows.
     await browser.open('$at/');
     await browser.eval('window.kept=document.querySelector("[data-key=\\"/kites/heron\\"]")');
-    await browser.click('.fl-switch');
+    await browser.click('.fl-press[role=switch]');
     await browser.until(
       'document.querySelectorAll("[data-key^=\\"/kites/\\"]").length < 3',
       what: 'the switch to filter',
     );
-    check('the switch is on', await browser.eval('document.querySelector(".fl-switch").checked'), true);
+    check(
+      'the switch is on',
+      await browser.eval('document.querySelector(".fl-press[role=switch]").getAttribute("aria-checked")'),
+      'true',
+    );
     check(
       'a row that stays is the same element',
       await browser.eval('window.kept===document.querySelector("[data-key=\\"/kites/heron\\"]")'),
@@ -168,8 +172,11 @@ Future<void> main(List<String> arguments) async {
       what: 'the state to follow the accordion',
     );
     await browser.click('details:not([data-open]) summary');
-    await browser.click('.fl-check');
-    await browser.until('!document.querySelector(".fl-check").checked', what: 'the tick box');
+    await browser.click('.fl-press[role=checkbox]');
+    await browser.until(
+      'document.querySelector(".fl-press[role=checkbox]").getAttribute("aria-checked") === "false"',
+      what: 'the tick box',
+    );
     check(
       'an accordion of the reader\'s stays as they left it',
       await browser.eval('document.querySelector("details:not([data-open])").open'),
@@ -246,7 +253,7 @@ Future<void> main(List<String> arguments) async {
     final Object? before = await browser.eval(
       'document.querySelector("svg.fl-draw[role=img] path:last-child").getAttribute("d")',
     );
-    await browser.click('.fl-check');
+    await browser.click('.fl-press[role=checkbox]');
     await browser.until(
       'document.querySelector("svg.fl-draw[role=img]").getAttribute("aria-label") === "75 percent"',
       what: 'the ring to follow the tick box',

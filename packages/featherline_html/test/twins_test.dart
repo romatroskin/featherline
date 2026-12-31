@@ -122,25 +122,34 @@ void main() {
       expect(touched, contains('<span class="fl-error" role="alert">Needed</span>'));
     });
 
-    test('a switch and a tick box are the browser\'s, and say when they cannot be changed', () async {
+    test('what is pressable can say it is a switch or a tick box, and when it cannot be changed', () async {
       bool? got;
       final Body body = (await settledBody(
         screen(
           '/fields/boxes',
           () => Page(title: 'B', <View>[
-            Switch(true, label: 'On', onChanged: (bool v) => got = v),
-            const Check(false, label: 'Off', onChanged: null),
+            Pressable(label: 'On', toggled: true, onTap: () => got = false, builder: (_, _) => const Text('s')),
+            Pressable(label: 'Off', checked: false, onTap: null, builder: (_, _) => const Text('c')),
           ]),
         ).path,
         live: true,
       ))!;
       expect(
         body.html,
-        contains('<input type="checkbox" class="fl-switch" role="switch" aria-label="On" checked data-check="0">'),
+        contains('<a class="fl-press" role="switch" aria-checked="true" tabindex="0" data-tap="0" aria-label="On">'),
       );
-      expect(body.html, contains('<input type="checkbox" class="fl-check" aria-label="Off" disabled>'));
-      body.checks.single(false);
+      expect(
+        body.html,
+        contains('<a class="fl-press" role="checkbox" aria-checked="false" aria-disabled="true" aria-label="Off">'),
+      );
+      body.taps.single();
       expect(got, isFalse);
+      // A box inside follows the ticked state through the stylesheet, and its
+      // mark is in the ink around it.
+      expect(
+        const Style(selected: Style(fill: Tint.ink)).rules('.x', within: '.fl-press'),
+        '.fl-press[aria-current] .x,.fl-press[aria-checked=true] .x,.fl-press:checked .x{background:currentColor;}',
+      );
     });
   });
 

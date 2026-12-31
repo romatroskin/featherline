@@ -66,6 +66,11 @@ class Tint {
   /// The colour of something that needs care.
   static const Tint warning = Tint._(10);
 
+  /// The colour of the words around: the ink of the style a thing sits in,
+  /// or the theme's text colour where no style gives one. For a mark drawn
+  /// in the colour of the text beside it.
+  static const Tint ink = Tint._(11);
+
   /// The colour under [tokens], or null for [none].
   Color? of(Tokens tokens) =>
       (_dark != null && tokens.isDark ? _dark : _color) ??
@@ -80,6 +85,8 @@ class Tint {
         8 => tokens.border,
         9 => tokens.success,
         10 => tokens.warning,
+        // A style gives its ink by making it the text colour below it.
+        11 => tokens.text,
         _ => null,
       };
 }
@@ -646,6 +653,12 @@ class Styled extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final Widget? child = this.child;
+    if (base == null && style == null && slots.isEmpty) {
+      // Nothing to draw: only where the child sits.
+      final Widget inside = child ?? const SizedBox.shrink();
+      return center ? Center(widthFactor: 1, heightFactor: 1, child: inside) : inside;
+    }
     final Styles app = TokenTheme.of(context).styles;
     Style look = base ?? const Style();
     for (final StyleSlot slot in slots) {
@@ -767,9 +780,11 @@ Widget withEffects({
   final double shiftX = look.shiftX ?? 0;
   final double shiftY = look.shiftY ?? 0;
   if (shiftX != 0 || shiftY != 0) {
-    box = FractionalTranslation(
+    // Smoothly from one place to the next, as a knob slides.
+    box = AnimatedSlide(
       // Toward the end of a line, whichever way lines run.
-      translation: Offset(direction == TextDirection.rtl ? -shiftX : shiftX, shiftY),
+      offset: Offset(direction == TextDirection.rtl ? -shiftX : shiftX, shiftY),
+      duration: duration,
       child: box,
     );
   }

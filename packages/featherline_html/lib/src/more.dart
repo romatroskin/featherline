@@ -520,21 +520,34 @@ class Press {
 /// `go`. Hover, press, focus and [selected] are the browser's own, and a
 /// `Box` given the [Press] follows them with its `Style`.
 class Pressable extends View {
-  const Pressable({required this.onTap, required this.builder, this.label, this.selected});
+  const Pressable({required this.onTap, required this.builder, this.label, this.selected, this.checked, this.toggled});
 
   final void Function()? onTap;
   final View Function(BuildContext context, Press press) builder;
   final String? label;
   final bool? selected;
 
+  /// Whether it is ticked, for a tick box of the app's own.
+  final bool? checked;
+
+  /// Whether it is on, for a switch of the app's own.
+  final bool? toggled;
+
   @override
   void _write(_Page page) {
+    // A tick box or a switch is one to the browser too, and not also a button.
+    final String kind = checked != null
+        ? ' role="checkbox" aria-checked="$checked"'
+        : (toggled != null ? ' role="switch" aria-checked="$toggled"' : '');
     page.out.write(
-      '<a class="fl-press" ${onTap == null ? 'role="button" aria-disabled="true"' : page.tap(onTap!)}'
+      '<a class="fl-press"$kind ${onTap == null ? '${kind.isEmpty ? 'role="button" ' : ''}aria-disabled="true"' : page.tap(onTap!, role: kind.isEmpty)}'
       '${label == null ? '' : ' aria-label="${_a(label!)}"'}'
       '${selected ?? false ? ' aria-current="true"' : ''}>',
     );
-    builder(const BuildContext._(), Press._within(enabled: onTap != null, selected: selected ?? false))._write(page);
+    builder(
+      const BuildContext._(),
+      Press._within(enabled: onTap != null, selected: selected ?? checked ?? toggled ?? false),
+    )._write(page);
     page.out.write('</a>');
   }
 }

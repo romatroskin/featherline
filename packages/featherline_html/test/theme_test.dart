@@ -69,7 +69,7 @@ void main() {
     expect(css, contains('.x:active{opacity:0.7;}'));
     expect(css, contains('.x[disabled],.x[aria-disabled]{opacity:0.4;}'));
     expect(css, contains('.x[aria-invalid]{border:1px solid var(--danger);}'));
-    expect(css, contains('.x[aria-current],.x:checked{background:var(--primary);}'));
+    expect(css, contains('.x[aria-current],.x[aria-checked=true],.x:checked{background:var(--primary);}'));
   });
 
   test('an underline is a line under and nothing round; a gradient runs across', () {

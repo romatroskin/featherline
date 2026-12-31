@@ -8,3 +8,11 @@
   is as before, but `style` is no longer required.
 * **A `Style`'s `weight` and `uppercase` reach the `Text` inside it**, as
   its ink does. Before, only a `Button` read them.
+* **`Check` and `Switch` are built from primitives.** They look and behave
+  as before.
+* **`Pressable(checked:)` and `Pressable(toggled:)`**: a tick box or a
+  switch of your own is said as one by a screen reader, and its style's
+  `selected:` look applies while it is ticked or on.
+* **`Tint.ink`**: the colour of the words around, for a mark drawn beside
+  them.
+* A `Style`'s `shiftX` and `shiftY` now move smoothly when they change.

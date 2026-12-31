@@ -8,6 +8,8 @@ export 'avatar.dart';
 export 'badge.dart';
 export 'button.dart';
 export 'callout.dart';
+export 'check.dart';
 export 'progress.dart';
 export 'skeleton.dart';
 export 'spinner.dart';
+export 'switch.dart';

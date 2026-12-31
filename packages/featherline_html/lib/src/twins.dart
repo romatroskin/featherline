@@ -114,9 +114,12 @@ class _Page {
   ].join();
 
   /// A place in the text to put the address a tap leads to, once known.
-  String tap(void Function() onTap) {
+  ///
+  /// With [role] false the element says what it is itself (a tick box, a
+  /// switch), and is not also called a button.
+  String tap(void Function() onTap, {bool role = true}) {
     taps.add(onTap);
-    return '\u0000tap${taps.length - 1}\u0000';
+    return '\u0000tap${role ? '' : 'n'}${taps.length - 1}\u0000';
   }
 }
 
@@ -225,46 +228,6 @@ class _PagedList<T, C> extends View {
     }
     page.out.write('</div>');
   }
-}
-
-/// A switch, as Featherline's: only the control, for a `Tile` to hold.
-class Switch extends View {
-  const Switch(this.value, {required this.label, required this.onChanged, this.style});
-
-  final Style? style;
-
-  final bool value;
-  final String label;
-  final void Function(bool value)? onChanged;
-
-  @override
-  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-switch${page.look(style)}', 'switch');
-}
-
-/// A tick box, as Featherline's: only the control, for a `Tile` to hold.
-class Check extends View {
-  const Check(this.value, {required this.label, required this.onChanged, this.style});
-
-  final Style? style;
-
-  final bool value;
-  final String label;
-  final void Function(bool value)? onChanged;
-
-  @override
-  void _write(_Page page) => _box(page, value, label, onChanged, 'fl-check${page.look(style)}', null);
-}
-
-void _box(_Page page, bool value, String label, void Function(bool value)? onChanged, String look, String? role) {
-  String which = ' disabled';
-  if (onChanged != null) {
-    which = ' data-check="${page.checks.length}"';
-    page.checks.add(onChanged);
-  }
-  page.out.write(
-    '<input type="checkbox" class="$look"${role == null ? '' : ' role="$role"'} aria-label="${_a(label)}"'
-    '${value ? ' checked' : ''}$which>',
-  );
 }
 
 /// One part of a `Text.rich`: some words, and how they differ.
@@ -706,13 +669,16 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   for (int i = 0; i < page.taps.length; i++) {
     final String? leads = _leadsTo[page.taps[i]];
     final String mark = '\u0000tap$i\u0000';
+    final String bare = '\u0000tapn$i\u0000';
     if (leads != null) {
-      html = html.replaceFirst(mark, 'href="${_a('$base$leads')}"');
+      html = html.replaceFirst(mark, 'href="${_a('$base$leads')}"').replaceFirst(bare, 'href="${_a('$base$leads')}"');
       links.add(leads);
     } else if (live) {
       html = html.replaceFirst(mark, 'role="button" tabindex="0" data-tap="$i"');
+      html = html.replaceFirst(bare, 'tabindex="0" data-tap="$i"');
     } else {
       html = html.replaceFirst(mark, 'role="button" aria-disabled="true" data-needs-app');
+      html = html.replaceFirst(bare, 'aria-disabled="true" data-needs-app');
     }
   }
   html = html.replaceFirst(
@@ -1003,16 +969,12 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-field [aria-invalid],.fl-field [aria-invalid]:focus-visible{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
 .fl-field ::placeholder{color:var(--muted);opacity:1}
 .fl-error{font-size:13px;color:var(--danger)}
-.fl-switch{appearance:none;flex:none;position:relative;width:52px;height:32px;margin:0;background:var(--surface);color:var(--muted);border:2px solid var(--muted);border-radius:16px;cursor:pointer;transition:background-color var(--motion),border-color var(--motion)}
-.fl-switch::before{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:currentColor;transition:transform var(--motion)}
-.fl-switch:checked{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
-.fl-switch:checked::before{transform:translateX(20px)}
 .fl-check{appearance:none;flex:none;display:inline-grid;place-content:center;width:24px;height:24px;margin:0;background:var(--background);color:var(--on-primary);border:2px solid var(--muted);border-radius:6px;cursor:pointer;transition:background-color var(--motion),border-color var(--motion)}
 .fl-check::before{content:"";width:6px;height:11px;margin-top:-2px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0)}
 .fl-check:checked{background:var(--primary);border-color:var(--primary)}
 .fl-check:checked::before{transform:rotate(45deg) scale(1)}
-.fl-switch:focus-visible,.fl-check:focus-visible{border-color:var(--text);outline:none}
-.fl-switch[disabled],.fl-check[disabled]{opacity:.45;cursor:default}
+.fl-check:focus-visible{border-color:var(--text);outline:none}
+.fl-check[disabled]{opacity:.45;cursor:default}
 .fl-row{display:flex;flex-direction:row;gap:calc(var(--unit)*var(--gap));min-width:0}
 .fl-expanded{min-width:0;display:flex;flex-direction:column}
 .fl-grid{display:grid;gap:calc(var(--unit)*var(--gap))}
@@ -1023,7 +985,8 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-box-primary{background:var(--primary);color:var(--on-primary)}
 .fl-box.fl-outlined{border:1px solid var(--border)}
 .fl-image{display:block;max-width:100%}
-.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0;border-radius:var(--radius)}
+.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+:where(.fl-styled){border-radius:var(--radius)}
 .fl-styled.fl-center{align-items:center;justify-content:center}
 .fl-meaning{display:contents}
 [dir=rtl]{--dir:-1}

@@ -18,7 +18,6 @@ class Spinner extends Component {
     label: strings.loading,
     live: true,
     child: Styled(
-      style: const Style(),
       center: true,
       child: Motion(
         steps: const [Pose.rest, Pose(rotate: 360)],
