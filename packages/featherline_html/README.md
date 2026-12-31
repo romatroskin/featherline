@@ -161,7 +161,7 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
   time, because an app's state is one for the whole program.
 * **One page that changes.** Following a link loads a page, and a state
   lasts as long as its page unless it is stored.
-* **A small script.** The example's is 371 KB, 104 KB sent, with nothing
+* **A small script.** The example's is 371 KB, 118 KB sent, with nothing
   yet done to make it smaller.
 * **Featherline's own tools.** Quill, Plume and a screen's examples do not
   know about pages.
