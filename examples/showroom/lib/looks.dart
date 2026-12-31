@@ -94,6 +94,27 @@ Widget looksView() => Page(title: 'Styles and your own components', [
     onTap: () => toast('Pressed'),
   ),
   const Text('Layers, glass and movement', kind: .heading),
+  const Motion(
+    from: Pose(opacity: 0, moveY: 16),
+    child: Text.rich([
+      Span('Comes in, with '),
+      Span(
+        'one word',
+        look: TextLook(weight: FontWeight.w800, ink: .primary),
+      ),
+      Span(' that differs.'),
+    ]),
+  ),
+  const Row([
+    Motion(
+      steps: [Pose.rest, Pose(scale: 1.6, opacity: 0.4), Pose.rest],
+      repeat: true,
+      ease: .smooth,
+      duration: Duration(seconds: 2),
+      child: Badge.dot(tone: .success, label: 'Live'),
+    ),
+    Text('A dot that breathes', kind: .caption),
+  ]),
   const Layers([
     Box(
       [],

@@ -54,6 +54,51 @@ Skeleton.text(lines: 3)                         // a paragraph
 A list that loads shows a `Spinner` by itself; skeletons are for a screen
 where the layout is known before the data is.
 
+## Movement of your own: Motion
+
+A thing that comes in, pulses, floats or turns, said as the poses it
+passes through. A `Pose` is how it is drawn at one moment: how clear,
+how turned, how large, how far from its place.
+
+```dart
+// Comes in from a little below, fading in.
+Motion(from: Pose(opacity: 0, moveY: 16), child: card)
+
+// Each card of a list a moment after the one before.
+for (final (int i, Kite kite) in kites.indexed)
+  Motion(from: Pose(opacity: 0, moveY: 16), delay: Duration(milliseconds: 60 * i), child: KiteCard(kite))
+
+// Breathes without end.
+Motion(
+  steps: [Pose.rest, Pose(scale: 1.08), Pose.rest],
+  repeat: true,
+  ease: .smooth,
+  duration: Duration(seconds: 2),
+  child: Badge.dot(),
+)
+
+// Shakes each time the count of failures changes.
+Motion(
+  steps: [Pose(moveX: -8), Pose(moveX: 8), Pose(moveX: -4), Pose.rest],
+  play: failures(),
+  child: field,
+)
+```
+
+With `from`, the child moves from that pose to rest. With `steps` it
+passes through each in turn, with the same time between each. It runs
+once when the child first appears and again whenever `play` changes;
+with `repeat` it runs without end. `ease` says how it gathers speed:
+`.enter`, `.exit`, `.smooth`, `.steady`, `.spring`.
+
+Only how the child is drawn changes, never the room it takes. With
+reduced motion the child is simply shown in its last pose.
+
+Which to use: a look that changes with a state (pressed, hovered,
+selected) already moves by itself, in its `Style`. `Motion` is for
+movement that no state stands for. `Animated`, below, is for a number
+of your own.
+
 ## A number that moves: Animated
 
 All of the above are built on `Animated`, and so can a component of your

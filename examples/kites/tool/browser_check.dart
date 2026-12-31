@@ -188,6 +188,17 @@ Future<void> main(List<String> arguments) async {
     );
     check('closing a callout takes it away', true, true);
 
+    // Movement the browser runs by itself.
+    check(
+      'a motion is running keyframes',
+      await browser.eval('getComputedStyle(document.querySelector(".fl-motion")).animationName.startsWith("m")'),
+      true,
+    );
+    await browser.until(
+      'getComputedStyle(document.querySelector(".fl-motion")).opacity === "1"',
+      what: 'what came in to be fully there',
+    );
+
     // By the width there is.
     const String narrow = '[...document.querySelectorAll(".fl-layout")].map(e=>getComputedStyle(e).display!=="none")';
     check('a narrow window shows the narrow layout', await browser.eval(narrow), <bool>[true, false]);

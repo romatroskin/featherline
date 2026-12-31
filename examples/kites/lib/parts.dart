@@ -73,7 +73,20 @@ final Screen0 parts = screen(
 
     const Text('Design of your own', kind: TextKind.heading),
     const Text('NEW THIS WEEK', look: eyebrow),
-    const Text('Fly further', look: display),
+    const Motion(
+      from: Pose(opacity: 0, moveY: 16),
+      child: Text.rich([Span('Fly '), Span('further', look: TextLook(ink: Tint.primary))], look: display),
+    ),
+    const Row([
+      Motion(
+        steps: [Pose.rest, Pose(scale: 1.6, opacity: 0.4), Pose.rest],
+        repeat: true,
+        ease: Ease.smooth,
+        duration: Duration(seconds: 2),
+        child: Badge.dot(tone: Tone.success, label: 'Live'),
+      ),
+      Text('A dot that breathes', kind: TextKind.caption),
+    ]),
     const Layers([
       Box(
         [],

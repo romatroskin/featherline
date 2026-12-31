@@ -334,4 +334,54 @@ void main() {
     );
     expect(css, contains('.fl-title{font-size:34px;letter-spacing:-0.5px;}.fl-caption{text-transform:uppercase;}'));
   });
+
+  test('a motion is keyframes the browser runs, and the same one is written once', () async {
+    final Body page = await body(const <View>[
+      Motion(from: Pose(opacity: 0, moveY: 16), child: Text('In')),
+      Motion(from: Pose(opacity: 0, moveY: 16), child: Text('Also in')),
+      Motion(
+        steps: <Pose>[Pose.rest, Pose(scale: 1.08), Pose.rest],
+        repeat: true,
+        ease: Ease.smooth,
+        duration: Duration(seconds: 2),
+        delay: Duration(milliseconds: 120),
+        child: Text('Pulse'),
+      ),
+      Motion(steps: <Pose>[Pose(rotate: 8)], child: Text('Only turned')),
+    ]);
+    expect(
+      page.html,
+      contains(
+        '@keyframes m1{0%{opacity:0;translate:0px 16px;rotate:0deg;scale:1}100%{opacity:1;translate:0px 0px;rotate:0deg;scale:1}}'
+        '.m1{animation:m1 calc(var(--motion)*2) ease-out 0ms 1 both}',
+      ),
+    );
+    expect('@keyframes m1{'.allMatches(page.html), hasLength(1));
+    expect(page.html, contains('50%{opacity:1;translate:0px 0px;rotate:0deg;scale:1.08}'));
+    expect(page.html, contains('.m2{animation:m2 2000ms ease-in-out 120ms infinite both}'));
+    expect(
+      page.html,
+      contains('<div class="fl-motion m1"><p class="fl-text fl-body">In</p></div><div class="fl-motion m1">'),
+    );
+    expect(page.html, contains('<div class="fl-motion" style="opacity:1;translate:0px 0px;rotate:8deg;scale:1">'));
+  });
+
+  test('rich text is one run whose parts each have their look', () async {
+    final String html = await written(const <View>[
+      Text.rich(<Span>[
+        Span('Fly '),
+        Span(
+          'further',
+          look: TextLook(weight: FontWeight.w800, ink: Tint.primary),
+        ),
+        Span(' <now>'),
+      ], kind: TextKind.heading),
+    ]);
+    expect(
+      html,
+      contains(
+        '<h2 class="fl-text fl-heading">Fly <span style="font-weight:800;color:var(--primary);">further</span> &lt;now&gt;</h2>',
+      ),
+    );
+  });
 }

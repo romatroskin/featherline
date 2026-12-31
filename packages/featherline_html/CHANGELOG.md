@@ -23,3 +23,5 @@ A preview. Not published yet.
 * Twins for `TextLook`, `Texts`, `Edges`, `Tint.pair`, and the rest of what a
   `Style` says: exact measures, gradient angle and stops, shadow colour and
   offset, a border on some sides.
+* Twins for `Motion`, `Pose` and `Ease` (keyframes the browser runs, with no
+  script) and for `Text.rich` and `Span`.
