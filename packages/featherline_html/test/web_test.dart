@@ -204,4 +204,58 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(answer, isNull);
   });
+
+  test('a panel beside its anchor is in the page while open, and a hint always', () async {
+    int closed = 0;
+    final Screen0 only = screen(
+      '/web/${_made++}',
+      () => Page(title: 'T', <View>[
+        Anchored(open: false, panel: () => const Text('Shut'), child: const Text('A')),
+        Anchored(
+          open: true,
+          onClose: () => closed++,
+          side: AnchorSide.above,
+          align: AnchorAlign.end,
+          matchWidth: true,
+          takesKeys: true,
+          panel: () => const Text('Open'),
+          child: const Text('B'),
+        ),
+        Anchored.onRest(
+          panel: () => const Text('Hint'),
+          child: const Meaning(tip: 'Hint', child: Text('C')),
+        ),
+        const Meaning(
+          label: 'Things',
+          group: true,
+          child: Scroll(fit: true, gap: Gap.none, <View>[Text('One')]),
+        ),
+      ]),
+    );
+    final Body page = (await settledBody(only.path, live: true))!;
+    expect(page.html, isNot(contains('Shut')));
+    expect(page.html, contains('<div class="fl-anchored"><p class="fl-text fl-body">A</p></div>'));
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-anchored fl-open" data-close="0"><p class="fl-text fl-body">B</p>'
+        '<div class="fl-panel fl-side-above fl-align-end fl-match" data-keys style="--gap:1"><p class="fl-text fl-body">Open</p></div></div>',
+      ),
+    );
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-anchored fl-rest"><div class="fl-meaning" role="group" aria-description="Hint"><p class="fl-text fl-body">C</p></div>'
+        '<div class="fl-panel fl-side-above fl-align-center" role="tooltip" style="--gap:1"><p class="fl-text fl-body">Hint</p></div></div>',
+      ),
+    );
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-meaning" role="group" aria-label="Things"><div class="fl-column fl-scroll-fit" style="--gap:0">',
+      ),
+    );
+    page.taps[0]();
+    expect(closed, 1);
+  });
 }

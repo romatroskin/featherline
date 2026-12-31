@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 final count = state(0);
 final name = state('');
 final loud = state(false);
+final bags = state(2);
 
 final Screen0 home = screen('/', homeView);
 final Screen0 other = screen('/other', otherView);
@@ -21,6 +22,17 @@ Widget homeView() => Page(title: 'Counter', [
   Input(name, label: 'Name'),
   Check(loud(), label: 'Loud', onChanged: loud.set),
   Tile('Other screen', onTap: other.go()),
+  Stepper(bags, label: 'Bags', min: 1, max: 3),
+]);
+
+final Screen0 hands = screen('/hands', handsView);
+
+Widget handsView() => Page(title: 'Hands', [
+  Swipe(
+    end: [SwipeAction('Archive', onTap: () => count.set(99))],
+    child: const Tile('Order 7'),
+  ),
+  Tooltip('Held it', child: Button('Hold me', onTap: () => count.set(-1))),
 ]);
 
 Widget otherView() {
@@ -33,6 +45,7 @@ void main() {
     count.set(0);
     name.set('');
     loud.set(false);
+    bags.set(2);
     await tester.pumpWidget(App(home: home, screens: [other]));
     await tester.pump(const Duration(milliseconds: 400));
     quillLook();
@@ -57,6 +70,74 @@ void main() {
     expect(jsonDecode(quillSee()), isA<List<Object?>>());
     // Flutter wants the description of the screen given up before a test ends.
     quillRest();
+  });
+
+  testWidgets('raise and lower step a value whose own buttons have no name', (WidgetTester tester) async {
+    await open(tester);
+    expect(entry('Bags'), containsPair('value', '2'));
+    expect(entry('Bags'), containsPair('raise', true));
+    expect(entry('Bags'), containsPair('lower', true));
+    expect(jsonDecode(quillRaise('Bags')), containsPair('ok', true));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bags(), 3);
+    // At its end it cannot go further, and says so.
+    expect(entry('Bags').containsKey('raise'), false);
+    expect(jsonDecode(quillRaise('Bags')), containsPair('ok', false));
+    quillLower('Bags');
+    await tester.pump(const Duration(milliseconds: 100));
+    quillLower('Bags');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(bags(), 1);
+    quillRest();
+  });
+
+  group('a finger', () {
+    Future<void> openHands(WidgetTester tester) async {
+      count.set(0);
+      await tester.pumpWidget(App(home: hands));
+      await tester.pump(const Duration(milliseconds: 400));
+      quillLook();
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    Future<void> let(WidgetTester tester, int milliseconds) async {
+      for (int passed = 0; passed < milliseconds; passed += 20) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+    }
+
+    testWidgets('swipe moves a finger across a thing by its name', (WidgetTester tester) async {
+      await openHands(tester);
+      final answer = jsonDecode(quillSwipe('Order 7', 'left'))! as Map<String, Object?>;
+      expect(answer, containsPair('ok', true));
+      expect(answer['takes'], isA<int>());
+      await let(tester, 800);
+      // The row is open: what was behind it can be pressed.
+      await tester.tap(find.text('Archive'));
+      await let(tester, 400);
+      expect(count(), 99);
+      quillRest();
+    });
+
+    testWidgets('hold is a long press, not a tap', (WidgetTester tester) async {
+      await openHands(tester);
+      expect(jsonDecode(quillHold('Hold me')), containsPair('ok', true));
+      await let(tester, 1000);
+      expect(find.text('Held it'), findsOneWidget);
+      expect(count(), 0, reason: 'holding is not tapping');
+      // The hint goes by itself.
+      await let(tester, 2200);
+      expect(find.text('Held it'), findsNothing);
+      quillRest();
+    });
+
+    testWidgets('says so when there is nothing by that name, or no such way', (WidgetTester tester) async {
+      await openHands(tester);
+      expect(jsonDecode(quillHold('No such thing')), containsPair('ok', false));
+      expect(jsonDecode(quillSwipe('Order 7', 'sideways')), containsPair('ok', false));
+      expect(jsonDecode(quillDrag('No such thing', 0, 40)), containsPair('ok', false));
+      quillRest();
+    });
   });
 
   testWidgets('tap presses a control by its name, whole or in part', (WidgetTester tester) async {

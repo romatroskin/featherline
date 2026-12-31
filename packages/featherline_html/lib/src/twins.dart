@@ -893,8 +893,12 @@ function flPatch(old,now){
   // So is the size a thing was shrunk to (flFit), which the page measured.
   // A sheet is open because the page opened it.
   const mine=(old.nodeName==='DETAILS'&&!now.hasAttribute('data-open'))||old.nodeName==='DIALOG'?'open':old.className==='fl-fit-in'?'style':'';
+  // Where a floating panel sits was measured by the page (flPanels): its side and its shift stay.
+  const placed=old.classList&&old.classList.contains('fl-panel');
+  if(!placed){
   for(const a of [...old.attributes])if(a.name!==mine&&!now.hasAttribute(a.name))old.removeAttribute(a.name);
   for(const a of [...now.attributes])if(a.name!==mine&&old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  }
   // What a field holds is not its attribute once it has been typed in. It
   // is set only when the state says something other than what is there,
   // so typing, which made the state say it, leaves the caret alone.
@@ -937,9 +941,30 @@ function flMorph(html){
   for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
   if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
-  flFit();flSheets();
+  flFit();flSheets();flPanels();
 }
 // A sheet is the browser's dialog: shown over the page, closed by Escape or by a press beside it.
+// A panel beside its anchor goes to the other side where it has no room, and stays in the window.
+function flPanels(){for(const p of document.querySelectorAll('.fl-panel')){
+  const below=p.classList.contains('fl-side-below'),above=p.classList.contains('fl-side-above');
+  let r=p.getBoundingClientRect();const a=p.parentElement.getBoundingClientRect();
+  if(below&&r.bottom>innerHeight-8&&a.top-r.height>8)p.classList.replace('fl-side-below','fl-side-above');
+  else if(above&&r.top<8&&a.bottom+r.height<innerHeight-8)p.classList.replace('fl-side-above','fl-side-below');
+  r=p.getBoundingClientRect();const was=p.flShift||0,left=r.left-was,right=r.right-was;
+  const dx=left<8?8-left:right>innerWidth-8?innerWidth-8-right:0;
+  if(dx!==was){p.flShift=dx;p.style.transform=dx?'translateX('+dx+'px)':''}
+  // Opened from the keyboard, the first thing to press in it has the keyboard.
+  if(p.hasAttribute('data-keys')&&!p.flMet){p.flMet=true;const on=document.activeElement;
+    if(on&&p.parentElement.contains(on)&&on.matches(':focus-visible')){const first=p.querySelector('.fl-press:not([aria-disabled])');if(first)first.focus()}}}}
+addEventListener('DOMContentLoaded',flPanels);addEventListener('resize',flPanels);
+// A press outside an open panel and its anchor closes it, and so does Escape.
+addEventListener('click',e=>{if(!window.flTap)return;for(const a of document.querySelectorAll('.fl-anchored[data-close]'))if(!a.contains(e.target))window.flTap(+a.dataset.close)},true);
+addEventListener('keydown',e=>{if(!window.flTap)return;
+  if(e.key==='Escape'){const open=[...document.querySelectorAll('.fl-anchored[data-close]')].pop();if(open){e.preventDefault();const back=open.querySelector('.fl-press');window.flTap(+open.dataset.close);if(back)back.focus()}return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const open=e.target.closest&&e.target.closest('.fl-anchored.fl-open');const within=open&&open.querySelector('.fl-panel[data-keys]');if(!within)return;
+  const all=[...within.querySelectorAll('.fl-press:not([aria-disabled])')];if(!all.length)return;e.preventDefault();
+  const at=all.indexOf(document.activeElement);all[(at+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus()});
 function flSheets(){for(const d of document.querySelectorAll('dialog.fl-sheet'))if(!d.open)d.showModal()}
 addEventListener('cancel',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet')){e.preventDefault();window.flCloseSheet&&window.flCloseSheet()}},true);
 addEventListener('click',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet'))window.flCloseSheet&&window.flCloseSheet()});
@@ -1069,6 +1094,23 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes{container-type:inline-size;display:flex;flex-direction:column}
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
+.fl-anchored{position:relative;display:flex;flex-direction:column}
+.fl-panel{position:absolute;z-index:20;width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);display:flex;flex-direction:column}
+.fl-panel.fl-match{min-width:100%}
+.fl-side-below{top:100%;margin-top:calc(var(--unit)*var(--gap))}
+.fl-side-above{bottom:100%;margin-bottom:calc(var(--unit)*var(--gap))}
+.fl-side-below.fl-align-start,.fl-side-above.fl-align-start{inset-inline-start:0}
+.fl-side-below.fl-align-end,.fl-side-above.fl-align-end{inset-inline-end:0}
+.fl-side-below.fl-align-center,.fl-side-above.fl-align-center{left:50%;translate:-50% 0}
+.fl-side-start{inset-inline-end:100%;margin-inline-end:calc(var(--unit)*var(--gap))}
+.fl-side-end{inset-inline-start:100%;margin-inline-start:calc(var(--unit)*var(--gap))}
+.fl-side-start.fl-align-start,.fl-side-end.fl-align-start{top:0}
+.fl-side-start.fl-align-end,.fl-side-end.fl-align-end{bottom:0}
+.fl-side-start.fl-align-center,.fl-side-end.fl-align-center{top:50%;translate:0 -50%}
+.fl-rest>.fl-panel{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility 0s .15s}
+.fl-rest:hover>.fl-panel,.fl-rest:has(:focus-visible)>.fl-panel{opacity:1;visibility:visible;transition-delay:.5s}
+.fl-rest:has(:focus-visible)>.fl-panel{transition-delay:0s}
+.fl-scroll-fit{overflow-y:auto;min-height:0}
 .fl-sheet{border:0;margin:auto auto 0;padding:calc(var(--unit)*6);width:min(560px,100vw);max-width:100vw;max-height:85vh;box-sizing:border-box;background:var(--background);color:var(--text);border-radius:calc(var(--radius)*2) calc(var(--radius)*2) 0 0;box-shadow:0 -8px 40px rgb(0 0 0/.25)}
 .fl-sheet::backdrop{background:rgb(0 0 0/.4)}
 @media(min-width:600px){.fl-sheet{margin:auto;border-radius:calc(var(--radius)*2)}}

@@ -28,6 +28,8 @@ class Meaning extends StatelessWidget {
     this.onLower,
     this.raised,
     this.lowered,
+    this.tip,
+    this.group = false,
     required this.child,
   });
 
@@ -63,6 +65,14 @@ class Meaning extends StatelessWidget {
   /// What the [value] would be a step lower.
   final String? lowered;
 
+  /// A few words that help, said by a screen reader after the name of what
+  /// is inside: what a tooltip says.
+  final String? tip;
+
+  /// Whether [label] names a group whose parts are still said one by one,
+  /// instead of standing in place of them: a list of things to choose.
+  final bool group;
+
   /// What is shown.
   final Widget child;
 
@@ -72,7 +82,14 @@ class Meaning extends StatelessWidget {
       return ExcludeSemantics(child: child);
     }
     final String? label = this.label;
-    if (label == null && value == null && !image && !live && !selected && onRaise == null && onLower == null) {
+    if (label == null &&
+        value == null &&
+        !image &&
+        !live &&
+        !selected &&
+        onRaise == null &&
+        onLower == null &&
+        tip == null) {
       return child;
     }
     return Semantics(
@@ -86,7 +103,10 @@ class Meaning extends StatelessWidget {
       // Flutter wants what it would become wherever there is a value.
       increasedValue: onRaise == null || value == null ? null : (raised ?? value),
       decreasedValue: onLower == null || value == null ? null : (lowered ?? value),
-      excludeSemantics: label != null,
+      tooltip: tip,
+      container: group,
+      explicitChildNodes: group,
+      excludeSemantics: label != null && !group,
       child: child,
     );
   }

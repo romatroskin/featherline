@@ -5,6 +5,10 @@
 * `Ring` and `Stepper` are on a page, from the app's own source.
   `Styled(fit:)` and `Meaning(onRaise:, onLower:)` have twins: a number to
   step takes the arrow keys.
+* `Anchored`, `Menu` and `Tooltip` are on a page. A tooltip shows by the
+  stylesheet alone, so it works with no script; a menu opens beside its
+  button, turns to the other side where there is no room, closes on a
+  press outside or Escape, and takes the arrow keys.
 * `sheet` and `close` on a live page: the sheet is the browser's dialog, at
   the foot of a narrow window and in the middle of a wide one.
 * `Style(gradientRound:)` is a round gradient on a page too.

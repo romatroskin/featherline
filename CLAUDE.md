@@ -75,7 +75,8 @@ change.
    and tests. When one needs something the primitives cannot say, the
    primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
    `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile`,
-   `Message`, `Ring`, `Stepper`. Not yet: `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
+   `Message`, `Ring`, `Stepper`, `Menu`, `Tooltip`. Not yet: `Tabs`, the
+   pickers, `DataTable`.
    `Accordion` stays written per side: on a page it is `<details>`.
 2. **`featherline_html`** is the headliner of 0.6. Each primitive has an
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
@@ -83,8 +84,8 @@ change.
    a real browser, in CI.
 3. Done on the web for 0.6: `Icon`, `Scroll`, `confirm`, `alert`, `toast`,
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
-   picture, canonical address, fonts, sitemap). `sheet` came after. Not on a page yet:
-   `drawer`, menus, tooltips, pickers. Left before the release: new screenshots, a
+   picture, canonical address, fonts, sitemap). `sheet` came after. Menus and tooltips too. Not on a
+   page yet: `drawer`, pickers. Left before the release: new screenshots, a
    simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

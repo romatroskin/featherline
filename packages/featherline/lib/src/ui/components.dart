@@ -2044,8 +2044,11 @@ class _SectionHeading extends StatelessWidget {
 /// runs when the whole scroll is pulled down.
 class Scroll extends StatefulWidget implements Fills {
   /// One scroll holding [children] of any kind.
-  const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh, this.center = false})
-    : assert(!center || onRefresh == null, 'A centred scroll has nothing to pull: leave out onRefresh.');
+  const Scroll(this.children, {super.key, this.gap = Gap.md, this.onRefresh, this.center = false, this.fit = false})
+    : assert(
+        !(center || fit) || onRefresh == null,
+        'A scroll that is centred or fits has nothing to pull: leave out onRefresh.',
+      );
 
   /// What scrolls, from top to bottom.
   final List<Widget> children;
@@ -2061,6 +2064,11 @@ class Scroll extends StatefulWidget implements Fills {
   /// shorter than it, and scroll only when they are taller: for a few
   /// words on an empty screen, not for a list.
   final bool center;
+
+  /// Whether it is only as tall as what it holds where there is room, and
+  /// scrolls where there is not: a list inside a panel. Its children fill
+  /// its width.
+  final bool fit;
 
   @override
   State<Scroll> createState() => _ScrollState();
@@ -2081,6 +2089,21 @@ class _ScrollState extends State<Scroll> {
     final double space = tokens.size(widget.gap);
     final List<Widget> children = widget.children;
     final Future<void> Function()? onRefresh = widget.onRefresh;
+    if (widget.fit) {
+      return SingleChildScrollView(
+        controller: _controller,
+        child: fl.Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            for (int i = 0; i < children.length; i++) ...<Widget>[
+              if (i > 0 && space > 0) SizedBox(height: space),
+              children[i],
+            ],
+          ],
+        ),
+      );
+    }
     if (widget.center) {
       // As tall as what it holds, in the middle; it scrolls once that is
       // more than the room.

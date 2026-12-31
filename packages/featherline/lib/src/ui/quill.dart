@@ -12,6 +12,7 @@ import 'dart:typed_data' show ByteData;
 import 'dart:ui' as ui show Image, ImageByteFormat;
 import 'dart:ui' show CheckedState, SemanticsFlags, Tristate;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
@@ -60,6 +61,10 @@ List<Map<String, Object?>> quillSeen() {
       if (flags.isSelected == Tristate.isTrue) 'selected': true,
       if (flags.isEnabled == Tristate.isFalse) 'disabled': true,
       if (data.hasAction(SemanticsAction.tap)) 'tap': true,
+      // A number to step, or a slider: what a screen reader's swipe up and
+      // down does.
+      if (data.hasAction(SemanticsAction.increase)) 'raise': true,
+      if (data.hasAction(SemanticsAction.decrease)) 'lower': true,
     });
   }
   return found;
@@ -131,6 +136,124 @@ String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? 
 /// Presses the control named [label], as a screen reader would. The whole
 /// name is tried first, then a part of it.
 String quillTap(String label) => _did(_named(label, SemanticsAction.tap), SemanticsAction.tap, label);
+
+/// Raises the value named [label] a step, as a screen reader's swipe up
+/// does: a stepper, a slider. Its buttons are not in what a screen reader
+/// is told, so they cannot be pressed by name.
+String quillRaise(String label) => _did(_named(label, SemanticsAction.increase), SemanticsAction.increase, label);
+
+/// Lowers the value named [label] a step.
+String quillLower(String label) => _did(_named(label, SemanticsAction.decrease), SemanticsAction.decrease, label);
+
+/// Where on the screen the thing named [label] is: the middle of it, and
+/// its size. The whole name is tried first, then a part of it. Anything
+/// with a name will do; it need not be something a screen reader can press.
+(Offset, Size)? _placeOf(String label) {
+  SemanticsNode? found;
+  for (final SemanticsNode node in _nodes()) {
+    final String name = node.getSemanticsData().label;
+    if (name.trim() == label) {
+      found = node;
+      break;
+    }
+    if (found == null && label.isNotEmpty && name.contains(label)) {
+      found = node;
+    }
+  }
+  if (found == null) {
+    return null;
+  }
+  Rect rect = found.rect;
+  for (SemanticsNode? node = found; node != null; node = node.parent) {
+    final Matrix4? transform = node.transform;
+    if (transform != null) {
+      rect = MatrixUtils.transformRect(transform, rect);
+    }
+  }
+  // What Flutter tells a screen reader is in the screen's own pixels.
+  final double ratio = RendererBinding.instance.renderViews.first.flutterView.devicePixelRatio;
+  return (rect.center / ratio, rect.size / ratio);
+}
+
+int _finger = 7000;
+
+/// Puts a finger down at [from], holds it for [hold], moves it to [to] in
+/// [steps] and lifts it: the events a real finger makes, so whatever
+/// listens for a swipe, a long press or a drag hears one.
+Future<void> _moveFinger(Offset from, Offset to, {Duration hold = Duration.zero, int steps = 8}) async {
+  final int pointer = ++_finger;
+  final Stopwatch clock = Stopwatch()..start();
+  final GestureBinding gestures = GestureBinding.instance;
+  gestures.handlePointerEvent(PointerAddedEvent(position: from, timeStamp: clock.elapsed));
+  gestures.handlePointerEvent(PointerDownEvent(pointer: pointer, position: from, timeStamp: clock.elapsed));
+  if (hold > Duration.zero) {
+    await Future<void>.delayed(hold);
+  }
+  Offset at = from;
+  if (to != from) {
+    for (int step = 1; step <= steps; step++) {
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+      final Offset next = Offset.lerp(from, to, step / steps)!;
+      gestures.handlePointerEvent(
+        PointerMoveEvent(pointer: pointer, position: next, delta: next - at, timeStamp: clock.elapsed),
+      );
+      at = next;
+    }
+  }
+  gestures.handlePointerEvent(PointerUpEvent(pointer: pointer, position: at, timeStamp: clock.elapsed));
+  gestures.handlePointerEvent(PointerRemovedEvent(position: at, timeStamp: clock.elapsed));
+  WidgetsBinding.instance.scheduleFrame();
+}
+
+String _gesture(
+  String label,
+  Offset Function(Offset middle, Size size) to, {
+  Duration hold = Duration.zero,
+  int steps = 8,
+}) {
+  final (Offset, Size)? place = _placeOf(label);
+  if (place == null) {
+    return jsonEncode(<String, Object?>{'ok': false, 'problem': 'Nothing on screen is named "$label".'});
+  }
+  unawaited(_moveFinger(place.$1, to(place.$1, place.$2), hold: hold, steps: steps));
+  // The finger is still moving when this answers: how long to wait for it.
+  return jsonEncode(<String, Object?>{'ok': true, 'label': label, 'takes': hold.inMilliseconds + steps * 16 + 50});
+}
+
+/// Swipes a finger across the thing named [label], towards [direction]:
+/// `left` moves the finger to the left. For a row that is swiped away, a
+/// carousel, a drawer; to move a long page, [quillScroll] is surer.
+String quillSwipe(String label, String direction) {
+  final Offset? way = switch (direction) {
+    'left' => const Offset(-1, 0),
+    'right' => const Offset(1, 0),
+    'up' => const Offset(0, -1),
+    'down' => const Offset(0, 1),
+    _ => null,
+  };
+  if (way == null) {
+    return jsonEncode(<String, Object?>{'ok': false, 'problem': 'Swipe left, right, up or down, not "$direction".'});
+  }
+  return _gesture(label, (Offset middle, Size size) {
+    // Most of the way across it, and far enough to count as a swipe.
+    final double far = math.max(120, (way.dx != 0 ? size.width : size.height) * 0.6);
+    return middle + way * far;
+  });
+}
+
+/// Holds a finger on the thing named [label], as a long press does.
+String quillHold(String label) =>
+    _gesture(label, (Offset middle, Size size) => middle, hold: const Duration(milliseconds: 700));
+
+/// Drags the thing named [label] by [dx] and [dy] logical pixels, slowly.
+/// With [held], the finger rests on it first, as moving a row in a list
+/// that reorders needs.
+String quillDrag(String label, double dx, double dy, [bool held = false]) => _gesture(
+  label,
+  (Offset middle, Size size) => middle + Offset(dx, dy),
+  hold: held ? const Duration(milliseconds: 700) : Duration.zero,
+  steps: 24,
+);
 
 /// Scrolls the screen as a screen reader's swipe would: [direction] is
 /// where the user wants to look, so `down` shows what is further down.

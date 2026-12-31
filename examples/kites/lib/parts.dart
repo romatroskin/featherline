@@ -263,6 +263,20 @@ final Screen0 parts = screen(
       const Ring(null, label: 'Waiting for wind'),
     ]),
     Stepper(lines, label: 'Lines', max: 4),
+    Row([
+      Tooltip(
+        'Opens the wind chart',
+        child: Button('Chart', kind: ButtonKind.secondary, onTap: () {}),
+      ),
+      Menu(
+        'Wind',
+        items: [
+          for (final String one in const ['Light', 'Steady', 'Strong']) MenuItem(one, onTap: () => wind.set(one)),
+          const MenuItem('Storm', onTap: null),
+          MenuItem('Forget', danger: true, onTap: () => wind.set('Light')),
+        ],
+      ),
+    ]),
     Button(
       'Choose a wind',
       kind: ButtonKind.secondary,

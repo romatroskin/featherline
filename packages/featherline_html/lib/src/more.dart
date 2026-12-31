@@ -609,6 +609,8 @@ class Meaning extends View {
     this.onLower,
     this.raised,
     this.lowered,
+    this.tip,
+    this.group = false,
     required this.child,
   });
 
@@ -623,6 +625,12 @@ class Meaning extends View {
   /// What the value would become: a page has no way to say it.
   final String? raised;
   final String? lowered;
+
+  /// A few words that help, said after the name of what is inside.
+  final String? tip;
+
+  /// Whether [label] names a group whose parts are still said.
+  final bool group;
   final bool selected;
   final bool image;
   final bool live;
@@ -638,8 +646,20 @@ class Meaning extends View {
         !live &&
         !selected &&
         onRaise == null &&
-        onLower == null) {
+        onLower == null &&
+        tip == null) {
       child._write(page);
+      return;
+    }
+    if (!hidden && (group || tip != null)) {
+      // A group with a name, or one with a few words that help: what is
+      // inside is still said.
+      page.out.write(
+        '<div class="fl-meaning" role="group"${label == null ? '' : ' aria-label="${_a(label!)}"'}'
+        '${tip == null ? '' : ' aria-description="${_a(tip!)}"'}>',
+      );
+      child._write(page);
+      page.out.write('</div>');
       return;
     }
     if (!hidden && (onRaise != null || onLower != null)) {
@@ -785,16 +805,22 @@ abstract class Fills {}
 /// by itself, so this is a column; [onRefresh] has nothing to pull. With
 /// [center] the children sit in the middle of the room there is.
 class Scroll extends View implements Fills {
-  const Scroll(this.children, {this.gap = Gap.md, this.onRefresh, this.center = false});
+  const Scroll(this.children, {this.gap = Gap.md, this.onRefresh, this.center = false, this.fit = false});
 
   final List<View> children;
   final Gap gap;
   final Future<void> Function()? onRefresh;
   final bool center;
 
+  /// Whether it is as tall as what it holds, and scrolls where that is
+  /// more than the room.
+  final bool fit;
+
   @override
   void _write(_Page page) {
-    page.out.write('<div class="fl-column${center ? ' fl-scroll-center' : ''}" style="--gap:${gap.units}">');
+    page.out.write(
+      '<div class="fl-column${center ? ' fl-scroll-center' : ''}${fit ? ' fl-scroll-fit' : ''}" style="--gap:${gap.units}">',
+    );
     for (final View child in children) {
       child._write(page);
     }
@@ -925,5 +951,81 @@ void _writeSheets(_Page page) {
     page.out.write('<dialog class="fl-sheet"><div class="fl-column" style="--gap:4">');
     open.content()._write(page);
     page.out.write('</div></dialog>');
+  }
+}
+
+/// Which side of its anchor a floating panel opens on, as in Featherline.
+enum AnchorSide { below, above, start, end }
+
+/// How a floating panel lines up with its anchor, as in Featherline.
+enum AnchorAlign { start, center, end }
+
+/// Floats a [panel] next to [child], as Featherline's `Anchored`: over the
+/// rest of the page, on the other side where there is no room on [side],
+/// and inside the window. The page's script does the measuring.
+///
+/// While [open], the panel is in the page; a press outside it or Escape
+/// calls [onClose]. `Anchored.onRest` shows its panel by the stylesheet
+/// alone, when the pointer rests on [child] or the keyboard is on it, so
+/// it works on a page with no script.
+class Anchored extends View {
+  const Anchored({
+    required this.open,
+    required this.panel,
+    required this.child,
+    this.onClose,
+    this.side = AnchorSide.below,
+    this.align = AnchorAlign.start,
+    this.gap = Gap.xs,
+    this.matchWidth = false,
+    this.takesKeys = false,
+  }) : onRest = false;
+
+  const Anchored.onRest({
+    required this.panel,
+    required this.child,
+    this.side = AnchorSide.above,
+    this.align = AnchorAlign.center,
+    this.gap = Gap.xs,
+  }) : open = false,
+       onClose = null,
+       matchWidth = false,
+       takesKeys = false,
+       onRest = true;
+
+  static const Duration wait = Duration(milliseconds: 500);
+  static const Duration stay = Duration(milliseconds: 1500);
+
+  final bool open;
+  final View Function() panel;
+  final View child;
+  final void Function()? onClose;
+  final AnchorSide side;
+  final AnchorAlign align;
+  final Gap gap;
+  final bool matchWidth;
+
+  /// Whether the arrow keys move among what can be pressed in the panel.
+  final bool takesKeys;
+  final bool onRest;
+
+  @override
+  void _write(_Page page) {
+    String close = '';
+    if (open && onClose != null) {
+      close = ' data-close="${page.taps.length}"';
+      page.taps.add(onClose!);
+    }
+    page.out.write('<div class="fl-anchored${onRest ? ' fl-rest' : ''}${open ? ' fl-open' : ''}"$close>');
+    child._write(page);
+    if (open || onRest) {
+      page.out.write(
+        '<div class="fl-panel fl-side-${side.name} fl-align-${align.name}${matchWidth ? ' fl-match' : ''}"'
+        '${onRest ? ' role="tooltip"' : ''}${takesKeys ? ' data-keys' : ''} style="--gap:${gap.units}">',
+      );
+      panel()._write(page);
+      page.out.write('</div>');
+    }
+    page.out.write('</div>');
   }
 }
