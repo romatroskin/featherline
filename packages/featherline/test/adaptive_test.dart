@@ -68,9 +68,102 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a few children that fill share the whole width', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        1200,
+        screen(
+          '/',
+          () => const Page(title: 'Grid', fullWidth: true, [
+            Grid(minItemWidth: 200, fill: true, [Text('First'), Text('Second')]),
+          ]),
+        ),
+      );
+      // Two columns, though five would fit: the second starts past the middle.
+      expect(tester.getTopLeft(find.text('First')).dy, tester.getTopLeft(find.text('Second')).dy);
+      expect(tester.getTopLeft(find.text('Second')).dx, greaterThan(590));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('and are one over the other where only one fits', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => const Page(title: 'Grid', [
+            Grid(minItemWidth: 300, fill: true, [Text('First'), Text('Second')]),
+          ]),
+        ),
+      );
+      expect(tester.getTopLeft(find.text('Second')).dy, greaterThan(tester.getTopLeft(find.text('First')).dy));
+      expect(tester.getTopLeft(find.text('Second')).dx, tester.getTopLeft(find.text('First')).dx);
+    });
+
     testWidgets('more columns when there is more room', (WidgetTester tester) async {
       await pumpAt(tester, 1200, grid(fullWidth: true));
       expect(columns(tester), 6);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a view in a page that scrolls', () {
+    testWidgets('is as tall as what it shows, waiting and loaded', (WidgetTester tester) async {
+      final gate = Completer<List<String>>();
+      final items = resource(() => gate.future);
+      final home = screen(
+        '/',
+        () => Page(title: 'Long', [
+          const Text('Above'),
+          Styled(child: items.view((all) => Column([for (final String one in all) Text(one)]))),
+          const Text('Below'),
+          for (var i = 0; i < 40; i++) Text('Line $i'),
+        ]),
+      );
+      await pumpAt(tester, 390, home);
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Spinner), findsOneWidget);
+      expect(tester.getTopLeft(find.text('Below')).dy, greaterThan(tester.getBottomLeft(find.byType(Spinner)).dy - 1));
+
+      gate.complete(<String>['Alpha', 'Beta']);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(Spinner), findsNothing);
+      expect(tester.getTopLeft(find.text('Alpha')).dy, greaterThan(tester.getTopLeft(find.text('Above')).dy));
+      expect(tester.getTopLeft(find.text('Below')).dy, greaterThan(tester.getTopLeft(find.text('Beta')).dy));
+
+      // The page scrolls: what was off the end comes into view.
+      await tester.drag(find.text('Below'), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Below')).dy, lessThan(0));
+    });
+
+    testWidgets('and says what went wrong there, with a way to try again', (WidgetTester tester) async {
+      var tries = 0;
+      final items = resource<List<String>>(() async {
+        tries++;
+        if (tries == 1) {
+          throw StateError('no network');
+        }
+        return <String>['Alpha'];
+      });
+      final home = screen(
+        '/',
+        () => Page(title: 'Long', [
+          const Text('Above'),
+          Styled(child: items.view((all) => Column([for (final String one in all) Text(one)]))),
+          const Text('Below'),
+        ]),
+      );
+      await pumpAt(tester, 390, home);
+      expect(tester.takeException(), isNull);
+      expect(find.text('Try again'), findsOneWidget);
+      await tester.tap(find.text('Try again'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Alpha'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   });

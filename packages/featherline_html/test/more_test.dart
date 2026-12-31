@@ -32,6 +32,13 @@ void main() {
     );
   });
 
+  test('a grid that fills leaves no column empty', () async {
+    final String html = await written(const <View>[
+      Grid(minItemWidth: 300, fill: true, <View>[Text('a'), Text('b')]),
+    ]);
+    expect(html, contains('grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))'));
+  });
+
   test('a box says its fill, its edge, its padding, and takes a look', () async {
     final String html = await written(const <View>[
       Box(<View>[Text('a')]),

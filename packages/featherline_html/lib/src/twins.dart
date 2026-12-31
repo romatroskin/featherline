@@ -510,8 +510,14 @@ class Markdown extends View {
 /// it: a closure cannot be read, but it can be recognised.
 final Expando<String> _leadsTo = Expando<String>('where a tap leads');
 
+/// How a live page goes to another address: the browser's, given by
+/// `runLive`. Nothing while a page is being written.
+void Function(String address)? _goer;
+
 void Function() _tapTo(String address) {
-  void tap() {}
+  // As a link the browser follows it. Called from code, as after a drawer
+  // closes, it goes there itself.
+  void tap() => _goer?.call(address);
   _leadsTo[tap] = address;
   return tap;
 }
@@ -541,8 +547,8 @@ final class Screen0 extends _Screen {
   /// A tap that opens the screen, as in Featherline: `onTap: home.go()`.
   void Function() go() => _tapTo(path);
 
-  /// Opens the screen now. A page of HTML has nothing to open it in.
-  Future<void> open() async {}
+  /// Opens the screen now: on a live page the browser goes to it.
+  Future<void> open() async => _goer?.call(path);
 
   @override
   View? at(String address) => address == path ? _build() : null;
@@ -676,6 +682,10 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
     // still one piece to put in place.
     final int close = html.lastIndexOf('</', end);
     html = html.substring(0, close) + html.substring(end) + html.substring(close, end);
+  }
+  if (found is Screen0 && found._tabs != null) {
+    // A tab is a place to be, not one arrived at: it has no way back.
+    html = html.replaceFirst('\u0000back\u0000', '');
   }
   final List<String> links = <String>[];
   for (int i = 0; i < page.taps.length; i++) {
@@ -1132,6 +1142,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
 .fl-field select,.fl-field input[type=date],.fl-field input[type=time],.fl-field input[type=datetime-local]{width:100%;min-height:48px;padding:0 calc(var(--unit)*4);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);outline:none}
+.fl-select{position:relative;display:block}
+.fl-field select{appearance:none;-webkit-appearance:none;padding-inline-end:calc(var(--unit)*11);cursor:pointer}
+.fl-select::after{content:"";position:absolute;inset-inline-end:calc(var(--unit)*4 + 2px);top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
 .fl-field select:focus-visible{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
 .fl-field select:disabled,.fl-field input:disabled,.fl-choose:disabled{opacity:.45}
 .fl-error{font-size:13px;color:var(--danger)}
@@ -1180,13 +1193,13 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-row-tap:hover{background:var(--surface)}
 .fl-row-link{color:inherit;text-decoration:none}
 .fl-row-link::after{content:"";position:absolute;inset:0}
-.fl-tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;margin:calc(var(--unit)*6) calc(var(--unit)*-4) calc(var(--unit)*-6);padding:var(--unit) 0;background:var(--background);border-top:1px solid var(--border)}
+.fl-page:has(>.fl-tabs){display:flex;flex-direction:column;box-sizing:border-box;min-height:100dvh}
+.fl-tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;margin:auto calc(var(--unit)*-4) calc(var(--unit)*-6);padding:var(--unit) 0;background:var(--background);border-top:1px solid var(--border)}
 .fl-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:0 calc(var(--unit)*3);color:var(--muted);text-decoration:none;font-size:13px}
 .fl-tab[aria-current]{color:var(--primary);font-weight:600}
 .fl-tab:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:var(--radius)}
-@media(min-width:600px){.fl-page:has(>.fl-tabs){display:flex;flex-direction:column}.fl-tabs{position:static;order:-1;justify-content:flex-start;gap:calc(var(--unit)*2);margin:0 0 calc(var(--unit)*4);border-top:0;border-bottom:1px solid var(--border)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2)}}
-.fl-drawer{margin:0 auto 0 0;height:100vh;max-height:100vh;width:min(320px,85vw);border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}
-@media(min-width:600px){.fl-sheet.fl-drawer{margin:0 auto 0 0;border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}}
+@media(min-width:600px){.fl-tabs{position:static;order:-1;justify-content:flex-start;gap:calc(var(--unit)*2);margin:0 0 calc(var(--unit)*4);border-top:0;border-bottom:1px solid var(--border)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2)}}
+.fl-sheet.fl-drawer{margin:0 auto 0 0;height:100vh;max-height:100vh;width:min(320px,85vw);border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}
 .fl-anchored{position:relative;display:flex;flex-direction:column}
 .fl-panel{position:absolute;z-index:20;width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);display:flex;flex-direction:column}
 .fl-panel.fl-match{min-width:100%}

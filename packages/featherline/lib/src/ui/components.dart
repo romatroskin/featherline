@@ -44,11 +44,17 @@ Duration _motion(BuildContext context) =>
 /// Cross-fades between the states of something that loads: waiting, failed,
 /// and showing data. [kind] names the state; the fade runs when it changes,
 /// not when the data inside a state does.
-Widget _fadeBetween(BuildContext context, String kind, Widget child) {
+///
+/// [tall] is whether there is a height to fill. Where there is none, as in
+/// a page that scrolls, the states are as tall as what they show.
+Widget _fadeBetween(BuildContext context, String kind, Widget child, {bool tall = true}) {
   return AnimatedSwitcher(
     duration: _motion(context),
-    layoutBuilder: (Widget? current, List<Widget> previous) =>
-        Stack(fit: StackFit.expand, children: <Widget>[...previous, ?current]),
+    layoutBuilder: (Widget? current, List<Widget> previous) => Stack(
+      fit: tall ? StackFit.expand : StackFit.passthrough,
+      alignment: AlignmentDirectional.topStart,
+      children: <Widget>[...previous, ?current],
+    ),
     child: KeyedSubtree(key: ValueKey<String>(kind), child: child),
   );
 }
@@ -1768,7 +1774,7 @@ class Adaptive extends StatelessWidget {
 /// write.
 class Grid extends StatelessWidget {
   /// Children in as many columns as fit, each at least [minItemWidth] wide.
-  const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md});
+  const Grid(this.children, {super.key, this.minItemWidth = 160, this.gap = Gap.md, this.fill = false});
 
   /// What is laid out, row by row.
   final List<Widget> children;
@@ -1780,13 +1786,20 @@ class Grid extends StatelessWidget {
   /// Spacing between columns and between rows.
   final Gap gap;
 
+  /// Whether a few children share the whole width: where there is room for
+  /// more columns than there are children, there are only as many columns
+  /// as children. Two things side by side on a wide screen and one over
+  /// the other on a phone are `Grid([a, b], minItemWidth: 300, fill: true)`.
+  final bool fill;
+
   @override
   Widget build(BuildContext context) {
     final double spacing = TokenTheme.of(context).size(gap);
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         final double width = constraints.maxWidth;
-        final int columns = math.max(1, ((width + spacing) / (minItemWidth + spacing)).floor());
+        final int fit = math.max(1, ((width + spacing) / (minItemWidth + spacing)).floor());
+        final int columns = fill && children.isNotEmpty ? math.min(fit, children.length) : fit;
         // Rounded down a hair so that rounding never pushes the last column
         // of a row onto the next one.
         final double itemWidth = ((width - spacing * (columns - 1)) / columns) - 0.01;
@@ -1935,33 +1948,51 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
   @override
   Widget build(BuildContext context) {
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
-    return Watch(() {
-      final Async<T> current = source();
-      if (current.hasData) {
-        final Widget child = builder(current.data as T);
-        return _fadeBetween(
-          context,
-          'data',
-          child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
-        );
-      }
-      if (current case Failed<T>(error: final Object problem)) {
-        return _fadeBetween(
-          context,
-          'failed',
-          error?.call(problem) ??
-              Message(
-                strings.somethingWentWrong,
-                detail: '$problem',
-                action: strings.tryAgain,
-                onAction: () {
-                  source.reload();
-                },
-              ),
-        );
-      }
-      return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()));
-    });
+    // Where there is a height to fill, the view fills it. Inside something
+    // that scrolls there is none: the view is then as tall as what it
+    // shows, and what it says while waiting or failing does not scroll.
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints given) {
+        final bool tall = given.hasBoundedHeight;
+        return Watch(() {
+          final Async<T> current = source();
+          if (current.hasData) {
+            final Widget child = builder(current.data as T);
+            return _fadeBetween(
+              context,
+              'data',
+              child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
+              tall: tall,
+            );
+          }
+          if (current case Failed<T>(error: final Object problem)) {
+            void again() {
+              source.reload();
+            }
+
+            return _fadeBetween(
+              context,
+              'failed',
+              error?.call(problem) ??
+                  (tall
+                      ? Message(
+                          strings.somethingWentWrong,
+                          detail: '$problem',
+                          action: strings.tryAgain,
+                          onAction: again,
+                        )
+                      : Column(gap: Gap.md, align: CrossAxisAlignment.center, [
+                          Text(strings.somethingWentWrong, kind: TextKind.heading, align: TextAlign.center),
+                          Text('$problem', kind: TextKind.caption, align: TextAlign.center),
+                          Button(strings.tryAgain, onTap: again, kind: ButtonKind.secondary),
+                        ])),
+              tall: tall,
+            );
+          }
+          return _fadeBetween(context, 'loading', loading ?? const Center(child: Spinner()), tall: tall);
+        });
+      },
+    );
   }
 }
 
@@ -1970,6 +2001,11 @@ extension ResourceView<T> on Resource<T> {
   /// Builds [builder] with the data once there is some, and shows a spinner
   /// or an error with a retry button otherwise. A refresh keeps the old
   /// data visible. Takes up the remaining space of its [Page] or [Column].
+  ///
+  /// A page with a view in it does not scroll: the view has the room that
+  /// is left. For a view that is one part of a long page, wrap it:
+  /// `Styled(child: kites.view(...))` is as tall as what it shows, and the
+  /// page scrolls.
   Widget view(Widget Function(T data) builder, {Widget? loading, Widget Function(Object error)? error}) =>
       _ResourceView<T>(this, builder, loading, error);
 }

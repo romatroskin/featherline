@@ -45,6 +45,9 @@ Future<void> main(List<String> arguments) async {
       if (url.contains('/reviews')) {
         return '{"items":[{"who":"Asked for","said":"From the browser."}],"next":null}';
       }
+      if (url.contains('/orders')) {
+        return '{"number":1042}';
+      }
       return '{"ok":true}';
     });
     // Counts every change made to a page from the moment it is read.
@@ -72,6 +75,38 @@ Future<void> main(List<String> arguments) async {
       await browser.eval('document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length'),
       3,
     );
+    // The front page of a shop: a line that says what it is, a kite in the
+    // air, each kite with its picture and its price.
+    check(
+      'the front page has its headline, a drawn kite, and a price and a picture for each kite',
+      await browser.eval(
+        '[document.body.textContent.includes("Kites for a light wind"),'
+        '!!document.querySelector("svg[aria-label=\\"A white kite in the air\\"]"),'
+        'document.querySelectorAll(".fl-tile-look svg").length,'
+        '["€180","€240","€45"].every(p=>document.body.textContent.includes(p))]',
+      ),
+      <Object>[true, true, 3, true],
+    );
+    check(
+      'on a phone the picture is under the words',
+      await browser.eval(
+        '(()=>{const g=document.querySelector(".fl-grid").children;'
+        'return g[1].getBoundingClientRect().top>=g[0].getBoundingClientRect().bottom})()',
+      ),
+      true,
+    );
+    await browser.size(1200, 800);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    check(
+      'and beside them in a wide window, the two sharing a page wider than a phone',
+      await browser.eval(
+        '(()=>{const g=document.querySelector(".fl-grid").children,a=g[0].getBoundingClientRect(),b=g[1].getBoundingClientRect();'
+        'return [b.left>=a.right, Math.abs(a.top-b.top)<1, document.querySelector(".fl-page").getBoundingClientRect().width>900]})()',
+      ),
+      <bool>[true, true, true],
+    );
+    await browser.size(390, 760);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
 
     // Typing: the list follows, the field keeps its text, its caret and the focus.
     await browser.click('.fl-field input');
@@ -127,6 +162,87 @@ Future<void> main(List<String> arguments) async {
     await browser.until('window.flTap');
     check('a row leads to its page', await browser.eval('document.querySelector("h1").textContent'), 'Heron');
 
+    // The shop is tabs: each a page of its own, with the same links to the others.
+    await browser.open('$at/');
+    check(
+      'the page at / is the first tab, and says which one it is',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-tabs .fl-tab")].map(t=>t.textContent+(t.hasAttribute("aria-current")?"*":"")+" "+new URL(t.href).pathname).join(", ")',
+      ),
+      'Shop* /shop, Order /order, More /more',
+    );
+    await browser.click('.fl-tab[href\$="/order"]');
+    await browser.until('document.querySelector("h1").textContent === "Order"', what: 'the Order tab to open');
+    check(
+      'a tab is its own page',
+      await browser.eval(
+        '[location.pathname.replace(/\\/\$/,""),document.querySelector(".fl-tab[aria-current]").textContent]',
+      ),
+      <String>['/order', 'Order'],
+    );
+
+    // An order, made with the browser's own controls, asked about, and sent.
+    await browser.until(
+      'typeof window.flSet === "function" && typeof window.flTap === "function"',
+      what: 'the page to come alive',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await browser.eval(
+      '(()=>{const s=document.querySelector("select[data-set]");s.value="1";s.dispatchEvent(new Event("change",{bubbles:true}))})()',
+    );
+    await browser.eval(
+      '(()=>{const r=document.querySelectorAll(".fl-radio")[1];r.checked=true;r.dispatchEvent(new Event("change",{bubbles:true}))})()',
+    );
+    await browser.eval('document.querySelector(".fl-adjust .fl-press:last-child").click()');
+    await browser.until(
+      'document.body.textContent.includes("2 × Kestrel, medium, silk, 30 m of line")',
+      what: 'the order to follow what was chosen',
+    );
+    await browser.eval(
+      '[...document.querySelectorAll(".fl-button")].find(b=>b.textContent==="Place the order").click()',
+    );
+    await browser.until('document.querySelector("dialog.fl-dialog[open]")', what: 'the order to be asked about');
+    check('nothing is sent before the answer', browser.requests.where((r) => r.url.contains('/orders')).length, 0);
+    await browser.eval('document.querySelector(".fl-dialog-button.fl-primary").click()');
+    await browser.until('document.body.textContent.includes("Order 1042 is placed")', what: 'the order to be placed');
+    final List<({String method, String url, String? body})> orders = browser.requests
+        .where((r) => r.method == 'POST' && r.url.contains('/orders'))
+        .toList();
+    check(
+      'one order reached the server, with what was chosen',
+      <Object?>[
+        orders.length,
+        (jsonDecode(orders.single.body ?? '{}') as Map<String, Object?>)['kite'],
+        (jsonDecode(orders.single.body ?? '{}') as Map<String, Object?>)['count'],
+      ],
+      <Object?>[1, 'kestrel', 2],
+    );
+    check(
+      'and a passing word says so',
+      await browser.eval('(document.querySelector(".fl-toast")||{}).textContent'),
+      'Order placed',
+    );
+
+    // What is not a tab is in a drawer, and choosing there goes to its page.
+    await browser.open('$at/more/');
+    await browser.until('typeof window.flTap === "function"', what: 'the page to come alive');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await browser.eval(
+      '[...document.querySelectorAll(".fl-button")].find(b=>b.textContent==="Open the drawer").click()',
+    );
+    await browser.until('document.querySelector("dialog.fl-drawer[open]")', what: 'the drawer to open');
+    check(
+      'a drawer is at the side',
+      await browser.eval(
+        '(()=>{const r=document.querySelector("dialog.fl-drawer").getBoundingClientRect();return [r.left,r.top,r.right<innerWidth]})()',
+      ),
+      <Object>[0, 0, true],
+    );
+    await browser.eval(
+      '[...document.querySelectorAll("dialog.fl-drawer .fl-press")].find(e=>e.textContent.includes("What flyers say")).click()',
+    );
+    await browser.until('location.pathname.replace(/\\/\$/,"") === "/reviews"', what: 'the drawer to lead to its page');
+
     // A form: errors when a field is left, and the answer reaching the server.
     await browser.open('$at/ask/');
     check(
@@ -155,7 +271,7 @@ Future<void> main(List<String> arguments) async {
       what: 'the form to be sent',
     );
     final List<({String method, String url, String? body})> posted = browser.requests
-        .where((r) => r.method == 'POST')
+        .where((r) => r.method == 'POST' && r.url.contains('/questions'))
         .toList();
     check('one POST reached the server', posted.map((r) => r.url).toList(), <String>['https://shop.example/questions']);
     check(
@@ -526,8 +642,10 @@ Future<void> main(List<String> arguments) async {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     check('a wide one shows the wide layout', await browser.eval(narrow), <bool>[false, true]);
 
-    // A page keeps its words to a readable width, where there is room for
-    // one pane; given the whole window, there is room for two.
+    // In a page kept to a readable width there is room for one pane; given
+    // the whole window, there is room for two.
+    await browser.eval('document.querySelector(".fl-page").style.maxWidth="640px"');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
     check(
       'in a page as wide as its words, panes take turns',
       await browser.eval(

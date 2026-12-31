@@ -7,11 +7,20 @@
 // the stand-in.
 import 'package:featherline/featherline.dart';
 
+import 'order.dart';
+import 'parts.dart';
 import 'screens.dart';
 import 'server.dart';
 import 'theme.dart';
 
 void main() {
   shop.use(server.answer);
-  runApp(App(home: home, light: lightTheme, dark: darkTheme));
+  runApp(
+    App(
+      home: front,
+      screens: [home, order, more, kiteScreen, ask, reviewsScreen, about, parts],
+      light: lightTheme,
+      dark: darkTheme,
+    ),
+  );
 }

@@ -16,5 +16,7 @@ const Styles _styles = Styles(
   tile: Style(hovered: Style(fill: .surface)),
 );
 
-final Tokens lightTheme = Tokens.from(brand).copyWith(styles: _styles, radius: 14);
-final Tokens darkTheme = Tokens.from(brand, dark: true).copyWith(styles: _styles, radius: 14);
+// As wide as a page of a website is; on a phone the screen is narrower
+// than this and nothing changes.
+final Tokens lightTheme = Tokens.from(brand).copyWith(styles: _styles, radius: 14, contentWidth: 1040);
+final Tokens darkTheme = Tokens.from(brand, dark: true).copyWith(styles: _styles, radius: 14, contentWidth: 1040);
