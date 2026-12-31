@@ -5,8 +5,12 @@ screens out as plain HTML pages: readable by a search engine, light to
 load, and live in the browser. The screens are the app's own code,
 unchanged.
 
-It covers a part of Featherline today, listed below. It is not published,
-and what it offers may change.
+It covers a part of Featherline today, listed below, and what it offers
+may change.
+
+```sh
+flutter pub add featherline_html
+```
 
 ```dart
 // lib/screens.dart: an ordinary Featherline screen.

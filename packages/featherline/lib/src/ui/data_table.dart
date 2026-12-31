@@ -1,3 +1,5 @@
+import '../composed/message.dart';
+
 import 'package:flutter/widgets.dart' hide Column, Icon, Image, Page, Row, Text;
 import 'package:flutter/widgets.dart' as fl;
 

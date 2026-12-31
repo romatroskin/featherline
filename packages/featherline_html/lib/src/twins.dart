@@ -1034,8 +1034,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-panes{container-type:inline-size;display:flex;flex-direction:column}
 .fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
 .fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
-.fl-message{display:flex;flex-direction:column;align-items:center;gap:calc(var(--unit)*2);padding:calc(var(--unit)*6);text-align:center}
-.fl-message .fl-press{margin-top:calc(var(--unit)*2)}
+.fl-scroll-center{flex:1 0 auto;justify-content:center;align-items:center}
 .fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
 .fl-loading{display:flex;justify-content:center;padding:calc(var(--unit)*6)}
 @keyframes fl-spin{to{transform:rotate(360deg)}}

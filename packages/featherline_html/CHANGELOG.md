@@ -2,7 +2,7 @@
 
 ## 0.1.0
 
-A preview. Not published yet.
+A preview: the first version.
 
 * Writes an app's Featherline screens out as plain HTML pages, from the
   screens' own code: `renderSite` for a site of files, `serveSite` for a

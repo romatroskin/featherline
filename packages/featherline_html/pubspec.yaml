@@ -1,7 +1,13 @@
 name: featherline_html
 description: A preview. Writes an app's Featherline screens out as plain HTML pages, live in the browser, from the same code the app is built from.
 version: 0.1.0
-publish_to: none
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_html
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - ui
+  - html
+  - seo
 
 environment:
   sdk: ^3.13.0
@@ -12,7 +18,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.5.8
+  featherline: ^0.6.0
 
 dev_dependencies:
   flutter_test:

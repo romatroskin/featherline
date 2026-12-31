@@ -1,5 +1,70 @@
 # Changelog
 
+## 0.6.0
+
+Components are now built from Featherline's own primitives, in one source
+that also compiles for the web: `featherline_html` writes an app out as
+plain HTML pages. Anything Featherline's components do, a component of
+your own can do with the same primitives.
+
+* **`Callout` is built from primitives.** A callout that can be closed now
+  keeps the same room on both sides of its words, so they are a little
+  narrower than before.
+* **`Button` is built from primitives.** It looks and behaves as before.
+* **`Styled` takes the theme's looks**: `base:` is a component's own look,
+  `slots:` names which of the theme's `Styles` lie over it (a `StyleSlot`),
+  and `style:` is the look for one use, over both. `Styled(style:)` alone
+  is as before, but `style` is no longer required.
+* **A `Style`'s `weight` and `uppercase` reach the `Text` inside it**, as
+  its ink does. Before, only a `Button` read them.
+* **`Check` and `Switch` are built from primitives.** They look and behave
+  as before.
+* **`Pressable(checked:)` and `Pressable(toggled:)`**: a tick box or a
+  switch of your own is said as one by a screen reader, and its style's
+  `selected:` look applies while it is ticked or on.
+* **`Tint.ink`**: the colour of the words around, for a mark drawn beside
+  them.
+* A `Style`'s `shiftX` and `shiftY` now move smoothly when they change.
+* **`Styled`**: a child drawn with a `Style` and nothing of the theme's.
+* **`Meaning`**: what a screen reader says of a part of your own
+  component: a label in place of what is inside, a picture, something
+  said when it changes, or decoration left unsaid.
+* **`Style`** gains `hug` (as small as what is inside, where a parent
+  would stretch it) and `shiftX`, `shiftY` (drawn out of place by a share
+  of its own size, toward the end of a line).
+* **`Place`** gains the corners and edges that follow the way lines run:
+  `topStart`, `topEnd`, `start`, `end`, `bottomStart`, `bottomEnd`.
+  `Place.alignment` is now an `AlignmentGeometry`.
+* **`Badge` is built from these**, in a source file with no Flutter in
+  it. It looks and behaves as before.
+* **`Panes`**: two panes side by side where there is room, one on each
+  side of the fold or hinge on a phone that folds, and one at a time on a
+  narrow screen (`show:` says which).
+* **Breakpoints of your own**: `Tokens(mediumFrom:, expandedFrom:)` say
+  where an app's layouts change, instead of 600 and 840. `Adaptive`, the
+  tabs and sheets go by them; `Tokens.sizeClass(width)` answers by them,
+  and `SizeClass.of` takes them as arguments.
+* `Message` is built from primitives, one source for the app and the web.
+  `Scroll(center: true)` puts a few things in the middle of the room and
+  scrolls only when they are taller than it.
+* **Changed:** `Place.alignment` is an `AlignmentGeometry`, so a place can
+  follow the reading direction.
+* **`Avatar`, `Spinner`, `Progress` and `Skeleton` are built from
+  primitives**, each in a source file with no Flutter in it. They look and
+  behave as before, with one difference: with reduced motion a `Spinner`
+  now stands still.
+* What they needed is part of the primitives: `Styled(center:)`,
+  `Meaning(value:)`, `Pose(shiftX:, shiftY:)`, `strings` (Featherline's own
+  words where a component is being built), `Image(placeholder:)` and
+  `TextLook(scales:)`.
+* **`Tile` is built from primitives.** It looks and behaves as before.
+* **`Style(bleed:)`**: a fill or an outline drawn that much wider than
+  what is inside, when the look gives no side padding of its own. What a
+  row uses so that being selected does not move its words.
+* **A look with nothing to draw adds nothing to the tree**: a `Styled`
+  whose style is empty is only its child.
+* **`Meaning(selected:)`**: the chosen one of several.
+
 ## 0.5.8
 
 * `core.dart` gives `brandTheme` and `BrandTheme`: the colours made from

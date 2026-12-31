@@ -102,15 +102,14 @@ void main() {
     expect(html, contains('</div><p class="fl-text fl-body">plain</p>'));
   });
 
-  test('a message says what it is', () async {
-    final String html = await written(<View>[
-      Message('Nothing yet', detail: 'Add a kite to start.', action: 'Add', onAction: () {}),
+  test('a scroll that centres is a column in the middle of its room', () async {
+    final String html = await written(const <View>[
+      Scroll(center: true, <View>[Text('Nothing yet')]),
     ]);
     expect(
       html,
       contains(
-        '<div class="fl-message"><p class="fl-text fl-heading">Nothing yet</p>'
-        '<p class="fl-text fl-caption">Add a kite to start.</p><a class="fl-press" role="button"',
+        '<div class="fl-column fl-scroll-center" style="--gap:4"><p class="fl-text fl-body">Nothing yet</p></div>',
       ),
     );
   });

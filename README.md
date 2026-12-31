@@ -131,6 +131,8 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | [`packages/featherline_push_onesignal`](packages/featherline_push_onesignal) | Push notifications through OneSignal. |
 | [`packages/featherline_push_apple`](packages/featherline_push_apple) | Push notifications straight from Apple, iOS only. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
+| [`packages/featherline_html`](packages/featherline_html) | A preview: writes an app out as plain HTML pages, live in the browser, from the same code. |
+| [`examples/kites`](examples/kites) | A shop that is an app and a website from one source. |
 | [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
 | [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
 | [`examples/showroom`](examples/showroom) | One screen for each kind of component, to look at on a device. |
