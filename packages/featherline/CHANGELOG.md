@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.6.1
+
+* **`Menu` and `Tooltip` are built from primitives**, one source for the
+  app and the web. They look and behave as before.
+* **`Anchored.onRest`**: a panel that shows by itself, as a hint does: when
+  the pointer rests on its anchor, while the anchor has the keyboard, and
+  for a while after a long press.
+* **`Anchored(takesKeys: true)`**: the panel takes the keyboard while it is
+  open, for a list of things to choose of your own.
+* **`Meaning(tip:)`** gives a screen reader a few words that help, and
+  **`Meaning(group: true)`** names a group whose parts are still said.
+* **`Scroll(fit: true)`**: only as tall as what it holds, scrolling where
+  there is no room: a list inside a panel.
+* Quill can step a value: the app answers `raise` and `lower` for a stepper
+  or a slider, and `see` marks what can be stepped.
+* Quill can use a finger: the app answers `swipe`, `hold` and `drag` with
+  the pointer events a real finger makes.
+* **`Ring` and `Stepper` are built from primitives**, one source for the
+  app and the web. They look and behave as before.
+* **`Styled(fit: true)`**: what is inside is drawn smaller, never larger,
+  when the room there is would not hold it.
+* **`Meaning(onRaise:, onLower:, raised:, lowered:)`**: a value a screen reader raises and
+  lowers with its own gesture, for a number stepper of your own.
+* **`Style(gradientRound: true)`**: a gradient that goes outward from the
+  middle.
+
 ## 0.6.0
 
 Components are now built from Featherline's own primitives, in one source
