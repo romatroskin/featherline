@@ -66,6 +66,28 @@ difference is put in place: taps, typing, forms, lists that load more,
 `confirm`, `alert`, `toast` and `sheet`, and what a component keeps with
 `keep`.
 
+## What each thing is on a page
+
+Components built from Featherline's primitives are compiled from their
+one source. The rest are the browser's own elements:
+
+| Featherline | On a page |
+|---|---|
+| `Select` | `<select>` |
+| `Choose` | a radio group |
+| `Segments` | a row of radio buttons |
+| `Slider` | a range, its value shown beside its name |
+| `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput` | the browser's date and time fields |
+| `DataTable` | `<table>`; a heading puts the rows in order |
+| `Accordion` | `<details>`, which opens with no script |
+| `tabs` | each tab is a page, and every one links to the others |
+| `ListOf` | a column, with its sections |
+| `Pager` | a strip that scrolls sideways and stops at each thing |
+| `Swipe` | the row, with its actions under a mark at its end |
+| `Menu`, `Tooltip`, `Anchored` | a panel beside its anchor; a tooltip needs no script |
+| `sheet`, `drawer`, `confirm`, `alert` | the browser's `<dialog>` |
+| `Draw` | SVG |
+
 ## What has no page yet
 
 * `Pull` and dragging to reorder. A carousel does not say which of its

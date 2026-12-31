@@ -577,6 +577,44 @@ await useDeviceNotifications();                   // main, once; package:feather
 await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // a tap opens that screen
 ```
 
+### The same app as a website
+
+`featherline_html` (a preview) writes the app's screens out as plain HTML
+pages that a search engine reads, live in the browser. The screens do not
+change. Two small files are added:
+
+```dart
+// tool/site.dart: writes the pages
+import 'package:featherline_html/site.dart';
+
+Future<void> main(List<String> arguments) async {
+  final Site site = await renderSite(
+    home,
+    name: 'Kite shop',
+    script: '/app.js',
+    light: lightTheme,
+    dark: darkTheme,
+    info: const SiteInfo(url: 'https://kites.example', description: 'Kites for light wind.'),
+  );
+  // Write each entry: an address ending in a file's name is a file,
+  // any other is <address>/index.html. See examples/kites/tool/site.dart.
+}
+
+// web/main.dart: the same screens, live in the browser
+import 'package:featherline_html/live.dart';
+
+void main() => runLive(<Object>[home, kiteScreen, about], apis: <Api>[shop]);
+```
+
+```sh
+dart run featherline_html:site tool/site.dart build/site
+dart run featherline_html:site --js web/main.dart build/site/app.js
+```
+
+Keep what the pages import free of `dart:io` and of Flutter plugins: a
+screen file imports `package:featherline/featherline.dart` and the app's
+own code. What has no page form is listed in the package's README.
+
 ## Components at a glance
 
 `Page(title:, [...])`, `Column`, `Row`, `Grid`, `Panes(start:, end:, show:)` (two panes; either side of a fold), `Box`, `Layers([base, Layer(at:, child:)])`, `Text(kind:, look:, align:)`, `Text.rich([Span(...)])`,
