@@ -78,7 +78,78 @@ tilted while it shrinks.
 `blur` shows where the fill lets it through, so give the fill a colour
 that is partly clear.
 
-These are drawn wherever a component draws its look with a `Style` of
-its own: `Box`, `Button`, `Pressable` and what is built from them. A
-`Tile`, `Check` and `Switch` take the colours, borders and radius of a
-style, and not yet these.
+
+## Exact measures
+
+The steps of `Gap` keep an app even. Where a design gives numbers, a
+style takes them, in logical pixels:
+
+```dart
+Style(pad: Edges(left: 12, top: 6, right: 12, bottom: 10))   // each side its own
+Style(pad: Edges.symmetric(x: 20, y: 6))
+Style(width: 280)                                            // an exact width
+Style(maxWidth: 420)                                         // no wider than this
+Style(aspect: 16 / 9)                                        // the height follows the width
+Style(width: 64, aspect: 1)                                  // a square
+```
+
+## Gradient, shadow and border, in full
+
+```dart
+Style(gradient: [.primary, .surface], gradientAngle: 180)                      // top to bottom
+Style(gradient: [.primary, .surface, .text], gradientStops: [0, 0.2, 1])       // where each colour sits
+Style(shadow: 8, shadowTint: .primary, shadowY: 6)                             // a glow in the brand colour
+Style(border: .border, borderEdges: Edges(top: 1, bottom: 1))                  // lines above and below only
+```
+
+`gradientAngle` counts as a stylesheet does: 0 runs up, 90 to the right,
+180 down. Left out, a gradient runs from the top left corner to the
+bottom right.
+
+## Colours of your own
+
+The theme has ten roles. A design that needs another names it once, with
+its light and its dark value, and uses it wherever a `Tint` goes:
+
+```dart
+const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
+const Tint raised = Tint.pair(Color(0xFFFFFFFF), Color(0xFF242833));
+
+Box([...], style: Style(fill: raised, border: accent))
+```
+
+It follows light and dark like a role does. `Tint.color` is for a colour
+that is the same in both.
+
+## Text of your own
+
+Four kinds of text suit most screens. A design with more names each
+once, as a `TextLook`, and gives it to a `Text`:
+
+```dart
+const TextLook display = TextLook(size: 44, weight: FontWeight.w800, spacing: -1, height: 1.05);
+const TextLook eyebrow = TextLook(size: 12, weight: FontWeight.w600, spacing: 1.2, uppercase: true, ink: .muted);
+
+Text('NEW THIS WEEK', look: eyebrow)
+Text('Fly further', look: display, align: TextAlign.center)
+```
+
+A look says only what differs from the text's kind: size, weight, line
+height, room between letters, font, colour, italic, capitals, underline.
+
+To change what the four kinds themselves look like, everywhere, say so
+in the theme:
+
+```dart
+Tokens.light.copyWith(
+  texts: const Texts(
+    title: TextLook(size: 34, weight: FontWeight.w800, spacing: -0.5),
+    caption: TextLook(size: 12, spacing: 0.2),
+  ),
+)
+```
+
+## One way of drawing
+
+Every component draws its style the same way, so each part above means
+the same on a `Box`, a `Button`, a `Tile`, a `Check` and a `Switch`.

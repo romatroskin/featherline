@@ -20,3 +20,6 @@ A preview. Not published yet.
 * Twins for `Layers` and `Layer`, and for what `Style` says of shape, glass
   and movement: `corners`, `clip`, `blur`, `rotate`, `scale`, `moveX`,
   `moveY`.
+* Twins for `TextLook`, `Texts`, `Edges`, `Tint.pair`, and the rest of what a
+  `Style` says: exact measures, gradient angle and stops, shadow colour and
+  offset, a border on some sides.

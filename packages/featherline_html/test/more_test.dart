@@ -269,4 +269,69 @@ void main() {
     expect(moved, endsWith('.x:active{scale:0.96;}'));
     expect(const Style(fill: Tint.surface).rules('.x'), isNot(contains('transition')));
   });
+
+  test('a look says its measures, its gradient, its shadow and its sides', () {
+    expect(
+      const Style(pad: Edges(left: 12, top: 6, right: 3, bottom: 10), width: 80, aspect: 2).rules('.x'),
+      '.x{padding:6px 3px 10px 12px;width:80px;aspect-ratio:2;box-sizing:border-box;align-self:flex-start;}',
+    );
+    expect(
+      const Style(gradient: <Tint>[Tint.primary, Tint.surface]).rules('.x'),
+      '.x{background:linear-gradient(to bottom right,var(--primary),var(--surface));}',
+    );
+    expect(
+      const Style(
+        gradient: <Tint>[Tint.primary, Tint.surface],
+        gradientAngle: 180,
+        gradientStops: <double>[0, 0.25],
+      ).rules('.x'),
+      '.x{background:linear-gradient(180deg,var(--primary) 0%,var(--surface) 25%);}',
+    );
+    expect(
+      const Style(shadow: 8, shadowTint: Tint.primary, shadowX: 3, shadowY: 0).rules('.x'),
+      '.x{box-shadow:3px 0px 16px var(--primary);}',
+    );
+    expect(
+      const Style(border: Tint.border, borderEdges: Edges(top: 1, bottom: 3)).rules('.x'),
+      '.x{border-style:solid;border-width:1px 0px 3px 0px;border-color:var(--border);}',
+    );
+    expect(
+      const Style(fill: Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF))).rules('.x'),
+      '.x{background:light-dark(#7a3ef0,#c9b2ff);}',
+    );
+  });
+
+  test('text takes a look of the app\'s own, and the theme gives each kind one', () async {
+    final String html = await written(const <View>[
+      Text(
+        'Fly further',
+        look: TextLook(size: 44, weight: FontWeight.w800, spacing: -1, height: 1.05, ink: Tint.primary),
+      ),
+      Text(
+        'eyebrow',
+        look: TextLook(uppercase: true, font: 'Space Mono'),
+        align: TextAlign.center,
+        color: Color(0xFF112233),
+      ),
+    ]);
+    expect(
+      html,
+      contains(
+        '<p class="fl-text fl-body" style="font-size:44px;font-weight:800;line-height:1.05;letter-spacing:-1px;color:var(--primary);">Fly further</p>',
+      ),
+    );
+    expect(
+      html,
+      contains(
+        'style="font-family:&quot;Space Mono&quot;,var(--font,system-ui),sans-serif;text-transform:uppercase;color:#112233;text-align:center;">eyebrow</p>',
+      ),
+    );
+    final String css = themeCss(
+      Tokens.light.copyWith(
+        texts: const Texts(title: TextLook(size: 34, spacing: -0.5), caption: TextLook(uppercase: true)),
+      ),
+      Tokens.dark,
+    );
+    expect(css, contains('.fl-title{font-size:34px;letter-spacing:-0.5px;}.fl-caption{text-transform:uppercase;}'));
+  });
 }

@@ -16,11 +16,21 @@ import 'tokens.dart';
 /// check tool knows which pairs have enough contrast.
 class Tint {
   /// Exactly this colour, in every theme.
-  const Tint.color(Color color) : _color = color, _role = null;
+  const Tint.color(Color color) : _color = color, _dark = null, _role = null;
 
-  const Tint._(int role) : _color = null, _role = role;
+  /// A colour of the app's own that follows light and dark: [light] where
+  /// the theme's background is light, [dark] where it is dark.
+  ///
+  /// ```dart
+  /// const Tint accent = Tint.pair(Color(0xFF7A3EF0), Color(0xFFC9B2FF));
+  /// Box([...], style: Style(fill: accent))
+  /// ```
+  const Tint.pair(Color light, Color dark) : _color = light, _dark = dark, _role = null;
+
+  const Tint._(int role) : _color = null, _dark = null, _role = role;
 
   final Color? _color;
+  final Color? _dark;
   final int? _role;
 
   /// No colour: nothing is drawn.
@@ -58,7 +68,7 @@ class Tint {
 
   /// The colour under [tokens], or null for [none].
   Color? of(Tokens tokens) =>
-      _color ??
+      (_dark != null && tokens.isDark ? _dark : _color) ??
       switch (_role) {
         1 => tokens.background,
         2 => tokens.surface,
@@ -114,6 +124,49 @@ class Press {
     selected: selected ?? this.selected,
     invalid: invalid ?? this.invalid,
   );
+}
+
+/// A measure for each side, in logical pixels: padding that is not the
+/// same all round, or a border on some sides only.
+///
+/// ```dart
+/// Style(pad: Edges(left: 12, top: 6, right: 12, bottom: 10))
+/// Style(pad: Edges.symmetric(x: 20, y: 6))
+/// Style(border: .border, borderEdges: Edges(top: 1, bottom: 1))
+/// ```
+///
+/// A side left out is 0.
+class Edges {
+  /// Each side's measure.
+  const Edges({this.left = 0, this.top = 0, this.right = 0, this.bottom = 0});
+
+  /// The same on every side.
+  const Edges.all(double value) : this(left: value, top: value, right: value, bottom: value);
+
+  /// [x] on the left and right, [y] on the top and bottom.
+  const Edges.symmetric({double x = 0, double y = 0}) : this(left: x, top: y, right: x, bottom: y);
+
+  /// The left side's measure.
+  final double left;
+
+  /// The top side's measure.
+  final double top;
+
+  /// The right side's measure.
+  final double right;
+
+  /// The bottom side's measure.
+  final double bottom;
+
+  /// These as Flutter's own kind.
+  EdgeInsets get insets => EdgeInsets.fromLTRB(left, top, right, bottom);
+
+  @override
+  bool operator ==(Object other) =>
+      other is Edges && other.left == left && other.top == top && other.right == right && other.bottom == bottom;
+
+  @override
+  int get hashCode => Object.hash(left, top, right, bottom);
 }
 
 /// How round each corner is, where they are not all the same: a sheet
@@ -196,9 +249,12 @@ class Style {
   const Style({
     this.fill,
     this.gradient,
+    this.gradientAngle,
+    this.gradientStops,
     this.ink,
     this.border,
     this.borderWidth,
+    this.borderEdges,
     this.underline,
     this.radius,
     this.corners,
@@ -210,12 +266,21 @@ class Style {
     this.moveY,
     this.padX,
     this.padY,
+    this.pad,
     this.gap,
     this.shadow,
+    this.shadowTint,
+    this.shadowX,
+    this.shadowY,
     this.opacity,
     this.weight,
     this.uppercase,
     this.minHeight,
+    this.width,
+    this.height,
+    this.minWidth,
+    this.maxWidth,
+    this.aspect,
     this.hovered,
     this.selected,
     this.focused,
@@ -298,6 +363,48 @@ class Style {
   /// The least height in logical pixels.
   final double? minHeight;
 
+  /// An exact width in logical pixels.
+  final double? width;
+
+  /// An exact height in logical pixels.
+  final double? height;
+
+  /// The least width it is drawn at.
+  final double? minWidth;
+
+  /// The most width it takes, however much there is.
+  final double? maxWidth;
+
+  /// Its width divided by its height: 1 for a square, 16 / 9 for a film.
+  /// The height follows the width.
+  final double? aspect;
+
+  /// Padding for each side on its own, in logical pixels, instead of
+  /// [padX] and [padY].
+  final Edges? pad;
+
+  /// Which way the [gradient] runs, in degrees as a stylesheet counts
+  /// them: 0 runs up, 90 to the right, 180 down. Left out, it runs from
+  /// the top left corner to the bottom right.
+  final double? gradientAngle;
+
+  /// Where along the way each colour of the [gradient] sits, from 0 to 1,
+  /// one for each colour. Left out, they are spread evenly.
+  final List<double>? gradientStops;
+
+  /// How thick the border is on each side, instead of [borderWidth] on
+  /// all four. A side at 0 has none.
+  final Edges? borderEdges;
+
+  /// The shadow's colour, instead of a soft black.
+  final Tint? shadowTint;
+
+  /// How far right the shadow falls, in logical pixels. Left out, 0.
+  final double? shadowX;
+
+  /// How far down the shadow falls. Left out, half of [shadow].
+  final double? shadowY;
+
   /// What changes while the pointer is over it.
   final Style? hovered;
 
@@ -347,6 +454,18 @@ class Style {
       weight: over.weight ?? weight,
       uppercase: over.uppercase ?? uppercase,
       minHeight: over.minHeight ?? minHeight,
+      width: over.width ?? width,
+      height: over.height ?? height,
+      minWidth: over.minWidth ?? minWidth,
+      maxWidth: over.maxWidth ?? maxWidth,
+      aspect: over.aspect ?? aspect,
+      pad: over.pad ?? pad,
+      gradientAngle: over.gradientAngle ?? gradientAngle,
+      gradientStops: over.gradientStops ?? gradientStops,
+      borderEdges: over.borderEdges ?? borderEdges,
+      shadowTint: over.shadowTint ?? shadowTint,
+      shadowX: over.shadowX ?? shadowX,
+      shadowY: over.shadowY ?? shadowY,
       hovered: _layer(hovered, over.hovered),
       selected: _layer(selected, over.selected),
       focused: _layer(focused, over.focused),
@@ -396,30 +515,16 @@ Widget styled({
 }) {
   final Tokens tokens = TokenTheme.of(context);
   final Style look = style.at(press);
-  final bool underline = look.underline ?? false;
   final Color? ink = look.ink?.of(tokens);
-
-  BoxBorder? border;
-  final Color? line = look.border?.of(tokens);
-  if (press.focused && style.focused == null) {
-    // No look of its own for focus: the app's standard ring.
-    border = tokens.focusRing(true);
-  } else if (line != null) {
-    final side = BorderSide(color: line, width: look.borderWidth ?? 1);
-    border = underline ? Border(bottom: side) : Border.fromBorderSide(side);
-  }
-
-  final List<Tint>? blend = look.gradient;
-  final double shadow = look.shadow ?? 0;
-  final Gap? padX = look.padX;
-  final Gap? padY = look.padY;
+  final Duration time = duration ?? tokens.motion;
+  final bool clip = (look.clip ?? false) || (look.blur ?? 0) > 0;
+  final double? aspect = look.aspect;
+  final double? width = look.width;
+  // With a width and a shape, the height is known.
+  final double? height = look.height ?? (width != null && aspect != null && aspect > 0 ? width / aspect : null);
+  final double? minWidth = look.minWidth;
+  final double? maxWidth = look.maxWidth;
   final double? minHeight = look.minHeight;
-
-  final BorderRadius? round = underline
-      ? null
-      : (look.corners?.borderRadius ?? BorderRadius.circular(look.radius ?? tokens.radius));
-  final double blur = look.blur ?? 0;
-  final bool clip = (look.clip ?? false) || blur > 0;
 
   Widget content = child;
   if (ink != null) {
@@ -430,36 +535,120 @@ Widget styled({
     );
   }
   Widget box = AnimatedContainer(
-    duration: duration ?? tokens.motion,
+    duration: time,
     clipBehavior: clip ? Clip.antiAlias : Clip.none,
-    padding: EdgeInsets.symmetric(
-      horizontal: padX == null ? 0 : tokens.size(padX),
-      vertical: padY == null ? 0 : tokens.size(padY),
-    ),
-    constraints: minHeight == null ? null : BoxConstraints(minHeight: minHeight),
-    decoration: BoxDecoration(
-      color: look.fill?.of(tokens),
-      gradient: blend == null || blend.length < 2
-          ? null
-          : LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
-            ),
-      borderRadius: round,
-      border: border,
-      boxShadow: shadow <= 0
-          ? null
-          : <BoxShadow>[
-              BoxShadow(color: const Color(0x29000000), blurRadius: shadow * 2, offset: Offset(0, shadow / 2)),
-            ],
+    padding: paddingOf(look, tokens),
+    constraints: minHeight == null && minWidth == null && maxWidth == null && width == null && height == null
+        ? null
+        : BoxConstraints(
+            minWidth: width ?? minWidth ?? 0,
+            maxWidth: width ?? maxWidth ?? double.infinity,
+            minHeight: height ?? minHeight ?? 0,
+            maxHeight: height ?? double.infinity,
+          ),
+    decoration: decorationOf(
+      look,
+      tokens,
+      // No look of its own for focus: the app's standard ring.
+      border: press.focused && style.focused == null ? tokens.focusRing(true) : null,
     ),
     child: content,
   );
+  if (aspect != null && aspect > 0 && width == null && look.height == null) {
+    // As wide as there is room for, and as tall as that makes it.
+    box = AspectRatio(aspectRatio: aspect, child: box);
+  }
+  return withEffects(style: style, look: look, tokens: tokens, duration: time, child: box);
+}
+
+/// The padding [look] asks for: each side's own where it gives [Style.pad],
+/// and otherwise its [Style.padX] and [Style.padY].
+EdgeInsets paddingOf(Style look, Tokens tokens) {
+  final Gap? padX = look.padX;
+  final Gap? padY = look.padY;
+  return look.pad?.insets ??
+      EdgeInsets.symmetric(
+        horizontal: padX == null ? 0 : tokens.size(padX),
+        vertical: padY == null ? 0 : tokens.size(padY),
+      );
+}
+
+/// The corners [look] asks for, or [radius] all round where it does not
+/// say. Null for a look that is only a line under.
+BorderRadius? cornersOf(Style look, Tokens tokens, {double? radius}) => (look.underline ?? false)
+    ? null
+    : (look.corners?.borderRadius ?? BorderRadius.circular(look.radius ?? radius ?? tokens.radius));
+
+/// What [look] draws behind its content: fill or gradient, border, corners
+/// and shadow. Every component draws its look with this, so a part of a
+/// style means the same wherever it is given.
+///
+/// [radius] and [borderWidth] are the component's own, for where the look
+/// does not say. [border] is drawn instead of the look's, for a focus ring.
+BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double borderWidth = 1, BoxBorder? border}) {
+  final bool underline = look.underline ?? false;
+  final Color? line = look.border?.of(tokens);
+  BoxBorder? edge = border;
+  if (edge == null && line != null) {
+    final Edges? sides = look.borderEdges;
+    BorderSide side(double width) => width <= 0 ? BorderSide.none : BorderSide(color: line, width: width);
+    edge = underline
+        ? Border(bottom: side(look.borderWidth ?? borderWidth))
+        : sides == null
+        ? Border.fromBorderSide(side(look.borderWidth ?? borderWidth))
+        : Border(left: side(sides.left), top: side(sides.top), right: side(sides.right), bottom: side(sides.bottom));
+  }
+  final List<Tint>? blend = look.gradient;
+  final double shadow = look.shadow ?? 0;
+  LinearGradient? gradient;
+  if (blend != null && blend.length > 1) {
+    final List<double>? stops = look.gradientStops;
+    final double? angle = look.gradientAngle;
+    // As a stylesheet counts: 0 runs up, and it turns clockwise.
+    final double turn = (angle ?? 0) * math.pi / 180;
+    gradient = LinearGradient(
+      begin: angle == null ? Alignment.topLeft : Alignment(-math.sin(turn), math.cos(turn)),
+      end: angle == null ? Alignment.bottomRight : Alignment(math.sin(turn), -math.cos(turn)),
+      stops: stops != null && stops.length == blend.length ? stops : null,
+      colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
+    );
+  }
+  return BoxDecoration(
+    color: look.fill?.of(tokens),
+    gradient: gradient,
+    borderRadius: cornersOf(look, tokens, radius: radius),
+    border: edge,
+    boxShadow: shadow <= 0
+        ? null
+        : <BoxShadow>[
+            BoxShadow(
+              color: look.shadowTint?.of(tokens) ?? const Color(0x29000000),
+              blurRadius: shadow * 2,
+              offset: Offset(look.shadowX ?? 0, look.shadowY ?? shadow / 2),
+            ),
+          ],
+  );
+}
+
+/// [child] with what [look] says beyond its decoration: blur of what is
+/// behind, opacity, and the turn, scale and move. [style] is the look
+/// before its states, which says whether any state moves it. With
+/// [blurred] false the blur is left to the caller, with [blurOf].
+Widget withEffects({
+  required Style style,
+  required Style look,
+  required Tokens tokens,
+  required Duration duration,
+  required Widget child,
+  double? radius,
+  bool blurred = true,
+}) {
+  Widget box = child;
+  final double blur = blurred ? (look.blur ?? 0) : 0;
   if (blur > 0) {
     // What is behind, blurred, and only inside the shape.
     box = ClipRRect(
-      borderRadius: round ?? BorderRadius.zero,
+      borderRadius: cornersOf(look, tokens, radius: radius) ?? BorderRadius.zero,
       child: BackdropFilter(
         filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
         child: box,
@@ -468,13 +657,13 @@ Widget styled({
   }
   final double? opacity = look.opacity;
   if (opacity != null) {
-    box = AnimatedOpacity(opacity: opacity.clamp(0, 1), duration: duration ?? tokens.motion, child: box);
+    box = AnimatedOpacity(opacity: opacity.clamp(0, 1), duration: duration, child: box);
   }
   // Present whenever any state of the style moves it, so that the element
   // is the same one across states and the move is smooth.
   if (style.moves) {
     box = AnimatedContainer(
-      duration: duration ?? tokens.motion,
+      duration: duration,
       transformAlignment: Alignment.center,
       transform: Matrix4.identity()
         ..translateByDouble(look.moveX ?? 0, look.moveY ?? 0, 0, 1)
@@ -485,3 +674,14 @@ Widget styled({
   }
   return box;
 }
+
+/// [child] over what is behind it, blurred as [look] says and cut to its
+/// corners. [child] itself when the look asks for no blur.
+Widget blurOf(Style look, Tokens tokens, {required Widget child, double? radius}) => withEffects(
+  style: const Style(),
+  look: Style(blur: look.blur, corners: look.corners, radius: look.radius, underline: look.underline),
+  tokens: tokens,
+  duration: Duration.zero,
+  radius: radius,
+  child: child,
+);
