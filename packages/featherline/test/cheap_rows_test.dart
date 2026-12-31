@@ -91,7 +91,8 @@ void main() {
     await open(
       tester,
       () => Column([
-        const Row([Text('Start'), Spacer(), Text('End')]),
+        // Wrapped, the words keep their own width, and the spacer has the rest.
+        const Row([Styled(child: Text('Start')), Spacer(), Styled(child: Text('End'))]),
         Tile('In a tile', trailing: Row([const Text('one'), const Text('two')])),
         const Row([Text('A long line of words in a row that has a width to wrap in, which it does when it has to.')]),
       ]),
