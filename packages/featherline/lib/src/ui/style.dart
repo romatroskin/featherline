@@ -554,11 +554,17 @@ Widget styled({
   required Widget child,
   Press press = const Press(),
   Duration? duration,
+  bool calm = false,
 }) {
   final Tokens tokens = TokenTheme.of(context);
   final Style look = style.at(press);
   final Color? ink = look.ink?.of(tokens);
-  final Duration time = duration ?? tokens.motion;
+  // How long a change takes: [duration] where given; none where [calm] and
+  // the device asks for less motion. Asked for only where something eases,
+  // so that a look with nothing to ease does not follow the device's
+  // settings for nothing.
+  Duration time() =>
+      duration ?? (calm && (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : tokens.motion);
   final bool clip = (look.clip ?? false) || (look.blur ?? 0) > 0;
   final double? aspect = look.aspect;
   final double? width = look.width;
@@ -608,6 +614,18 @@ Widget styled({
   // behind them.
   final Gap? bleed = look.bleed;
   final bool wider = bleed != null && shaped && look.padX == null && look.pad == null;
+  // Only room and measures, the same in every state: nothing to ease from
+  // one look to the next, so nothing that animates is built. A list of
+  // rows is mostly these.
+  final bool still =
+      !painted &&
+      !clip &&
+      style.hovered == null &&
+      style.pressed == null &&
+      style.focused == null &&
+      style.selected == null &&
+      style.disabled == null &&
+      style.invalid == null;
 
   Widget box;
   if (plain) {
@@ -635,9 +653,25 @@ Widget styled({
         ),
       ],
     );
+  } else if (still) {
+    box = padding == EdgeInsets.zero ? content : Padding(padding: padding, child: content);
+    if (sized) {
+      box = ConstrainedBox(
+        constraints: BoxConstraints(
+          minWidth: width ?? minWidth ?? 0,
+          maxWidth: width ?? maxWidth ?? double.infinity,
+          minHeight: height ?? minHeight ?? 0,
+          maxHeight: height ?? double.infinity,
+        ),
+        child: box,
+      );
+    }
+    if (aspect != null && aspect > 0 && width == null && look.height == null) {
+      box = AspectRatio(aspectRatio: aspect, child: box);
+    }
   } else {
     box = AnimatedContainer(
-      duration: time,
+      duration: time(),
       clipBehavior: clip ? Clip.antiAlias : Clip.none,
       padding: padding,
       constraints: !sized
@@ -662,7 +696,10 @@ Widget styled({
       style: style,
       look: look,
       tokens: tokens,
-      duration: time,
+      // Only what fades, slides or turns takes time.
+      duration: look.opacity != null || (look.shiftX ?? 0) != 0 || (look.shiftY ?? 0) != 0 || style.moves
+          ? time()
+          : Duration.zero,
       direction: Directionality.maybeOf(context),
       blurred: !wider,
       child: box,
@@ -750,7 +787,7 @@ class Styled extends StatelessWidget {
     context: context,
     style: style,
     press: press,
-    duration: (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ? Duration.zero : null,
+    calm: true,
     child: child == null ? const SizedBox.shrink() : _inside(child!),
   );
 }

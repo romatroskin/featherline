@@ -37,10 +37,10 @@ void main() {
     expect(seen['Off']!.hovered || seen['Off']!.pressed || seen['Off']!.focused, false);
 
     // Held down, a control is dimmed, as it is under a real finger.
-    final fl.AnimatedOpacity dim = tester.widget(
-      find.ancestor(of: find.text('Pressed'), matching: find.byType(fl.AnimatedOpacity)).first,
+    final fl.FadeTransition dim = tester.widget(
+      find.ancestor(of: find.text('Pressed'), matching: find.byType(fl.FadeTransition)).first,
     );
-    expect(dim.opacity, 0.6);
+    expect(dim.opacity.value, 0.6);
   });
 
   testWidgets('a built-in button takes the look of the state shown', (WidgetTester tester) async {

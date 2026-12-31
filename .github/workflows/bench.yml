@@ -1,0 +1,36 @@
+name: Bench
+
+# What it costs to build rows, with this change next to the versions
+# already published. It does not pass or fail on the numbers: it writes a
+# table to the run's summary, for a person to read before merging a
+# change to the framework.
+on:
+  pull_request:
+    paths:
+      - 'packages/featherline/lib/**'
+      - 'tool/bench/**'
+      - 'tool/bench.sh'
+      - 'tool/bench_report.py'
+      - '.github/workflows/bench.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: Build cost, next to published versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+
+      - name: Measure
+        run: tool/bench.sh 0.6.1 0.5.8

@@ -5,6 +5,69 @@ them, so that they can be checked and so that anyone can take their own.
 
 ## The numbers
 
+### With rows made cheaper, after 0.6.1
+
+31 December 2026, later the same day, the same iPhone and journey, three
+runs a side. After the measurement below, what a list builds most was
+made cheaper: a row laid out without being built twice, padding that is
+not animated, a fade made only when a control is pressed.
+
+| | With cheaper rows | Featherline 0.6.1 | Before 0.6 | Usual stack, this run |
+|---|---|---|---|---|
+| Building a frame, the middle run of three | 0.76 ms | 0.78 ms | 0.74 ms | 1.03 ms |
+| Building a frame, each run | 0.82, 0.75, 0.76 ms | not kept | not kept | 1.05, 1.03, 1.02 ms |
+| Building a frame, 99 in 100 under | 2.3 ms | 2.4 ms | 2.2 ms | 2.6 ms |
+| Building a frame, worst of the three runs | 5.7 ms | 9.2 ms | 4.1 ms | 15.7 ms |
+| Frames over 8.3 ms, three runs | 0 | 1 | 0 | 7 |
+| Ten flings down the list, each run | 0.84, 0.79, 0.80 s | 0.84 s on average | 0.80 s | 1.10, 1.08, 1.07 s |
+| Memory, the most it was | 89 MB | 91 MB | 90 MB | 100 MB |
+| App size | 16.7 MB | 15.9 MB | 16.6 MB | 18.4 MB |
+
+What can be said, and what cannot:
+
+* **The middle run built a frame in 0.76 ms, against 0.78 before the
+  change and 0.74 before 0.6**: about two thirds of what 0.6 cost came
+  back, by that number.
+* **The runs differ from each other by more than that.** The first of the
+  three was slower in every step, 0.82 ms, and the other two were 0.75
+  and 0.76. Three runs cannot tell a gain of three parts in a hundred from
+  chance; the two later runs, and no frame over 8.3 ms this time, point
+  the same way and no further than that.
+* Opening a repository and going back did not change.
+* The size of both apps was back where it was the day before, 16.7 and
+  18.4 MB. In the 0.6.1 run both were 0.8 MB smaller, which was that run
+  and not the code; what holds across all three is the difference between
+  the two sides, 1.6 to 1.8 MB.
+
+### The same change, counted on one machine
+
+A phone's runs differ by a few parts in a hundred, which is as much as
+the change. So the rows were also built in a test, 300 at a time, with
+the change next to the two published versions, on one machine in turn
+(`tool/bench.sh`; it runs for every change to the framework). The counts
+are exact. The times are from a test run with Flutter's checks on, so
+they are slower than an app's and mean something only next to each other.
+
+| 300 tiles, each a button with two lines | With cheaper rows | 0.6.1 | 0.5.8, before the rebuild |
+|---|---|---|---|
+| Widgets in the tree | 9,470 | 12,169 | 9,469 |
+| Building every row again | 72 ms | 117 ms | 91 ms |
+| Building it from nothing | 198 ms | 302 ms | 264 ms |
+
+| | With cheaper rows | 0.6.1 | 0.5.8 |
+|---|---|---|---|
+| 300 tiles with something at each end, built again | 141 ms | 172 ms | 183 ms |
+| 300 rows of words and two buttons, built again | 100 ms | 128 ms | 134 ms |
+
+* **A row is as many widgets as before the rebuild**: 9,470 against 9,469
+  for 300, where 0.6.1 had 12,169, nine more for each row.
+* **In this test, building the rows again takes about a fifth less than
+  0.5.8 and over a third less than 0.6.1.** Each side's three rounds lay
+  within a tenth of each other, and the sides do not overlap.
+* This is building rows and nothing else. A frame on the phone is also
+  the list, the text and the drawing, which is why the phone moved by a
+  few parts in a hundred and this by tens.
+
 ### With 0.6.1, where components are built from primitives
 
 31 December 2026, the same iPhone and the same journey, three runs on each
@@ -41,7 +104,8 @@ What can be said:
   runs. One frame cannot say whether that is the deeper components or
   chance; it is written here so that the next measurement can.
 * Drawing and memory did not change. Both sides' apps came out 0.8 MB
-  smaller than the day before, so that is the tools and not Featherline;
+  smaller than the day before, and were back the run after: that is the
+  run and not Featherline;
   the difference between the two is the same.
 
 ### Before 0.6

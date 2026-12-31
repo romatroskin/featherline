@@ -99,7 +99,13 @@ dart run featherline_html:site tool/site.dart build/site
 dart run featherline_html:site --js web/main.dart build/site/app.js
 dart run tool/browser_check.dart build/site
 cd packages/featherline_html && dart run tool/in_step.dart
+tool/bench.sh                      # what 300 rows cost to build, next to published versions
 ```
+
+A change to `packages/featherline/lib` also runs the Bench workflow, which
+writes that table to its summary. It does not pass or fail on the numbers:
+read it before merging. The phone's numbers are in
+`docs/project/performance.md`; `tool/measure.sh` takes them.
 
 For anything a person will see, look at it: run the Showroom
 (`cd examples/showroom && fvm flutter run`) and drive it with Quill, in
