@@ -70,16 +70,24 @@ boundaries, `const`, keys, disposal and the inspector.
    A component in `lib/src/composed` is a `Component`, imports only
    `package:featherline/featherline.dart`, and keeps its name, arguments
    and tests. When one needs something the primitives cannot say, the
-   primitive gains it, on both sides. Done: `Badge`, `Avatar`, `Spinner`,
-   `Progress`, `Skeleton`. Next: `Callout`, `Message`, `Ring`; then
-   `Button`, `Tile`, `Check`, `Switch`; then `Accordion`, `Stepper`,
-   `Tabs`, `Menu`, `Tooltip`, the pickers, `DataTable`.
+   primitive gains it, on both sides. Done (once #178 is merged): `Badge`,
+   `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`,
+   `Check`, `Switch`. Not yet, with what each still needs from the
+   primitives: `Tile` (a look drawn wider than its content), `Message` (a
+   part that fills the room left and scrolls), `Ring` (a child shrunk to
+   fit), `Accordion` (a component's own state on the web), `Stepper` (a
+   value a screen reader can raise and lower), then `Tabs`, `Menu`,
+   `Tooltip`, the pickers, `DataTable`.
 2. **`featherline_html`** is the headliner of 0.6. Each primitive has an
    HTML twin in `lib/src/`; `tool/in_step.dart` keeps their arguments in
    step. `examples/kites/tool/browser_check.dart` uses the written site in
    a real browser, in CI.
-3. Known gaps are listed in `docs/project/known-gaps.md` (folding phones,
-   fixed breakpoints, and more).
+3. Still to do for 0.6 on the web: twins for `Icon`, `Scroll` and the
+   floating layer under menus and tooltips; `confirm`, `alert`, `sheet`,
+   `toast`; a component's `keep` and `tokens`; a page's description, share
+   picture, sitemap and fonts. Then a web section in the manual, new
+   screenshots, a simulator pass on iOS and Android, and the release.
+4. Known gaps are listed in `docs/project/known-gaps.md`.
 
 ## Checking work
 
