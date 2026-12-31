@@ -68,7 +68,8 @@ difference is put in place: taps, typing, forms, lists that load more,
 
 ## What has no page yet
 
-* `DateRangeInput`, carousels, and rows that are swiped or dragged.
+* `Pull` and dragging to reorder. A carousel does not say which of its
+  things is in sight.
 * A drawing that moves every frame; `Animated` shows its value at once.
 * Moving between screens without loading a page.
 * Featherline's own words in languages other than English.

@@ -997,6 +997,8 @@ addEventListener('keydown',e=>{if(!window.flTap)return;
   const open=e.target.closest&&e.target.closest('.fl-anchored.fl-open');const within=open&&open.querySelector('.fl-panel[data-keys]');if(!within)return;
   const all=[...within.querySelectorAll('.fl-press:not([aria-disabled])')];if(!all.length)return;e.preventDefault();
   const at=all.indexOf(document.activeElement);all[(at+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus()});
+// What is under a row's mark closes once one of its things is chosen, or on a press elsewhere.
+addEventListener('click',e=>{for(const d of document.querySelectorAll('.fl-swipe-more[open]'))if(!d.contains(e.target)||e.target.closest('.fl-swipe-action'))d.open=false});
 function flSheets(){for(const d of document.querySelectorAll('dialog.fl-sheet'))if(!d.open)d.showModal()}
 addEventListener('cancel',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet')){e.preventDefault();window.flCloseSheet&&window.flCloseSheet()}},true);
 addEventListener('click',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet'))window.flCloseSheet&&window.flCloseSheet()});
@@ -1146,6 +1148,27 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-segment[aria-checked=true]{background:var(--primary);color:var(--on-primary)}
 .fl-slider-top{display:flex;justify-content:space-between}
 .fl-slider input[type=range]{width:100%;min-height:32px;padding:0;margin:0;background:none;border:0;accent-color:var(--primary)}
+.fl-list-empty{padding:calc(var(--unit)*6) 0;text-align:center}
+.fl-section{position:sticky;top:0;margin:0;padding:calc(var(--unit)*2) 0;background:var(--background);font-weight:600;z-index:1}
+.fl-pager{display:flex;gap:calc(var(--unit)*var(--gap));overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;box-sizing:border-box}
+.fl-pager::-webkit-scrollbar{display:none}
+.fl-pager:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
+.fl-slide{flex:0 0 var(--each);scroll-snap-align:center;min-width:0;display:flex;flex-direction:column}
+.fl-slide>*{flex:1;min-height:0}
+.fl-swipe{display:flex;align-items:center;gap:calc(var(--unit)*2)}
+.fl-swipe-row{flex:1;min-width:0;display:flex;flex-direction:column}
+.fl-swipe-more{position:relative}
+.fl-swipe-more>summary{list-style:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:var(--radius);cursor:pointer;color:var(--muted);font-size:20px}
+.fl-swipe-more>summary::-webkit-details-marker{display:none}
+.fl-swipe-more>summary:focus-visible{outline:2px solid var(--text)}
+.fl-swipe-actions{position:absolute;inset-inline-end:0;top:100%;z-index:20;display:flex;flex-direction:column;min-width:160px;padding:var(--unit);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px rgb(0 0 0/.2)}
+.fl-swipe-action{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;min-height:48px;padding:0 calc(var(--unit)*4);border-radius:8px;color:var(--text);text-decoration:none}
+.fl-swipe-action:hover{background:var(--background)}
+.fl-swipe-action.fl-danger{color:var(--danger)}
+.fl-range{border:0;margin:0;padding:0;min-width:0}
+.fl-range legend{padding:0;margin-bottom:var(--unit)}
+.fl-range-ends{display:flex;gap:calc(var(--unit)*2)}
+.fl-range-ends input{flex:1;min-width:0}
 .fl-table-wrap{overflow-x:auto}
 .fl-table{width:100%;border-collapse:collapse;font-size:15px}
 .fl-table th{text-align:start;font-size:13px;font-weight:600;color:var(--muted);padding:calc(var(--unit)*2) calc(var(--unit)*3);border-bottom:1px solid var(--border);white-space:nowrap}

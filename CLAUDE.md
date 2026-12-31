@@ -86,8 +86,7 @@ change.
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
    picture, canonical address, fonts, sitemap). `sheet` came after. Menus, tooltips, the pickers,
    `DataTable`, `tabs` and `drawer` too, the pickers and the table as the
-   browser's own elements. Not on a page yet: `DateRangeInput`, `Pager`,
-   `Swipe`. Left before the release: new screenshots, a
+   browser's own elements. Not on a page yet: `Pull`, dragging to reorder. Left before the release: new screenshots, a
    simulator pass on iOS and Android, the release.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

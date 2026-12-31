@@ -398,6 +398,21 @@ Future<void> main(List<String> arguments) async {
       '12,7,3',
     );
 
+    // A carousel is a strip that stops at each; what is behind a row is under a mark at its end.
+    check(
+      'a carousel scrolls sideways and stops at each of its things',
+      await browser.eval(
+        '(()=>{const p=document.querySelector(".fl-pager");const s=getComputedStyle(p);return [p.getAttribute("aria-label"),p.children.length,s.scrollSnapType.startsWith("x"),p.scrollWidth>p.clientWidth]})()',
+      ),
+      <Object>['Kites', 3, true, true],
+    );
+    await browser.eval('document.querySelector(".fl-swipe-more>summary").click()');
+    await browser.eval('[...document.querySelectorAll(".fl-swipe-action")].find(e=>e.textContent==="Archive").click()');
+    await browser.until(
+      'document.querySelector(".fl-press[aria-current]").getAttribute("aria-label") === "Steady"',
+      what: 'the row\'s action to run',
+    );
+
     // A hint is in the page, hidden until the pointer rests or the keyboard arrives; a menu opens beside its button.
     check(
       'a tooltip is words beside its control, said to a screen reader and hidden until wanted',

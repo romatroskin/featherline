@@ -84,8 +84,9 @@ editor, the analyzer and the app go on seeing Featherline itself.
 | Data | `resource.view`, `paged.list` (with "Show more") |
 | Your own | `Component` (with `keep` and `tokens`), `Pressable`, `Box(press:)`, `Styled`, `Meaning` |
 | Scrolling and icons | `Scroll`, `Icon` with `IconData` (name the font in `SiteInfo.fonts`) |
-| Choosing | `Select`, `Choose`, `Segments`, `Slider`, `DateInput`, `TimeInput`, `DateTimeInput`: the browser's own controls |
-| Tables and tabs | `DataTable` (a `<table>`), `tabs` and `tab` (pages that link to each other) |
+| Choosing | `Select`, `Choose`, `Segments`, `Slider`, `DateInput`, `TimeInput`, `DateTimeInput`, `DateRangeInput`: the browser's own controls |
+| Lists, tables and tabs | `ListOf`, `DataTable` (a `<table>`), `tabs` and `tab` (pages that link to each other) |
+| Swiping | `Pager` (a strip that stops at each thing), `Swipe` (its actions under a mark at the row's end) |
 | Floating | `Anchored`, `Menu`, `Tooltip` |
 | Asking and telling | `confirm`, `alert`, `toast`, `sheet`, `drawer` and `close` on a live page |
 | From Featherline's own source | `Badge`, `Avatar`, `Spinner`, `Progress`, `Skeleton`, `Callout`, `Button`, `Check`, `Switch`, `Tile` (built from the primitives; nothing written for the web) |
@@ -152,11 +153,12 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 
 ## What is not here yet
 
-* **Some components.** `DateRangeInput`, `Pager`, `Swipe`, `Pull`,
-  `Unfold` and dragging to reorder have no twin yet.
+* **A few components.** `Pull`, `Mark` and dragging to reorder have no
+  twin yet.
 * **`confirm`, `alert`, `toast`, `sheet` and `drawer` need a live page.**
   On a page with no script nobody is asked and nothing opens.
-* **`DateRangeInput` has no twin**, and `tabs` takes no `requires`.
+* **`tabs` takes no `requires`**, and a `Pager` does not say which of its
+  things is in sight: `page` and `dots` do nothing.
   A `Select`'s `search` does nothing: a browser's select finds an option
   as its name is typed.
 * **`tokens` in a component is the light theme.** A `Tint` follows light

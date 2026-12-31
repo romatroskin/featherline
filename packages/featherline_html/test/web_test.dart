@@ -417,4 +417,66 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(answer, 'inbox');
   });
+
+  test('a list has its sections, a carousel its slides, and a swiped row its actions under a mark', () async {
+    int archived = 0;
+    final core.Cell<core.DateRange?> away = core.state<core.DateRange?>(null);
+    final Screen0 only = screen(
+      '/web/${_made++}',
+      () => Page(title: 'T', <View>[
+        ListOf<String>(
+          const <String>['Ada', 'Alan', 'Barbara'],
+          (String name) => Text(name),
+          section: (String name) => name[0],
+          header: const Text('People'),
+        ),
+        const ListOf<String>(<String>[], Text.new, empty: 'Nobody yet'),
+        Watch(() => const Text('Watched')),
+        const Unfold(<View>[Text('Shut')], open: false),
+        const Unfold(<View>[Text('Opened')], open: true, gap: Gap.sm),
+        Pager<String>(const <String>['One', 'Two'], (String name) => Text(name), label: 'Things', height: 80, peek: 12),
+        Swipe(
+          end: <SwipeAction>[
+            SwipeAction('Archive', onTap: () => archived++),
+            SwipeAction('Delete', tone: Tone.danger, onTap: () {}),
+          ],
+          child: const Text('Row'),
+        ),
+        DateRangeInput(away, label: 'Away', clearable: true),
+      ]),
+    );
+    final Body page = (await settledBody(only.path, live: true))!;
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-column fl-list" style="--gap:0"><p class="fl-text fl-body">People</p>'
+        '<h3 class="fl-text fl-caption fl-section">A</h3><p class="fl-text fl-body">Ada</p><p class="fl-text fl-body">Alan</p>'
+        '<h3 class="fl-text fl-caption fl-section">B</h3><p class="fl-text fl-body">Barbara</p></div>',
+      ),
+    );
+    expect(page.html, contains('<p class="fl-text fl-caption fl-list-empty">Nobody yet</p>'));
+    expect(page.html, contains('<p class="fl-text fl-body">Watched</p>'));
+    expect(page.html, isNot(contains('Shut')));
+    expect(page.html, contains('<div class="fl-column" style="--gap:2"><p class="fl-text fl-body">Opened</p></div>'));
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="Things" tabindex="0" '
+        'style="height:80px;--gap:2;--each:calc(100% - 24px);padding-inline:12px">'
+        '<div class="fl-slide" role="group" aria-label="1 of 2"><p class="fl-text fl-body">One</p></div>',
+      ),
+    );
+    expect(page.html, contains('<details class="fl-swipe-more"><summary aria-label="Actions">'));
+    expect(page.html, contains('class="fl-press fl-swipe-action fl-danger"'));
+    page.taps.first();
+    expect(archived, 1);
+    // A first day alone is a range of that day; the other end then moves on its own.
+    final int from = page.sets.length - 2;
+    page.sets[from]('2027-03-04');
+    expect((away()!.start, away()!.end), (DateTime(2027, 3, 4), DateTime(2027, 3, 4)));
+    page.sets[from + 1]('2027-03-09');
+    expect((away()!.start, away()!.end), (DateTime(2027, 3, 4), DateTime(2027, 3, 9)));
+    page.sets[from]('');
+    expect(away(), isNull);
+  });
 }

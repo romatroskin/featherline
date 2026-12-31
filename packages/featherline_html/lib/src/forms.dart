@@ -463,3 +463,244 @@ void _writeTabs(_Page page, List<TabItem> items, Screen0 here) {
 /// A panel from the side of the page, as Featherline's `drawer`: what
 /// `sheet` is, at the side. Its answer is what [close] is given.
 Future<T?> drawer<T>(View Function() content) => _open<T>(content, 'fl-sheet fl-drawer');
+
+/// A list of items, as Featherline's `ListOf`: each of [items] through
+/// [item], under headings where [section] names them, with [header] above
+/// and [footer] below. A page shows the whole of a list and scrolls as a
+/// page does, so [onRefresh], [onEndReached] and [reveal] have nothing to
+/// do here.
+class ListOf<T> extends View implements Fills {
+  const ListOf(
+    this.items,
+    this.item, {
+    this.empty,
+    this.onRefresh,
+    this.onEndReached,
+    this.header,
+    this.footer,
+    this.reveal,
+    this.section,
+    this.sectionHeader,
+  });
+
+  final List<T> items;
+  final View Function(T item) item;
+  final String? empty;
+  final Future<void> Function()? onRefresh;
+  final void Function()? onEndReached;
+  final View? header;
+  final View? footer;
+  final core.Reveal<T>? reveal;
+  final String Function(T item)? section;
+  final View Function(String name)? sectionHeader;
+
+  @override
+  void _write(_Page page) {
+    page.out.write('<div class="fl-column fl-list" style="--gap:0">');
+    header?._write(page);
+    if (items.isEmpty) {
+      page.out.write('<p class="fl-text fl-caption fl-list-empty">${_e(empty ?? 'Nothing here.')}</p>');
+    }
+    String? under;
+    for (final T one in items) {
+      final String? name = section?.call(one);
+      if (name != null && name != under) {
+        under = name;
+        if (sectionHeader != null) {
+          sectionHeader!(name)._write(page);
+        } else {
+          page.out.write('<h3 class="fl-text fl-caption fl-section">${_e(name)}</h3>');
+        }
+      }
+      item(one)._write(page);
+    }
+    footer?._write(page);
+    page.out.write('</div>');
+  }
+}
+
+/// What [builder] makes, as Featherline's `Watch`. A page is written whole
+/// whenever a state it read changes, so there is nothing smaller to follow.
+class Watch extends View {
+  const Watch(this.builder);
+
+  final View Function() builder;
+
+  @override
+  void _write(_Page page) => builder()._write(page);
+}
+
+/// Children that are there while [open], as Featherline's `Unfold`. On a
+/// page they come and go at once.
+class Unfold extends View {
+  const Unfold(this.children, {required this.open, this.gap = Gap.md});
+
+  final List<View> children;
+  final bool open;
+  final Gap gap;
+
+  @override
+  void _write(_Page page) {
+    if (!open) {
+      return;
+    }
+    page.out.write('<div class="fl-column" style="--gap:${gap.units}">');
+    for (final View child in children) {
+      child._write(page);
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// Things to go through one at a time by swiping, as Featherline's `Pager`:
+/// a strip that scrolls sideways and stops at each, with nothing but the
+/// stylesheet. [page] and [dots] have nothing to do here: the strip does
+/// not say which one is in sight.
+class Pager<T> extends View {
+  const Pager(
+    this.items,
+    this.item, {
+    required this.label,
+    required this.height,
+    this.page,
+    this.peek = 0,
+    this.width,
+    this.gap = Gap.sm,
+    this.dots = true,
+  });
+
+  final List<T> items;
+  final View Function(T item) item;
+  final String label;
+  final double height;
+  final core.Cell<int>? page;
+  final double peek;
+  final double? width;
+  final Gap gap;
+  final bool dots;
+
+  @override
+  void _write(_Page page) {
+    final String each = width != null
+        ? '${_plain(width!)}px'
+        : (peek > 0 ? 'calc(100% - ${_plain(peek * 2)}px)' : '100%');
+    page.out.write(
+      '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="${_a(label)}" tabindex="0" '
+      'style="height:${_plain(height)}px;--gap:${gap.units};--each:$each${peek > 0 ? ';padding-inline:${_plain(peek)}px' : ''}">',
+    );
+    for (int i = 0; i < items.length; i++) {
+      page.out.write('<div class="fl-slide" role="group" aria-label="${i + 1} of ${items.length}">');
+      item(items[i])._write(page);
+      page.out.write('</div>');
+    }
+    page.out.write('</div>');
+  }
+}
+
+/// One thing a [Swipe] offers, as in Featherline.
+class SwipeAction {
+  const SwipeAction(this.label, {required this.onTap, this.tone = Tone.primary});
+
+  final String label;
+  final void Function() onTap;
+  final Tone tone;
+}
+
+/// A row with things to do behind it, as Featherline's `Swipe`. A page is
+/// not swiped: what was behind the row is under a mark at its end, which
+/// opens with no script. [actionWidth] has nothing to do here.
+class Swipe extends View {
+  const Swipe({
+    required this.child,
+    this.start = const <SwipeAction>[],
+    this.end = const <SwipeAction>[],
+    this.actionWidth = 88,
+  });
+
+  final View child;
+  final List<SwipeAction> start;
+  final List<SwipeAction> end;
+  final double actionWidth;
+
+  @override
+  void _write(_Page page) {
+    final List<SwipeAction> all = <SwipeAction>[...start, ...end];
+    if (all.isEmpty) {
+      child._write(page);
+      return;
+    }
+    page.out.write('<div class="fl-swipe"><div class="fl-swipe-row">');
+    child._write(page);
+    page.out.write(
+      '</div><details class="fl-swipe-more"><summary aria-label="Actions">\u22ef</summary><div class="fl-swipe-actions">',
+    );
+    for (final SwipeAction action in all) {
+      page.out.write(
+        '<a class="fl-press fl-swipe-action${action.tone == Tone.danger ? ' fl-danger' : ''}" ${page.tap(action.onTap)}>'
+        '${_e(action.label)}</a>',
+      );
+    }
+    page.out.write('</div></details></div>');
+  }
+}
+
+/// A first day and a last, as Featherline's `DateRangeInput`: two of the
+/// browser's date fields under one name.
+class DateRangeInput extends View {
+  const DateRangeInput(
+    this.value, {
+    required this.label,
+    this.hint,
+    this.first,
+    this.last,
+    this.clearable = false,
+    this.enabled = true,
+    this.style,
+  });
+
+  final core.Cell<core.DateRange?> value;
+  final String label;
+  final String? hint;
+  final DateTime? first;
+  final DateTime? last;
+  final bool clearable;
+  final bool enabled;
+  final Style? style;
+
+  @override
+  void _write(_Page page) {
+    final core.DateRange? now = value();
+    final String limits =
+        '${first == null ? '' : ' min="${_day(first!)}"'}${last == null ? '' : ' max="${_day(last!)}"'}';
+    void Function(String) setter(bool start) => (String text) {
+      final DateTime? day = DateTime.tryParse(text);
+      final core.DateRange? was = value.peek();
+      if (day == null) {
+        if (text.isEmpty && clearable) {
+          value.set(null);
+        }
+        return;
+      }
+      // The other end stays where it was; with none yet, both are this day.
+      value.set(
+        was == null
+            ? core.DateRange(day, day)
+            : (start ? core.DateRange(day, was.end) : core.DateRange(was.start, day)),
+      );
+    };
+    page.out.write(
+      '<fieldset class="fl-field fl-range"${_disabled(enabled)}><legend class="fl-label">${_e(label)}</legend>'
+      '<div class="fl-range-ends">',
+    );
+    for (final bool start in const <bool>[true, false]) {
+      final int number = page.sets.length;
+      page.sets.add(setter(start));
+      final DateTime? day = now == null ? null : (start ? now.start : now.end);
+      page.out.write(
+        '<input type="date" aria-label="${start ? 'From' : 'To'}" value="${day == null ? '' : _day(day)}"$limits '
+        'data-set="$number"${page.look(style).isEmpty ? '' : ' class="${page.look(style).trim()}"'}>',
+      );
+    }
+    page.out.write('</div></fieldset>');
+  }
+}

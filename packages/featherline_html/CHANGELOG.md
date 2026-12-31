@@ -12,6 +12,10 @@
   carries the row of links to the others, along the foot of a narrow
   window and the top of a wide one. A site is found from its tabs.
 * **`drawer`**: a sheet at the side.
+* **`ListOf`** with its sections, header and footer; **`Pager`** as a strip
+  that scrolls sideways and stops at each thing, with no script;
+  **`Swipe`**, whose actions are under a mark at the row's end;
+  **`DateRangeInput`** as two date fields; **`Watch`** and **`Unfold`**.
 
 ## 0.1.1
 

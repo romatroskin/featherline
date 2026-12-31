@@ -95,6 +95,7 @@ final Cell<String> view = state('list');
 final Cell<double> lineLength = state(30);
 final Cell<DateTime?> flyOn = state<DateTime?>(null);
 final Cell<Time?> flyAt = state<Time?>(null);
+final Cell<DateRange?> away = state<DateRange?>(null);
 
 const List<(String, String, int)> stock = [
   ('Heron', 'Light wind', 3),
@@ -318,6 +319,22 @@ final Screen0 parts = screen(
     Slider(lineLength, label: 'Line', min: 10, max: 60, step: 5, format: (double metres) => '${metres.round()} m'),
     DateInput(flyOn, label: 'Fly on', clearable: true),
     TimeInput(flyAt, label: 'At', step: 15, clearable: true),
+    DateRangeInput(away, label: 'Away', clearable: true),
+    const Text('One at a time', kind: TextKind.heading),
+    Pager(
+      const ['Heron', 'Kestrel', 'Wren'],
+      (String name) => Box([Text(name, kind: TextKind.heading), const Text('Swipe for the next')]),
+      label: 'Kites',
+      height: 120,
+      peek: 24,
+    ),
+    Swipe(
+      end: [
+        SwipeAction('Archive', onTap: () => wind.set('Steady')),
+        SwipeAction('Delete', tone: Tone.danger, onTap: () => wind.set('Light')),
+      ],
+      child: const Tile('A row with things behind it', subtitle: 'Swiped in the app, a mark at its end on a page'),
+    ),
     Text('Chosen: ${size()}, ${sail()}, ${view()}, ${lineLength().round()} m'),
     const Text('A table', kind: TextKind.heading),
     DataTable<(String, String, int)>(
