@@ -842,6 +842,14 @@ Future<void> main(List<String> arguments) async {
       ),
       <Object>[1, '/kites/wren', 'Wren · Kites', '/', 0, 'https://kites.example/kites/wren'],
     );
+    check(
+      'what was asked for was the little the page needs, not the page',
+      await browser.eval(
+        '(()=>{const asked=performance.getEntriesByType("resource").map(e=>new URL(e.name).pathname);'
+        'return [asked.includes("/kites/wren/page.json"),asked.some(p=>p.replace(/\\/\$/,"")==="/kites/wren")]})()',
+      ),
+      <bool>[true, false],
+    );
     await browser.click('.fl-back');
     await browser.until('document.querySelector("h1").textContent === "Kites"', what: 'the front page to be back');
     await Future<void>.delayed(const Duration(milliseconds: 300));

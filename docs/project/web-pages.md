@@ -80,6 +80,12 @@ app, and the app writes the page where the reader is. So the app keeps what
 it knew: what was typed on one page is there on coming back to it, and what
 was fetched is not fetched again.
 
+What is asked for is `page.json`, written beside each page of a live
+site: its title, what it says of itself and what it was written with, in
+a few hundred bytes. It is asked for as soon as the pointer, a finger or
+the keyboard is on the link, so it is often there by the press. A host
+that has no such file is asked for the page itself, which says the same.
+
 The address, the title, the way back, Back and Forward and where the reader
 had scrolled to are what they would be had the page been loaded. A link
 opened in a new tab, a link to another site and a link to something the app

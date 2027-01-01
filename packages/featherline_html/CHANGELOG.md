@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.10
+
+* **Going to another page is about twice as quick on a slow connection.**
+  Beside each page of a live site there is now `page.json`: the little
+  another page needs to show it (its title, what it says of itself, what
+  it was written with), a few hundred bytes in place of the whole page.
+  It is asked for as soon as the pointer, a finger or the keyboard is on
+  a link. `serveSite` answers it too. Where there is no such file the
+  page itself is asked for, as before. Measured: see "As a website" in
+  the performance page.
+* `dart run featherline_html:site --js ... -O4` compiles at that level in
+  place of `-O2` (about a twentieth smaller; it leaves out checks, so it
+  is not the default).
+
 ## 0.1.9
 
 * **A carousel says which of its things is in sight.** `Pager(page:)` is
