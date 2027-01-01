@@ -17,11 +17,12 @@ What this version does not do. Read it before relying on Featherline for an app.
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,
   and the check tool and Plume cannot show a screen folded.
-* A list or a `Scroll` cannot be a child of a `Column` that is itself
-  inside a scrolling `Page`: it needs a height to fill. A `view` can, as
-  `Styled(child: items.view(...))`.
-* `Motion` cannot follow a scroll or a finger; `Pull` gives a number that
-  follows a finger, for a component that does.
+* A list where there is no height to fill (in a `Box` on a page that
+  scrolls, or on a screen too short to leave it room) is as tall as its
+  rows, and builds them all. `Scroll` keeps a long list building its rows
+  as they come.
+* A `Motion` that follows a scroll follows the one it is inside: a bar
+  outside the scroll cannot follow it.
 * Writing an app out as web pages (`featherline_html`) is a preview. What
   has no page yet is listed in [An app as web pages](web-pages.md).
 

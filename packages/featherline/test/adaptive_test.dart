@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:featherline/featherline.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
-import 'package:flutter/widgets.dart' show Semantics;
+import 'package:flutter/widgets.dart' show Opacity, Scrollable, ScrollableState, Semantics;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -316,6 +316,194 @@ void main() {
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.text('Alpha'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a list in a page', () {
+    List<String> items(int count) => <String>[for (int i = 0; i < count; i++) 'Item $i'];
+
+    testWidgets('in a column in the page, it fills the room that is left and builds rows as they come', (
+      WidgetTester tester,
+    ) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Nested', [
+            const Text('Top'),
+            Column([const Text('Inner'), ListOf(items(60), (String s) => Tile(s))]),
+          ]),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 0'), findsOneWidget);
+      expect(find.text('Item 59'), findsNothing);
+      // The list is what scrolls; what is above it stays.
+      final double top = tester.getTopLeft(find.text('Top')).dy;
+      await tester.drag(find.text('Item 3'), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Top')).dy, top);
+      expect(find.text('Item 0'), findsNothing);
+    });
+
+    testWidgets('in a card on a page that scrolls, it is as tall as its rows', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Card', [
+            Box([ListOf(items(5), (String s) => Tile(s))]),
+            const Text('After'),
+          ]),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 4'), findsOneWidget);
+      expect(tester.getTopLeft(find.text('After')).dy, greaterThan(tester.getBottomLeft(find.text('Item 4')).dy));
+    });
+
+    Screen0 under(double tall) => screen(
+      '/',
+      () => Page(title: 'Short', [
+        Styled(
+          style: Style(minHeight: tall),
+          child: const Text('Tall'),
+        ),
+        ListOf(items(30), (String s) => Tile(s)),
+      ]),
+    );
+
+    testWidgets('with room for it, the list scrolls and the rest stays', (WidgetTester tester) async {
+      await pumpAt(tester, 390, under(200));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 29'), findsNothing);
+      final double top = tester.getTopLeft(find.text('Tall')).dy;
+      await tester.drag(find.text('Tall'), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Tall')).dy, top);
+    });
+
+    testWidgets('on a screen too short to leave it room, the page scrolls as one', (WidgetTester tester) async {
+      await pumpAt(tester, 390, under(620));
+      // Nothing overflows, every row is there, and the whole page moves.
+      expect(tester.takeException(), isNull);
+      expect(find.text('Item 29'), findsOneWidget);
+      final double top = tester.getTopLeft(find.text('Tall')).dy;
+      await tester.drag(find.text('Tall'), const Offset(0, -300));
+      await tester.pump();
+      expect(tester.getTopLeft(find.text('Tall')).dy, lessThan(top - 200));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('as tall as its rows, its end is reached when the last row comes into sight', (
+      WidgetTester tester,
+    ) async {
+      int reached = 0;
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'End', [
+            Box([ListOf(items(60), (String s) => Tile(s), onEndReached: () => reached++)]),
+          ]),
+        ),
+      );
+      await tester.pump();
+      // Every row is built, and the last is far below: not reached yet.
+      expect(find.text('Item 59'), findsOneWidget);
+      expect(reached, 0);
+      final ScrollableState page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      page.position.jumpTo(page.position.maxScrollExtent);
+      await tester.pump();
+      await tester.pump();
+      expect(reached, 1);
+    });
+  });
+
+  group('a motion that follows', () {
+    double opacityOf(WidgetTester tester, String text) =>
+        tester.widget<Opacity>(find.ancestor(of: find.text(text), matching: find.byType(Opacity)).first).opacity;
+
+    testWidgets('a number: it stands where it is told', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => const Page(title: 'Led', [
+            Motion(steps: [Pose.rest, Pose(opacity: 0)], at: 0.25, child: Text('Led')),
+          ]),
+        ),
+      );
+      expect(opacityOf(tester, 'Led'), closeTo(0.75, 0.001));
+    });
+
+    testWidgets('how far the page is scrolled', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Scrolled', [
+            const Motion(steps: [Pose.rest, Pose(opacity: 0)], follow: Follow.scroll(over: 200), child: Text('Hero')),
+            for (int i = 0; i < 40; i++) Text('Line $i'),
+          ]),
+        ),
+      );
+      await tester.pump();
+      expect(opacityOf(tester, 'Hero'), 1);
+      final ScrollableState page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      page.position.jumpTo(100);
+      await tester.pump();
+      expect(opacityOf(tester, 'Hero'), closeTo(0.5, 0.001));
+      page.position.jumpTo(400);
+      await tester.pump();
+      expect(opacityOf(tester, 'Hero'), 0);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('its own way into sight', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Entering', [
+            for (int i = 0; i < 30; i++) Text('Line $i'),
+            const Motion(from: Pose(opacity: 0), follow: Follow.entering(), child: Text('Late')),
+          ]),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      // Below the foot of the screen: in its first pose.
+      expect(opacityOf(tester, 'Late'), 0);
+      final ScrollableState page = tester.state<ScrollableState>(find.byType(Scrollable).first);
+      page.position.jumpTo(page.position.maxScrollExtent);
+      await tester.pump();
+      await tester.pump();
+      expect(opacityOf(tester, 'Late'), 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with no scroll around it, what follows its way into sight is there', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Still', [
+            ListOf(const ['One'], (String s) => Tile(s)),
+            const Motion(from: Pose(opacity: 0), follow: Follow.entering(), child: Text('Here')),
+          ]),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(opacityOf(tester, 'Here'), 1);
     });
   });
 

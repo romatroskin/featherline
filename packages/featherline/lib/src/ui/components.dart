@@ -59,13 +59,17 @@ Widget _fadeBetween(BuildContext context, String kind, Widget child, {bool tall 
   );
 }
 
+/// Whether [child] takes the room that is left: a list does, and so does a
+/// column with a list in it, however deep.
+bool _fills(Widget child) => child is Fills || (child is Column && child.children.any(_fills));
+
 /// The children of a row or a column, each taking the room it should. The
 /// space between them is the row's or the column's own `spacing`, so that
 /// nothing is built for it.
 List<Widget> _layOut(List<Widget> children, Axis axis) {
   final out = <Widget>[];
   for (final Widget child in children) {
-    if (child is Fills) {
+    if (axis == Axis.vertical ? _fills(child) : child is Fills) {
       out.add(Expanded(child: child));
     } else if (axis == Axis.horizontal && child is Text) {
       // Text in a row takes the room that is left and wraps, instead of
@@ -208,14 +212,171 @@ class Column extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bool fills = children.any((Widget c) => c is Fills);
-    return fl.Column(
+    final bool fills = children.any(_fills);
+    // A column with a list in it may sit where its height is not limited:
+    // in a card on a page that scrolls. There the list is as tall as its
+    // rows: [_RenderColumn] sees to that as it is laid out.
+    return _ColumnFlex(
       crossAxisAlignment: align,
       mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
       spacing: TokenTheme.of(context).size(gap),
       children: _layOut(children, Axis.vertical),
     );
   }
+}
+
+/// A column whose lists fill the room that is left where there is a
+/// height, and are as tall as their rows where there is none.
+class _ColumnFlex extends Flex {
+  const _ColumnFlex({
+    required super.crossAxisAlignment,
+    required super.spacing,
+    required super.children,
+    super.mainAxisSize,
+    this.room,
+    this.foot = 0,
+  }) : super(direction: Axis.vertical);
+
+  /// The height of the room this column scrolls in, for a page: see
+  /// [_RenderColumn.room].
+  final double? room;
+
+  /// Room left under the last child when the column scrolls.
+  final double foot;
+
+  @override
+  RenderFlex createRenderObject(BuildContext context) => _RenderColumn(
+    crossAxisAlignment: crossAxisAlignment,
+    mainAxisSize: mainAxisSize,
+    textDirection: getEffectiveTextDirection(context),
+    textBaseline: textBaseline,
+    spacing: spacing,
+    room: room,
+    foot: foot,
+  );
+
+  @override
+  void updateRenderObject(BuildContext context, covariant _RenderColumn renderObject) {
+    super.updateRenderObject(context, renderObject);
+    renderObject
+      ..room = room
+      ..foot = foot;
+  }
+}
+
+class _RenderColumn extends RenderFlex {
+  _RenderColumn({
+    required super.crossAxisAlignment,
+    super.mainAxisSize,
+    super.textDirection,
+    super.textBaseline,
+    super.spacing,
+    double? room,
+    double foot = 0,
+  }) : _room = room,
+       _foot = foot,
+       super(direction: Axis.vertical);
+
+  /// The least height a list is left with before the column gives up
+  /// keeping it in the room and scrolls as a whole.
+  static const double _least = 160;
+
+  /// The height of the room the column is in, when it is a page's own and
+  /// sits in the page's scroll, where its height has no limit.
+  ///
+  /// While what does not fill leaves a list at least [_least], the column
+  /// is as tall as the room: the list fills what is left and scrolls, and
+  /// the rest stays. On a screen too short for that, everything is as tall
+  /// as it is and the page scrolls as one.
+  double? get room => _room;
+  double? _room;
+  set room(double? value) {
+    if (value != _room) {
+      _room = value;
+      markNeedsLayout();
+    }
+  }
+
+  /// Room left under the last child when the column scrolls.
+  double get foot => _foot;
+  double _foot;
+  set foot(double value) {
+    if (value != _foot) {
+      _foot = value;
+      markNeedsLayout();
+    }
+  }
+
+  /// What the column is laid out in, when that is not what it was given.
+  BoxConstraints? _as;
+
+  @override
+  BoxConstraints get constraints => _as ?? super.constraints;
+
+  /// Runs [layout] with no child asking for the room that is left.
+  T _asTallAsTheyAre<T>(T Function() layout) {
+    final List<(FlexParentData, int?)> asked = <(FlexParentData, int?)>[];
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+      final FlexParentData data = child.parentData! as FlexParentData;
+      if (data.flex != null) {
+        asked.add((data, data.flex));
+        data.flex = null;
+      }
+    }
+    try {
+      return layout();
+    } finally {
+      for (final (FlexParentData data, int? flex) in asked) {
+        data.flex = flex;
+      }
+    }
+  }
+
+  @override
+  void performLayout() {
+    final BoxConstraints given = constraints;
+    if (given.hasBoundedHeight) {
+      super.performLayout();
+      return;
+    }
+    final double? room = _room;
+    bool shares = false;
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+      shares = shares || ((child.parentData! as FlexParentData).flex ?? 0) > 0;
+    }
+    if (shares && room != null && room.isFinite) {
+      _as = given.copyWith(minHeight: room, maxHeight: room);
+      try {
+        super.performLayout();
+      } finally {
+        _as = null;
+      }
+      bool enough = true;
+      for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+        if (((child.parentData! as FlexParentData).flex ?? 0) > 0 && child.size.height < _least) {
+          enough = false;
+        }
+      }
+      if (enough) {
+        return;
+      }
+    }
+    _asTallAsTheyAre(super.performLayout);
+    if (_foot > 0) {
+      size = given.constrain(Size(size.width, size.height + _foot));
+    }
+  }
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) => constraints.hasBoundedHeight
+      ? super.computeDryLayout(constraints)
+      : _asTallAsTheyAre(() => super.computeDryLayout(constraints));
+
+  @override
+  double? computeDryBaseline(covariant BoxConstraints constraints, TextBaseline baseline) =>
+      constraints.hasBoundedHeight
+      ? super.computeDryBaseline(constraints, baseline)
+      : _asTallAsTheyAre(() => super.computeDryBaseline(constraints, baseline));
 }
 
 /// Children side by side with even spacing. Wrap a child in [Expanded] to
@@ -660,7 +821,7 @@ class Box extends StatelessWidget {
       padY: padding,
       gap: gap,
     ).merge(tokens.styles.box).merge(style);
-    final Widget content = fl.Column(
+    final Widget content = _ColumnFlex(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       spacing: tokens.size(look.at(press).gap ?? gap),
@@ -1293,18 +1454,34 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
   /// Shown after the last item, for example while more items load.
   final Widget? footer;
 
+  // Where there is a height, the list fills it and scrolls. Where there is
+  // none, as in a card on a page that scrolls, it is as tall as its rows
+  // and scrolls with what it is in.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints given) => _build(context, whole: !given.hasBoundedHeight),
+  );
+
+  /// The list. [whole] is whether it shows all its rows at once, with no
+  /// scroll of its own.
+  Widget _build(BuildContext context, {required bool whole}) {
     final List<T> list = items is List<T> ? items as List<T> : items.toList(growable: false);
-    final Future<void> Function()? onRefresh = this.onRefresh;
+    // There is nothing of its own to pull when it does not scroll.
+    final Future<void> Function()? onRefresh = whole ? null : this.onRefresh;
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
     final Widget? header = this.header;
     if (list.isEmpty && header != null) {
       // The header still shows; the message sits under it.
       final Tokens tokens = TokenTheme.of(context);
       final Widget scroller = ListView(
-        physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+        shrinkWrap: whole,
+        primary: whole ? false : null,
+        physics: whole
+            ? const NeverScrollableScrollPhysics()
+            : onRefresh == null
+            ? null
+            : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+        padding: whole ? EdgeInsets.zero : EdgeInsets.only(bottom: tokens.size(.lg)),
         children: <Widget>[
           header,
           Padding(
@@ -1332,11 +1509,14 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     }
     final Tokens tokens = TokenTheme.of(context);
     final Widget? footer = this.footer;
-    final ScrollPhysics? physics = onRefresh == null
+    final ScrollPhysics? physics = whole
+        ? const NeverScrollableScrollPhysics()
+        : onRefresh == null
         ? null
         // Pulling past the top needs a list that can overscroll, on every
         // platform and even when its content is shorter than the screen.
         : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+    final bool? primary = whole ? false : null;
 
     final void Function(int from, int to)? onMove = this.onMove;
     Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) {
@@ -1345,6 +1525,8 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
         return CustomScrollView(
           controller: controller,
           physics: physics,
+          shrinkWrap: whole,
+          primary: primary,
           slivers: <Widget>[
             if (header != null) SliverToBoxAdapter(child: header),
             SliverReorderableList(
@@ -1396,14 +1578,17 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
                     child: fl.Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: <Widget>[_rowAt(list, index, rows), if (index < list.length - 1) _line(tokens)],
+                      children: <Widget>[
+                        _rowAt(list, index, rows, whole: whole),
+                        if (index < list.length - 1) _line(tokens),
+                      ],
                     ),
                   ),
                 ),
               ),
             ),
             if (footer != null) SliverToBoxAdapter(child: footer),
-            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+            if (!whole) SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
           ],
         );
       }
@@ -1411,17 +1596,21 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
         return CustomScrollView(
           controller: controller,
           physics: physics,
+          shrinkWrap: whole,
+          primary: primary,
           slivers: <Widget>[
-            ..._slivers(context, list, rows),
-            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+            ..._slivers(context, list, rows, whole: whole),
+            if (!whole) SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
           ],
         );
       }
       return ListView.separated(
         controller: controller,
         physics: physics,
+        shrinkWrap: whole,
+        primary: primary,
         itemCount: list.length + (footer == null ? 0 : 1) + (header == null ? 0 : 1),
-        padding: EdgeInsets.only(bottom: tokens.size(.lg)),
+        padding: whole ? EdgeInsets.zero : EdgeInsets.only(bottom: tokens.size(.lg)),
         itemBuilder: (BuildContext context, int position) {
           if (header != null && position == 0) {
             return header;
@@ -1430,7 +1619,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
           if (index == list.length) {
             return footer!;
           }
-          return _rowAt(list, index, rows);
+          return _rowAt(list, index, rows, whole: whole);
         },
         // No line between the header and the first item.
         separatorBuilder: (_, int position) =>
@@ -1445,9 +1634,10 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     return onRefresh == null ? scroller : _PullToRefresh(onRefresh: onRefresh, child: scroller);
   }
 
-  Widget _rowAt(List<T> list, int index, Map<int, BuildContext>? rows) {
+  Widget _rowAt(List<T> list, int index, Map<int, BuildContext>? rows, {bool whole = false}) {
     final VoidCallback? onEndReached = this.onEndReached;
-    if (index == list.length - 1 && onEndReached != null) {
+    final bool last = index == list.length - 1 && onEndReached != null;
+    if (last && !whole) {
       // Deferred: loading more changes state, which must not happen while
       // the list is being built.
       scheduleMicrotask(onEndReached);
@@ -1456,7 +1646,12 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     // each one follows the state it reads on its own. Without this a row
     // would not update when, say, the item shown beside the list changes.
     final T value = list[index];
-    final Widget row = Watch(() => item(value));
+    Widget row = Watch(() => item(value));
+    if (last && whole) {
+      // Every row is built at once here, so the last being built says
+      // nothing: the end is reached when it comes into sight.
+      row = _WhenSeen(onSeen: onEndReached, child: row);
+    }
     return rows == null ? row : _RowPlace(index: index, rows: rows, child: row);
   }
 
@@ -1464,7 +1659,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
 
   /// The header, the rows (in sections, if any) and the footer, as parts of
   /// a scroll.
-  List<Widget> _slivers(BuildContext context, List<T> list, Map<int, BuildContext>? rows) {
+  List<Widget> _slivers(BuildContext context, List<T> list, Map<int, BuildContext>? rows, {bool whole = false}) {
     final Tokens tokens = TokenTheme.of(context);
     final Widget? header = this.header;
     final Widget? footer = this.footer;
@@ -1486,7 +1681,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
       if (section == null)
         SliverList.separated(
           itemCount: list.length,
-          itemBuilder: (BuildContext context, int index) => _rowAt(list, index, rows),
+          itemBuilder: (BuildContext context, int index) => _rowAt(list, index, rows, whole: whole),
           separatorBuilder: (_, _) => _line(tokens),
         )
       else
@@ -1498,7 +1693,7 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
               PinnedHeaderSliver(child: sectionHeader?.call(name) ?? _SectionHeading(name)),
               SliverList.separated(
                 itemCount: end - start,
-                itemBuilder: (BuildContext context, int index) => _rowAt(list, start + index, rows),
+                itemBuilder: (BuildContext context, int index) => _rowAt(list, start + index, rows, whole: whole),
                 separatorBuilder: (_, _) => _line(tokens),
               ),
             ],
@@ -1538,6 +1733,68 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
       builder: (Map<int, BuildContext> rows) => SliverMainAxisGroup(slivers: _slivers(context, list, rows)),
     );
   }
+}
+
+/// Calls [onSeen] once, when [child] comes into sight in the scroll it is
+/// in, or a little before. With no scroll around it, it is in sight.
+class _WhenSeen extends StatefulWidget {
+  const _WhenSeen({required this.onSeen, required this.child});
+
+  final VoidCallback onSeen;
+  final Widget child;
+
+  @override
+  State<_WhenSeen> createState() => _WhenSeenState();
+}
+
+class _WhenSeenState extends State<_WhenSeen> {
+  ScrollableState? _scroll;
+  bool _seen = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The scroll it moves in: not a list's own, which stands still here.
+    ScrollableState? scroll = Scrollable.maybeOf(context);
+    while (scroll != null && scroll.widget.physics is NeverScrollableScrollPhysics) {
+      scroll = Scrollable.maybeOf(scroll.context);
+    }
+    if (!identical(scroll, _scroll)) {
+      _scroll?.position.removeListener(_look);
+      _scroll = scroll;
+      scroll?.position.addListener(_look);
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) => _look());
+  }
+
+  @override
+  void dispose() {
+    _scroll?.position.removeListener(_look);
+    super.dispose();
+  }
+
+  void _look() {
+    if (_seen || !mounted) {
+      return;
+    }
+    final RenderObject? here = context.findRenderObject();
+    final RenderObject? room = _scroll?.context.findRenderObject();
+    if (here is! RenderBox || !here.hasSize) {
+      return;
+    }
+    if (room is RenderBox && room.hasSize) {
+      final double top = here.localToGlobal(Offset.zero, ancestor: room).dy;
+      if (top > room.size.height + 240) {
+        return;
+      }
+    }
+    _seen = true;
+    // Loading more changes state: not while a frame is being made.
+    scheduleMicrotask(widget.onSeen);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 /// Runs [onRefresh] when the scrollable [child] is pulled down past its top
@@ -1643,14 +1900,18 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
   final bool Function(T item)? where;
 
   @override
-  Widget build(BuildContext context) => Watch(() => _show(context, part: false));
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (BuildContext context, BoxConstraints given) =>
+        Watch(() => _show(context, part: false, tall: given.hasBoundedHeight)),
+  );
 
   @override
   Widget asSliver(BuildContext context) => Watch(() => _show(context, part: true));
 
   /// What the list shows now. As a [part] of a larger scroll, each state is
-  /// a part of that scroll; on its own, it fills the space it has.
-  Widget _show(BuildContext context, {required bool part}) {
+  /// a part of that scroll; on its own, it fills the space it has, or is as
+  /// tall as what it shows where there is no height to fill ([tall]).
+  Widget _show(BuildContext context, {required bool part, bool tall = true}) {
     final FeatherlineStrings strings = FeatherlineStrings.of(context);
     final Tokens tokens = TokenTheme.of(context);
     Widget state(String name, Widget child) => part
@@ -1660,7 +1921,17 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
               child: child,
             ),
           )
-        : _fadeBetween(context, name, child);
+        : _fadeBetween(
+            context,
+            name,
+            tall
+                ? child
+                : Padding(
+                    padding: EdgeInsets.symmetric(vertical: tokens.size(.lg)),
+                    child: child,
+                  ),
+            tall: tall,
+          );
 
     final Async<List<T>> current = source();
     if (!current.hasData) {
@@ -1683,6 +1954,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
           context,
           'header, $name',
           ListOf<T>._paged(const <Never>[], item, header: header, whenEmpty: waiting),
+          tall: tall,
         );
       }
       return state(name, waiting);
@@ -1743,7 +2015,7 @@ class _PagedList<T, C> extends StatelessWidget implements Fills, ScrollPart {
       },
       footer: footer,
     );
-    return part ? list.asSliver(context) : _fadeBetween(context, 'data', list);
+    return part ? list.asSliver(context) : _fadeBetween(context, 'data', list, tall: tall);
   }
 }
 
@@ -2005,8 +2277,7 @@ class Page extends StatelessWidget {
   Widget build(BuildContext context) {
     final Tokens tokens = TokenTheme.of(context);
     final bool canGoBack = ModalRoute.of(context)?.canPop ?? false;
-    final bool fills = children.any((Widget c) => c is Fills);
-    final Widget content = Column(children, gap: gap);
+    final bool fills = children.any(_fills);
     final Style? look = tokens.styles.page;
     final double side = tokens.size(look?.padX ?? Gap.md);
     return ColoredBox(
@@ -2038,18 +2309,27 @@ class Page extends StatelessWidget {
                   ),
                   SizedBox(height: tokens.size(.md)),
                   Expanded(
-                    child: fills
-                        ? Padding(
-                            padding: EdgeInsets.symmetric(horizontal: side),
-                            child: content,
-                          )
+                    // A page scrolls. With a list in it, the list fills
+                    // the room that is left and is what scrolls, while
+                    // there is room for it: see [_RenderColumn.room].
+                    child: LayoutBuilder(
+                      builder: (BuildContext context, BoxConstraints given) => SingleChildScrollView(
+                        // With a list, the list is the screen's own scroll.
+                        primary: fills ? false : null,
                         // The margins at the sides are part of what scrolls,
                         // so a shadow or a highlight that reaches into them
                         // is not cut off, and a drag there scrolls.
-                        : SingleChildScrollView(
-                            padding: EdgeInsets.only(left: side, right: side, bottom: tokens.size(.lg)),
-                            child: content,
-                          ),
+                        padding: EdgeInsets.symmetric(horizontal: side),
+                        child: _ColumnFlex(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
+                          spacing: tokens.size(gap),
+                          room: fills ? given.maxHeight : null,
+                          foot: tokens.size(.lg),
+                          children: _layOut(children, Axis.vertical),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -2085,7 +2365,7 @@ class _ResourceView<T> extends StatelessWidget implements Fills {
             return _fadeBetween(
               context,
               'data',
-              child is Fills ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
+              _fills(child) ? child : Align(alignment: AlignmentDirectional.topStart, child: child),
               tall: tall,
             );
           }
@@ -2374,11 +2654,18 @@ class _ScrollState extends State<Scroll> {
     }
     final Widget scroller = _ScrollHost(
       controller: _controller,
-      child: Builder(
+      child: LayoutBuilder(
         // Built under the host, so the lists inside can find the scroll.
-        builder: (BuildContext context) => CustomScrollView(
+        // Where there is no height to fill, as in a card on a page that
+        // scrolls, it is as tall as what it holds and scrolls with that.
+        builder: (BuildContext context, BoxConstraints given) => CustomScrollView(
           controller: _controller,
-          physics: onRefresh == null ? null : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          shrinkWrap: !given.hasBoundedHeight,
+          physics: !given.hasBoundedHeight
+              ? const NeverScrollableScrollPhysics()
+              : onRefresh == null
+              ? null
+              : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
           slivers: <Widget>[
             for (int i = 0; i < children.length; i++) ...<Widget>[
               if (i > 0) SliverToBoxAdapter(child: SizedBox(height: space)),
@@ -2387,7 +2674,7 @@ class _ScrollState extends State<Scroll> {
               else
                 SliverToBoxAdapter(child: children[i]),
             ],
-            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+            if (given.hasBoundedHeight) SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
           ],
         ),
       ),

@@ -206,12 +206,18 @@ final Screen0 home = screen(
         }),
       ),
     ]),
-    const Styled(
-      style: Style(fill: Tint.surface, radius: 28, padX: Gap.lg, padY: Gap.lg),
-      child: Column(align: CrossAxisAlignment.start, [
-        Text('“It flies when nothing else will. I have stopped checking the forecast.”', look: _quote),
-        Text('Ada, nine seasons with the same sail', kind: TextKind.caption),
-      ]),
+    // Rises into place as the page is scrolled to it: a motion that
+    // follows the scroll, not the clock.
+    const Motion(
+      from: Pose(opacity: 0, moveY: 32),
+      follow: Follow.entering(),
+      child: Styled(
+        style: Style(fill: Tint.surface, radius: 28, padX: Gap.lg, padY: Gap.lg),
+        child: Column(align: CrossAxisAlignment.start, [
+          Text('“It flies when nothing else will. I have stopped checking the forecast.”', look: _quote),
+          Text('Ada, nine seasons with the same sail', kind: TextKind.caption),
+        ]),
+      ),
     ),
     Row(wrap: true, [
       Button('Ask about a kite', onTap: ask.go()),

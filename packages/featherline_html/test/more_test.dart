@@ -472,6 +472,46 @@ void main() {
     expect(css, contains('.fl-title{font-size:34px;letter-spacing:-0.5px;}.fl-caption{text-transform:uppercase;}'));
   });
 
+  test('a motion that follows the scroll is the browser\'s own scroll-driven animation', () async {
+    final Body page = await body(const <View>[
+      Motion(
+        steps: <Pose>[Pose.rest, Pose(opacity: 0)],
+        follow: Follow.scroll(from: 40, over: 200),
+        child: Text('Hero'),
+      ),
+      Motion(from: Pose(opacity: 0, moveY: 24), follow: Follow.entering(), child: Text('Late')),
+    ]);
+    // How far the page is scrolled: from 40 pixels to 240, at a steady pace.
+    expect(
+      page.html,
+      contains(
+        '@supports (animation-timeline:scroll()){.m1{animation:m1 linear both;'
+        'animation-timeline:scroll(nearest);animation-range:40px 240px}}',
+      ),
+    );
+    // Its own way into sight, and simply there with reduced motion.
+    expect(
+      page.html,
+      contains(
+        '@supports (animation-timeline:scroll()){.m2{animation:m2 linear both;'
+        'animation-timeline:view();animation-range:entry 0% entry 100%}}'
+        '@media (prefers-reduced-motion:reduce){.m2{animation:none;opacity:1;translate:0px 0px;rotate:0deg;scale:1}}',
+      ),
+    );
+    expect(page.html, contains('<div class="fl-motion m1">'));
+  });
+
+  test('a motion told where it stands is written in that pose', () async {
+    final Body page = await body(const <View>[
+      Motion(steps: <Pose>[Pose.rest, Pose(opacity: 0, moveX: 160)], at: 0.25, child: Text('Led')),
+      Motion(steps: <Pose>[Pose.rest, Pose(opacity: 0), Pose(opacity: 0, scale: 2)], at: 0.75, child: Text('Two')),
+    ]);
+    expect(page.html, contains('<div class="fl-motion" style="opacity:0.75;translate:40px 0px;rotate:0deg;scale:1">'));
+    // Three poses: three quarters of the way is half way along the second stretch.
+    expect(page.html, contains('<div class="fl-motion" style="opacity:0;translate:0px 0px;rotate:0deg;scale:1.5">'));
+    expect(page.html, isNot(contains('@keyframes')));
+  });
+
   test('a motion is keyframes the browser runs, and the same one is written once', () async {
     final Body page = await body(const <View>[
       Motion(from: Pose(opacity: 0, moveY: 16), child: Text('In')),

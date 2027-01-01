@@ -93,7 +93,8 @@ change.
    picture, canonical address, fonts, sitemap). `sheet` came after. Menus, tooltips, the pickers,
    `DataTable`, `tabs` and `drawer` too, the pickers and the table as the
    browser's own elements. `Pull` and `ListOf(onMove:)` came in 0.6.4, and
-   a site moves from page to page without a load. A page's script takes
+   a site moves from page to page without a load. `Motion(follow:)` is the
+   browser's own scroll-driven animation (0.1.12). A page's script takes
    what is chosen through `data-set` and what is pressed through `data-tap`.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 

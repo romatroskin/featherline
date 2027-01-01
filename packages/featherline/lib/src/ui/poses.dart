@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
+import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 
 import 'tokens.dart';
@@ -100,6 +102,47 @@ enum Ease {
   final Curve curve;
 }
 
+/// What a [Motion] keeps pace with in place of time: the scroll it is in.
+///
+/// ```dart
+/// // Fades away over the first 200 pixels the page is scrolled.
+/// Motion(steps: [Pose.rest, Pose(opacity: 0)], follow: Follow.scroll(over: 200), child: hero)
+///
+/// // Rises into place as it comes into sight.
+/// Motion(from: Pose(opacity: 0, moveY: 24), follow: Follow.entering(), child: card)
+/// ```
+///
+/// For a finger, or any number of the app's own, give the motion where it
+/// stands with `Motion(at:)`.
+class Follow {
+  /// How far the scroll it is in has gone: the first pose while the scroll
+  /// is at [from] logical pixels or less, the last once it has gone [over]
+  /// pixels further, and in between on the way.
+  const Follow.scroll({this.from = 0, this.over = 240}) : entering = false, assert(over > 0, 'Over some distance.');
+
+  /// Its own way into sight: the first pose as its leading edge comes in
+  /// at the far side of the scroll, the last once the whole of it is in,
+  /// and in between on the way. With no scroll around it, it is in sight.
+  const Follow.entering() : entering = true, from = 0, over = 0;
+
+  /// Where the scroll stands at the first pose.
+  final double from;
+
+  /// How far the scroll goes between the first pose and the last, for
+  /// [Follow.scroll].
+  final double over;
+
+  /// Whether it follows its own way into sight, not how far the scroll is.
+  final bool entering;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Follow && other.from == from && other.over == over && other.entering == entering;
+
+  @override
+  int get hashCode => Object.hash(from, over, entering);
+}
+
 /// Movement of your own: a thing that comes in, pulses, floats or turns,
 /// said as the poses it passes through.
 ///
@@ -131,6 +174,32 @@ enum Ease {
 /// child is simply shown in its last pose, or its first for one that
 /// repeats.
 ///
+/// ## Following a scroll, a finger or a number
+///
+/// With [follow] no time runs: the child stands as far along its poses as
+/// the scroll it is in has gone, or as it has come into sight. With [at]
+/// it stands where the app says, from 0 (the first pose) to 1 (the last):
+/// give it the number of a `Pull` and it follows the finger.
+///
+/// ```dart
+/// // A card that turns and fades as it is dragged aside.
+/// Pull(
+///   axis: Axis.horizontal,
+///   stops: const [0, 160],
+///   builder: (double pulled) => Motion(
+///     steps: [Pose.rest, Pose(moveX: 160, rotate: 8, opacity: 0)],
+///     at: pulled / 160,
+///     child: card,
+///   ),
+/// )
+/// ```
+///
+/// [duration], [delay], [repeat] and [play] then mean nothing. Where the
+/// device asks for reduced motion, a motion that follows its way into
+/// sight is simply there in its last pose; one that follows how far the
+/// scroll has gone, or a number, still does: it moves only as the reader
+/// moves it.
+///
 /// For a look that changes with a state (pressed, hovered, selected), a
 /// `Style` already moves by itself; for a number of your own that eases,
 /// use `Animated`.
@@ -143,10 +212,12 @@ class Motion extends StatefulWidget {
     this.steps,
     this.duration,
     this.delay = Duration.zero,
-    this.ease = Ease.enter,
+    this.ease,
     this.repeat = false,
     this.play,
-  });
+    this.follow,
+    this.at,
+  }) : assert(follow == null || at == null, 'A motion follows a scroll or stands where it is told, not both.');
 
   /// What moves.
   final Widget child;
@@ -163,14 +234,26 @@ class Motion extends StatefulWidget {
   /// How long it waits in its first pose before it sets off.
   final Duration delay;
 
-  /// How it gathers and loses speed between one pose and the next.
-  final Ease ease;
+  /// How it gathers and loses speed between one pose and the next. Left
+  /// out, [Ease.enter] for a motion that runs in time, and [Ease.steady]
+  /// for one that follows a scroll or a number.
+  final Ease? ease;
 
   /// Whether it runs without end.
   final bool repeat;
 
   /// When this changes, it runs again from the start.
   final Object? play;
+
+  /// What it keeps pace with in place of time: the scroll it is in.
+  final Follow? follow;
+
+  /// Where along its poses it stands, from 0 to 1, in place of time: a
+  /// number of the app's own, such as how far a `Pull` has been dragged.
+  final double? at;
+
+  /// Whether something other than time moves it.
+  bool get _led => follow != null || at != null;
 
   /// The poses in order: [from], then [steps] or rest.
   List<Pose> get poses => <Pose>[
@@ -187,13 +270,43 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   Timer? _waiting;
   bool _started = false;
 
+  /// The scroll followed, and how far along the poses it puts the child.
+  ScrollableState? _scroll;
+  final ValueNotifier<double> _share = ValueNotifier<double>(0);
+
+  /// The motions that follow their way into sight. A scroll tells them
+  /// when it moves; what is above them growing or shrinking moves them
+  /// too, and tells nobody. So after every frame each looks where it is.
+  static final Set<_MotionState> _entering = <_MotionState>{};
+  static bool _looking = false;
+
+  static void _lookAfterFrames() {
+    if (_looking) {
+      return;
+    }
+    _looking = true;
+    SchedulerBinding.instance.addPersistentFrameCallback((_) {
+      if (_entering.isEmpty) {
+        return;
+      }
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        for (final _MotionState one in _entering.toList(growable: false)) {
+          one._followed();
+        }
+      });
+    });
+  }
+
   bool get _reduced => MediaQuery.maybeDisableAnimationsOf(context) ?? false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     _run.duration = widget.duration ?? TokenTheme.of(context).motion * 2;
-    if (!_started) {
+    _attach();
+    if (widget._led) {
+      _settle();
+    } else if (!_started) {
       _started = true;
       _start();
     } else if (_reduced) {
@@ -205,9 +318,93 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   void didUpdateWidget(Motion old) {
     super.didUpdateWidget(old);
     _run.duration = widget.duration ?? TokenTheme.of(context).motion * 2;
-    if (widget.play != old.play || widget.repeat != old.repeat) {
+    if (widget.follow != old.follow) {
+      _attach();
+    }
+    if (widget._led) {
+      _settle();
+    } else if (old._led || widget.play != old.play || widget.repeat != old.repeat) {
+      _started = true;
       _start();
     }
+  }
+
+  /// Listens to the scroll the child is in, when it follows one.
+  void _attach() {
+    // The scroll it moves in: not a list's own that stands still inside a
+    // page that scrolls.
+    ScrollableState? scroll = widget.follow == null ? null : Scrollable.maybeOf(context);
+    while (scroll != null && scroll.widget.physics is NeverScrollableScrollPhysics) {
+      scroll = Scrollable.maybeOf(scroll.context);
+    }
+    if (!identical(scroll, _scroll)) {
+      _scroll?.position.removeListener(_followed);
+      _scroll = scroll;
+      scroll?.position.addListener(_followed);
+    }
+    if (widget.follow?.entering ?? false) {
+      _entering.add(this);
+      _lookAfterFrames();
+    } else {
+      _entering.remove(this);
+    }
+    if (widget.follow != null) {
+      // Where it is on the page is known once the page is laid out.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followed());
+    }
+  }
+
+  /// Works out how far along its poses the scroll puts the child.
+  void _followed() {
+    final Follow? follow = widget.follow;
+    if (!mounted || follow == null) {
+      return;
+    }
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.persistentCallbacks) {
+      // The scroll moved while the frame was being laid out: nothing may
+      // be built again now.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _followed());
+      return;
+    }
+    final ScrollableState? scroll = _scroll;
+    if (scroll == null || !scroll.position.hasPixels) {
+      _share.value = follow.entering ? 1 : 0;
+      return;
+    }
+    final ScrollPosition position = scroll.position;
+    if (!follow.entering) {
+      _share.value = ((position.pixels - follow.from) / follow.over).clamp(0, 1);
+      return;
+    }
+    if (_reduced) {
+      _share.value = 1;
+      return;
+    }
+    final RenderObject? here = context.findRenderObject();
+    final RenderObject? room = scroll.context.findRenderObject();
+    if (here is! RenderBox || !here.attached || !here.hasSize || room == null || !position.hasViewportDimension) {
+      return;
+    }
+    // The scroll's own window onto what it holds: the outermost between
+    // the child and the scroll.
+    RenderAbstractViewport? window;
+    for (RenderObject? at = here.parent; at != null && !identical(at, room); at = at.parent) {
+      if (at is RenderAbstractViewport) {
+        window = at;
+      }
+    }
+    if (window == null) {
+      _share.value = 1;
+      return;
+    }
+    // How far the scroll must go for the child's leading edge to be at the
+    // window's: less where it is now is how far in the child's edge is.
+    final double lead = window.getOffsetToReveal(here, 0).offset - position.pixels;
+    // All of it is in once it has come in by its own length, or by the
+    // window's when it is the longer.
+    final double own = position.axis == Axis.vertical ? here.size.height : here.size.width;
+    final double whole = own < position.viewportDimension ? own : position.viewportDimension;
+    _share.value = whole <= 0 ? 1 : ((position.viewportDimension - lead) / whole).clamp(0, 1);
   }
 
   void _settle() {
@@ -247,6 +444,9 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   @override
   void dispose() {
     _waiting?.cancel();
+    _entering.remove(this);
+    _scroll?.position.removeListener(_followed);
+    _share.dispose();
     _run.dispose();
     super.dispose();
   }
@@ -256,21 +456,30 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
     if (poses.length == 1) {
       return poses.single;
     }
+    final Ease ease = widget.ease ?? (widget._led ? Ease.steady : Ease.enter);
     // Each stretch between two poses takes the same time and eases alone.
     final double along = t.clamp(0, 1) * (poses.length - 1);
     final int stretch = math.min(along.floor(), poses.length - 2);
-    return Pose.between(poses[stretch], poses[stretch + 1], widget.ease.curve.transform(along - stretch));
+    return Pose.between(poses[stretch], poses[stretch + 1], ease.curve.transform(along - stretch));
   }
 
   @override
   Widget build(BuildContext context) {
+    final double? at = widget.at;
     return AnimatedBuilder(
-      animation: _run,
+      animation: at != null
+          ? const AlwaysStoppedAnimation<double>(0)
+          : widget.follow != null
+          ? _share
+          : _run,
       child: widget.child,
       builder: (BuildContext context, Widget? child) {
-        final Pose pose = _at(_run.value);
+        final Pose pose = _at(at ?? (widget.follow != null ? _share.value : _run.value));
         return Opacity(
           opacity: pose.opacity.clamp(0, 1),
+          // What is clear only until the reader scrolls to it, or drags
+          // it back, is still there for a screen reader.
+          alwaysIncludeSemantics: widget._led,
           child: Transform(
             alignment: Alignment.center,
             transform: Matrix4.identity()

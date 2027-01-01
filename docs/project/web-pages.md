@@ -138,6 +138,8 @@ one source. The rest are the browser's own elements:
 
 ## What has no page yet
 
+* A `Motion` that follows the scroll, in a browser without scroll-driven
+  animations (Firefox, at the time of writing): the child is at rest.
 * A drawing that moves every frame; `Animated` shows its value at once.
   `Pull` follows the pointer, and goes to its stop at once, with no easing.
 * Featherline's own words in a language the app has no words for: they are
