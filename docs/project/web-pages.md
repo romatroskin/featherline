@@ -104,11 +104,10 @@ one source. The rest are the browser's own elements:
 
 ## What has no page yet
 
-* `Pull` and dragging to reorder. A carousel does not say which of its
-  things is in sight.
+* A carousel does not say which of its things is in sight.
 * A drawing that moves every frame; `Animated` shows its value at once.
-* Moving between screens without loading a page.
-* Featherline's own words in languages other than English.
+  `Pull` follows the pointer, and goes to its stop at once, with no easing.
+* Featherline's own words in languages other than English and Spanish.
 * A fold: `Panes` goes by width.
 * `tokens` gives the light theme, so its colours are right in light only;
   a `Tint` follows both.

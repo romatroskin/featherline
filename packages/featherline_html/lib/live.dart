@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:featherline/core.dart' show Api, Cell, Field, effect;
+import 'package:featherline/core.dart' show Api, Cell, Field, effect, setSystemLocale;
 
 import 'src/twins.dart';
 
@@ -75,6 +75,12 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
 
   // The site's header is the tabs of its home, the first of the screens.
   siteOf(screens);
+  // The language the page was written in, which the app goes on in.
+  final JSObject? root = _first('html'.toJS);
+  final String lang = root == null ? '' : ((root['lang'] as JSString?)?.toDart ?? '');
+  if (lang.isNotEmpty) {
+    setSystemLocale(lang);
+  }
   // The site's name, as the page it is on was given it.
   final JSObject? named = _first('meta[name=application-name]'.toJS);
   if (named != null) {

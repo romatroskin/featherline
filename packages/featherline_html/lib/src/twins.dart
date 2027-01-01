@@ -106,6 +106,9 @@ class _Page {
   /// apart by its number, for what it keeps.
   int components = 0;
 
+  /// How many things that follow a drag the page has, to tell them apart.
+  int pulls = 0;
+
   /// The movements used, each with the name of its keyframes. The same
   /// movement given twice is one set of keyframes.
   final Map<String, String> motions = <String, String>{};
@@ -166,8 +169,8 @@ class _ResourceView<T> extends View {
       if (error != null) {
         error!(now.error!)._write(page);
       } else {
-        page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
-        _writeButton(page, 'Try again', resource.reload, ButtonKind.secondary);
+        page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">${_e(_pageWords.couldNotLoad)}</p>');
+        _writeButton(page, strings.tryAgain, resource.reload, ButtonKind.secondary);
         page.out.write('</div>');
       }
     } else {
@@ -176,7 +179,7 @@ class _ResourceView<T> extends View {
         loading!._write(page);
       } else {
         page.out.write(
-          '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="Loading"></span></div>',
+          '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="${_a(strings.loading)}"></span></div>',
         );
       }
     }
@@ -216,24 +219,24 @@ class _PagedList<T, C> extends View {
         item(row)._write(page);
       }
       if (rows.isEmpty && !paged.hasMore) {
-        page.out.write('<p class="fl-text fl-caption">${_e(empty ?? 'Nothing here.')}</p>');
+        page.out.write('<p class="fl-text fl-caption">${_e(empty ?? _pageWords.empty)}</p>');
       }
       if (paged.hasMore) {
         _writeButton(
           page,
-          paged.isLoadingMore ? 'Loading' : 'Show more',
+          paged.isLoadingMore ? strings.loading : _pageWords.showMore,
           paged.isLoadingMore ? null : paged.loadMore,
           ButtonKind.secondary,
         );
       }
     } else if (now.error != null) {
-      page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">Could not load this.</p>');
-      _writeButton(page, 'Try again', paged.reload, ButtonKind.secondary);
+      page.out.write('<div class="fl-failed" role="alert"><p class="fl-text">${_e(_pageWords.couldNotLoad)}</p>');
+      _writeButton(page, strings.tryAgain, paged.reload, ButtonKind.secondary);
       page.out.write('</div>');
     } else {
       page.waiting.add(paged.reload);
       page.out.write(
-        '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="Loading"></span></div>',
+        '<div class="fl-loading" role="status"><span class="fl-spinner" aria-label="${_a(strings.loading)}"></span></div>',
       );
     }
     page.out.write('</div>');
@@ -811,6 +814,9 @@ Future<(String document, List<String> links)?> writeDocument(
   SiteInfo info = const SiteInfo(),
 }) async {
   siteName = name;
+  // The pages are in the site's language: the app's own texts, and
+  // Featherline's.
+  core.setSystemLocale(info.language);
   if (afresh) {
     _kept.clear();
     // One visitor's page keeps nothing of another's.
@@ -839,12 +845,12 @@ Future<(String document, List<String> links)?> writeDocument(
             '${jsonEncode(answers).replaceAll('<', r'\u003c')}</script>';
   final String html = body.html.replaceFirst(
     '\u0000back\u0000',
-    from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
+    from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="${_a(strings.back)}">&#8249;</a>',
   );
   final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
   final String named = name == null ? '' : '<meta name="application-name" content="${_a(name)}">';
   return (
-    '<!doctype html>\n<html lang="${_a(info.language)}"><head><meta charset="utf-8">'
+    '<!doctype html>\n<html lang="${_a(info.language)}"${core.isRightToLeft(info.language) ? ' dir="rtl"' : ''}><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>${_e(title)}</title>$named'
         '${info._head(address, title, html, base)}'
@@ -1039,7 +1045,7 @@ async function flVisit(url,state){
     }
     const show=()=>{
       flBack=null;
-      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label','Back');flBack.textContent='\u2039'}
+      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',(document.documentElement.lang||'').toLowerCase().startsWith('es')?'Atrás':'Back');flBack.textContent='\u2039'}
       try{window.flShow()}finally{flBack=undefined}
       document.title=doc.title;
       for(const s of ['meta[name=description]','link[rel=canonical]','meta[property="og:url"]','meta[property="og:title"]','meta[property="og:description"]']){
@@ -1143,6 +1149,32 @@ document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.
 // A choice made in one of the browser's own controls: a select, a radio, a date. A range says so as it moves.
 document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-set]');if(s&&window.flSet&&s.type!=='range')window.flSet(+s.dataset.set,s.value)});
 document.addEventListener('input',e=>{const s=e.target;if(s.dataset&&s.dataset.set&&s.type==='range'&&window.flSet)window.flSet(+s.dataset.set,s.value)});
+// A number that follows a drag (Pull): the pointer's, along the axis it was asked for, once it has gone a little way.
+// The app is told where the drag began, how far it has come, and how fast it was going when let go.
+let flPulls=null;
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest&&e.target.closest('[data-pull]');
+  if(!el||!window.flSet||e.button||e.target.closest('input,textarea,select,[contenteditable]'))return;
+  flPulls={el,x:el.classList.contains('fl-pull-x'),from:[e.clientX,e.clientY],id:e.pointerId,on:false,last:[0,e.timeStamp],speed:0};
+});
+document.addEventListener('pointermove',e=>{
+  const p=flPulls;if(!p||e.pointerId!==p.id)return;
+  const dx=e.clientX-p.from[0],dy=e.clientY-p.from[1],along=p.x?dx:dy,across=p.x?dy:dx;
+  if(!p.on){
+    if(Math.abs(across)>8&&Math.abs(across)>Math.abs(along)){flPulls=null;return}
+    if(Math.abs(along)<6)return;
+    p.on=true;try{p.el.setPointerCapture(p.id)}catch(_){}
+    window.flSet(+p.el.dataset.pull,'start:0');
+  }
+  e.preventDefault();
+  const dt=e.timeStamp-p.last[1];if(dt>0)p.speed=(along-p.last[0])/dt*1000;p.last=[along,e.timeStamp];
+  window.flSet(+p.el.dataset.pull,'by:'+along);
+},{passive:false});
+const flPulled=e=>{const p=flPulls;if(!p||e.pointerId!==p.id)return;flPulls=null;
+  if(p.on){window.flSet(+p.el.dataset.pull,'end:'+(e.type==='pointercancel'||e.timeStamp-p.last[1]>120?0:p.speed));
+    // What was dragged is not also pressed.
+    const stop=c=>{c.stopPropagation();c.preventDefault()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),60)}};
+document.addEventListener('pointerup',flPulled);document.addEventListener('pointercancel',flPulled);
 document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
@@ -1162,6 +1194,9 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-actions{display:flex;gap:calc(var(--unit)*2)}
 .fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap));min-width:0}
 .fl-text{margin:0}
+.fl-pull-x{touch-action:pan-y}
+.fl-pull-y{touch-action:pan-x}
+.fl-pull[data-pull]{user-select:none;-webkit-user-select:none}
 main:focus{outline:none}
 ::view-transition-group(root){animation-duration:.15s}
 .fl-title{font-size:28px;font-weight:700}

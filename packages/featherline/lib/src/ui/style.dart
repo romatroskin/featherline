@@ -233,6 +233,51 @@ class Corners {
   int get hashCode => Object.hash(topLeft, topRight, bottomRight, bottomLeft);
 }
 
+/// One shadow of a box, in a stylesheet's own measures: how soft it is,
+/// where it falls, how far it reaches, and whether it falls inside.
+///
+/// ```dart
+/// Shade(24, y: 12)                    // soft, and below
+/// Shade(0, spread: 3, tint: .primary) // a ring
+/// Shade(4, y: 2, inner: true)         // pressed in
+/// ```
+class Shade {
+  /// A shadow softened over [blur] logical pixels.
+  const Shade(this.blur, {this.x = 0, this.y = 0, this.spread = 0, this.tint, this.inner = false});
+
+  /// How soft its edge is, in logical pixels. Zero is a hard edge.
+  final double blur;
+
+  /// How far right it falls.
+  final double x;
+
+  /// How far down it falls.
+  final double y;
+
+  /// How much larger than the box it is, or with [inner] how far in it
+  /// reaches.
+  final double spread;
+
+  /// Its colour, instead of a soft black.
+  final Tint? tint;
+
+  /// Whether it falls inside the box, as on something pressed in.
+  final bool inner;
+
+  @override
+  bool operator ==(Object other) =>
+      other is Shade &&
+      other.blur == blur &&
+      other.x == x &&
+      other.y == y &&
+      other.spread == spread &&
+      other.tint == tint &&
+      other.inner == inner;
+
+  @override
+  int get hashCode => Object.hash(blur, x, y, spread, tint, inner);
+}
+
 /// How a box looks: its colours, outline, shape, spacing and shadow, and how
 /// those change while it is hovered, pressed, focused, selected, invalid or
 /// disabled.
@@ -284,6 +329,7 @@ class Style {
     this.shadowTint,
     this.shadowX,
     this.shadowY,
+    this.shadows,
     this.opacity,
     this.weight,
     this.uppercase,
@@ -442,6 +488,21 @@ class Style {
   /// How far down the shadow falls. Left out, half of [shadow].
   final double? shadowY;
 
+  /// Several shadows, or one that falls inside the box, in place of
+  /// [shadow]: each a [Shade]. The first is drawn on top.
+  ///
+  /// ```dart
+  /// Style(shadows: [
+  ///   Shade(2, y: 1),                                   // a tight one, close
+  ///   Shade(24, y: 12, tint: Tint.color(Color(0x1F000000))), // a soft one, far
+  ///   Shade(3, y: 1, inner: true),                      // pressed in
+  /// ])
+  /// ```
+  ///
+  /// An empty list is no shadow. A shadow inside the box is not eased
+  /// from one state's look to the next; the ones outside are.
+  final List<Shade>? shadows;
+
   /// What changes while the pointer is over it.
   final Style? hovered;
 
@@ -508,6 +569,7 @@ class Style {
       shadowTint: over.shadowTint ?? shadowTint,
       shadowX: over.shadowX ?? shadowX,
       shadowY: over.shadowY ?? shadowY,
+      shadows: over.shadows ?? shadows,
       hovered: _layer(hovered, over.hovered),
       selected: _layer(selected, over.selected),
       focused: _layer(focused, over.focused),
@@ -595,7 +657,7 @@ Widget styled({
       look.border?.of(tokens) != null ||
       ring != null;
   final bool sized = minHeight != null || minWidth != null || maxWidth != null || width != null || height != null;
-  final bool painted = shaped || (look.shadow ?? 0) > 0;
+  final bool painted = shaped || (look.shadows == null ? (look.shadow ?? 0) > 0 : look.shadows!.isNotEmpty);
   // Nothing to draw and nothing to hold: the child as it is, with nothing
   // round it.
   final bool plain =
@@ -644,7 +706,10 @@ Widget styled({
           child: blurOf(
             look,
             tokens,
-            child: DecoratedBox(decoration: decorationOf(look, tokens, border: ring)),
+            child: DecoratedBox(
+              decoration: decorationOf(look, tokens, border: ring),
+              child: innerShadesOf(look, tokens, EdgeInsets.zero, context, const SizedBox.expand()),
+            ),
           ),
         ),
         Padding(
@@ -684,7 +749,7 @@ Widget styled({
             ),
       // Only where there is something to paint, or a shape to cut to.
       decoration: painted || clip ? decorationOf(look, tokens, border: ring) : null,
-      child: content,
+      child: innerShadesOf(look, tokens, padding, context, content),
     );
     if (aspect != null && aspect > 0 && width == null && look.height == null) {
       // As wide as there is room for, and as tall as that makes it.
@@ -831,6 +896,7 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
   }
   final List<Tint>? blend = look.gradient;
   final double shadow = look.shadow ?? 0;
+  final List<Shade>? several = look.shadows;
   Gradient? gradient;
   if (blend != null && blend.length > 1 && (look.gradientRound ?? false)) {
     final List<double>? stops = look.gradientStops;
@@ -857,7 +923,18 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
     gradient: gradient,
     borderRadius: cornersOf(look, tokens, radius: radius),
     border: edge,
-    boxShadow: shadow <= 0
+    boxShadow: several != null
+        ? <BoxShadow>[
+            for (final Shade one in several)
+              if (!one.inner)
+                BoxShadow(
+                  color: one.tint?.of(tokens) ?? const Color(0x29000000),
+                  blurRadius: one.blur,
+                  spreadRadius: one.spread,
+                  offset: Offset(one.x, one.y),
+                ),
+          ]
+        : shadow <= 0
         ? null
         : <BoxShadow>[
             BoxShadow(
@@ -867,6 +944,78 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
             ),
           ],
   );
+}
+
+/// [child] with the shadows of [look] that fall inside the box drawn behind
+/// it, or [child] as it is when there are none. [padding] is the room
+/// between the box's edge and [child]: the shadows follow the edge.
+Widget innerShadesOf(Style look, Tokens tokens, EdgeInsets padding, BuildContext context, Widget child) {
+  final List<Shade>? several = look.shadows;
+  if (several == null || !several.any((Shade one) => one.inner)) {
+    return child;
+  }
+  return CustomPaint(
+    painter: _InnerShades(
+      <(Shade, Color)>[
+        for (final Shade one in several)
+          if (one.inner) (one, one.tint?.of(tokens) ?? const Color(0x29000000)),
+      ],
+      cornersOf(look, tokens) ?? BorderRadius.zero,
+      padding,
+    ),
+    child: child,
+  );
+}
+
+/// Shadows that fall inside a box: the box's own shape, moved and shrunk
+/// as each shadow says, cut out of a fill and blurred, and kept to the box.
+class _InnerShades extends CustomPainter {
+  _InnerShades(this.shades, this.corners, this.padding);
+
+  final List<(Shade, Color)> shades;
+  final BorderRadius corners;
+  final EdgeInsets padding;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // What is painted on is the child; the box reaches past it by its padding.
+    final Rect box = Rect.fromLTRB(
+      -padding.left,
+      -padding.top,
+      size.width + padding.right,
+      size.height + padding.bottom,
+    );
+    final RRect shape = corners.toRRect(box);
+    canvas.save();
+    canvas.clipRRect(shape);
+    // The last is lowest, as in a stylesheet.
+    for (final (Shade one, Color color) in shades.reversed) {
+      final double reach = one.blur * 2 + one.spread.abs() + one.x.abs() + one.y.abs() + 1;
+      final Paint paint = Paint()..color = color;
+      if (one.blur > 0) {
+        paint.maskFilter = MaskFilter.blur(BlurStyle.normal, one.blur / 2);
+      }
+      canvas.drawDRRect(
+        RRect.fromRectAndRadius(box.inflate(reach), Radius.zero),
+        shape.shift(Offset(one.x, one.y)).deflate(one.spread),
+        paint,
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_InnerShades old) {
+    if (old.corners != corners || old.padding != padding || old.shades.length != shades.length) {
+      return true;
+    }
+    for (int i = 0; i < shades.length; i++) {
+      if (old.shades[i] != shades[i]) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 /// [child] with what [look] says beyond its decoration: blur of what is

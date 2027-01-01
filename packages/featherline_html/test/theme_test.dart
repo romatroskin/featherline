@@ -55,6 +55,20 @@ void main() {
       invalid: Style(border: Tint.danger),
       selected: Style(fill: Tint.primary),
     );
+    // Several shadows are a stylesheet's own list, and one inside is `inset`.
+    expect(
+      const Style(
+        shadows: <Shade>[
+          Shade(2, y: 1),
+          Shade(24, y: 12, spread: 2, tint: Tint.primary),
+          Shade(4, x: 1.5, inner: true),
+        ],
+      ).rules('.s'),
+      startsWith(
+        '.s{box-shadow:0px 1px 2px 0px rgb(0 0 0/.16),0px 12px 24px 2px var(--primary),inset 1.5px 0px 4px 0px rgb(0 0 0/.16);}',
+      ),
+    );
+    expect(const Style(shadow: 6, shadows: <Shade>[]).rules('.n'), startsWith('.n{box-shadow:none;}'));
     final String css = style.rules('.x');
     expect(
       css,

@@ -500,6 +500,48 @@ Future<void> main(List<String> arguments) async {
       <Object>[false, '100%'],
     );
 
+    // Shadows: several at once, and one that falls inside the box.
+    check(
+      'a look has two shadows at once, and one that falls inside',
+      await browser.eval(
+        '(()=>{const of=t=>getComputedStyle([...document.querySelectorAll(".fl-styled")].find(e=>e.textContent===t)).boxShadow;'
+        'return [of("Two shadows").split("rgb").length-1,of("Pressed in").includes("inset")]})()',
+      ),
+      <Object>[2, true],
+    );
+
+    // A number that follows a drag: the pointer's, along its axis; let go,
+    // it rests on a stop, which the app is told.
+    Future<void> point(String kind, num dx, {num dy = 0}) => browser.eval(
+      '(()=>{const e=document.querySelector(".fl-pull"),r=e.getBoundingClientRect();'
+      'e.dispatchEvent(new PointerEvent("$kind",{bubbles:true,cancelable:true,pointerId:7,button:0,'
+      'clientX:r.left+20+$dx,clientY:r.top+10+$dy}))})()',
+    );
+    Future<Object?> tray() => browser.eval(
+      '[document.querySelector(".fl-pull").textContent.slice(0,17).trim(),'
+      '[...document.querySelectorAll(".fl-caption")].map(e=>e.textContent).find(t=>t.includes("tray"))]',
+    );
+    await point('pointerdown', 0);
+    await point('pointermove', 40);
+    check('what is dragged follows the pointer', await tray(), <String>['Pulled 40 of 120', 'The tray is in']);
+    await point('pointermove', 90);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    await point('pointerup', 90);
+    check('let go, it rests on the nearest stop, and the app knows', await tray(), <String>[
+      'Pulled 120 of 120',
+      'The tray is out',
+    ]);
+    // A real drag ends in a press, which is not the app's: the page waits a moment for it.
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await browser.click('.fl-press[aria-label="Push it back"]');
+    check('the app sends it back', await tray(), <String>['Pulled 0 of 120', 'The tray is in']);
+    // Across its axis is the page's to scroll: nothing is pulled.
+    await point('pointerdown', 0);
+    await point('pointermove', 2, dy: 40);
+    await point('pointermove', 60, dy: 80);
+    await point('pointerup', 60, dy: 80);
+    check('a drag across it pulls nothing', await tray(), <String>['Pulled 0 of 120', 'The tray is in']);
+
     // Choosing, with the browser's own controls, and a table put in order by a heading.
     await browser.eval(
       '(()=>{const s=document.querySelector("select[data-set]");s.value="2";s.dispatchEvent(new Event("change",{bubbles:true}))})()',

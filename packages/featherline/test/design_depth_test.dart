@@ -100,6 +100,59 @@ void main() {
       expect((told.color, told.offset), (Tokens.light.primary, const Offset(3, 0)));
     });
 
+    testWidgets('several shadows, each where it is told, and those inside the box drawn in it', (
+      WidgetTester tester,
+    ) async {
+      await open(
+        tester,
+        () => const Column([
+          Box(
+            [Text('Layered')],
+            style: Style(
+              radius: 12,
+              shadows: [
+                Shade(2, y: 1),
+                Shade(24, y: 12, spread: 2, tint: .primary),
+                Shade(4, y: 2, inner: true),
+              ],
+            ),
+          ),
+          Box([Text('None')], style: Style(shadow: 8, shadows: [])),
+          Box([Text('Plain')], style: Style(shadow: 8)),
+        ]),
+      );
+      // The ones outside are the decoration's; the one inside is not.
+      final List<fl.BoxShadow> outside = boxOf(tester, find.byType(Box).at(0)).boxShadow!;
+      expect(outside, hasLength(2));
+      expect(
+        (outside[0].blurRadius, outside[0].offset, outside[0].color),
+        (2, const Offset(0, 1), const Color(0x29000000)),
+      );
+      expect(
+        (outside[1].blurRadius, outside[1].spreadRadius, outside[1].offset, outside[1].color),
+        (24, 2, const Offset(0, 12), Tokens.light.primary),
+      );
+      // It is painted inside the box, behind the words.
+      final Finder inside = find.ancestor(of: find.text('Layered'), matching: find.byType(fl.CustomPaint));
+      expect(
+        tester
+            .widgetList<fl.CustomPaint>(inside)
+            .where((fl.CustomPaint p) => '${p.painter.runtimeType}' == '_InnerShades'),
+        hasLength(1),
+      );
+      expect(
+        tester
+            .widgetList<fl.CustomPaint>(find.ancestor(of: find.text('Plain'), matching: find.byType(fl.CustomPaint)))
+            .where((fl.CustomPaint p) => '${p.painter.runtimeType}' == '_InnerShades'),
+        isEmpty,
+      );
+      // An empty list is no shadow, whatever `shadow` says.
+      expect(boxOf(tester, find.byType(Box).at(1)).boxShadow, isEmpty);
+      expect(tester.takeException(), isNull);
+      expect(const Shade(4, y: 2), const Shade(4, y: 2));
+      expect(const Shade(4, y: 2) == const Shade(4, y: 2, inner: true), isFalse);
+    });
+
     testWidgets('a border on some sides only', (WidgetTester tester) async {
       await open(
         tester,

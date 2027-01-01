@@ -67,6 +67,8 @@ Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10)      // frosted glass over 
 Style(rotate: -8)                                         // a sticker, tilted (degrees)
 Style(pressed: Style(scale: 0.94))                        // shrinks under the finger
 Style(hovered: Style(moveY: -2, shadow: 8))               // lifts under the pointer
+Style(shadows: [Shade(2, y: 1), Shade(24, y: 12)])        // two shadows: a tight one and a soft one
+Style(shadows: [Shade(4, y: 2, inner: true)])             // a shadow inside: pressed in
 ```
 
 `rotate`, `scale`, `moveX` and `moveY` change how the thing is drawn and

@@ -13,6 +13,74 @@ Future<Body> body(List<View> children, {bool live = false}) async {
 Future<String> written(List<View> children, {bool live = false}) async => (await body(children, live: live)).html;
 
 void main() {
+  test('a number follows a drag, rests on a stop, and goes where the app sends it', () async {
+    final core.Cell<double> tray = core.Cell<double>(0);
+    Future<Body> now(String path) async => (await settledBody(path, live: true))!;
+    final Screen0 only = screen(
+      '/more/pull${_made++}',
+      () => Page(title: 'T', <View>[
+        Pull(
+          axis: Axis.horizontal,
+          stops: const <double>[0, 120],
+          at: tray,
+          builder: (double pulled) => Text('at ${pulled.round()}'),
+        ),
+        Pull(
+          axis: Axis.vertical,
+          stops: const <double>[0, 50],
+          enabled: false,
+          builder: (double pulled) => const Text('still'),
+        ),
+      ]),
+    );
+    Body page = await now(only.path);
+    expect(
+      page.html,
+      contains('<div class="fl-pull fl-pull-x" data-pull="0"><p class="fl-text fl-body">at 0</p></div>'),
+    );
+    // One that is not enabled takes no drag.
+    expect(page.html, contains('<div class="fl-pull fl-pull-y"><p class="fl-text fl-body">still</p></div>'));
+    // Dragged: it follows, and does not pass the last stop.
+    page.sets[0]('start:0');
+    page.sets[0]('by:40');
+    page = await now(only.path);
+    expect(page.html, contains('at 40'));
+    page.sets[0]('by:400');
+    expect((await now(only.path)).html, contains('at 120'));
+    // Let go slowly near the start: back to the nearest stop, which the app is told.
+    page.sets[0]('by:30');
+    page.sets[0]('end:0');
+    page = await now(only.path);
+    expect((page.html.contains('at 0'), tray()), (true, 0));
+    // A flick carries on to the next stop that way.
+    page.sets[0]('start:0');
+    page.sets[0]('by:20');
+    page.sets[0]('end:900');
+    page = await now(only.path);
+    expect((page.html.contains('at 120'), tray()), (true, 120));
+    // Sent back by the app.
+    tray.set(0);
+    expect((await now(only.path)).html, contains('at 0'));
+  });
+
+  test('a page in Spanish says its own words in Spanish', () async {
+    final Screen0 only = screen(
+      '/more/es${_made++}',
+      () => Page(title: 'T', <View>[Text(strings.tryAgain), const ListOf<String>(<String>[], Text.new)]),
+    );
+    final String es = (await renderSite(only, info: const SiteInfo(language: 'es')))[only.path]!;
+    expect(es, contains('<html lang="es">'));
+    expect(es, contains('Reintentar'));
+    expect(es, contains('No hay nada.'));
+    final String ar = (await renderSite(only, info: const SiteInfo(language: 'ar')))[only.path]!;
+    // A language that runs from the right says so; its built-in words are English for now.
+    expect(ar, contains('<html lang="ar" dir="rtl">'));
+    expect(ar, contains('Try again'));
+    final String en = (await renderSite(only))[only.path]!;
+    expect(en, contains('Try again'));
+    expect(en, contains('Nothing here.'));
+  });
+
   test('a row lays its children side by side, and a grid in as many columns as fit', () async {
     final String html = await written(const <View>[
       Row(<View>[Text('a'), Spacer(), Expanded(child: Text('b')), SizedBox(width: 8, height: 4)]),

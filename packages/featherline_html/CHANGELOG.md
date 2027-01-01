@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.6
+
+* **`Pull` on a page**: a number that follows the pointer's drag, mouse or
+  finger, along its axis, and rests on a stop when let go: the nearest, or
+  the next one the way of a flick. Across its axis the page scrolls as
+  ever. `at` is written when it rests and sends it somewhere when set.
+* **`Style(shadows: [...])`**: several shadows, and shadows inside the
+  box, written as a stylesheet's own `box-shadow`.
+* **A page in the site's language.** `SiteInfo(language: 'es')` now also
+  puts the app's own `localized` texts and Featherline's words ("Try
+  again", "Loading", the way back) in that language. Featherline's words
+  are in English and Spanish, as in the app; in another language they are
+  English. A language that runs from the right is written `dir="rtl"`.
+* `FeatherlineStrings` takes what the app's does, so a set of words
+  written for the app is accepted here.
+
 ## 0.1.5
 
 * **Going from page to page of a live site loads nothing.** A link to
