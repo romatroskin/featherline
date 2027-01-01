@@ -821,7 +821,7 @@ class Box extends StatelessWidget {
       padY: padding,
       gap: gap,
     ).merge(tokens.styles.box).merge(style);
-    final Widget content = fl.Column(
+    final Widget content = _ColumnFlex(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
       spacing: tokens.size(look.at(press).gap ?? gap),
