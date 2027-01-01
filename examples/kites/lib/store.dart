@@ -113,7 +113,8 @@ final Screen0 cartScreen = screen(
             ]),
           ),
         Row([
-          const Expanded(child: Text('Total', kind: TextKind.heading)),
+          const Text('Total', kind: TextKind.heading),
+          const Spacer(),
           Text('€${cartTotal()}', kind: TextKind.heading),
         ]),
         Button('Check out', onTap: checkout.go()),
@@ -273,10 +274,7 @@ final Screen1<int> orderScreen = screenOf<int>('/orders/:number', requires: sign
       const Progress(0.25, label: 'Ordered; sewing is next'),
       for (final Line line in one.lines)
         Tile(line.name, subtitle: '${line.count} × €${line.price}', leading: _picture(line.kite)),
-      Row([
-        const Expanded(child: Text('Total', kind: TextKind.heading)),
-        Text('€${one.total}', kind: TextKind.heading),
-      ]),
+      Row([const Text('Total', kind: TextKind.heading), const Spacer(), Text('€${one.total}', kind: TextKind.heading)]),
       Text('To ${one.street}, ${one.city}. Placed ${_day(one.on)}.', kind: TextKind.caption),
       Button('Your orders', kind: ButtonKind.secondary, onTap: account.go()),
     ]),

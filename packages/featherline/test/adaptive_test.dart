@@ -109,6 +109,53 @@ void main() {
     });
   });
 
+  group('a row with something that stretches', () {
+    testWidgets('a short text is as wide as it is, and what stretches takes the rest', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => const Page(title: 'Rows', [
+            Row([Text('Total'), Spacer(), Text('€360')]),
+            Row([Expanded(child: Text('Name')), Text('€45')]),
+            Row([Text('Left'), Text('Beside it')]),
+          ]),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      final double end = tester.getTopRight(find.text('Name')).dx;
+      // The price is at the end of the row, not part of the way along it.
+      expect(tester.getTopRight(find.text('€360')).dx, greaterThan(350));
+      expect(tester.getTopRight(find.text('€45')).dx, greaterThan(350));
+      // What stretches reaches the price.
+      expect(end, greaterThan(tester.getTopLeft(find.text('€45')).dx - 20));
+      // With nothing that stretches, a row is as it was.
+      expect(tester.getTopLeft(find.text('Beside it')).dx, lessThan(220));
+    });
+
+    testWidgets('a long text still wraps in the room it is given', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => const Page(title: 'Rows', [
+            Row([
+              Text('A description long enough that it cannot fit on one line beside anything at all, on a phone'),
+              Spacer(),
+              Text('€360'),
+            ]),
+          ]),
+        ),
+      );
+      // Nothing overflows, and the long text is on more than one line.
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.textContaining('A description long')).height, greaterThan(30));
+      expect(tester.getTopRight(find.text('€360')).dx, lessThanOrEqualTo(390));
+    });
+  });
+
   group('a list put in order by hand', () {
     Screen0 listOf(Cell<List<String>> things, List<(int, int)> moves) => screen(
       '/',
