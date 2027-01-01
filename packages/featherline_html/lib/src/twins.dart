@@ -1008,12 +1008,75 @@ function flPatch0(old,now){
 }
 function flMorph(html){
   const t=document.createElement('template');t.innerHTML=html;
-  const back=document.querySelector('.fl-back');
+  // The way back is the page's own; on arriving at another page (flVisit) it is the one that page was reached by.
+  const back=flBack!==undefined?flBack:document.querySelector('.fl-back');
   for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
-  if(old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
+  // Another page is put in whole: nothing of the page before it is kept.
+  if(flBack===undefined&&old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
   flFit();flSheets();flPanels();
 }
+// Going to another page of the site without loading it. The page is asked
+// for, as a browser would; what it was written with (its answers) is
+// handed to the app, which writes the page here. The address, the title,
+// the way back, Back and Forward and where the reader had scrolled to are
+// as they would be had the page been loaded. Whatever goes wrong, or an
+// address the app has no screen for, and the browser loads the page.
+let flBack,flTurn=0;
+async function flVisit(url,state){
+  if(!window.flGo)return false;
+  const turn=++flTurn;
+  try{
+    const r=await fetch(url.href,{headers:{accept:'text/html'}});
+    if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return false;
+    const doc=new DOMParser().parseFromString(await r.text(),'text/html'),carried=doc.getElementById('fl-answers');
+    if(!doc.querySelector('main.fl-page')||!await window.flGo(url.pathname,carried?carried.textContent:null))return false;
+    if(turn!==flTurn)return true;
+    const from=state?state.from:location.pathname+location.search;
+    if(!state){
+      history.replaceState({...history.state,y:scrollY},'');
+      history.pushState({fl:1,n:((history.state||{}).n||0)+1,from},'',url.href);
+    }
+    const show=()=>{
+      flBack=null;
+      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label','Back');flBack.textContent='\u2039'}
+      try{window.flShow()}finally{flBack=undefined}
+      document.title=doc.title;
+      for(const s of ['meta[name=description]','link[rel=canonical]','meta[property="og:url"]','meta[property="og:title"]','meta[property="og:description"]']){
+        const n=doc.head.querySelector(s),o=document.head.querySelector(s);
+        if(n&&o)o.replaceWith(document.importNode(n,true));else if(n)document.head.append(document.importNode(n,true));else if(o)o.remove()}
+      scrollTo(0,state&&state.y||0);
+      // The keyboard, and a screen reader, start from the top of the new page.
+      const main=document.querySelector('main');if(main){main.tabIndex=-1;main.focus({preventScroll:true})}
+    };
+    if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(show);else show();
+    return true;
+  }catch(_){return false}
+}
+function flOpen(href){const url=new URL(href,location.href);flVisit(url).then(ok=>{if(!ok)location.assign(url.href)})}
+addEventListener('DOMContentLoaded',()=>{
+  const back=document.querySelector('.fl-back');
+  if(!history.state||!history.state.fl)history.replaceState({fl:1,n:0,from:back?back.getAttribute('href'):null},'');
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+});
+addEventListener('pagehide',()=>{if(history.state&&history.state.fl)history.replaceState({...history.state,y:scrollY},'')});
+addEventListener('pageshow',()=>{const s=history.state;if(s&&s.y)scrollTo(0,s.y)});
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!window.flGo)return;
+  const a=e.target.closest&&e.target.closest('a[href]');
+  if(!a||a.target||a.hasAttribute('download')||a.dataset.tap!==undefined)return;
+  const url=new URL(a.href);
+  if(url.origin!==location.origin||url.hash)return;
+  e.preventDefault();
+  if(url.pathname===location.pathname&&url.search===location.search){scrollTo(0,0);return}
+  // The way back is the browser's Back, where this page was come to from the one it leads to.
+  if(a.classList.contains('fl-back')&&history.state&&history.state.n>0&&history.state.from===a.getAttribute('href')){history.back();return}
+  flOpen(url.href);
+});
+addEventListener('popstate',e=>{
+  if(!e.state||!e.state.fl){location.reload();return}
+  flVisit(new URL(location.href),e.state).then(ok=>{if(!ok)location.reload()});
+});
 // A sheet is the browser's dialog: shown over the page, closed by Escape or by a press beside it.
 // A panel beside its anchor goes to the other side where it has no room, and stays in the window.
 function flPanels(){for(const p of document.querySelectorAll('.fl-panel')){
@@ -1099,6 +1162,8 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-actions{display:flex;gap:calc(var(--unit)*2)}
 .fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap));min-width:0}
 .fl-text{margin:0}
+main:focus{outline:none}
+::view-transition-group(root){animation-duration:.15s}
 .fl-title{font-size:28px;font-weight:700}
 .fl-heading{font-size:20px;font-weight:600}
 .fl-caption{font-size:13px;color:var(--muted)}

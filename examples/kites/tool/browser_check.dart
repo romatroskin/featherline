@@ -718,7 +718,70 @@ Future<void> main(List<String> arguments) async {
       <bool>[true, false],
     );
 
+    // Going from page to page of the site loads nothing: the page is
+    // written where the reader is, and the app goes on with what it knew.
+    await browser.open('$at/');
+    await browser.until('!!window.flGo', what: 'the front page to be live');
+    await browser.eval('window.flStayed=1');
+    await browser.click('.fl-field input');
+    await browser.type('ren');
+    await browser.until(
+      'document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length===1',
+      what: 'the list to follow what was typed',
+    );
+    // Where the reader was when the link was pressed.
+    await browser.eval('addEventListener("click",()=>{window.flLeftAt=Math.round(scrollY)},{capture:true,once:true})');
+    await browser.click('.fl-press[href="/kites/wren"]');
+    await browser.until('document.querySelector("h1").textContent === "Wren"', what: 'the kite to be shown');
+    // The page fades in, and takes no press while it does.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'a link shows its page without loading it: the address, the title and the way back are that page\'s',
+      await browser.eval(
+        '[window.flStayed,location.pathname.replace(/\\/\$/,""),document.title,'
+        'document.querySelector(".fl-back").getAttribute("href"),Math.round(scrollY),'
+        'document.querySelector("link[rel=canonical]").getAttribute("href")]',
+      ),
+      <Object>[1, '/kites/wren', 'Wren · Kites', '/', 0, 'https://kites.example/kites/wren'],
+    );
+    await browser.click('.fl-back');
+    await browser.until('document.querySelector("h1").textContent === "Kites"', what: 'the front page to be back');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'the way back is the browser\'s: the page is where it was left, and the app kept what was typed',
+      await browser.eval(
+        '[window.flStayed,location.pathname,document.querySelector("[data-input]").value,'
+        'document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/kites/\\"]").length,'
+        'window.flLeftAt>0&&Math.round(scrollY)===window.flLeftAt,'
+        '!!document.querySelector(".fl-back"),document.title]',
+      ),
+      <Object>[1, '/', 'ren', 1, true, false, 'Kites'],
+    );
+    await browser.eval('history.forward()');
+    await browser.until('document.querySelector("h1").textContent === "Wren"', what: 'Forward to show the kite');
+    // The page fades in, and takes no press while it does.
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check('Forward goes on, still without a load', await browser.eval('window.flStayed'), 1);
+    await browser.click('.fl-press[href\$="/order"]');
+    await browser.until('document.querySelector("h1").textContent === "Order"', what: 'the order page to be shown');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'a tab reached this way is marked, and has no way back',
+      await browser.eval(
+        '[window.flStayed,document.querySelector(".fl-tab[aria-current]").textContent,!!document.querySelector(".fl-back")]',
+      ),
+      <Object>[1, 'Order', false],
+    );
+
     check('nothing was thrown, and nothing logged as an error', browser.errors, <String>[]);
+
+    // Last, since the page it ends on is not one of the site's.
+    // What the app has no screen for is the browser's to load.
+    await browser.eval(
+      '(()=>{const a=document.createElement("a");a.href="/robots.txt";a.id="out";a.textContent="map";document.querySelector("main").prepend(a)})()',
+    );
+    await browser.click('#out');
+    await browser.until('location.pathname === "/robots.txt"', what: 'the browser to load what is not a page');
   } finally {
     await browser.close();
     await site.close(force: true);

@@ -66,6 +66,20 @@ difference is put in place: taps, typing, forms, lists that load more,
 `confirm`, `alert`, `toast` and `sheet`, and what a component keeps with
 `keep`.
 
+### From page to page
+
+On a live site a link to another of its pages does not load it. The page is
+asked for as a browser would ask, what it was written with is handed to the
+app, and the app writes the page where the reader is. So the app keeps what
+it knew: what was typed on one page is there on coming back to it, and what
+was fetched is not fetched again.
+
+The address, the title, the way back, Back and Forward and where the reader
+had scrolled to are what they would be had the page been loaded. A link
+opened in a new tab, a link to another site and a link to something the app
+has no screen for are the browser's, as ever; so is every link when the
+script has not loaded, or when asking for the page fails.
+
 ## What each thing is on a page
 
 Components built from Featherline's primitives are compiled from their

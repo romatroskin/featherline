@@ -263,6 +263,8 @@ Future<HttpServer> serveFolder(String folder) async {
     'wasm': 'application/wasm',
     'json': 'application/json',
     'css': 'text/css',
+    'xml': 'application/xml',
+    'txt': 'text/plain; charset=utf-8',
   };
   server.listen((HttpRequest request) async {
     String path = request.uri.path;

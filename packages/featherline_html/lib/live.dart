@@ -26,7 +26,7 @@ external JSPromise<JSBoolean> _ask(
 @JS('flToast')
 external JSPromise<JSBoolean> _toast(JSString text, JSString? action, JSNumber milliseconds);
 
-@JS('location.assign')
+@JS('flOpen')
 external void _goTo(JSString address);
 
 @JS('location.pathname')
@@ -54,17 +54,24 @@ external JSObject? _first(JSString selector);
 /// followed, and when one changes the page is written again and the
 /// difference put in place.
 Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], String base = ''}) async {
-  String address = _pathname.toDart;
-  if (base.isNotEmpty && address.startsWith(base)) {
-    address = address.substring(base.length);
+  // The screen's address, from the browser's: without the site's base,
+  // and as a screen's path is written.
+  String addressOf(String path) {
+    String address = path;
+    if (base.isNotEmpty && address.startsWith(base)) {
+      address = address.substring(base.length);
+    }
+    address = address.replaceFirst(RegExp(r'/index\.html$'), '/');
+    if (address.length > 1 && address.endsWith('/')) {
+      address = address.substring(0, address.length - 1);
+    }
+    return address.isEmpty ? '/' : address;
   }
-  address = address.replaceFirst(RegExp(r'/index\.html$'), '/');
-  if (address.length > 1 && address.endsWith('/')) {
-    address = address.substring(0, address.length - 1);
-  }
-  if (address.isEmpty) {
-    address = '/';
-  }
+
+  final String address = addressOf(_pathname.toDart);
+  // The page shown. It changes when the reader goes to another page of
+  // the site, which is then written here and not loaded.
+  final Cell<String> shown = Cell<String>(address);
 
   // The site's header is the tabs of its home, the first of the screens.
   siteOf(screens);
@@ -89,7 +96,8 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
         (await _ask(title.toJS, detail?.toJS, action.toJS, cancel?.toJS, danger.toJS).toDart).toDart,
     toast: (String text, String? action, Duration duration) async =>
         (await _toast(text.toJS, action?.toJS, duration.inMilliseconds.toJS).toDart).toDart,
-    // A screen opened from code: the browser goes to its page.
+    // A screen opened from code: the page's script goes there, as it does
+    // for a link.
     go: (String to) => _goTo('$base$to'.toJS),
   );
 
@@ -143,9 +151,32 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
     }
   }).toJS;
 
+  // Going to another page of the site. The page's script asks for that
+  // page and hands over what it was written with ([carried], its answers);
+  // once everything the page shows is here, it can be shown with `flShow`.
+  // False when no screen is at that address: the browser then loads it.
+  String next = address;
+  globalContext['flGo'] = ((JSString path, JSString? carried) {
+    return (() async {
+      final String to = addressOf(path.toDart);
+      if (carried != null) {
+        final Map<String, Object?> answers = jsonDecode(carried.toDart) as Map<String, Object?>;
+        for (final Api one in apis) {
+          one.use(answered(answers));
+        }
+      }
+      if (await settledBody(to, base: base, live: true) == null) {
+        return false.toJS;
+      }
+      next = to;
+      return true.toJS;
+    })().toJS;
+  }).toJS;
+  globalContext['flShow'] = (() => shown.set(next)).toJS;
+
   await settledBody(address, base: base, live: true);
   effect(() {
-    final Body? body = writeBody(address, base: base, live: true);
+    final Body? body = writeBody(shown(), base: base, live: true);
     if (body == null) {
       return;
     }

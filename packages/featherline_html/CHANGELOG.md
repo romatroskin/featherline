@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.5
+
+* **Going from page to page of a live site loads nothing.** A link to
+  another page of the site is written where the reader is: the app keeps
+  what it knew (what was typed, what was fetched), and the page is there
+  at once, with a short fade where the browser has one. The address, the
+  title, the description, the way back, Back and Forward and where the
+  reader had scrolled to are as they would be had the page been loaded.
+  Every page is still a whole document for a search engine, and for a
+  reader whose script has not loaded.
+  A link in a new tab, to another site, or to something the app has no
+  screen for is loaded by the browser, and so is any page that cannot be
+  asked for.
+* A screen opened from code (`orders.go()()`, `orders.open()`) goes the
+  same way.
+
 ## 0.1.4
 
 * **A site with tabs has a header in a wide window**: the site's name,
