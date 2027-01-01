@@ -52,21 +52,31 @@ forgotten at sign-out.
 <sub>The example apps, drawn from their screens' examples by one line of test code. Light or dark, as your GitHub theme is.</sub>
 </div>
 
-## The same source is an app and a website
+## One source: a phone app, a desktop app and a website
 
 <div align="center">
 <a href="https://featherline.puffpuff.dev/kites/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-web-dark.webp"><img src="site/public/gallery/kites-web.webp" alt="The Kites shop as a website: a headline, a drawn kite, three promises and the kites with their prices" width="640"></picture></a>
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-web-phone-dark.webp"><img src="site/public/gallery/kites-web-phone.webp" alt="The same page on a phone" width="180"></picture>
 <br>
-<sub><a href="https://featherline.puffpuff.dev/kites/">featherline.puffpuff.dev/kites</a>: the Kites example, written out as web pages. Nothing is behind it but the pages.</sub>
+<sub><a href="https://featherline.puffpuff.dev/kites/">featherline.puffpuff.dev/kites</a>: the Kites shop, written out as web pages. Nothing is behind it but the pages.</sub>
+<br><br>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-front-dark.webp"><img src="site/public/gallery/kites-app-front.webp" alt="The shop's front page in the Android app" width="180"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-cart-dark.webp"><img src="site/public/gallery/kites-app-cart.webp" alt="The cart in the Android app: two kites and the total" width="180"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-order-dark.webp"><img src="site/public/gallery/kites-app-order.webp" alt="An order placed in the Android app" width="180"></picture>
+<img src="site/public/gallery/kites-app-mac-dark.webp" alt="The same front page in the macOS app, with its tabs down the side" width="400">
+<br>
+<sub>The same shop as an app: on an Android phone, and in a macOS window (shown dark), where the tabs move to the side.</sub>
 </div>
 
 [`featherline_html`](packages/featherline_html) writes an app's screens
 out as plain HTML pages: each page whole for a search engine, live in the
 browser once its script loads, and moving from page to page without a
-load. The screens, the state and the components are the app's own; the
-picture above and the app on a phone are [one source](examples/kites). It
-is a preview: [what has a page and what has not](docs/project/web-pages.md).
+load. The screens, the state and the components are the app's own: every
+picture above is [one source](examples/kites), a shop with a cart that is
+kept, a checkout behind a sign-in, and orders. It has been run on an
+iPhone, an Android phone, macOS and in a browser; on a wide window the
+tabs move to the side and an order opens beside the list. The web side is
+a preview: [what has a page and what has not](docs/project/web-pages.md).
 
 ## Why
 
