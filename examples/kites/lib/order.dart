@@ -132,7 +132,7 @@ Widget morePlaces() => Column([
 final Screen0 more = screen(
   '/more',
   () => Page(title: 'More', [
-    const Text('Three tabs hold the shop. The rest is a drawer away.'),
+    const Text('The tabs hold the shop. The rest is a drawer away.'),
     Button('Open the drawer', kind: ButtonKind.secondary, onTap: () => drawer<void>(morePlaces)),
     Button('Your account', onTap: account.go()),
     Button('About these pages', kind: ButtonKind.secondary, onTap: about.go()),
