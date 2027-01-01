@@ -63,9 +63,9 @@ forgotten at sign-out.
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-front-dark.webp"><img src="site/public/gallery/kites-app-front.webp" alt="The shop's front page in the Android app" width="180"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-cart-dark.webp"><img src="site/public/gallery/kites-app-cart.webp" alt="The cart in the Android app: two kites and the total" width="180"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-order-dark.webp"><img src="site/public/gallery/kites-app-order.webp" alt="An order placed in the Android app" width="180"></picture>
-<img src="site/public/gallery/kites-app-mac-dark.webp" alt="The same front page in the macOS app, with its tabs down the side" width="400">
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-app-mac-dark.webp"><img src="site/public/gallery/kites-app-mac.webp" alt="The same front page in the macOS app, with its tabs down the side" width="400"></picture>
 <br>
-<sub>The same shop as an app: on an Android phone, and in a macOS window (shown dark), where the tabs move to the side.</sub>
+<sub>The same shop as an app: on an Android phone, and in a macOS window, where the tabs move to the side.</sub>
 </div>
 
 [`featherline_html`](packages/featherline_html) writes an app's screens
