@@ -52,6 +52,22 @@ forgotten at sign-out.
 <sub>The example apps, drawn from their screens' examples by one line of test code. Light or dark, as your GitHub theme is.</sub>
 </div>
 
+## The same source is an app and a website
+
+<div align="center">
+<a href="https://featherline.puffpuff.dev/kites/"><picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-web-dark.webp"><img src="site/public/gallery/kites-web.webp" alt="The Kites shop as a website: a headline, a drawn kite, three promises and the kites with their prices" width="640"></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="site/public/gallery/kites-web-phone-dark.webp"><img src="site/public/gallery/kites-web-phone.webp" alt="The same page on a phone" width="180"></picture>
+<br>
+<sub><a href="https://featherline.puffpuff.dev/kites/">featherline.puffpuff.dev/kites</a>: the Kites example, written out as web pages. Nothing is behind it but the pages.</sub>
+</div>
+
+[`featherline_html`](packages/featherline_html) writes an app's screens
+out as plain HTML pages: each page whole for a search engine, live in the
+browser once its script loads, and moving from page to page without a
+load. The screens, the state and the components are the app's own; the
+picture above and the app on a phone are [one source](examples/kites). It
+is a preview: [what has a page and what has not](docs/project/web-pages.md).
+
 ## Why
 
 Featherline sits on Flutter's `widgets` layer and replaces what apps
@@ -71,7 +87,7 @@ together, they fit.
   as one line of JSON.
 - **Components, and the parts to build your own.** The usual ones are
   there, from buttons and fields to menus, swipe actions and a progress
-  ring. Each is made from a few public parts: `Pressable` for touch,
+  ring, and a list put in order by hand. Each is made from a few public parts: `Pressable` for touch,
   `Anchored` to float a panel, `Animated` for motion, `Pull` for dragging
   and `Draw` for a canvas in the theme's colours.
 - **Any design, without leaving Featherline.** A `Style` takes exact
@@ -132,7 +148,7 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | [`packages/featherline_push_apple`](packages/featherline_push_apple) | Push notifications straight from Apple, iOS only. |
 | [`packages/featherline_plume`](packages/featherline_plume) | Plume, the gallery: every screen and example at any size, theme and text size. |
 | [`packages/featherline_html`](packages/featherline_html) | A preview: writes an app out as plain HTML pages, live in the browser, from the same code. |
-| [`examples/kites`](examples/kites) | A shop that is an app and a website from one source. |
+| [`examples/kites`](examples/kites) | A shop that is an app and a website from one source. [See the website](https://featherline.puffpuff.dev/kites/). |
 | [`examples/triage`](examples/triage) | A GitHub client: inbox, repositories, issues, comments, offline writes. |
 | [`examples/todo`](examples/todo) | A todo app that uses the device: saved state, secrets, permissions, notifications. |
 | [`examples/showroom`](examples/showroom) | One screen for each kind of component, to look at on a device. |

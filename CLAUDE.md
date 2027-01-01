@@ -30,6 +30,9 @@ This file is for an agent (or a person) picking the work up.
    **one tag per `git push`**. A tag pushed before the merge fails the
    publish workflow and has to be deleted and made again.
 4. `featherline` first when another package needs its new version.
+   When `featherline_html` or `examples/kites` changed, run
+   `examples/kites/tool/demo.sh` and commit `site/public/kites`: the
+   website at featherline.puffpuff.dev/kites is those files.
 5. In 0.x: additive changes go in a patch release; breaking ones wait for
    the next minor. A package's first version is published by hand.
 
@@ -60,7 +63,7 @@ boundaries, `const`, keys, disposal and the inspector.
 | `packages/featherline_html` | writes an app out as web pages (a preview) |
 | `packages/featherline_check` | the check tool and Quill (inspector) |
 | `packages/featherline_plume` | Plume (gallery); Preen is the theme designer |
-| `examples/showroom`, `triage`, `todo`, `kites`, `compare` | example apps; `kites` is also a website |
+| `examples/showroom`, `triage`, `todo`, `kites`, `compare` | example apps; `kites` is also a website, served from `site/public/kites` |
 | `docs/` | the manual; the site is built from it on every merge |
 | `packages/featherline/AGENTS.md` | the guide for agents **building apps with** Featherline |
 

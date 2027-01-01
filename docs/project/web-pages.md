@@ -66,6 +66,12 @@ difference is put in place: taps, typing, forms, lists that load more,
 `confirm`, `alert`, `toast` and `sheet`, and what a component keeps with
 `keep`.
 
+A site that is not at the root of its host gives the same `base` to
+`renderSite` and to `runLive`. A site with no server behind it gives
+`runLive` an `otherwise`: what answers a request the page does not carry,
+in place of the network. The Kites example is served that way at
+[featherline.puffpuff.dev/kites](https://featherline.puffpuff.dev/kites/).
+
 ### From page to page
 
 On a live site a link to another of its pages does not load it. The page is

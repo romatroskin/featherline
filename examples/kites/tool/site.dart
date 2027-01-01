@@ -1,6 +1,11 @@
 // Writes the example's screens out as a website:
 //
 //   dart run featherline_html:site tool/site.dart [folder] [--wasm] [--static]
+//       [--base=/kites] [--url=https://example.com]
+//
+// `--base` is for a site that is not at the root of its host, and `--url`
+// is the host it is served from; together they are what the demonstration
+// at featherline.puffpuff.dev/kites is built with (see tool/demo.sh).
 //
 // That command runs this file with `package:featherline` meaning the HTML
 // twins, so the screens it imports are compiled against them.
@@ -19,12 +24,20 @@ Future<void> main(List<String> arguments) async {
   // web/main.dart), unless told `--static`.
   final bool live = !arguments.contains('--static');
   final String app = arguments.contains('--wasm') ? '/app.wasm' : '/app.js';
+  String option(String name, String otherwise) =>
+      arguments
+          .where((String a) => a.startsWith('--$name='))
+          .map((String a) => a.substring(name.length + 3))
+          .firstOrNull ??
+      otherwise;
+  final String base = option('base', '');
 
   // The site's build is answered by the stand-in server, and what it
   // answers is remembered for the pages to carry.
   shop.use(recorded(server.answer));
   final Site site = await renderSite(
     front,
+    base: base,
     name: 'Kites',
     script: live ? app : null,
     // The shop's own theme, the one its app is given.
@@ -32,8 +45,8 @@ Future<void> main(List<String> arguments) async {
     dark: darkTheme,
     // What the shop says of itself to a search engine, and to a chat that
     // shows a link as a card.
-    info: const SiteInfo(
-      url: 'https://kites.example',
+    info: SiteInfo(
+      url: option('url', 'https://kites.example'),
       description: 'Kites for light wind, made to order.',
       descriptions: <String, String>{'/about': 'Who makes the kites, and how many have flown.'},
     ),

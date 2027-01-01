@@ -9,6 +9,8 @@ A list fetched from a server and narrowed by a field and a switch, a page
 for each kite, a form that is posted, a list that comes three at a time,
 and a counter. The shop's server is a stand-in (`lib/server.dart`).
 
+**See it as a website: [featherline.puffpuff.dev/kites](https://featherline.puffpuff.dev/kites/).**
+
 ## As an app
 
 ```sh
@@ -37,6 +39,11 @@ dart run featherline_html:site tool/serve.dart 8080
 
 `flutter test` runs the screens as an app; the commands above are run in
 the repository's checks.
+
+The website at featherline.puffpuff.dev/kites is this example, built by
+`tool/demo.sh` into `site/public/kites` and committed: written for the
+address `/kites`, and compiled with the stand-in server inside, since
+nothing is behind it.
 
 ## Checking it in a browser
 
