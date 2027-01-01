@@ -124,13 +124,33 @@ SemanticsNode? _named(String label, SemanticsAction action) {
   return partly;
 }
 
+/// Does [what] now, or once the frame being drawn is over.
+///
+/// A command is run by the Dart VM wherever the app happens to be, and an
+/// app that is animating is nearly always in the middle of a frame: being
+/// built, laid out or painted. Nothing may be changed then (Flutter says
+/// so, loudly, of a scroll position), so what changes the app waits for
+/// the frame to end.
+void _act(VoidCallback what) {
+  final SchedulerBinding frames = SchedulerBinding.instance;
+  if (frames.schedulerPhase == SchedulerPhase.idle) {
+    what();
+    frames.scheduleFrame();
+    return;
+  }
+  frames.addPostFrameCallback((_) {
+    what();
+    frames.scheduleFrame();
+  });
+}
+
 String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? argument]) {
   if (node == null) {
     return jsonEncode(<String, Object?>{'ok': false, 'problem': 'Nothing on screen named "$label" can do that.'});
   }
-  node.owner!.performAction(node.id, action, argument);
-  WidgetsBinding.instance.scheduleFrame();
-  return jsonEncode(<String, Object?>{'ok': true, 'label': node.getSemanticsData().label});
+  final String named = node.getSemanticsData().label;
+  _act(() => node.owner?.performAction(node.id, action, argument));
+  return jsonEncode(<String, Object?>{'ok': true, 'label': named});
 }
 
 /// Presses the control named [label], as a screen reader would. The whole
@@ -181,6 +201,10 @@ int _finger = 7000;
 /// [steps] and lifts it: the events a real finger makes, so whatever
 /// listens for a swipe, a long press or a drag hears one.
 Future<void> _moveFinger(Offset from, Offset to, {Duration hold = Duration.zero, int steps = 8}) async {
+  // A finger comes down between frames, not in the middle of one.
+  if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
+    await SchedulerBinding.instance.endOfFrame;
+  }
   final int pointer = ++_finger;
   final Stopwatch clock = Stopwatch()..start();
   final GestureBinding gestures = GestureBinding.instance;
@@ -282,8 +306,8 @@ String quillScroll(String direction) {
   if (largest == null) {
     return jsonEncode(<String, Object?>{'ok': false, 'end': true, 'problem': 'Nothing on screen scrolls $direction.'});
   }
-  largest.owner!.performAction(largest.id, action);
-  WidgetsBinding.instance.scheduleFrame();
+  final SemanticsNode moved = largest;
+  _act(() => moved.owner?.performAction(moved.id, action));
   return jsonEncode(<String, Object?>{'ok': true});
 }
 
@@ -303,8 +327,7 @@ String quillEnter(String label, String text) {
         ? SemanticsAction.focus
         : (data.hasAction(SemanticsAction.tap) ? SemanticsAction.tap : null);
     if (data.flagsCollection.isTextField && data.label.contains(label) && wake != null) {
-      node.owner!.performAction(node.id, wake);
-      WidgetsBinding.instance.scheduleFrame();
+      _act(() => node.owner?.performAction(node.id, wake));
       return jsonEncode(<String, Object?>{'ok': false, 'again': true});
     }
   }
