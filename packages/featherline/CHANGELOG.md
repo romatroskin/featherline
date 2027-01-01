@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.6
+
+* **Fixed: Quill's `scroll` on a desktop.** A page there is scrolled with
+  a wheel and offers a screen reader no scrolling, so `scroll` and
+  `scrollTo` found nothing to move. Where nothing offers it, what scrolls
+  is found among what is built, and moved itself.
+* **Fixed: a short text in a row beside a `Spacer` or an `Expanded`.**
+  `Row([Text('Total'), Spacer(), Text('€360')])` put the price two thirds
+  along the row: each text was given a share of the room and left most of
+  it empty. A text that does not fill its share is now as wide as it is,
+  and what stretches takes the rest, so the price is at the end, as it
+  already was on a page. A long text still wraps in its share.
+
 ## 0.6.5
 
 * **Fixed:** a row being carried in a list put in order by hand no longer
