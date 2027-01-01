@@ -286,4 +286,50 @@ void main() {
     expect(jsonDecode(quillScroll('sideways')), containsPair('ok', false));
     quillRest();
   });
+
+  testWidgets('a command that arrives while a frame is painted waits for the frame to end', (
+    WidgetTester tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 600);
+    addTearDown(tester.view.reset);
+    final List<String> answers = <String>[];
+    final taps = state(0);
+    // An app that is animating is in a frame when a command comes: here
+    // the commands are given from inside a paint.
+    final arrive = state(false);
+    await tester.pumpWidget(
+      App(
+        home: screen(
+          '/',
+          () => Page(title: 'Long', [
+            Draw(width: 10, height: 10, label: null, (Canvas canvas, Size size, Paints paints) {
+              if (arrive()) {
+                answers.add(quillScroll('down'));
+                answers.add(quillTap('Press me'));
+              }
+            }),
+            Button('Press me', onTap: () => taps.update((int n) => n + 1)),
+            for (int i = 1; i <= 40; i++) Tile('Row $i', onTap: () {}),
+          ]),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    quillLook();
+    await tester.pump(const Duration(milliseconds: 100));
+    bool shows(String label) => quillSeen().any((Map<String, Object?> e) => e['label'] == label);
+    expect(shows('Row 1'), isTrue);
+    arrive.set(true);
+    await tester.pump();
+    arrive.set(false);
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    // Nothing was thrown, both were answered, and both were done after the frame.
+    expect(tester.takeException(), isNull);
+    expect(answers.take(2).map((String a) => (jsonDecode(a) as Map<String, Object?>)['ok']), <Object?>[true, true]);
+    expect(taps.peek(), greaterThanOrEqualTo(1));
+    expect(shows('Row 1'), isFalse);
+    quillRest();
+  });
 }
