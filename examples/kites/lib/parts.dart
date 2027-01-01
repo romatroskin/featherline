@@ -117,6 +117,9 @@ void bars(Canvas canvas, Size size, Paints paints) {
   }
 }
 
+/// Which kite of the carousel is in sight.
+final Cell<int> inSight = state(0);
+
 /// The stop the tray rests on: in, or out.
 final Cell<double> tray = state(0.0);
 
@@ -330,7 +333,10 @@ final Screen0 parts = screen(
       label: 'Kites',
       height: 120,
       peek: 0.15,
+      page: inSight,
     ),
+    Text('In sight: ${const ['Heron', 'Kestrel', 'Wren'][inSight()]}', kind: TextKind.caption),
+    Button('Show the Wren', kind: ButtonKind.secondary, onTap: () => inSight.set(2)),
     Swipe(
       end: [
         SwipeAction('Archive', onTap: () => wind.set('Steady')),

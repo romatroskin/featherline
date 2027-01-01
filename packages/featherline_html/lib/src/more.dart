@@ -702,8 +702,8 @@ class Meaning extends View {
 
 /// Featherline's own words, as its `FeatherlineStrings`: what a page
 /// says that the app did not write, such as "Try again". A page is written
-/// in the site's language (`SiteInfo.language`), in English and Spanish
-/// as the app is; in another language these words are English.
+/// in the site's language (`SiteInfo.language`), in the languages the app
+/// has them in; in another language these words are English.
 class FeatherlineStrings {
   const FeatherlineStrings({
     required this.back,
@@ -815,8 +815,147 @@ class FeatherlineStrings {
     moveDown: 'Bajar',
   );
 
+  /// The words in French.
+  static const FeatherlineStrings fr = FeatherlineStrings(
+    back: 'Retour',
+    tryAgain: 'Réessayer',
+    loading: 'Chargement',
+    somethingWentWrong: 'Une erreur est survenue',
+    nothingHere: 'Rien pour le moment',
+    couldNotLoadMore: 'Impossible de charger la suite',
+    refresh: 'Actualiser',
+    nothingSelected: 'Aucune sélection',
+    cancel: 'Annuler',
+    ok: 'OK',
+    close: 'Fermer',
+    cut: 'Couper',
+    copy: 'Copier',
+    paste: 'Coller',
+    selectAll: 'Tout sélectionner',
+    previousMonth: 'Mois précédent',
+    nextMonth: 'Mois suivant',
+    clear: 'Effacer',
+    previous: 'Précédent',
+    next: 'Suivant',
+    hour: 'Heure',
+    minute: 'Minute',
+    search: 'Rechercher',
+    ascending: 'Croissant',
+    descending: 'Décroissant',
+    nothingFoundSoFar: 'Rien trouvé pour le moment',
+    searchFurther: 'Chercher plus loin',
+    moveUp: 'Monter',
+    moveDown: 'Descendre',
+  );
+
+  /// The words in German.
+  static const FeatherlineStrings de = FeatherlineStrings(
+    back: 'Zurück',
+    tryAgain: 'Erneut versuchen',
+    loading: 'Wird geladen',
+    somethingWentWrong: 'Etwas ist schiefgelaufen',
+    nothingHere: 'Noch nichts hier',
+    couldNotLoadMore: 'Weitere konnten nicht geladen werden',
+    refresh: 'Aktualisieren',
+    nothingSelected: 'Nichts ausgewählt',
+    cancel: 'Abbrechen',
+    ok: 'OK',
+    close: 'Schließen',
+    cut: 'Ausschneiden',
+    copy: 'Kopieren',
+    paste: 'Einfügen',
+    selectAll: 'Alles auswählen',
+    previousMonth: 'Vorheriger Monat',
+    nextMonth: 'Nächster Monat',
+    clear: 'Löschen',
+    previous: 'Zurück',
+    next: 'Weiter',
+    hour: 'Stunde',
+    minute: 'Minute',
+    search: 'Suchen',
+    ascending: 'Aufsteigend',
+    descending: 'Absteigend',
+    nothingFoundSoFar: 'Bisher nichts gefunden',
+    searchFurther: 'Weitersuchen',
+    moveUp: 'Nach oben',
+    moveDown: 'Nach unten',
+  );
+
+  /// The words in Portuguese.
+  static const FeatherlineStrings pt = FeatherlineStrings(
+    back: 'Voltar',
+    tryAgain: 'Tentar novamente',
+    loading: 'Carregando',
+    somethingWentWrong: 'Algo deu errado',
+    nothingHere: 'Nada aqui ainda',
+    couldNotLoadMore: 'Não foi possível carregar mais',
+    refresh: 'Atualizar',
+    nothingSelected: 'Nada selecionado',
+    cancel: 'Cancelar',
+    ok: 'OK',
+    close: 'Fechar',
+    cut: 'Recortar',
+    copy: 'Copiar',
+    paste: 'Colar',
+    selectAll: 'Selecionar tudo',
+    previousMonth: 'Mês anterior',
+    nextMonth: 'Próximo mês',
+    clear: 'Limpar',
+    previous: 'Anterior',
+    next: 'Próximo',
+    hour: 'Hora',
+    minute: 'Minuto',
+    search: 'Buscar',
+    ascending: 'Crescente',
+    descending: 'Decrescente',
+    nothingFoundSoFar: 'Nada encontrado até agora',
+    searchFurther: 'Continuar buscando',
+    moveUp: 'Mover para cima',
+    moveDown: 'Mover para baixo',
+  );
+
+  /// The words in Italian.
+  static const FeatherlineStrings it = FeatherlineStrings(
+    back: 'Indietro',
+    tryAgain: 'Riprova',
+    loading: 'Caricamento',
+    somethingWentWrong: 'Qualcosa è andato storto',
+    nothingHere: 'Ancora niente qui',
+    couldNotLoadMore: 'Impossibile caricare altro',
+    refresh: 'Aggiorna',
+    nothingSelected: 'Nessuna selezione',
+    cancel: 'Annulla',
+    ok: 'OK',
+    close: 'Chiudi',
+    cut: 'Taglia',
+    copy: 'Copia',
+    paste: 'Incolla',
+    selectAll: 'Seleziona tutto',
+    previousMonth: 'Mese precedente',
+    nextMonth: 'Mese successivo',
+    clear: 'Cancella',
+    previous: 'Precedente',
+    next: 'Successivo',
+    hour: 'Ora',
+    minute: 'Minuto',
+    search: 'Cerca',
+    ascending: 'Crescente',
+    descending: 'Decrescente',
+    nothingFoundSoFar: 'Nessun risultato finora',
+    searchFurther: 'Continua a cercare',
+    moveUp: 'Sposta su',
+    moveDown: 'Sposta giù',
+  );
+
   /// The built-in languages.
-  static const Map<String, FeatherlineStrings> builtIn = <String, FeatherlineStrings>{'en': en, 'es': es};
+  static const Map<String, FeatherlineStrings> builtIn = <String, FeatherlineStrings>{
+    'en': en,
+    'es': es,
+    'fr': fr,
+    'de': de,
+    'pt': pt,
+    'it': it,
+  };
 }
 
 /// Featherline's own words in the language in effect, for a component that
@@ -826,24 +965,65 @@ FeatherlineStrings get strings {
   return FeatherlineStrings.builtIn[tag] ?? FeatherlineStrings.builtIn[tag.split('-').first] ?? FeatherlineStrings.en;
 }
 
-/// What only a page says, in the language in effect: the app has no such
-/// words, since there it shows a spinner or scrolls.
-({String showMore, String couldNotLoad, String empty, String tabs, String move}) get _pageWords =>
-    core.currentLocale().toLowerCase().startsWith('es')
-    ? (
-        showMore: 'Mostrar más',
-        couldNotLoad: 'No se pudo cargar.',
-        empty: 'No hay nada.',
-        tabs: 'Secciones',
-        move: 'Mover: arrastra, o usa las flechas arriba y abajo',
-      )
-    : (
-        showMore: 'Show more',
-        couldNotLoad: 'Could not load this.',
-        empty: 'Nothing here.',
-        tabs: 'Tabs',
-        move: 'Move: drag, or use the up and down arrow keys',
-      );
+/// What only a page says, by language: the app has no such words, since
+/// there it shows a spinner or scrolls.
+const Map<String, ({String showMore, String couldNotLoad, String empty, String tabs, String move, String of})>
+_pageWordsBy = <String, ({String showMore, String couldNotLoad, String empty, String tabs, String move, String of})>{
+  'en': (
+    showMore: 'Show more',
+    couldNotLoad: 'Could not load this.',
+    empty: 'Nothing here.',
+    tabs: 'Tabs',
+    move: 'Move: drag, or use the up and down arrow keys',
+    of: 'of',
+  ),
+  'es': (
+    showMore: 'Mostrar más',
+    couldNotLoad: 'No se pudo cargar.',
+    empty: 'No hay nada.',
+    tabs: 'Secciones',
+    move: 'Mover: arrastra, o usa las flechas arriba y abajo',
+    of: 'de',
+  ),
+  'fr': (
+    showMore: 'Afficher plus',
+    couldNotLoad: 'Chargement impossible.',
+    empty: 'Rien ici.',
+    tabs: 'Sections',
+    move: 'Déplacer : faites glisser, ou utilisez les flèches haut et bas',
+    of: 'sur',
+  ),
+  'de': (
+    showMore: 'Mehr anzeigen',
+    couldNotLoad: 'Konnte nicht geladen werden.',
+    empty: 'Nichts hier.',
+    tabs: 'Bereiche',
+    move: 'Verschieben: ziehen oder die Pfeiltasten nach oben und unten verwenden',
+    of: 'von',
+  ),
+  'pt': (
+    showMore: 'Mostrar mais',
+    couldNotLoad: 'Não foi possível carregar.',
+    empty: 'Nada aqui.',
+    tabs: 'Seções',
+    move: 'Mover: arraste, ou use as setas para cima e para baixo',
+    of: 'de',
+  ),
+  'it': (
+    showMore: 'Mostra altro',
+    couldNotLoad: 'Impossibile caricare.',
+    empty: 'Niente qui.',
+    tabs: 'Sezioni',
+    move: 'Sposta: trascina, oppure usa le frecce su e giù',
+    of: 'di',
+  ),
+};
+
+/// What only a page says, in the language in effect.
+({String showMore, String couldNotLoad, String empty, String tabs, String move, String of}) get _pageWords {
+  final String tag = core.currentLocale().replaceAll('_', '-').toLowerCase();
+  return _pageWordsBy[tag] ?? _pageWordsBy[tag.split('-').first] ?? _pageWordsBy['en']!;
+}
 
 const List<String> _sizes = <String>['compact', 'medium', 'expanded'];
 

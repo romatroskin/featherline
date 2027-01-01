@@ -31,9 +31,18 @@ String _atLeastEn(int n) => 'Use at least $n characters';
 String _atMostEn(int n) => 'Use at most $n characters';
 String _atLeastEs(int n) => 'Usa al menos $n caracteres';
 String _atMostEs(int n) => 'Usa como máximo $n caracteres';
+String _atLeastFr(int n) => 'Utilisez au moins $n caractères';
+String _atMostFr(int n) => 'Utilisez au plus $n caractères';
+String _atLeastDe(int n) => 'Mindestens $n Zeichen';
+String _atMostDe(int n) => 'Höchstens $n Zeichen';
+String _atLeastPt(int n) => 'Use pelo menos $n caracteres';
+String _atMostPt(int n) => 'Use no máximo $n caracteres';
+String _atLeastIt(int n) => 'Usa almeno $n caratteri';
+String _atMostIt(int n) => 'Usa al massimo $n caratteri';
 
-/// The default rule messages by language tag. English and Spanish are built
-/// in; add an entry to cover another language.
+/// The default rule messages by language tag. English, Spanish, French,
+/// German, Portuguese and Italian are built in; add an entry to cover
+/// another language.
 final Map<String, RuleTexts> ruleTexts = <String, RuleTexts>{
   'en': const RuleTexts(
     required: 'Required',
@@ -46,6 +55,30 @@ final Map<String, RuleTexts> ruleTexts = <String, RuleTexts>{
     atLeast: _atLeastEs,
     atMost: _atMostEs,
     email: 'Escribe un correo válido',
+  ),
+  'fr': const RuleTexts(
+    required: 'Obligatoire',
+    atLeast: _atLeastFr,
+    atMost: _atMostFr,
+    email: 'Saisissez une adresse e-mail valide',
+  ),
+  'de': const RuleTexts(
+    required: 'Erforderlich',
+    atLeast: _atLeastDe,
+    atMost: _atMostDe,
+    email: 'Gib eine gültige E-Mail-Adresse ein',
+  ),
+  'pt': const RuleTexts(
+    required: 'Obrigatório',
+    atLeast: _atLeastPt,
+    atMost: _atMostPt,
+    email: 'Digite um e-mail válido',
+  ),
+  'it': const RuleTexts(
+    required: 'Obbligatorio',
+    atLeast: _atLeastIt,
+    atMost: _atMostIt,
+    email: 'Inserisci un indirizzo email valido',
   ),
 };
 

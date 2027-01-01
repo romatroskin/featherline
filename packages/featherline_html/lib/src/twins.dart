@@ -850,7 +850,7 @@ Future<(String document, List<String> links)?> writeDocument(
   final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
   final String named = name == null ? '' : '<meta name="application-name" content="${_a(name)}">';
   return (
-    '<!doctype html>\n<html lang="${_a(info.language)}"${core.isRightToLeft(info.language) ? ' dir="rtl"' : ''}><head><meta charset="utf-8">'
+    '<!doctype html>\n<html lang="${_a(info.language)}"${core.isRightToLeft(info.language) ? ' dir="rtl"' : ''} data-back="${_a(strings.back)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<title>${_e(title)}</title>$named'
         '${info._head(address, title, html, base)}'
@@ -1020,7 +1020,7 @@ function flMorph(html){
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
   // Another page is put in whole: nothing of the page before it is kept.
   if(flBack===undefined&&old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
-  flFit();flSheets();flPanels();
+  flFit();flSheets();flPanels();flPagers();
 }
 // Going to another page of the site without loading it. The page is asked
 // for, as a browser would; what it was written with (its answers) is
@@ -1045,7 +1045,7 @@ async function flVisit(url,state){
     }
     const show=()=>{
       flBack=null;
-      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',(document.documentElement.lang||'').toLowerCase().startsWith('es')?'Atrás':'Back');flBack.textContent='\u2039'}
+      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',document.documentElement.dataset.back||'Back');flBack.textContent='\u2039'}
       try{window.flShow()}finally{flBack=undefined}
       document.title=doc.title;
       for(const s of ['meta[name=description]','link[rel=canonical]','meta[property="og:url"]','meta[property="og:title"]','meta[property="og:description"]']){
@@ -1107,6 +1107,23 @@ addEventListener('keydown',e=>{if(!window.flTap)return;
   const at=all.indexOf(document.activeElement);all[(at+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus()});
 // What is under a row's mark closes once one of its things is chosen, or on a press elsewhere.
 addEventListener('click',e=>{for(const d of document.querySelectorAll('.fl-swipe-more[open]'))if(!d.contains(e.target)||e.target.closest('.fl-swipe-action'))d.open=false});
+// A carousel says which of its things is in sight, and goes to the one the app names (data-at).
+function flSlideAt(p){
+  // At the end of the strip the last is in sight, though it cannot reach the start when the one before it peeks.
+  if(p.children.length&&p.scrollLeft>0&&Math.abs(p.scrollLeft)+p.clientWidth>=p.scrollWidth-2)return p.children.length-1;
+  const x=p.getBoundingClientRect().left;let best=0,far=Infinity;
+  [...p.children].forEach((e,i)=>{const d=Math.abs(e.getBoundingClientRect().left-x);if(d<far){far=d;best=i}});return best}
+function flPagers(){for(const p of document.querySelectorAll('.fl-pager[data-at]')){
+  const at=+p.dataset.at;if(p.flAt===at)continue;
+  const first=p.flAt===undefined;p.flAt=at;
+  if(flSlideAt(p)===at)continue;
+  const s=p.children[at];if(s)p.scrollTo({left:p.scrollLeft+s.getBoundingClientRect().left-p.getBoundingClientRect().left,behavior:first||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
+addEventListener('DOMContentLoaded',flPagers);
+document.addEventListener('scroll',e=>{const p=e.target;if(!p.classList||!p.classList.contains('fl-pager')||p.dataset.page===undefined)return;
+  clearTimeout(p.flWait);p.flWait=setTimeout(()=>{const at=flSlideAt(p);
+    // The dots follow at once; the app is told, and says the same back.
+    const dots=p.nextElementSibling;if(dots&&dots.classList.contains('fl-dots'))[...dots.children].forEach((d,i)=>d.classList.toggle('fl-on',i===at));
+    if(at!==p.flAt){p.flAt=at;if(window.flSet)window.flSet(+p.dataset.page,''+at)}},90)},true);
 function flSheets(){for(const d of document.querySelectorAll('dialog.fl-sheet'))if(!d.open)d.showModal()}
 addEventListener('cancel',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet')){e.preventDefault();window.flCloseSheet&&window.flCloseSheet()}},true);
 addEventListener('click',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet'))window.flCloseSheet&&window.flCloseSheet()});
@@ -1330,6 +1347,10 @@ main:focus{outline:none}
 .fl-section{position:sticky;top:0;margin:0;padding:calc(var(--unit)*2) 0;background:var(--background);font-weight:600;z-index:1}
 .fl-pager{display:flex;gap:calc(var(--unit)*var(--gap));overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;box-sizing:border-box}
 .fl-pager::-webkit-scrollbar{display:none}
+.fl-pager-box{display:flex;flex-direction:column;gap:calc(var(--unit)*2);min-width:0}
+.fl-dots{display:flex;justify-content:center;gap:6px}
+.fl-dot{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.fl-dot.fl-on{background:var(--primary)}
 .fl-pager:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
 .fl-slide{flex:0 0 var(--each);scroll-snap-align:start;min-width:0;display:flex;flex-direction:column}
 .fl-slide>*{flex:1;min-height:0}
