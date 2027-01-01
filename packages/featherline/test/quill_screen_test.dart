@@ -16,7 +16,18 @@ final bags = state(2);
 final Screen0 home = screen('/', homeView);
 final Screen0 other = screen('/other', otherView);
 
-Widget homeView() => Page(title: 'Counter', [
+/// Run once by the home screen while it is being built: a command from
+/// Quill arrives wherever the app happens to be, and that is one place.
+void Function()? whileBuilding;
+
+Widget homeView() {
+  final void Function()? now = whileBuilding;
+  whileBuilding = null;
+  now?.call();
+  return _homeView();
+}
+
+Widget _homeView() => Page(title: 'Counter', [
   Text('Count: ${count()}'),
   Button('Add one', onTap: () => count.update((int n) => n + 1)),
   const Button('Locked', onTap: null),
@@ -239,6 +250,25 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
     // Flutter wants the description of the screen given up before a test ends.
+    quillRest();
+  });
+
+  testWidgets('go and back asked for while a frame is being built wait for it to end', (WidgetTester tester) async {
+    await open(tester);
+    late String answer;
+    whileBuilding = () => answer = quillGo('/other');
+    count.set(5);
+    await tester.pump();
+    // Nothing was refused, and the answer names where the app will be.
+    expect(tester.takeException(), isNull);
+    expect(jsonDecode(answer), {'path': '/other', 'canGoBack': true});
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('Draft: unsent'), findsOneWidget);
+    expect(jsonDecode(quillWhere()), {'path': '/other', 'canGoBack': true});
+    // And back still goes back.
+    quillBack();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(jsonDecode(quillWhere()), {'path': '/', 'canGoBack': false});
     quillRest();
   });
 
