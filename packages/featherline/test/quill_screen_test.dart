@@ -5,6 +5,7 @@ import 'package:featherline/src/core/quill.dart' show quillLoadedAt;
 import 'package:featherline/src/ui/quill.dart';
 import 'package:featherline/src/ui/screen.dart' show quillBack, quillGo, quillWhere;
 import 'package:featherline/src/ui/watch.dart' show quillKept;
+import 'package:flutter/foundation.dart' show TargetPlatform, debugDefaultTargetPlatformOverride;
 import 'package:flutter_test/flutter_test.dart';
 
 final count = state(0);
@@ -381,5 +382,41 @@ void main() {
     expect(taps.peek(), greaterThanOrEqualTo(1));
     expect(shows('Row 1'), isFalse);
     quillRest();
+  });
+
+  testWidgets('scroll moves a page on a desktop, where a screen reader is offered no scrolling', (
+    WidgetTester tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 600);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      App(
+        home: screen('/', () => Page(title: 'Long', [for (int i = 1; i <= 40; i++) Tile('Row $i', onTap: () {})])),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    quillLook();
+    await tester.pump(const Duration(milliseconds: 100));
+    bool shows(String label) => quillSeen().any((Map<String, Object?> e) => e['label'] == label);
+    expect(shows('Row 1'), isTrue);
+    for (int i = 0; i < 20 && !shows('Row 40'); i++) {
+      expect(jsonDecode(quillScroll('down')), containsPair('ok', true));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(shows('Row 40'), isTrue);
+    expect(shows('Row 1'), isFalse);
+    // At the end there is nothing further down.
+    expect(jsonDecode(quillScroll('down')), containsPair('end', true));
+    for (int i = 0; i < 20 && !shows('Row 1'); i++) {
+      quillScroll('up');
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(milliseconds: 400));
+    }
+    expect(shows('Row 1'), isTrue);
+    quillRest();
+    debugDefaultTargetPlatformOverride = null;
   });
 }
