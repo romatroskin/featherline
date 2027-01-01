@@ -1,6 +1,7 @@
 // What a site says of itself, and what a page gained for 0.6: scrolling,
 // icons, what a component keeps, and questions put to the reader.
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:featherline/core.dart' as core;
 import 'package:featherline_html/src/twins.dart';
@@ -408,6 +409,41 @@ void main() {
     // The whole site is found from the tabs.
     final Site site = await renderSite(home);
     expect(site.keys, containsAll(<String>['/web/tabs$n', '/web/inbox$n', '/web/search$n']));
+  });
+
+  test('a live site has, beside each page, the little another page needs to show it', () async {
+    final int n = _made++;
+    final core.Api api = core.api('https://shop$n.example');
+    api.use(recorded((core.Request request) async => core.Reply(200, <String, Object?>{'name': 'Heron & "Wren"'})));
+    final core.Resource<Map<String, Object?>> one = core.resource(() => api.get<Map<String, Object?>>('/one'));
+    final Screen0 other = screen('/web/light$n/other', () => const Page(title: 'Other <b>', <View>[Text('There')]));
+    final Screen0 home = screen(
+      '/web/light$n',
+      () => Page(title: 'Home', <View>[
+        one.view((Map<String, Object?> data) => Text('${data['name']}')),
+        Pressable(label: 'Other', onTap: other.go(), builder: (_, _) => const Text('Other')),
+      ]),
+    );
+    final Site site = await renderSite(
+      home,
+      name: 'Shop',
+      script: '/app.js',
+      info: const SiteInfo(url: 'https://shop.example', description: 'A "shop" & more'),
+    );
+    final Map<String, Object?> first = jsonDecode(site['/web/light$n/page.json']!) as Map<String, Object?>;
+    expect(first['title'], 'Home · Shop');
+    expect(first['description'], 'A "shop" & more');
+    expect(first['canonical'], 'https://shop.example/web/light$n');
+    // What the page was written with, as the page itself carries it.
+    expect((first['answers']! as Map<String, Object?>).keys.single, 'GET https://shop$n.example/one');
+    final Map<String, Object?> second = jsonDecode(site['/web/light$n/other/page.json']!) as Map<String, Object?>;
+    expect(second['title'], 'Other <b> · Shop');
+    expect(second['answers'], isNull);
+    // They are not pages: the sitemap does not list them.
+    expect(site['/sitemap.xml'], isNot(contains('page.json')));
+    // A site that is not live has none.
+    expect((await renderSite(home, name: 'Shop')).keys.where((String k) => k.endsWith('.json')), isEmpty);
+    siteName = null;
   });
 
   test('a named site has a header: its name, and the tabs, on every page', () async {

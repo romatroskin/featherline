@@ -64,6 +64,15 @@ Future<HttpServer> serveSite(
         if (address.length > 1 && address.endsWith('/')) {
           address = address.substring(0, address.length - 1);
         }
+        // What a page's script asks for in place of another page: the
+        // little it needs to show it.
+        final bool lightly = address.endsWith('/page.json');
+        if (lightly) {
+          address = address.substring(0, address.length - '/page.json'.length);
+          if (address.isEmpty) {
+            address = '/';
+          }
+        }
         // The page it was reached from, when that was one of ours.
         final Uri? referer = Uri.tryParse(request.headers.value('referer') ?? '');
         final String? from = referer != null && referer.host == request.uri.host && referer.path != request.uri.path
@@ -86,8 +95,8 @@ Future<HttpServer> serveSite(
           response.statusCode = HttpStatus.notFound;
           response.write('No such page.');
         } else {
-          response.headers.set('content-type', 'text/html; charset=utf-8');
-          response.write(page.$1);
+          response.headers.set('content-type', lightly ? 'application/json' : 'text/html; charset=utf-8');
+          response.write(lightly ? pageData(page.$1) : page.$1);
         }
       } catch (error) {
         response.statusCode = HttpStatus.internalServerError;

@@ -13,6 +13,7 @@ export 'src/twins.dart'
         SiteFont,
         SiteInfo,
         answered,
+        pageData,
         recorded,
         renderSite,
         settledBody,

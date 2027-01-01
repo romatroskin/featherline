@@ -919,6 +919,13 @@ Future<Site> renderSite(
     }
     site[address] = page.$1;
   }
+  // Beside each page of a live site, what the app needs to show it without
+  // loading it: a few hundred bytes, in place of the whole page.
+  final Map<String, String> beside = <String, String>{
+    if (script != null)
+      for (final MapEntry<String, String> page in site.entries)
+        '${page.key == '/' ? '' : page.key}/page.json': pageData(page.value),
+  };
   final String? url = info.url;
   if (url != null) {
     // For those that read a site without opening it: every page there is,
@@ -931,7 +938,36 @@ Future<Site> renderSite(
         '</urlset>\n';
     site['/robots.txt'] = 'User-agent: *\nAllow: /\nSitemap: $root$base/sitemap.xml\n';
   }
+  site.addAll(beside);
   return site;
+}
+
+/// What a live page needs of another page to show it without loading it,
+/// taken from that page's [document]: its title, what it says of itself,
+/// and the answers it was written with. Written beside each page as
+/// `page.json`, which the page's script asks for in place of the page.
+String pageData(String document) {
+  String plain(String text) => text
+      .replaceAll('&lt;', '<')
+      .replaceAll('&gt;', '>')
+      .replaceAll('&quot;', '"')
+      .replaceAll('&#39;', "'")
+      .replaceAll('&amp;', '&');
+  String? found(String pattern) {
+    final String? text = RegExp(pattern, dotAll: true).firstMatch(document)?.group(1);
+    return text == null ? null : plain(text);
+  }
+
+  final String? answers = RegExp(
+    r'<script type="application/json" id="fl-answers">(.*?)</script>',
+    dotAll: true,
+  ).firstMatch(document)?.group(1);
+  return jsonEncode(<String, Object?>{
+    'title': found(r'<title>(.*?)</title>') ?? '',
+    'description': found(r'<meta name="description" content="(.*?)">'),
+    'canonical': found(r'<link rel="canonical" href="(.*?)">'),
+    'answers': answers == null ? null : jsonDecode(answers),
+  });
 }
 
 /// The tag that starts the app: a script for JavaScript; for WebAssembly
@@ -1029,14 +1065,46 @@ function flMorph(html){
 // as they would be had the page been loaded. Whatever goes wrong, or an
 // address the app has no screen for, and the browser loads the page.
 let flBack,flTurn=0;
+// What another page is, for showing it here: its title, what it says of itself and what it was written with.
+// A live site has that beside each page as page.json, a few hundred bytes; where it is not, the page itself is
+// asked for and read. It is asked for once the pointer is on a link, or a finger, or the keyboard, so that it
+// is often here by the time the link is pressed; what was asked for is kept half a minute.
+const flAsked=new Map();
+function flPage(url){
+  const key=url.origin+url.pathname+url.search,had=flAsked.get(key);
+  if(had&&Date.now()-had.at<30000)return had.page;
+  const page=(async()=>{
+    try{
+      const r=await fetch(url.origin+url.pathname.replace(/\/$/,'')+'/page.json',{headers:{accept:'application/json'}});
+      if(r.ok&&(r.headers.get('content-type')||'').includes('json')){const d=await r.json();
+        return {title:d.title||'',description:d.description,canonical:d.canonical,answers:d.answers==null?null:JSON.stringify(d.answers)}}
+    }catch(_){}
+    const r=await fetch(url.href,{headers:{accept:'text/html'}});
+    if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return null;
+    const doc=new DOMParser().parseFromString(await r.text(),'text/html'),carried=doc.getElementById('fl-answers');
+    if(!doc.querySelector('main.fl-page'))return null;
+    const of=s=>{const e=doc.head.querySelector(s);return e?(e.getAttribute('content')||e.getAttribute('href')):null};
+    return {title:doc.title,description:of('meta[name=description]'),canonical:of('link[rel=canonical]'),answers:carried?carried.textContent:null};
+  })();
+  flAsked.set(key,{at:Date.now(),page});
+  page.then(p=>{if(!p)flAsked.delete(key)},()=>flAsked.delete(key));
+  return page;
+}
+const flWarm=e=>{
+  if(!window.flGo||(navigator.connection&&navigator.connection.saveData))return;
+  const a=e.target.closest&&e.target.closest('a[href]');if(!a||a.target||a.hasAttribute('download')||a.dataset.tap!==undefined)return;
+  const url=new URL(a.href);if(url.origin!==location.origin||url.hash||url.pathname===location.pathname)return;
+  flPage(url);
+};
+document.addEventListener('pointerover',flWarm,{passive:true});document.addEventListener('touchstart',flWarm,{passive:true});document.addEventListener('focusin',flWarm);
 async function flVisit(url,state){
   if(!window.flGo)return false;
   const turn=++flTurn;
   try{
-    const r=await fetch(url.href,{headers:{accept:'text/html'}});
-    if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return false;
-    const doc=new DOMParser().parseFromString(await r.text(),'text/html'),carried=doc.getElementById('fl-answers');
-    if(!doc.querySelector('main.fl-page')||!await window.flGo(url.pathname,carried?carried.textContent:null))return false;
+    const doc=await flPage(url);
+    // What a page was written with is handed over once: the next visit asks again.
+    flAsked.delete(url.origin+url.pathname+url.search);
+    if(!doc||!await window.flGo(url.pathname,doc.answers))return false;
     if(turn!==flTurn)return true;
     const from=state?state.from:location.pathname+location.search;
     if(!state){
@@ -1048,9 +1116,14 @@ async function flVisit(url,state){
       if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',document.documentElement.dataset.back||'Back');flBack.textContent='\u2039'}
       try{window.flShow()}finally{flBack=undefined}
       document.title=doc.title;
-      for(const s of ['meta[name=description]','link[rel=canonical]','meta[property="og:url"]','meta[property="og:title"]','meta[property="og:description"]']){
-        const n=doc.head.querySelector(s),o=document.head.querySelector(s);
-        if(n&&o)o.replaceWith(document.importNode(n,true));else if(n)document.head.append(document.importNode(n,true));else if(o)o.remove()}
+      // What the page says of itself goes with it: its description and its own address, and the same for a card.
+      const say=(s,make,attr,v)=>{let e=document.head.querySelector(s);if(v==null){if(e)e.remove();return}
+        if(!e){e=document.createElement(make[0]);e.setAttribute(make[1],make[2]);document.head.append(e)}e.setAttribute(attr,v)};
+      say('meta[name=description]',['meta','name','description'],'content',doc.description);
+      say('link[rel=canonical]',['link','rel','canonical'],'href',doc.canonical);
+      say('meta[property="og:url"]',['meta','property','og:url'],'content',doc.canonical);
+      say('meta[property="og:title"]',['meta','property','og:title'],'content',doc.title);
+      say('meta[property="og:description"]',['meta','property','og:description'],'content',doc.description);
       scrollTo(0,state&&state.y||0);
       // The keyboard, and a screen reader, start from the top of the new page.
       const main=document.querySelector('main');if(main){main.tabIndex=-1;main.focus({preventScroll:true})}

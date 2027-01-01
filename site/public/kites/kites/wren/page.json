@@ -1,0 +1,1 @@
+{"title":"Wren · Kites","description":"Kites for light wind, made to order.","canonical":"https://featherline.puffpuff.dev/kites/kites/wren","answers":{"GET https://shop.example/kites/wren":{"status":200,"body":{"id":"wren","name":"Wren","line":"A pocket sled for children","light":false,"price":45,"notes":"No spars and nothing to break. It packs into its own tail.\n"}}}}

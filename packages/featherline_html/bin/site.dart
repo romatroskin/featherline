@@ -80,13 +80,14 @@ Future<void> main(List<String> arguments) async {
 
   final List<String> command = switch (rest.first) {
     // What follows the two file names is passed on: `-Dname=value`, for
-    // what the app reads with `String.fromEnvironment`.
+    // what the app reads with `String.fromEnvironment`, and `-O4` (or any
+    // `-O`) in place of the `-O2` it is compiled at otherwise.
     '--js' => <String>[
       'compile',
       'js',
-      '-O2',
+      rest.skip(3).firstWhere((String a) => a.startsWith('-O'), orElse: () => '-O2'),
       '--packages=${swappedMap.path}',
-      ...rest.skip(3),
+      ...rest.skip(3).where((String a) => !a.startsWith('-O')),
       '-o',
       rest[2],
       rest[1],

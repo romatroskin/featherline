@@ -173,6 +173,38 @@ few frames over 8.3 ms that were the test's own doing.
 What is still to do: an Android phone, and an older phone, where the same
 work takes longer and differences show more.
 
+## As a website
+
+The Kites example, written out by `featherline_html` and served with gzip
+from the same machine, in Chrome with the network and the processor held
+back as its developer tools do. One run of each; the page is the shop's
+front page on a phone-sized window, then a press on the Order tab.
+
+| | First paint | Live | To the next page |
+|---|---|---|---|
+| Nothing held back | 0.08 s | 0.12 s | 0.12 s |
+| Slow 4G, processor 4 times slower | 0.33 s | 1.29 s | 0.37 s |
+| 3G, processor 4 times slower | 0.77 s | 2.85 s | 0.80 s |
+
+*First paint* is when the page can be read: it is whole HTML, so this does
+not wait for the script. *Live* is when presses and typing work: the
+script is 449 KB, 142 KB as it travels, and that download is most of the
+wait. *To the next page* is from the press to the next page being shown.
+
+What a first visit costs to send: 155 KB in 4 requests, of which the page
+is 14 KB and the script the rest.
+
+Going to another page asks for `page.json`, a few hundred bytes beside
+each page, in place of the page (14 KB), and asks as soon as the pointer
+is on the link. Before that it took 0.62 s on the slow 4G row and 1.48 s
+on the 3G row: both are about halved. What is left is one trip to the
+server and the short fade.
+
+These are one machine's numbers, from a server beside the browser. They
+say what the page and its script cost; a real host adds its own distance.
+Not measured: a phone's own browser, Safari and Firefox, and the
+WebAssembly build.
+
 ## What is compared
 
 The two sides of [`examples/compare`](../../examples/compare/README.md):
