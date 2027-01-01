@@ -131,17 +131,22 @@ SemanticsNode? _named(String label, SemanticsAction action) {
 /// built, laid out or painted. Nothing may be changed then (Flutter says
 /// so, loudly, of a scroll position), so what changes the app waits for
 /// the frame to end.
-void _act(VoidCallback what) {
+void _act(VoidCallback what) => quillAct(what);
+
+/// [_act], for Quill's commands that live beside what they change (going
+/// to a screen is in `screen.dart`). Says whether [what] was done now.
+bool quillAct(VoidCallback what) {
   final SchedulerBinding frames = SchedulerBinding.instance;
   if (frames.schedulerPhase == SchedulerPhase.idle) {
     what();
     frames.scheduleFrame();
-    return;
+    return true;
   }
   frames.addPostFrameCallback((_) {
     what();
     frames.scheduleFrame();
   });
+  return false;
 }
 
 String _did(SemanticsNode? node, SemanticsAction action, String label, [Object? argument]) {

@@ -1763,13 +1763,22 @@ String quillWhere() {
 }
 
 /// For Quill: opens the screen at [path], as a link to it would.
+///
+/// An app that is animating is nearly always in the middle of a frame,
+/// and a screen opened while one is being built is refused by Flutter and
+/// leaves the screens in a state no "back" gets out of. So, like Quill's
+/// other commands, this waits for the frame to end; the answer then names
+/// the path asked for, which is where the app will be.
 String quillGo(String path) {
-  _appNavigator.currentState?.pushNamed(path);
-  return quillWhere();
+  if (quillAct(() => _appNavigator.currentState?.pushNamed(path))) {
+    return quillWhere();
+  }
+  return jsonEncode(<String, Object?>{'path': path, 'canGoBack': true});
 }
 
-/// For Quill: goes back one screen, or closes what is on top.
+/// For Quill: goes back one screen, or closes what is on top. Waits for
+/// the frame to end, as [quillGo] does.
 String quillBack() {
-  _appNavigator.currentState?.maybePop();
+  quillAct(() => _appNavigator.currentState?.maybePop());
   return jsonEncode(true);
 }
