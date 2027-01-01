@@ -286,6 +286,8 @@ final Screen1<int> orderScreen = screenOf<int>('/orders/:number', requires: sign
 final Screen0 account = screen(
   '/account',
   requires: signedIn,
+  // On a tablet and a desktop an order opens beside the list of them.
+  detail: orderScreen,
   () => Page(title: 'Account', [
     _narrow([
       Row([
