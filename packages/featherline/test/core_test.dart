@@ -772,7 +772,11 @@ void main() {
       expect(name.problem, 'Obligatorio');
       name.set('ab');
       expect(name.problem, 'Usa al menos 3 caracteres');
+      // One of the four added later.
       setLocale('fr');
+      expect(name.problem, 'Utilisez au moins 3 caractères');
+      // A language with no texts of its own: English.
+      setLocale('nl');
       expect(name.problem, 'Use at least 3 characters');
       expect(required('Name it')(''), 'Name it');
       journal.rollback();
