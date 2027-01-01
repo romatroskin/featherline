@@ -18,8 +18,8 @@ follows the device's language; `setLocale('es')` overrides it and
 exactly first (`es-MX`), then by language (`es`), then the fallback.
 
 Featherline's own texts (Back, Try again, the default rule messages) come
-in English and Spanish. For others pass `App(strings: {'fr': ...})` and add
-to `ruleTexts`. Right-to-left languages mirror the layout.
+in English, Spanish, French, German, Portuguese and Italian. For others
+pass `App(strings: {'nl': ...})` and add to `ruleTexts`. Right-to-left languages mirror the layout.
 
 For a translated validation message, write the rule as a function:
 `(v) => v.trim().isEmpty ? texts().nameIt : null`.

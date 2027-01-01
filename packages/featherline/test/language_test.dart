@@ -46,4 +46,21 @@ void main() {
     journal.rollback();
     items.dispose();
   });
+
+  test('the built-in texts and rule messages come in six languages', () {
+    final Journal journal = openJournal();
+    expect(FeatherlineStrings.builtIn.keys, <String>['en', 'es', 'fr', 'de', 'pt', 'it']);
+    expect(ruleTexts.keys, containsAll(FeatherlineStrings.builtIn.keys));
+    expect(
+      <String>[for (final FeatherlineStrings one in FeatherlineStrings.builtIn.values) one.tryAgain],
+      <String>['Try again', 'Reintentar', 'Réessayer', 'Erneut versuchen', 'Tentar novamente', 'Riprova'],
+    );
+    // A region's tag falls back to its language, for the rules as for the texts.
+    setLocale('pt-BR');
+    expect(required()(''), 'Obrigatório');
+    expect(minLength(3)('ab'), 'Use pelo menos 3 caracteres');
+    setLocale('de');
+    expect(validEmail()('x'), 'Gib eine gültige E-Mail-Adresse ein');
+    journal.rollback();
+  });
 }

@@ -605,6 +605,32 @@ Future<void> main(List<String> arguments) async {
       ),
       <Object>['Kites', 3, true, true],
     );
+    // It says which is in sight: scrolled, the app is told and the dots follow; named by the app, it goes there.
+    await browser.eval(
+      '(()=>{const p=document.querySelector(".fl-pager");p.scrollTo({left:p.children[1].getBoundingClientRect().left-p.getBoundingClientRect().left})})()',
+    );
+    await browser.until(
+      '[...document.querySelectorAll(".fl-caption")].some(e=>e.textContent==="In sight: Kestrel")',
+      what: 'the app to be told which kite is in sight',
+    );
+    check(
+      'a carousel tells the app which of its things is in sight, and its dots follow',
+      await browser.eval('[...document.querySelectorAll(".fl-dots .fl-dot")].map(d=>d.classList.contains("fl-on"))'),
+      <bool>[false, true, false],
+    );
+    await browser.click('.fl-press[aria-label="Show the Wren"]');
+    await browser.until(
+      '(()=>{const p=document.querySelector(".fl-pager");return p.children[2].getBoundingClientRect().right<=p.getBoundingClientRect().right+2})()',
+      what: 'the carousel to go to the kite the app named',
+    );
+    check(
+      'and goes to the one the app names',
+      await browser.eval(
+        '[[...document.querySelectorAll(".fl-caption")].some(e=>e.textContent==="In sight: Wren"),'
+        '[...document.querySelectorAll(".fl-dots .fl-dot")].map(d=>d.classList.contains("fl-on")).indexOf(true)]',
+      ),
+      <Object>[true, 2],
+    );
     await browser.eval('document.querySelector(".fl-swipe-more>summary").click()');
     await browser.eval('[...document.querySelectorAll(".fl-swipe-action")].find(e=>e.textContent==="Archive").click()');
     await browser.until(

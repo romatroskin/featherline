@@ -102,7 +102,7 @@ one source. The rest are the browser's own elements:
 | `Accordion` | `<details>`, which opens with no script |
 | `tabs` | each tab is a page, and every one links to the others: along the foot on a phone; in a wide window, a header with the site's name on every page |
 | `ListOf` | a column, with its sections; with `onMove`, a grip on each row, for the pointer and the arrow keys |
-| `Pager` | a strip that scrolls sideways and stops at each thing |
+| `Pager` | a strip that scrolls sideways and stops at each thing; `page` says which is in sight and sends it to one; dots under it |
 | `Swipe` | the row, with its actions under a mark at its end |
 | `Menu`, `Tooltip`, `Anchored` | a panel beside its anchor; a tooltip needs no script |
 | `sheet`, `drawer`, `confirm`, `alert` | the browser's `<dialog>` |
@@ -110,10 +110,11 @@ one source. The rest are the browser's own elements:
 
 ## What has no page yet
 
-* A carousel does not say which of its things is in sight.
 * A drawing that moves every frame; `Animated` shows its value at once.
   `Pull` follows the pointer, and goes to its stop at once, with no easing.
-* Featherline's own words in languages other than English and Spanish.
+* Featherline's own words in a language the app has no words for: they are
+  English. (English, Spanish, French, German, Portuguese and Italian are
+  built in, as in the app.)
 * A fold: `Panes` goes by width.
 * `tokens` gives the light theme, so its colours are right in light only;
   a `Tint` follows both.

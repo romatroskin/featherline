@@ -112,18 +112,68 @@ void main() {
     );
   });
 
+  test('a carousel says which of its things is in sight, and follows the app', () async {
+    final core.Cell<int> shown = core.Cell<int>(1);
+    final Screen0 only = screen(
+      '/more/pager${_made++}',
+      () => Page(title: 'T', <View>[
+        Pager<String>(const <String>['a', 'b', 'c'], Text.new, label: 'Letters', height: 40, page: shown),
+        Pager<String>(const <String>['x'], Text.new, label: 'One', height: 40),
+        Pager<String>(const <String>['p', 'q'], Text.new, label: 'No dots', height: 40, dots: false),
+      ]),
+    );
+    Body page = (await settledBody(only.path, live: true))!;
+    // The one the app names is marked for the page to go to, and on the dots.
+    expect(page.html, contains('aria-label="Letters" tabindex="0" data-page="0" data-at="1"'));
+    expect(
+      page.html,
+      contains('<span class="fl-dot"></span><span class="fl-dot fl-on"></span><span class="fl-dot"></span>'),
+    );
+    // One thing has no dots, and neither has a carousel told to have none.
+    expect(RegExp('class="fl-dots"').allMatches(page.html), hasLength(1));
+    // Scrolled by the reader: the app is told.
+    page.sets[0]('2');
+    expect(shown(), 2);
+    page = (await settledBody(only.path, live: true))!;
+    expect(page.html, contains('data-page="0" data-at="2"'));
+    // What is no place in it is not passed on.
+    page.sets[0]('7');
+    page.sets[0]('x');
+    expect(shown(), 2);
+  });
+
+  test('the built-in words are in six languages, the same ones as the app', () async {
+    expect(FeatherlineStrings.builtIn.keys, <String>['en', 'es', 'fr', 'de', 'pt', 'it']);
+    final Screen0 only = screen(
+      '/more/langs${_made++}',
+      () => Page(title: 'T', <View>[Text(strings.tryAgain), const ListOf<String>(<String>[], Text.new)]),
+    );
+    for (final (String tag, String again, String empty, String back) in <(String, String, String, String)>[
+      ('fr', 'Réessayer', 'Rien ici.', 'Retour'),
+      ('de', 'Erneut versuchen', 'Nichts hier.', 'Zurück'),
+      ('pt-BR', 'Tentar novamente', 'Nada aqui.', 'Voltar'),
+      ('it', 'Riprova', 'Niente qui.', 'Indietro'),
+    ]) {
+      final String html = (await renderSite(only, info: SiteInfo(language: tag)))[only.path]!;
+      expect(html, contains('<html lang="$tag" data-back="$back">'));
+      expect(html, contains(again));
+      expect(html, contains(empty));
+    }
+    core.setSystemLocale('en');
+  });
+
   test('a page in Spanish says its own words in Spanish', () async {
     final Screen0 only = screen(
       '/more/es${_made++}',
       () => Page(title: 'T', <View>[Text(strings.tryAgain), const ListOf<String>(<String>[], Text.new)]),
     );
     final String es = (await renderSite(only, info: const SiteInfo(language: 'es')))[only.path]!;
-    expect(es, contains('<html lang="es">'));
+    expect(es, contains('<html lang="es" data-back="Atrás">'));
     expect(es, contains('Reintentar'));
     expect(es, contains('No hay nada.'));
     final String ar = (await renderSite(only, info: const SiteInfo(language: 'ar')))[only.path]!;
     // A language that runs from the right says so; its built-in words are English for now.
-    expect(ar, contains('<html lang="ar" dir="rtl">'));
+    expect(ar, contains('<html lang="ar" dir="rtl" data-back="Back">'));
     expect(ar, contains('Try again'));
     final String en = (await renderSite(only))[only.path]!;
     expect(en, contains('Try again'));

@@ -635,13 +635,32 @@ class Pager<T> extends View {
     // [peek] is the part of the next one that shows, from 0 to 0.4: each is
     // that much narrower than the strip.
     final String each = width != null ? '${_plain(width!)}px' : (peek > 0 ? '${_plain((1 - peek) * 100)}%' : '100%');
+    // Which is in sight: the app's own cell, or one kept here for the dots.
+    final core.Cell<int> shown = this.page ?? keep('pager:$label', () => core.Cell<int>(0));
+    final int at = items.isEmpty ? 0 : shown().clamp(0, items.length - 1);
+    final int number = page.sets.length;
+    page.sets.add((String text) {
+      final int? to = int.tryParse(text);
+      if (to != null && to >= 0 && to < items.length && shown.peek() != to) {
+        shown.set(to);
+      }
+    });
     page.out.write(
-      '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="${_a(label)}" tabindex="0" '
+      '<div class="fl-pager-box"><div class="fl-pager" role="group" aria-roledescription="carousel" '
+      'aria-label="${_a(label)}" tabindex="0" data-page="$number" data-at="$at" '
       'style="height:${_plain(height)}px;--gap:${gap.units};--each:$each">',
     );
     for (int i = 0; i < items.length; i++) {
-      page.out.write('<div class="fl-slide" role="group" aria-label="${i + 1} of ${items.length}">');
+      page.out.write('<div class="fl-slide" role="group" aria-label="${i + 1} ${_a(_pageWords.of)} ${items.length}">');
       item(items[i])._write(page);
+      page.out.write('</div>');
+    }
+    page.out.write('</div>');
+    if (dots && items.length > 1) {
+      page.out.write('<div class="fl-dots" aria-hidden="true">');
+      for (int i = 0; i < items.length; i++) {
+        page.out.write('<span class="fl-dot${i == at ? ' fl-on' : ''}"></span>');
+      }
       page.out.write('</div>');
     }
     page.out.write('</div>');

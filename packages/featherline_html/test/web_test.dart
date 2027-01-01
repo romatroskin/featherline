@@ -101,7 +101,7 @@ void main() {
       ),
     );
     final String kites = site['/said']!;
-    expect(kites, contains('<html lang="en-GB">'));
+    expect(kites, contains('<html lang="en-GB" data-back="Back">'));
     // Nobody wrote a description for this page: its own first words.
     expect(
       kites,
@@ -508,9 +508,21 @@ void main() {
     expect(
       page.html,
       contains(
-        '<div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="Things" tabindex="0" '
-        'style="height:80px;--gap:2;--each:75%">'
+        '<div class="fl-pager-box"><div class="fl-pager" role="group" aria-roledescription="carousel" aria-label="Things" tabindex="0" ',
+      ),
+    );
+    expect(
+      page.html,
+      contains(
+        'data-at="0" style="height:80px;--gap:2;--each:75%">'
         '<div class="fl-slide" role="group" aria-label="1 of 2"><p class="fl-text fl-body">One</p></div>',
+      ),
+    );
+    // Its dots, with the one in sight marked.
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-dots" aria-hidden="true"><span class="fl-dot fl-on"></span><span class="fl-dot"></span></div>',
       ),
     );
     expect(page.html, contains('<details class="fl-swipe-more"><summary aria-label="Actions">'));

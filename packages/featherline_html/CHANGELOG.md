@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.9
+
+* **A carousel says which of its things is in sight.** `Pager(page:)` is
+  written when the reader scrolls the strip, and the strip goes to the one
+  the app names. `dots` shows the row of dots under it, with the one in
+  sight marked.
+* **Four more languages for Featherline's own words**: French, German,
+  Portuguese and Italian, as in the app. The way back's name is carried by
+  the page (`data-back`), in whichever language it was written.
+
 ## 0.1.8
 
 * **`runLive(otherwise:)`**: answers what a page does not carry, in place
