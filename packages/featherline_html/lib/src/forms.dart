@@ -433,13 +433,13 @@ TabItem tab(Screen0 screen, {required String Function() label, IconData? icon}) 
 /// a page of its own, at its own address, and every one of them carries
 /// the same row of links to the others: along the foot of a narrow window,
 /// along the top of a wide one. The page at [path] is the first tab.
-Screen0 tabs(String path, List<TabItem> items) {
+Screen0 tabs(String path, List<TabItem> items, {List<Example> examples = const <Example>[], Guard? requires}) {
   assert(items.length >= 2, 'A tabbed screen needs at least two tabs.');
   final List<TabItem> all = List<TabItem>.unmodifiable(items);
   for (final TabItem item in all) {
     item.screen._tabs = all;
   }
-  return Screen0._(path, items.first.screen._build).._tabs = all;
+  return Screen0._(path, items.first.screen._build, requires).._tabs = all;
 }
 
 /// Writes the row of links from one tab to the others, with the one this

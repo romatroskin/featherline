@@ -89,6 +89,16 @@ final Stub server = stub({
     asked++;
     return <String, Object?>{'number': 1000 + asked};
   },
+  // Signing in: any name and address are taken, and a token comes back.
+  'POST /session': (StubCall call) {
+    asked++;
+    return <String, Object?>{'token': 'kites-demo'};
+  },
+  // The checkout: the order's number comes back.
+  'POST /checkout': (StubCall call) {
+    asked++;
+    return <String, Object?>{'number': 2000 + asked};
+  },
   'POST /questions': (StubCall call) {
     asked++;
     return <String, Object?>{'ok': true};

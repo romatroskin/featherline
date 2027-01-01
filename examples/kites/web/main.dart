@@ -13,10 +13,27 @@ import 'package:featherline_html/live.dart';
 import 'package:kites_example/order.dart';
 import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
+import 'package:kites_example/store.dart';
 import 'package:kites_example/server.dart';
 
 void main() => runLive(
-  <Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts, bag],
+  <Object>[
+    front,
+    home,
+    order,
+    more,
+    kiteScreen,
+    about,
+    ask,
+    reviewsScreen,
+    parts,
+    bag,
+    cartScreen,
+    checkout,
+    signIn,
+    account,
+    orderScreen,
+  ],
   apis: <Api>[shop],
   base: const String.fromEnvironment('base'),
   otherwise: const bool.fromEnvironment('demo') ? server.answer : null,

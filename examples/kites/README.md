@@ -5,9 +5,12 @@ draws, and as a website of plain HTML pages written by
 [`featherline_html`](../../packages/featherline_html). The screens, the
 theme and the data layer in `lib/` are the same files for both.
 
-A list fetched from a server and narrowed by a field and a switch, a page
-for each kite, a form that is posted, a list that comes three at a time,
-and a counter. The shop's server is a stand-in (`lib/server.dart`).
+It is a shop: a front page, a page for each kite, a cart that is kept
+from one visit to the next, a checkout behind a sign-in, and the
+customer's own orders (`lib/store.dart`). Around it: a list fetched from a
+server and narrowed by a field and a switch, a form that is posted, a list
+that comes three at a time, a list put in order by hand, and one of each
+component. The shop's server is a stand-in (`lib/server.dart`).
 
 **See it as a website: [featherline.puffpuff.dev/kites](https://featherline.puffpuff.dev/kites/).**
 

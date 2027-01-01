@@ -6,6 +6,7 @@ import 'package:featherline/featherline.dart';
 
 import 'parts.dart';
 import 'screens.dart';
+import 'store.dart';
 
 const Map<String, String> kiteNames = {'heron': 'Heron', 'kestrel': 'Kestrel', 'wren': 'Wren'};
 const Map<String, String> sails = {'ripstop': 'Ripstop', 'silk': 'Silk'};
@@ -133,6 +134,7 @@ final Screen0 more = screen(
   () => Page(title: 'More', [
     const Text('Three tabs hold the shop. The rest is a drawer away.'),
     Button('Open the drawer', kind: ButtonKind.secondary, onTap: () => drawer<void>(morePlaces)),
+    Button('Your account', onTap: account.go()),
     Button('About these pages', kind: ButtonKind.secondary, onTap: about.go()),
     Button('What to pack', kind: ButtonKind.secondary, onTap: bag.go()),
   ]),
@@ -142,5 +144,7 @@ final Screen0 more = screen(
 final Screen0 front = tabs('/', [
   tab(home, label: () => 'Shop'),
   tab(order, label: () => 'Order'),
+  // The tab says how many are in the cart.
+  tab(cartScreen, label: () => cartCount() == 0 ? 'Cart' : 'Cart (${cartCount()})'),
   tab(more, label: () => 'More'),
 ]);

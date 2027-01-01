@@ -72,6 +72,28 @@ A site that is not at the root of its host gives the same `base` to
 in place of the network. The Kites example is served that way at
 [featherline.puffpuff.dev/kites](https://featherline.puffpuff.dev/kites/).
 
+### Saved state, and screens that need a sign-in
+
+What the app saves with `stored` and `secret` is kept by the browser for
+the site, so a cart is there on the next visit and a reader stays signed
+in. A site is written with nothing saved; the page becomes the reader's
+own once the script has read what was kept.
+
+A screen's `requires:` works as in the app: while the guard does not
+allow it, the guard's other screen is written in its place, at the same
+address, and the title says which is shown. A site is built signed out,
+so a guarded page is written as the sign-in. **A guard hides; it does not
+protect.** What only a signed-in reader may have must be refused by the
+server: everything a page is written from can be read by whoever asks.
+
+A screen no link leads to when the site is written (the checkout of an
+empty cart, a page behind a sign-in) is named in `renderSite(also: ...)`.
+A screen that takes an argument has a page for each argument a link
+leads to at that time. Going to any other (an order just placed) works
+from within the site, since the app has the screen; loading that address
+afresh finds no file, unless the host sends every unknown address to a
+page of the site.
+
 ### From page to page
 
 On a live site a link to another of its pages does not load it. The page is
