@@ -326,6 +326,44 @@ String quillDrag(String label, double dx, double dy, [bool held = false, bool ke
   keep: kept,
 );
 
+/// The largest thing in sight that can still scroll towards [direction],
+/// found among what is built and not among what a screen reader is told.
+/// One that is covered or off stage (another tab, a screen underneath) is
+/// not in sight: a touch at its middle would not reach it.
+ScrollableState? _scrolls(String direction) {
+  final Axis axis = direction == 'down' || direction == 'up' ? Axis.vertical : Axis.horizontal;
+  final bool onward = direction == 'down' || direction == 'right';
+  ScrollableState? best;
+  double most = 0;
+  void visit(Element element) {
+    if (element is StatefulElement && element.state is ScrollableState) {
+      final ScrollableState one = element.state as ScrollableState;
+      final RenderObject? drawn = element.renderObject;
+      if (one.position.hasContentDimensions &&
+          one.position.axis == axis &&
+          (onward ? one.position.extentAfter : one.position.extentBefore) > 0.5 &&
+          drawn is RenderBox &&
+          drawn.hasSize &&
+          drawn.attached) {
+        final double area = drawn.size.width * drawn.size.height;
+        if (area > most) {
+          final HitTestResult reached = HitTestResult();
+          final int view = View.of(element).viewId;
+          WidgetsBinding.instance.hitTestInView(reached, drawn.localToGlobal(drawn.size.center(Offset.zero)), view);
+          if (reached.path.any((HitTestEntry<HitTestTarget> entry) => entry.target == drawn)) {
+            most = area;
+            best = one;
+          }
+        }
+      }
+    }
+    element.visitChildren(visit);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(visit);
+  return best;
+}
+
 /// Scrolls the screen as a screen reader's swipe would: [direction] is
 /// where the user wants to look, so `down` shows what is further down.
 /// The largest thing that can scroll that way is the one scrolled, which
@@ -351,7 +389,26 @@ String quillScroll(String direction) {
     }
   }
   if (largest == null) {
-    return jsonEncode(<String, Object?>{'ok': false, 'end': true, 'problem': 'Nothing on screen scrolls $direction.'});
+    // On a desktop a page is scrolled with a wheel, and says nothing to a
+    // screen reader about scrolling: what scrolls is found and moved itself.
+    final ScrollableState? wheeled = _scrolls(direction);
+    if (wheeled == null) {
+      return jsonEncode(<String, Object?>{
+        'ok': false,
+        'end': true,
+        'problem': 'Nothing on screen scrolls $direction.',
+      });
+    }
+    final ScrollPosition at = wheeled.position;
+    final double by = at.viewportDimension * 0.8 * (direction == 'down' || direction == 'right' ? 1 : -1);
+    _act(
+      () => at.moveTo(
+        (at.pixels + by).clamp(at.minScrollExtent, at.maxScrollExtent),
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+      ),
+    );
+    return jsonEncode(<String, Object?>{'ok': true});
   }
   final SemanticsNode moved = largest;
   _act(() => moved.owner?.performAction(moved.id, action));

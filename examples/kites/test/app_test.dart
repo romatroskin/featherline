@@ -272,4 +272,40 @@ void main() {
     signOut();
     await settle();
   });
+
+  testWidgets('on a tablet an order opens beside the list of them', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1100, 800);
+    addTearDown(tester.view.reset);
+    shop.use(server.answer);
+    await tester.pumpWidget(shopApp());
+    await tester.pump(const Duration(milliseconds: 400));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    customer.set('Ada');
+    token.set('kites-demo');
+    history.set([
+      Placed(2001, const [Line('heron', 'Heron', 180, 1)], 180, 'Quay 4', 'Whitby', DateTime(2026, 12, 31)),
+    ]);
+    account.go()();
+    await settle();
+    expect(find.text('Your orders'), findsOneWidget);
+    await tester.tap(find.text('Order 2001'));
+    await settle();
+    // The order, and the list it came from still beside it.
+    expect(find.text('Thank you. We cut the sail this week.'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Thank you. We cut the sail this week.')).dx,
+      greaterThan(tester.getTopLeft(find.text('Sign out')).dx - 800),
+    );
+    expect(tester.takeException(), isNull);
+    signOut();
+    history.set(const <Placed>[]);
+    await settle();
+  });
 }

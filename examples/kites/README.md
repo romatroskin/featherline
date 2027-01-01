@@ -16,12 +16,16 @@ component. The shop's server is a stand-in (`lib/server.dart`).
 
 ## As an app
 
+The platform folders are made on each computer, and are not in the
+repository:
+
 ```sh
 cd examples/kites
-flutter create . --platforms ios,android --project-name kites_example
+flutter create . --platforms ios,android,macos --project-name kites_example
 # Android only: a plugin Featherline uses needs Android level 37 to build.
 sed -i '' 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' android/app/build.gradle.kts
-flutter run
+flutter run                 # a phone or a tablet: pick the device with -d
+flutter run -d macos        # the desktop
 ```
 
 ## As a website

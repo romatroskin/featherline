@@ -23,5 +23,6 @@ pubspec_overrides.yaml
 # The Kites example's platform folders are made on each computer.
 /examples/kites/android/
 /examples/kites/ios/
+/examples/kites/macos/
 /examples/kites/.metadata
 /examples/kites/*.iml
