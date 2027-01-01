@@ -221,7 +221,14 @@ final FormGroup checkoutForm = form(
   submit: () async {
     final Map<String, Object?> answer = await shop.post<Map<String, Object?>>(
       '/checkout',
-      body: {'lines': _linesOut(cart()), 'street': street(), 'city': city(), 'postcode': postcode()},
+      body: {
+        'lines': _linesOut(cart()),
+        'street': street(),
+        'city': city(),
+        'postcode': postcode(),
+        // The newest order this customer has, for the stand-in server.
+        'after': history().fold<int>(0, (int most, Placed p) => p.number > most ? p.number : most),
+      },
     );
     final int number = answer['number']! as int;
     history.set([Placed(number, cart(), cartTotal(), street(), city(), DateTime.now()), ...history()]);

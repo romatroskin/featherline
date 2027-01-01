@@ -269,6 +269,20 @@ void main() {
     expect(cart(), isEmpty);
     expect(find.text('Thank you. We cut the sail this week.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // The server forgets its count when the app starts again; the next
+    // order still gets a number of its own.
+    final int first = history().single.number;
+    asked = 0;
+    cart.set(const [Line('wren', 'Wren', 45, 1)]);
+    street.set('Quay 4');
+    city.set('Whitby');
+    postcode.set('YO21');
+    checkoutForm.submit();
+    await settle();
+    await settle();
+    expect(history().length, 2);
+    expect(history().first.number, greaterThan(first));
+    expect(find.text('Order ${history().first.number}'), findsOneWidget);
     signOut();
     await settle();
   });
