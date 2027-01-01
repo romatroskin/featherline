@@ -163,6 +163,27 @@ void main() {
       expect(shown(tester), <String>['Beta', 'Gamma', 'Alpha', 'Delta']);
     });
 
+    testWidgets('a row is picked up by the room beside its words too', (WidgetTester tester) async {
+      final Cell<List<String>> things = state(const <String>['Alpha', 'Beta', 'Gamma', 'Delta']);
+      final List<(int, int)> moves = <(int, int)>[];
+      await pumpAt(tester, 390, listOf(things, moves));
+      final double row = tester.getTopLeft(find.text('Beta')).dy - tester.getTopLeft(find.text('Alpha')).dy;
+      // Far to the right of the word, where the row draws nothing.
+      final Offset beside = Offset(340, tester.getCenter(find.text('Alpha')).dy);
+      expect(beside.dx, greaterThan(tester.getBottomRight(find.text('Alpha')).dx + 100));
+      final TestGesture finger = await tester.startGesture(beside);
+      await tester.pump(const Duration(milliseconds: 700));
+      for (int step = 0; step < 6; step++) {
+        await finger.moveBy(Offset(0, row * 1.2 / 6));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(moves, <(int, int)>[(0, 1)]);
+      expect(things(), <String>['Beta', 'Alpha', 'Gamma', 'Delta']);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a screen reader is given the moves a drag makes', (WidgetTester tester) async {
       final Cell<List<String>> things = state(const <String>['Alpha', 'Beta', 'Gamma', 'Delta']);
       final List<(int, int)> moves = <(int, int)>[];

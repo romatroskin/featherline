@@ -14,7 +14,8 @@
   `all.insert(to, all.removeAt(from))` changes the list. A screen reader
   is offered "Move up" and "Move down" on each row; the two phrases are
   new in `FeatherlineStrings` (`moveUp`, `moveDown`), with English
-  defaults and Spanish built in. Not for a list in sections.
+  defaults and Spanish built in. Not for a list in sections. The whole
+  row picks it up, the room beside its words too.
 * **Several shadows, and shadows inside the box**: `Style(shadows: [...])`
   takes a list of `Shade`, each in a stylesheet's own measures: how soft,
   where it falls, how far it reaches, its colour, and `inner: true` for

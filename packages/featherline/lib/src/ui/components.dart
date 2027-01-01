@@ -1344,17 +1344,22 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
               itemBuilder: (BuildContext context, int index) => ReorderableDelayedDragStartListener(
                 key: ValueKey<T>(list[index]),
                 index: index,
-                // What a drag does, for a screen reader.
-                child: Semantics(
-                  customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
-                    if (index > 0) CustomSemanticsAction(label: strings.moveUp): () => onMove(index, index - 1),
-                    if (index < list.length - 1)
-                      CustomSemanticsAction(label: strings.moveDown): () => onMove(index, index + 1),
-                  },
-                  child: fl.Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[_rowAt(list, index, rows), if (index < list.length - 1) _line(tokens)],
+                // The whole row picks it up, the room beside its words too:
+                // a row with nothing drawn there would let the finger
+                // through. What a drag does, for a screen reader.
+                child: MetaData(
+                  behavior: HitTestBehavior.opaque,
+                  child: Semantics(
+                    customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+                      if (index > 0) CustomSemanticsAction(label: strings.moveUp): () => onMove(index, index - 1),
+                      if (index < list.length - 1)
+                        CustomSemanticsAction(label: strings.moveDown): () => onMove(index, index + 1),
+                    },
+                    child: fl.Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[_rowAt(list, index, rows), if (index < list.length - 1) _line(tokens)],
+                    ),
                   ),
                 ),
               ),
