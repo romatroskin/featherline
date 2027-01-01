@@ -27,4 +27,6 @@ On a page written by `featherline_html` each row has a grip at its end: it
 is dragged with the pointer, and with the keyboard on it the up and down
 arrow keys move the row one place.
 
-With Quill, `drag-held "<row>" 0 <pixels>` carries a row.
+With Quill, `drag-held "<row>" 0 <pixels>` moves a row; `carry` does the
+same and keeps hold of it, for a `picture` of the row in the air, until
+`let-go`.

@@ -131,6 +131,51 @@ void main() {
       quillRest();
     });
 
+    testWidgets('a drag can leave its finger down, for what is carried to be looked at', (WidgetTester tester) async {
+      final things = state(const <String>['Alpha', 'Beta', 'Gamma']);
+      final List<(int, int)> moves = <(int, int)>[];
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 700);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        App(
+          home: screen(
+            '/',
+            () => Page(title: 'Order', [
+              ListOf(
+                things(),
+                (String one) => Tile(one),
+                onMove: (int from, int to) {
+                  moves.add((from, to));
+                  final List<String> all = [...things()];
+                  all.insert(to, all.removeAt(from));
+                  things.set(all);
+                },
+              ),
+            ]),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 400));
+      quillLook();
+      await tester.pump(const Duration(milliseconds: 100));
+      final double row = tester.getTopLeft(find.text('Beta')).dy - tester.getTopLeft(find.text('Alpha')).dy;
+      // No finger yet.
+      expect(jsonDecode(quillLetGo()), containsPair('ok', false));
+      expect(jsonDecode(quillDrag('Alpha', 0, row * 1.2, true, true)), containsPair('ok', true));
+      await let(tester, 2000);
+      // Carried, not dropped: nothing has been told of a move.
+      expect(moves, isEmpty);
+      expect(tester.takeException(), isNull);
+      expect(jsonDecode(quillLetGo()), containsPair('ok', true));
+      await let(tester, 1200);
+      expect(moves, <(int, int)>[(0, 1)]);
+      expect(things(), <String>['Beta', 'Alpha', 'Gamma']);
+      // Lifted once.
+      expect(jsonDecode(quillLetGo()), containsPair('ok', false));
+      quillRest();
+    });
+
     testWidgets('says so when there is nothing by that name, or no such way', (WidgetTester tester) async {
       await openHands(tester);
       expect(jsonDecode(quillHold('No such thing')), containsPair('ok', false));

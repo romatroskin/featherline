@@ -92,8 +92,9 @@ change.
    a component's `keep` and `tokens`, and `SiteInfo` (description, share
    picture, canonical address, fonts, sitemap). `sheet` came after. Menus, tooltips, the pickers,
    `DataTable`, `tabs` and `drawer` too, the pickers and the table as the
-   browser's own elements. Not on a page yet: `Pull`, dragging to reorder. A page's script takes what is chosen through
-   `data-set` and what is pressed through `data-tap`.
+   browser's own elements. `Pull` and `ListOf(onMove:)` came in 0.6.4, and
+   a site moves from page to page without a load. A page's script takes
+   what is chosen through `data-set` and what is pressed through `data-tap`.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
 
 ## Checking work
@@ -116,4 +117,5 @@ read it before merging. The phone's numbers are in
 
 For anything a person will see, look at it: run the Showroom
 (`cd examples/showroom && fvm flutter run`) and drive it with Quill, in
-light and dark.
+light and dark. What only shows while a finger is down (a row being
+carried) is looked at with `carry`, then `picture`, then `let-go`.

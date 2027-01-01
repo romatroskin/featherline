@@ -496,6 +496,15 @@ class Quill {
   Future<Object?> drag(String label, double dx, double dy, {bool held = false}) =>
       _gesture('quillDrag(${_literal(label)}, $dx, $dy, $held)');
 
+  /// Carries what is named [label] by [dx] and [dy], after resting on it,
+  /// and does not let go: what is carried can be looked at, with [picture]
+  /// or [see], until [letGo]. Needs featherline 0.6.5 in the app.
+  Future<Object?> carry(String label, double dx, double dy) =>
+      _gesture('quillDrag(${_literal(label)}, $dx, $dy, true, true)');
+
+  /// Lifts the finger [carry] left down.
+  Future<Object?> letGo() => _gesture('quillLetGo()');
+
   /// A finger takes time: the app answers at once and says how long.
   Future<Object?> _gesture(String expression) async {
     final Object? done;
@@ -720,6 +729,8 @@ Then, from the app's folder:
   dart run featherline_check:quill swipe "<label>" left   or right, up, down: a finger across it
   dart run featherline_check:quill hold "<label>"   a long press
   dart run featherline_check:quill drag "<label>" <dx> <dy>   drag it by so many pixels; drag-held rests on it first
+  dart run featherline_check:quill carry "<label>" <dx> <dy>  the same, held, and not let go: look, then let-go
+  dart run featherline_check:quill let-go                     lift the finger carry left down
   dart run featherline_check:quill scroll down      or up, left, right: move the screen, then show it
   dart run featherline_check:quill scroll to "<label>"   scroll until something with that name is on screen
   dart run featherline_check:quill look dark        or light, or system: how the app is drawn, for this run only
@@ -776,7 +787,7 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
         'did': _done(await quill.hold(need(1, 'the name of what to hold'))),
         'screen': await quill.see(),
       };
-    case 'drag' || 'drag-held':
+    case 'drag' || 'drag-held' || 'carry':
       final double? dx = double.tryParse(need(2, 'how far across, in pixels'));
       final double? dy = double.tryParse(need(3, 'how far down, in pixels'));
       if (dx == null || dy == null) {
@@ -784,12 +795,17 @@ Future<Object?> runQuill(Quill quill, List<String> arguments) async {
           '`drag` takes two numbers: how far across and how far down, as in `drag "Row" 0 120`.',
         );
       }
+      final String what = need(1, 'the name of what to drag');
       return <String, Object?>{
         'did': _done(
-          await quill.drag(need(1, 'the name of what to drag'), dx, dy, held: arguments.first == 'drag-held'),
+          arguments.first == 'carry'
+              ? await quill.carry(what, dx, dy)
+              : await quill.drag(what, dx, dy, held: arguments.first == 'drag-held'),
         ),
         'screen': await quill.see(),
       };
+    case 'let-go':
+      return <String, Object?>{'did': _done(await quill.letGo()), 'screen': await quill.see()};
     case 'enter':
       return <String, Object?>{
         'did': _done(await quill.enter(need(1, 'the name of a field'), need(2, 'the text to type'))),

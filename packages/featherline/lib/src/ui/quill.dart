@@ -200,11 +200,46 @@ int _finger = 7000;
 /// Puts a finger down at [from], holds it for [hold], moves it to [to] in
 /// [steps] and lifts it: the events a real finger makes, so whatever
 /// listens for a swipe, a long press or a drag hears one.
-Future<void> _moveFinger(Offset from, Offset to, {Duration hold = Duration.zero, int steps = 8}) async {
+/// The finger a gesture left down, and where: what is being carried can
+/// then be looked at, before [quillLetGo] lifts it.
+(int, Offset, Duration)? _down;
+Timer? _downTooLong;
+
+void _lift() {
+  final (int, Offset, Duration)? down = _down;
+  if (down == null) {
+    return;
+  }
+  _down = null;
+  _downTooLong?.cancel();
+  final GestureBinding gestures = GestureBinding.instance;
+  gestures.handlePointerEvent(PointerUpEvent(pointer: down.$1, position: down.$2, timeStamp: down.$3));
+  gestures.handlePointerEvent(PointerRemovedEvent(position: down.$2, timeStamp: down.$3));
+  WidgetsBinding.instance.scheduleFrame();
+}
+
+/// Lifts the finger a `drag` left down.
+String quillLetGo() {
+  if (_down == null) {
+    return jsonEncode(<String, Object?>{'ok': false, 'problem': 'No finger is down.'});
+  }
+  _act(_lift);
+  return jsonEncode(<String, Object?>{'ok': true});
+}
+
+Future<void> _moveFinger(
+  Offset from,
+  Offset to, {
+  Duration hold = Duration.zero,
+  int steps = 8,
+  bool keep = false,
+}) async {
   // A finger comes down between frames, not in the middle of one.
   if (SchedulerBinding.instance.schedulerPhase != SchedulerPhase.idle) {
     await SchedulerBinding.instance.endOfFrame;
   }
+  // One finger at a time: one left down is lifted first.
+  _lift();
   final int pointer = ++_finger;
   final Stopwatch clock = Stopwatch()..start();
   final GestureBinding gestures = GestureBinding.instance;
@@ -224,6 +259,14 @@ Future<void> _moveFinger(Offset from, Offset to, {Duration hold = Duration.zero,
       at = next;
     }
   }
+  if (keep) {
+    // Left down, for what is carried to be looked at. Not for ever: a
+    // finger nobody lifts would hold the app.
+    _down = (pointer, at, clock.elapsed);
+    _downTooLong = Timer(const Duration(seconds: 30), _lift);
+    WidgetsBinding.instance.scheduleFrame();
+    return;
+  }
   gestures.handlePointerEvent(PointerUpEvent(pointer: pointer, position: at, timeStamp: clock.elapsed));
   gestures.handlePointerEvent(PointerRemovedEvent(position: at, timeStamp: clock.elapsed));
   WidgetsBinding.instance.scheduleFrame();
@@ -234,12 +277,13 @@ String _gesture(
   Offset Function(Offset middle, Size size) to, {
   Duration hold = Duration.zero,
   int steps = 8,
+  bool keep = false,
 }) {
   final (Offset, Size)? place = _placeOf(label);
   if (place == null) {
     return jsonEncode(<String, Object?>{'ok': false, 'problem': 'Nothing on screen is named "$label".'});
   }
-  unawaited(_moveFinger(place.$1, to(place.$1, place.$2), hold: hold, steps: steps));
+  unawaited(_moveFinger(place.$1, to(place.$1, place.$2), hold: hold, steps: steps, keep: keep));
   // The finger is still moving when this answers: how long to wait for it.
   return jsonEncode(<String, Object?>{'ok': true, 'label': label, 'takes': hold.inMilliseconds + steps * 16 + 50});
 }
@@ -271,12 +315,15 @@ String quillHold(String label) =>
 
 /// Drags the thing named [label] by [dx] and [dy] logical pixels, slowly.
 /// With [held], the finger rests on it first, as moving a row in a list
-/// that reorders needs.
-String quillDrag(String label, double dx, double dy, [bool held = false]) => _gesture(
+/// that reorders needs. With [kept], the finger is not lifted at the end:
+/// what is carried stays carried, to be looked at, until [quillLetGo] (or
+/// half a minute passes).
+String quillDrag(String label, double dx, double dy, [bool held = false, bool kept = false]) => _gesture(
   label,
   (Offset middle, Size size) => middle + Offset(dx, dy),
   hold: held ? const Duration(milliseconds: 700) : Duration.zero,
   steps: 24,
+  keep: kept,
 );
 
 /// Scrolls the screen as a screen reader's swipe would: [direction] is
