@@ -94,10 +94,16 @@ final Stub server = stub({
     asked++;
     return <String, Object?>{'token': 'kites-demo'};
   },
-  // The checkout: the order's number comes back.
+  // The checkout: the order's number comes back. A real server keeps
+  // its own count. This one forgets with the app (and with a page, when
+  // it is loaded again), so it is told the newest number the customer
+  // has, and numbers after it: two orders never share a number.
   'POST /checkout': (StubCall call) {
     asked++;
-    return <String, Object?>{'number': 2000 + asked};
+    final Object? body = call.body;
+    final Object? after = body is Map<String, Object?> ? body['after'] : null;
+    final int next = 2000 + asked;
+    return <String, Object?>{'number': after is int && after >= next ? after + 1 : next};
   },
   'POST /questions': (StubCall call) {
     asked++;
