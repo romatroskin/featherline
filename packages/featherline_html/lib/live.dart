@@ -7,7 +7,7 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:featherline/core.dart' show Api, Cell, Field, effect, setSystemLocale;
+import 'package:featherline/core.dart' show Api, Cell, Field, Transport, effect, setSystemLocale;
 
 import 'src/twins.dart';
 
@@ -44,6 +44,11 @@ external JSObject? _first(JSString selector);
 /// top-level `final` is not made until it is first used, and a page other
 /// than the home page has not used the others.
 ///
+/// [base] is what the site's addresses begin with when it is not at the
+/// root of its host, as given to `renderSite`. [otherwise] answers what a
+/// page does not carry, in place of the network: for a site with no server
+/// behind it, such as a demonstration.
+///
 /// [apis] are given the answers the page carries: what the site fetched to
 /// write it. The page is first written here once nothing in it is still
 /// loading, so it never goes back to "Loading" on its way to what it
@@ -53,7 +58,16 @@ external JSObject? _first(JSString selector);
 /// for the site, inside an effect: every state read while writing is
 /// followed, and when one changes the page is written again and the
 /// difference put in place.
-Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], String base = ''}) async {
+Future<void> runLive(
+  List<Object> screens, {
+  List<Api> apis = const <Api>[],
+  String base = '',
+  Transport? otherwise,
+}) async {
+  // What a page does not carry is asked of the network, or of [otherwise].
+  Transport through(Map<String, Object?> answers) =>
+      otherwise == null ? answered(answers) : answered(answers, otherwise: otherwise);
+
   // The screen's address, from the browser's: without the site's base,
   // and as a screen's path is written.
   String addressOf(String path) {
@@ -92,7 +106,11 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
     final Map<String, Object?> answers =
         jsonDecode((carried['textContent']! as JSString).toDart) as Map<String, Object?>;
     for (final Api one in apis) {
-      one.use(answered(answers));
+      one.use(through(answers));
+    }
+  } else if (otherwise != null) {
+    for (final Api one in apis) {
+      one.use(otherwise);
     }
   }
 
@@ -168,7 +186,7 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
       if (carried != null) {
         final Map<String, Object?> answers = jsonDecode(carried.toDart) as Map<String, Object?>;
         for (final Api one in apis) {
-          one.use(answered(answers));
+          one.use(through(answers));
         }
       }
       if (await settledBody(to, base: base, live: true) == null) {

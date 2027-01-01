@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Order · Kites</title><meta name="application-name" content="Kites"><meta name="description" content="Kites for light wind, made to order."><link rel="canonical" href="https://featherline.puffpuff.dev/kites/order"><meta property="og:url" content="https://featherline.puffpuff.dev/kites/order"><meta property="og:type" content="website"><meta property="og:title" content="Order · Kites"><meta property="og:description" content="Kites for light wind, made to order."><style>:root{--background:#ffffff;--surface:#f3f6f6;--text:#151e1d;--muted:#5e7372;--primary:#0b7a75;--on-primary:#ffffff;--danger:#b3261e;--border:#d3dfde;--success:#176f3a;--warning:#8a5a00;--unit:4px;--radius:14px;--content:1040px;--motion:200ms}@media (prefers-color-scheme:dark){:root{--background:#0f1514;--surface:#1a2323;--text:#f0f4f4;--muted:#a0b1b0;--primary:#73f2ed;--on-primary:#0f2423;--danger:#ffb4ab;--border:#384d4c;--success:#7ee2a8;--warning:#ffd479;--unit:4px;--radius:14px;--content:1040px;--motion:200ms}}:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(--font,system-ui),system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+.fl-page{max-width:var(--content);margin:0 auto;padding:calc(var(--unit)*2) calc(var(--unit)*4) calc(var(--unit)*6)}
+.fl-page.fl-wide{max-width:none}
+.fl-page-top{display:flex;align-items:center;gap:calc(var(--unit)*2);min-height:48px;margin-bottom:calc(var(--unit)*4)}
+.fl-page-top .fl-title{flex:1;min-width:0}
+.fl-back{display:inline-flex;align-items:center;justify-content:center;width:48px;height:48px;margin-inline:calc(var(--unit)*-3) calc(var(--unit)*-1);font-size:34px;line-height:1;text-decoration:none;color:var(--text);border-radius:var(--radius)}
+.fl-actions{display:flex;gap:calc(var(--unit)*2)}
+.fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap));min-width:0}
+.fl-text{margin:0}
+.fl-move-row{display:flex;align-items:center;background:var(--background)}
+.fl-move-what{flex:1;min-width:0}
+.fl-grip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;border-radius:var(--radius)}
+.fl-grip:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.fl-moving{position:relative;z-index:1;margin-inline:calc(var(--unit)*-3);padding-inline:calc(var(--unit)*3);border-radius:var(--radius);background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.12),0 8px 24px rgb(0 0 0/.18)}
+.fl-moving .fl-grip{cursor:grabbing}
+.fl-pull-x{touch-action:pan-y}
+.fl-pull-y{touch-action:pan-x}
+.fl-pull[data-pull]{user-select:none;-webkit-user-select:none}
+main:focus{outline:none}
+::view-transition-group(root){animation-duration:.15s}
+.fl-title{font-size:28px;font-weight:700}
+.fl-heading{font-size:20px;font-weight:600}
+.fl-caption{font-size:13px;color:var(--muted)}
+[data-clamp]{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.fl-button{padding:calc(var(--unit)*2) calc(var(--unit)*4);font-weight:600;white-space:nowrap;transition:background-color var(--motion),box-shadow var(--motion)}
+.fl-button.fl-primary{background:var(--primary);color:var(--on-primary)}
+.fl-button.fl-secondary{background:var(--surface);color:var(--text)}
+.fl-button.fl-danger{background:var(--danger);color:var(--background)}
+.fl-back:focus-visible{outline:2px solid var(--text);outline-offset:0}
+.fl-tile-subtitle{font-size:13px;color:var(--muted)}
+.fl-field{display:flex;flex-direction:column;gap:var(--unit)}
+.fl-label{font-size:13px;color:var(--muted)}
+.fl-field input,.fl-field textarea{width:100%;min-height:48px;padding:0 calc(var(--unit)*4);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);outline:none;transition:border-color var(--motion)}
+.fl-field textarea{padding-block:calc(var(--unit)*3);resize:vertical}
+.fl-field input:focus-visible,.fl-field textarea:focus-visible{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.fl-field [aria-invalid],.fl-field [aria-invalid]:focus-visible{border-color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}
+.fl-field ::placeholder{color:var(--muted);opacity:1}
+.fl-error{font-size:13px;color:var(--danger)}
+.fl-check{appearance:none;flex:none;display:inline-grid;place-content:center;width:24px;height:24px;margin:0;background:var(--background);color:var(--on-primary);border:2px solid var(--muted);border-radius:6px;cursor:pointer;transition:background-color var(--motion),border-color var(--motion)}
+.fl-check::before{content:"";width:6px;height:11px;margin-top:-2px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) scale(0)}
+.fl-check:checked{background:var(--primary);border-color:var(--primary)}
+.fl-check:checked::before{transform:rotate(45deg) scale(1)}
+.fl-check:focus-visible{border-color:var(--text);outline:none}
+.fl-check[disabled]{opacity:.45;cursor:default}
+.fl-row{display:flex;flex-direction:row;gap:calc(var(--unit)*var(--gap));min-width:0}
+.fl-expanded{min-width:0;display:flex;flex-direction:column}
+.fl-grid{display:grid;gap:calc(var(--unit)*var(--gap))}
+.fl-box{display:flex;flex-direction:column;align-items:flex-start;gap:calc(var(--unit)*var(--gap));padding:calc(var(--unit)*var(--pad));border-radius:var(--radius)}
+.fl-box.fl-center{align-items:center;justify-content:center;text-align:center}
+.fl-box-surface{background:var(--surface)}
+.fl-box-background{background:var(--background)}
+.fl-box-primary{background:var(--primary);color:var(--on-primary)}
+.fl-box.fl-outlined{border:1px solid var(--border)}
+.fl-image{display:block;max-width:100%}
+.fl-dialog{border:0;border-radius:var(--radius);padding:calc(var(--unit)*6);background:var(--background);color:var(--text);width:min(420px,calc(100vw - 32px));box-sizing:border-box;box-shadow:0 12px 40px rgb(0 0 0/.3)}
+.fl-dialog::backdrop{background:rgb(0 0 0/.4)}
+.fl-dialog .fl-text{margin:0 0 calc(var(--unit)*2)}
+.fl-dialog-actions{display:flex;justify-content:flex-end;gap:calc(var(--unit)*2);margin-top:calc(var(--unit)*4)}
+.fl-dialog-button,.fl-toast button{font:inherit;font-weight:600;border:0;border-radius:var(--radius);min-height:48px;padding:0 calc(var(--unit)*4);cursor:pointer}
+.fl-dialog-button.fl-primary{background:var(--primary);color:var(--on-primary)}
+.fl-dialog-button.fl-secondary{background:var(--surface);color:var(--text)}
+.fl-dialog-button.fl-danger{background:var(--danger);color:var(--background)}
+.fl-dialog-button:focus-visible,.fl-toast button:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.fl-toast{position:fixed;left:50%;bottom:calc(var(--unit)*6);transform:translateX(-50%);display:flex;align-items:center;gap:calc(var(--unit)*3);max-width:calc(100vw - 32px);box-sizing:border-box;padding:calc(var(--unit)*3) calc(var(--unit)*4);border-radius:var(--radius);background:var(--text);color:var(--background);box-shadow:0 6px 24px rgb(0 0 0/.25);z-index:10}
+.fl-toast button{background:transparent;color:inherit;text-decoration:underline;min-height:0;padding:0}
+.fl-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;line-height:1;font-style:normal;font-weight:normal;-webkit-font-smoothing:antialiased}
+.fl-styled{display:flex;flex-direction:column;box-sizing:border-box;min-width:0}
+:where(.fl-styled){border-radius:var(--radius)}
+.fl-styled.fl-center{align-items:center;justify-content:center}
+.fl-styled>.fl-row:only-child{flex:1 0 auto}
+.fl-meaning{display:contents}
+[dir=rtl]{--dir:-1}
+.fl-press{display:flex;flex-direction:column;min-width:48px;min-height:48px;color:inherit;text-decoration:none;cursor:pointer;border-radius:var(--radius);-webkit-tap-highlight-color:transparent;transition:opacity 90ms}
+.fl-press>.fl-styled,.fl-press>.fl-box{flex:1 0 auto}
+.fl-press:active{opacity:.6}
+.fl-press[aria-disabled]{opacity:.45;cursor:default}
+.fl-press:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.fl-draw{display:block;flex:none;max-width:100%}
+.fl-motion{display:flex;flex-direction:column}
+@media (prefers-reduced-motion:reduce){.fl-motion{animation:none!important}}
+.fl-layers{position:relative;display:flex;flex-direction:column}
+.fl-layers>:first-child{max-width:100%}
+.fl-layer{position:absolute;inset:0;display:flex;padding:calc(var(--unit)*var(--inset));pointer-events:none}
+.fl-layer>*{pointer-events:auto}
+.fl-layer.fl-fill>*{flex:1;align-self:stretch}
+.fl-adaptive{container-type:inline-size;display:flex;flex-direction:column}
+.fl-layout{display:flex;flex-direction:column}
+.fl-from-medium,.fl-from-expanded{display:none}
+.fl-panes{container-type:inline-size;display:flex;flex-direction:column}
+.fl-panes>.fl-layout.fl-from-expanded{flex-direction:row;align-items:flex-start;gap:calc(var(--unit)*var(--gap))}
+.fl-panes>.fl-layout.fl-from-expanded>*{min-width:0;display:flex;flex-direction:column}
+.fl-field select,.fl-field input[type=date],.fl-field input[type=time],.fl-field input[type=datetime-local]{width:100%;min-height:48px;padding:0 calc(var(--unit)*4);font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);outline:none}
+.fl-select{position:relative;display:block}
+.fl-field select{appearance:none;-webkit-appearance:none;padding-inline-end:calc(var(--unit)*11);cursor:pointer}
+.fl-select::after{content:"";position:absolute;inset-inline-end:calc(var(--unit)*4 + 2px);top:50%;width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.fl-field select:focus-visible{border-color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.fl-field select:disabled,.fl-field input:disabled,.fl-choose:disabled{opacity:.45}
+.fl-error{font-size:13px;color:var(--danger)}
+.fl-choose{border:0;margin:0;padding:0;min-width:0;display:flex;flex-direction:column}
+.fl-choose legend{padding:0;margin-bottom:var(--unit)}
+.fl-choice{display:flex;align-items:center;gap:calc(var(--unit)*3);min-height:48px;cursor:pointer}
+.fl-radio{appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid var(--muted);border-radius:50%;display:inline-grid;place-content:center;cursor:pointer}
+.fl-radio::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--primary);transform:scale(0);transition:transform var(--motion)}
+.fl-radio:checked{border-color:var(--primary)}
+.fl-radio:checked::before{transform:scale(1)}
+.fl-radio:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+.fl-segments{display:flex;gap:var(--unit);padding:var(--unit);background:var(--surface);border-radius:var(--radius)}
+.fl-segment{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;padding:0 calc(var(--unit)*3);border-radius:calc(var(--radius) - 2px);color:var(--text);text-decoration:none;font-weight:600;cursor:pointer}
+.fl-segment[aria-checked=true]{background:var(--primary);color:var(--on-primary)}
+.fl-slider-top{display:flex;justify-content:space-between}
+.fl-slider input[type=range]{width:100%;min-height:32px;padding:0;margin:0;background:none;border:0;accent-color:var(--primary)}
+.fl-list-empty{padding:calc(var(--unit)*6) 0;text-align:center}
+.fl-section{position:sticky;top:0;margin:0;padding:calc(var(--unit)*2) 0;background:var(--background);font-weight:600;z-index:1}
+.fl-pager{display:flex;gap:calc(var(--unit)*var(--gap));overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;box-sizing:border-box}
+.fl-pager::-webkit-scrollbar{display:none}
+.fl-pager:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
+.fl-slide{flex:0 0 var(--each);scroll-snap-align:start;min-width:0;display:flex;flex-direction:column}
+.fl-slide>*{flex:1;min-height:0}
+.fl-swipe{display:flex;align-items:center;gap:calc(var(--unit)*2)}
+.fl-swipe-row{flex:1;min-width:0;display:flex;flex-direction:column}
+.fl-swipe-more{position:relative}
+.fl-swipe-more>summary{list-style:none;display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:var(--radius);cursor:pointer;color:var(--muted);font-size:20px}
+.fl-swipe-more>summary::-webkit-details-marker{display:none}
+.fl-swipe-more>summary:focus-visible{outline:2px solid var(--text)}
+.fl-swipe-actions{position:absolute;inset-inline-end:0;top:100%;z-index:20;display:flex;flex-direction:column;min-width:160px;padding:var(--unit);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:0 6px 24px rgb(0 0 0/.2)}
+.fl-swipe-action{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;min-height:48px;padding:0 calc(var(--unit)*4);border-radius:8px;color:var(--text);text-decoration:none}
+.fl-swipe-action:hover{background:var(--background)}
+.fl-swipe-action.fl-danger{color:var(--danger)}
+.fl-range{border:0;margin:0;padding:0;min-width:0}
+.fl-range legend{padding:0;margin-bottom:var(--unit)}
+.fl-range-ends{display:flex;gap:calc(var(--unit)*2)}
+.fl-range-ends input{flex:1;min-width:0}
+.fl-table-wrap{overflow-x:auto}
+.fl-table{width:100%;border-collapse:collapse;font-size:15px}
+.fl-table th{text-align:start;font-size:13px;font-weight:600;color:var(--muted);padding:calc(var(--unit)*2) calc(var(--unit)*3);border-bottom:1px solid var(--border);white-space:nowrap}
+.fl-table td{padding:calc(var(--unit)*3);border-bottom:1px solid var(--border);vertical-align:middle}
+.fl-table .fl-end{text-align:end}
+.fl-table .fl-sort{display:inline-flex;flex-direction:row;align-items:baseline;white-space:nowrap;min-height:0;min-width:0;color:inherit;cursor:pointer}
+.fl-table-empty{text-align:center;color:var(--muted);padding:calc(var(--unit)*6)}
+.fl-row-tap{position:relative}
+.fl-row-tap:hover{background:var(--surface)}
+.fl-row-link{color:inherit;text-decoration:none}
+.fl-row-link::after{content:"";position:absolute;inset:0}
+.fl-page:has(>.fl-tabs){display:flex;flex-direction:column;box-sizing:border-box;min-height:100dvh}
+.fl-tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;margin:auto calc(var(--unit)*-4) calc(var(--unit)*-6);padding:var(--unit) 0;background:var(--background);border-top:1px solid var(--border)}
+.fl-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:0 calc(var(--unit)*3);color:var(--muted);text-decoration:none;font-size:13px}
+.fl-tab[aria-current]{color:var(--primary);font-weight:600}
+.fl-brand,.fl-tabs-wide{display:none}
+@media(min-width:600px){.fl-page:has(>.fl-tabs-wide){display:flex;flex-direction:column;box-sizing:border-box}}
+.fl-tab:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:var(--radius)}
+@media(min-width:600px){.fl-tabs,.fl-tabs-wide{position:sticky;top:0;bottom:auto;order:-1;display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--unit)*2);margin:calc(var(--unit)*-2) 0 calc(var(--unit)*4);padding:calc(var(--unit)*2) 0;border-top:0;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--background) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2);font-size:15px}.fl-brand{display:block;margin-right:auto;color:var(--text);text-decoration:none;font-size:19px;font-weight:800;letter-spacing:-.02em}.fl-brand:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}.fl-page:has(>.fl-named)>.fl-page-top:not(:has(.fl-actions,.fl-back)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.fl-sheet.fl-drawer{margin:0 auto 0 0;height:100vh;max-height:100vh;width:min(320px,85vw);border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}
+.fl-anchored{position:relative;display:flex;flex-direction:column}
+.fl-panel{position:absolute;z-index:20;width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);display:flex;flex-direction:column}
+.fl-panel.fl-match{min-width:100%}
+.fl-side-below{top:100%;margin-top:calc(var(--unit)*var(--gap))}
+.fl-side-above{bottom:100%;margin-bottom:calc(var(--unit)*var(--gap))}
+.fl-side-below.fl-align-start,.fl-side-above.fl-align-start{inset-inline-start:0}
+.fl-side-below.fl-align-end,.fl-side-above.fl-align-end{inset-inline-end:0}
+.fl-side-below.fl-align-center,.fl-side-above.fl-align-center{left:50%;translate:-50% 0}
+.fl-side-start{inset-inline-end:100%;margin-inline-end:calc(var(--unit)*var(--gap))}
+.fl-side-end{inset-inline-start:100%;margin-inline-start:calc(var(--unit)*var(--gap))}
+.fl-side-start.fl-align-start,.fl-side-end.fl-align-start{top:0}
+.fl-side-start.fl-align-end,.fl-side-end.fl-align-end{bottom:0}
+.fl-side-start.fl-align-center,.fl-side-end.fl-align-center{top:50%;translate:0 -50%}
+.fl-rest>.fl-panel{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility 0s .15s}
+.fl-rest:hover>.fl-panel,.fl-rest:has(:focus-visible)>.fl-panel{opacity:1;visibility:visible;transition-delay:.5s}
+.fl-rest:has(:focus-visible)>.fl-panel{transition-delay:0s}
+.fl-scroll-fit{overflow-y:auto;min-height:0}
+.fl-sheet{border:0;margin:auto auto 0;padding:calc(var(--unit)*6);width:min(560px,100vw);max-width:100vw;max-height:85vh;box-sizing:border-box;background:var(--background);color:var(--text);border-radius:calc(var(--radius)*2) calc(var(--radius)*2) 0 0;box-shadow:0 -8px 40px rgb(0 0 0/.25)}
+.fl-sheet::backdrop{background:rgb(0 0 0/.4)}
+@media(min-width:600px){.fl-sheet{margin:auto;border-radius:calc(var(--radius)*2)}}
+.fl-fit{display:flex;align-items:center;justify-content:center;overflow:hidden;min-width:0;min-height:0}
+.fl-fit-in{flex:none;width:max-content}
+.fl-meaning.fl-adjust{display:block}
+.fl-adjust:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}
+.fl-scroll-center{flex:1 0 auto;justify-content:center;align-items:center}
+.fl-spinner{display:inline-block;width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--primary);border-radius:50%;animation:fl-spin .9s linear infinite}
+.fl-loading{display:flex;justify-content:center;padding:calc(var(--unit)*6)}
+@keyframes fl-spin{to{transform:rotate(360deg)}}
+.fl-accordion>summary{display:flex;flex-direction:column;justify-content:center;min-height:48px;padding-right:calc(var(--unit)*8);position:relative;cursor:pointer;list-style:none}
+.fl-accordion>summary::-webkit-details-marker{display:none}
+.fl-accordion>summary::after{content:"";position:absolute;right:calc(var(--unit)*2);top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform var(--motion)}
+.fl-accordion[open]>summary::after{transform:rotate(225deg);margin-top:-2px}
+.fl-accordion-title{font-weight:600}
+.fl-accordion>.fl-column{padding-bottom:calc(var(--unit)*3)}
+@media (prefers-reduced-motion:reduce){.fl-spinner{animation-duration:4s}*{transition:none!important}}
+.fl-failed{display:flex;flex-direction:column;gap:calc(var(--unit)*3);align-items:flex-start}
+.fl-markdown>*{margin:0 0 calc(var(--unit)*3)}
+.fl-markdown>:last-child{margin-bottom:0}
+.fl-markdown h2,.fl-markdown h3,.fl-markdown h4{font-size:20px;font-weight:600;margin-top:calc(var(--unit)*2)}
+.fl-markdown h3{font-size:18px}
+.fl-markdown h4{font-size:16px}
+.fl-markdown a{color:var(--primary)}
+.fl-markdown ul,.fl-markdown ol{padding-left:1.4em}
+.fl-markdown li{margin:calc(var(--unit)*1.5) 0}
+.fl-markdown li>p{margin:0}
+.fl-markdown li.fl-task{list-style:none;margin-left:-1.4em}
+.fl-markdown li.fl-task>p:first-of-type{display:inline}
+.fl-markdown li.fl-task .fl-check{width:18px;height:18px;margin:0 calc(var(--unit)*1) 0 0;vertical-align:-3px;border-radius:5px;opacity:1;cursor:default}
+.fl-markdown li.fl-task .fl-check::before{width:5px;height:9px;border-width:0 2px 2px 0}
+.fl-markdown pre{background:var(--surface);padding:calc(var(--unit)*3);border-radius:var(--radius);overflow-x:auto}
+.fl-markdown code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.9em}
+.fl-markdown :not(pre)>code{background:var(--surface);padding:1px 5px;border-radius:5px}
+.fl-markdown blockquote{margin-inline:0;padding-left:calc(var(--unit)*3);border-left:3px solid var(--border);color:var(--muted)}
+.fl-markdown blockquote>p{margin:0}
+.fl-markdown table{border-collapse:collapse}
+.fl-markdown th,.fl-markdown td{border:1px solid var(--border);padding:calc(var(--unit)*2) calc(var(--unit)*3);text-align:left}
+.fl-markdown th{font-weight:600}
+.fl-markdown hr{border:0;border-top:1px solid var(--border)}
+.fl-markdown img{max-width:100%}
+.fl-markdown summary{font-weight:600;cursor:pointer}
+.fl-markdown details>:not(summary){margin:calc(var(--unit)*3) 0 0 calc(var(--unit)*5)}
+@container (min-width:600px){.fl-from-medium{display:flex}.fl-until-medium{display:none}}@container (min-width:840px){.fl-from-expanded{display:flex}.fl-until-expanded{display:none}}.fl-tile-look:hover{background:var(--surface);}.fl-button{border-radius:999px;padding-inline:calc(var(--unit)*6);}.fl-button.fl-secondary{background:transparent;border:1px solid var(--border);}.fl-press:hover .fl-button.fl-secondary{background:var(--surface);}.fl-field input,.fl-field textarea{border-radius:8px;}.fl-field input:focus-visible,.fl-field textarea:focus-visible{border:1px solid var(--primary);}</style><script>function flSame(a,b){return a.nodeType===b.nodeType&&a.nodeName===b.nodeName}
+function flPatch(old,now){
+  flPatch0(old,now);
+  // What a select shows is not its options' attributes once it has been used.
+  if(old.nodeName==='SELECT'){const at=[...old.options].findIndex(o=>o.hasAttribute('selected'));if(at>=0&&old.selectedIndex!==at)old.selectedIndex=at}
+}
+function flPatch0(old,now){
+  if(old.nodeType===3){if(old.data!==now.data)old.data=now.data;return}
+  // Whether a part is open is the reader's, unless a state says (data-open).
+  // So is the size a thing was shrunk to (flFit), which the page measured.
+  // A sheet is open because the page opened it.
+  const mine=(old.nodeName==='DETAILS'&&!now.hasAttribute('data-open'))||old.nodeName==='DIALOG'?'open':old.className==='fl-fit-in'?'style':'';
+  // Where a floating panel sits was measured by the page (flPanels): its side and its shift stay.
+  const placed=old.classList&&old.classList.contains('fl-panel');
+  if(!placed){
+  for(const a of [...old.attributes])if(a.name!==mine&&!now.hasAttribute(a.name))old.removeAttribute(a.name);
+  for(const a of [...now.attributes])if(a.name!==mine&&old.getAttribute(a.name)!==a.value)old.setAttribute(a.name,a.value);
+  }
+  // What a field holds is not its attribute once it has been typed in. It
+  // is set only when the state says something other than what is there,
+  // so typing, which made the state say it, leaves the caret alone.
+  if(old.nodeName==='INPUT'&&(old.type==='checkbox'||old.type==='radio')){const c=now.hasAttribute('checked');if(old.checked!==c)old.checked=c;return}
+  if(old.nodeName==='INPUT'){const v=now.getAttribute('value')??'';if(old.value!==v)old.value=v;return}
+  if(old.nodeName==='TEXTAREA'){if(old.value!==now.value)old.value=now.value;return}
+  const o=[...old.childNodes],n=[...now.childNodes];
+  // Children that say what they are (rows) are matched by that: one that
+  // stays is moved into place and patched, not rewritten as its neighbour.
+  // A row is known by its own key, or by where the pressable inside it leads or what it says.
+  const said=c=>{const p=c.querySelector('.fl-press[href],.fl-press[aria-label]');return p?(p.getAttribute('href')||p.getAttribute('aria-label')):undefined};
+  const key=c=>c.dataset?(c.dataset.key||(c.classList&&c.classList.contains('fl-tile-look')?said(c):undefined)):undefined;
+  if(n.some(c=>key(c))){
+    const had=new Map();for(const c of o)if(key(c)&&!had.has(key(c)))had.set(key(c),c);
+    const wanted=new Set(n.map(key).filter(Boolean));
+    let at=old.firstChild;
+    // A row that is gone is taken out as it is come to, so that what
+    // follows it is compared with what followed it.
+    const skip=()=>{while(at&&key(at)&&!wanted.has(key(at))){const next=at.nextSibling;old.removeChild(at);at=next}};
+    for(const c of n){
+      skip();
+      const mine=key(c)?had.get(key(c)):null;
+      if(mine&&flSame(mine,c)){had.delete(key(c));flPatch(mine,c);if(mine!==at)old.insertBefore(mine,at);else at=at.nextSibling}
+      else if(!key(c)&&at&&!key(at)&&flSame(at,c)){flPatch(at,c);at=at.nextSibling}
+      else old.insertBefore(c,at);
+    }
+    while(at){const next=at.nextSibling;old.removeChild(at);at=next}
+    return;
+  }
+  for(let i=0;i<n.length;i++){
+    if(i>=o.length)old.appendChild(n[i]);
+    else if(flSame(o[i],n[i]))flPatch(o[i],n[i]);
+    else old.replaceChild(n[i],o[i]);
+  }
+  for(let i=n.length;i<o.length;i++)old.removeChild(o[i]);
+}
+function flMorph(html){
+  const t=document.createElement('template');t.innerHTML=html;
+  // The way back is the page's own; on arriving at another page (flVisit) it is the one that page was reached by.
+  const back=flBack!==undefined?flBack:document.querySelector('.fl-back');
+  for(const keep of t.content.querySelectorAll('[data-back]')){back?keep.replaceWith(back.cloneNode(true)):keep.remove()}
+  const now=t.content.firstElementChild,old=document.body.firstElementChild;
+  // Another page is put in whole: nothing of the page before it is kept.
+  if(flBack===undefined&&old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
+  flFit();flSheets();flPanels();
+}
+// Going to another page of the site without loading it. The page is asked
+// for, as a browser would; what it was written with (its answers) is
+// handed to the app, which writes the page here. The address, the title,
+// the way back, Back and Forward and where the reader had scrolled to are
+// as they would be had the page been loaded. Whatever goes wrong, or an
+// address the app has no screen for, and the browser loads the page.
+let flBack,flTurn=0;
+async function flVisit(url,state){
+  if(!window.flGo)return false;
+  const turn=++flTurn;
+  try{
+    const r=await fetch(url.href,{headers:{accept:'text/html'}});
+    if(!r.ok||!(r.headers.get('content-type')||'').includes('html'))return false;
+    const doc=new DOMParser().parseFromString(await r.text(),'text/html'),carried=doc.getElementById('fl-answers');
+    if(!doc.querySelector('main.fl-page')||!await window.flGo(url.pathname,carried?carried.textContent:null))return false;
+    if(turn!==flTurn)return true;
+    const from=state?state.from:location.pathname+location.search;
+    if(!state){
+      history.replaceState({...history.state,y:scrollY},'');
+      history.pushState({fl:1,n:((history.state||{}).n||0)+1,from},'',url.href);
+    }
+    const show=()=>{
+      flBack=null;
+      if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',(document.documentElement.lang||'').toLowerCase().startsWith('es')?'Atrás':'Back');flBack.textContent='\u2039'}
+      try{window.flShow()}finally{flBack=undefined}
+      document.title=doc.title;
+      for(const s of ['meta[name=description]','link[rel=canonical]','meta[property="og:url"]','meta[property="og:title"]','meta[property="og:description"]']){
+        const n=doc.head.querySelector(s),o=document.head.querySelector(s);
+        if(n&&o)o.replaceWith(document.importNode(n,true));else if(n)document.head.append(document.importNode(n,true));else if(o)o.remove()}
+      scrollTo(0,state&&state.y||0);
+      // The keyboard, and a screen reader, start from the top of the new page.
+      const main=document.querySelector('main');if(main){main.tabIndex=-1;main.focus({preventScroll:true})}
+    };
+    if(document.startViewTransition&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.startViewTransition(show);else show();
+    return true;
+  }catch(_){return false}
+}
+function flOpen(href){const url=new URL(href,location.href);flVisit(url).then(ok=>{if(!ok)location.assign(url.href)})}
+addEventListener('DOMContentLoaded',()=>{
+  const back=document.querySelector('.fl-back');
+  if(!history.state||!history.state.fl)history.replaceState({fl:1,n:0,from:back?back.getAttribute('href'):null},'');
+  if('scrollRestoration' in history)history.scrollRestoration='manual';
+});
+addEventListener('pagehide',()=>{if(history.state&&history.state.fl)history.replaceState({...history.state,y:scrollY},'')});
+addEventListener('pageshow',()=>{const s=history.state;if(s&&s.y)scrollTo(0,s.y)});
+document.addEventListener('click',e=>{
+  if(e.defaultPrevented||e.button||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||!window.flGo)return;
+  const a=e.target.closest&&e.target.closest('a[href]');
+  if(!a||a.target||a.hasAttribute('download')||a.dataset.tap!==undefined)return;
+  const url=new URL(a.href);
+  if(url.origin!==location.origin||url.hash)return;
+  e.preventDefault();
+  if(url.pathname===location.pathname&&url.search===location.search){scrollTo(0,0);return}
+  // The way back is the browser's Back, where this page was come to from the one it leads to.
+  if(a.classList.contains('fl-back')&&history.state&&history.state.n>0&&history.state.from===a.getAttribute('href')){history.back();return}
+  flOpen(url.href);
+});
+addEventListener('popstate',e=>{
+  if(!e.state||!e.state.fl){location.reload();return}
+  flVisit(new URL(location.href),e.state).then(ok=>{if(!ok)location.reload()});
+});
+// A sheet is the browser's dialog: shown over the page, closed by Escape or by a press beside it.
+// A panel beside its anchor goes to the other side where it has no room, and stays in the window.
+function flPanels(){for(const p of document.querySelectorAll('.fl-panel')){
+  const below=p.classList.contains('fl-side-below'),above=p.classList.contains('fl-side-above');
+  let r=p.getBoundingClientRect();const a=p.parentElement.getBoundingClientRect();
+  if(below&&r.bottom>innerHeight-8&&a.top-r.height>8)p.classList.replace('fl-side-below','fl-side-above');
+  else if(above&&r.top<8&&a.bottom+r.height<innerHeight-8)p.classList.replace('fl-side-above','fl-side-below');
+  r=p.getBoundingClientRect();const was=p.flShift||0,left=r.left-was,right=r.right-was;
+  const dx=left<8?8-left:right>innerWidth-8?innerWidth-8-right:0;
+  if(dx!==was){p.flShift=dx;p.style.transform=dx?'translateX('+dx+'px)':''}
+  // Opened from the keyboard, the first thing to press in it has the keyboard.
+  if(p.hasAttribute('data-keys')&&!p.flMet){p.flMet=true;const on=document.activeElement;
+    if(on&&p.parentElement.contains(on)&&on.matches(':focus-visible')){const first=p.querySelector('.fl-press:not([aria-disabled])');if(first)first.focus()}}}}
+addEventListener('DOMContentLoaded',flPanels);addEventListener('resize',flPanels);
+// A press outside an open panel and its anchor closes it, and so does Escape.
+addEventListener('click',e=>{if(!window.flTap)return;for(const a of document.querySelectorAll('.fl-anchored[data-close]'))if(!a.contains(e.target))window.flTap(+a.dataset.close)},true);
+addEventListener('keydown',e=>{if(!window.flTap)return;
+  if(e.key==='Escape'){const open=[...document.querySelectorAll('.fl-anchored[data-close]')].pop();if(open){e.preventDefault();const back=open.querySelector('.fl-press');window.flTap(+open.dataset.close);if(back)back.focus()}return}
+  if(e.key!=='ArrowDown'&&e.key!=='ArrowUp')return;
+  const open=e.target.closest&&e.target.closest('.fl-anchored.fl-open');const within=open&&open.querySelector('.fl-panel[data-keys]');if(!within)return;
+  const all=[...within.querySelectorAll('.fl-press:not([aria-disabled])')];if(!all.length)return;e.preventDefault();
+  const at=all.indexOf(document.activeElement);all[(at+(e.key==='ArrowDown'?1:-1)+all.length)%all.length].focus()});
+// What is under a row's mark closes once one of its things is chosen, or on a press elsewhere.
+addEventListener('click',e=>{for(const d of document.querySelectorAll('.fl-swipe-more[open]'))if(!d.contains(e.target)||e.target.closest('.fl-swipe-action'))d.open=false});
+function flSheets(){for(const d of document.querySelectorAll('dialog.fl-sheet'))if(!d.open)d.showModal()}
+addEventListener('cancel',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet')){e.preventDefault();window.flCloseSheet&&window.flCloseSheet()}},true);
+addEventListener('click',e=>{if(e.target.matches&&e.target.matches('dialog.fl-sheet'))window.flCloseSheet&&window.flCloseSheet()});
+// What is too large for its room is drawn smaller: nothing in CSS says so.
+function flFit(){for(const e of document.querySelectorAll('.fl-fit')){const c=e.firstElementChild;if(!c)continue;
+  const s=getComputedStyle(e),w=e.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight),h=e.clientHeight-parseFloat(s.paddingTop)-parseFloat(s.paddingBottom);
+  const k=Math.min(1,w/c.offsetWidth,h/c.offsetHeight),t=k<1&&k>0?'scale('+k.toFixed(4)+')':'';if(c.style.transform!==t)c.style.transform=t}}
+addEventListener('DOMContentLoaded',flFit);addEventListener('resize',flFit);
+// A number to step takes the arrow keys.
+addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.fl-adjust');if(!el||!window.flTap)return;
+  const n=e.key==='ArrowUp'||e.key==='ArrowRight'?el.dataset.raise:e.key==='ArrowDown'||e.key==='ArrowLeft'?el.dataset.lower:null;
+  if(n!=null){e.preventDefault();window.flTap(+n)}});
+function flTapped(e){const el=e.target.closest('[data-tap]');if(el&&window.flTap){e.preventDefault();window.flTap(+el.dataset.tap)}}
+// A question, a notice and a passing word: each made of plain elements
+// and the browser's own dialog, and each answered to the app as a promise.
+window.flAsk=(title,detail,action,cancel,danger)=>new Promise(done=>{
+  const d=document.createElement('dialog');d.className='fl-dialog';
+  const h=document.createElement('p');h.className='fl-text fl-heading';h.textContent=title;d.append(h);
+  if(detail){const p=document.createElement('p');p.className='fl-text fl-body';p.textContent=detail;d.append(p)}
+  const row=document.createElement('div');row.className='fl-dialog-actions';
+  const end=v=>{d.close();d.remove();done(v)};
+  const add=(label,kind,v)=>{const b=document.createElement('button');b.type='button';b.className='fl-dialog-button fl-'+kind;b.textContent=label;b.onclick=()=>end(v);row.append(b);return b};
+  if(cancel)add(cancel,'secondary',false);
+  const yes=add(action,danger?'danger':'primary',true);d.append(row);
+  d.addEventListener('cancel',e=>{e.preventDefault();end(false)});
+  document.body.append(d);d.showModal();yes.focus()});
+window.flToast=(text,action,ms)=>new Promise(done=>{
+  const t=document.createElement('div');t.className='fl-toast';t.setAttribute('role','status');
+  const s=document.createElement('span');s.textContent=text;t.append(s);
+  let over=false;const end=v=>{if(over)return;over=true;t.remove();done(v)};
+  if(action){const b=document.createElement('button');b.type='button';b.textContent=action;b.onclick=()=>end(true);t.append(b)}
+  document.body.append(t);setTimeout(()=>end(false),ms)});
+document.addEventListener('click',flTapped);
+document.addEventListener('keydown',e=>{
+  const field=e.target.closest('[data-input]');
+  if(field){if(e.key==='Enter'&&field.nodeName==='INPUT'&&window.flField){e.preventDefault();window.flField(+field.dataset.input,'submit','')}return}
+  if(e.key==='Enter'||e.key===' ')flTapped(e);
+});
+document.addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.open&&window.flCheck)window.flCheck(+d.dataset.open,d.open)},true);
+// A choice made in one of the browser's own controls: a select, a radio, a date. A range says so as it moves.
+document.addEventListener('change',e=>{const s=e.target.closest&&e.target.closest('[data-set]');if(s&&window.flSet&&s.type!=='range')window.flSet(+s.dataset.set,s.value)});
+document.addEventListener('input',e=>{const s=e.target;if(s.dataset&&s.dataset.set&&s.type==='range'&&window.flSet)window.flSet(+s.dataset.set,s.value)});
+// A number that follows a drag (Pull): the pointer's, along the axis it was asked for, once it has gone a little way.
+// The app is told where the drag began, how far it has come, and how fast it was going when let go.
+let flPulls=null;
+document.addEventListener('pointerdown',e=>{
+  const el=e.target.closest&&e.target.closest('[data-pull]');
+  if(!el||!window.flSet||e.button||e.target.closest('input,textarea,select,[contenteditable]'))return;
+  flPulls={el,x:el.classList.contains('fl-pull-x'),from:[e.clientX,e.clientY],id:e.pointerId,on:false,last:[0,e.timeStamp],speed:0};
+});
+document.addEventListener('pointermove',e=>{
+  const p=flPulls;if(!p||e.pointerId!==p.id)return;
+  const dx=e.clientX-p.from[0],dy=e.clientY-p.from[1],along=p.x?dx:dy,across=p.x?dy:dx;
+  if(!p.on){
+    if(Math.abs(across)>8&&Math.abs(across)>Math.abs(along)){flPulls=null;return}
+    if(Math.abs(along)<6)return;
+    p.on=true;try{p.el.setPointerCapture(p.id)}catch(_){}
+    window.flSet(+p.el.dataset.pull,'start:0');
+  }
+  e.preventDefault();
+  const dt=e.timeStamp-p.last[1];if(dt>0)p.speed=(along-p.last[0])/dt*1000;p.last=[along,e.timeStamp];
+  window.flSet(+p.el.dataset.pull,'by:'+along);
+},{passive:false});
+const flPulled=e=>{const p=flPulls;if(!p||e.pointerId!==p.id)return;flPulls=null;
+  if(p.on){window.flSet(+p.el.dataset.pull,'end:'+(e.type==='pointercancel'||e.timeStamp-p.last[1]>120?0:p.speed));
+    // What was dragged is not also pressed.
+    const stop=c=>{c.stopPropagation();c.preventDefault()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),60)}};
+document.addEventListener('pointerup',flPulled);document.addEventListener('pointercancel',flPulled);
+// A row put elsewhere in its list (onMove), by the grip at its end: dragged with the pointer, past the middle of the
+// row before or after it, or moved one place with the up and down arrow keys. The app is told where it was and where
+// it is now; the row is the same element after, so the pointer and the keyboard stay with it.
+const flRows=r=>[...r.parentElement.querySelectorAll(':scope>.fl-move-row')];
+let flMoving=null;
+document.addEventListener('keydown',e=>{
+  const g=e.target.closest&&e.target.closest('[data-move]');if(!g||!window.flSet)return;
+  const d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;
+  e.preventDefault();
+  const row=g.closest('.fl-move-row'),rows=flRows(row),at=rows.indexOf(row),to=at+d;
+  if(to<0||to>=rows.length)return;
+  window.flSet(+g.dataset.move,at+':'+to);
+  const again=row.isConnected&&row.querySelector('[data-move]');if(again)again.focus();
+});
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest&&e.target.closest('[data-move]');if(!g||!window.flSet||e.button)return;
+  e.preventDefault();
+  flMoving={row:g.closest('.fl-move-row'),grip:g,id:e.pointerId};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  flMoving.row.classList.add('fl-moving');
+});
+document.addEventListener('pointermove',e=>{
+  const m=flMoving;if(!m||e.pointerId!==m.id)return;
+  e.preventDefault();
+  const rows=flRows(m.row),at=rows.indexOf(m.row),mid=r=>{const b=r.getBoundingClientRect();return b.top+b.height/2};
+  const to=at>0&&e.clientY<mid(rows[at-1])?at-1:at<rows.length-1&&e.clientY>mid(rows[at+1])?at+1:at;
+  if(to!==at){window.flSet(+m.grip.dataset.move,at+':'+to);m.row.classList.add('fl-moving')}
+},{passive:false});
+const flMoved=e=>{const m=flMoving;if(!m||e.pointerId!==m.id)return;flMoving=null;m.row.classList.remove('fl-moving')};
+document.addEventListener('pointerup',flMoved);document.addEventListener('pointercancel',flMoved);
+document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
+document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
+document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
+</script><script defer src="/kites/app.js"></script></head><body><main class="fl-page"><style>:where(.b1){margin-inline:calc(var(--unit)*-2);padding-inline:calc(var(--unit)*2);}:where(.b1)[aria-current],:where(.b1)[aria-checked=true],:where(.b1):checked{background:var(--surface);}:where(.b2){background:var(--surface);color:var(--muted);--muted:var(--muted);border:2px solid var(--muted);border-radius:16px;width:52px;height:32px;box-sizing:border-box;}.fl-press[aria-current] :where(.b2),.fl-press[aria-checked=true] :where(.b2),.fl-press:checked :where(.b2){background:var(--primary);color:var(--on-primary);--muted:var(--on-primary);border:1px solid var(--primary);}.fl-press:focus-visible :where(.b2){border:1px solid var(--text);}:where(.b3){background:var(--primary);color:var(--on-primary);--muted:var(--on-primary);padding-inline:calc(var(--unit)*4);padding-block:calc(var(--unit)*2);font-weight:600;}.s1.s1{max-width:560px;box-sizing:border-box;}.s2.s2{background:var(--surface);}.s3.s3{background:var(--surface);border:2px solid var(--surface);width:48px;height:48px;box-sizing:border-box;}.fl-press:focus-visible .s3.s3{border:1px solid var(--text);}.fl-press:active .s3.s3{background:var(--border);}.fl-press[disabled] .s3.s3,.fl-press[aria-disabled] .s3.s3{color:var(--muted);--muted:var(--muted);}.s4.s4{min-width:40px;}.s5.s5{min-height:48px;}.s6.s6{padding-block:calc(var(--unit)*2);}.s7.s7{background:currentColor;border-radius:999px;translate:calc(-45.45454545454545%*var(--dir,1)) 0px;width:22px;height:22px;box-sizing:border-box;}.s7.s7{transition:translate var(--motion),rotate var(--motion),scale var(--motion),background-color var(--motion),opacity var(--motion);}</style><header class="fl-page-top"><h1 class="fl-text fl-title">Order</h1></header><div class="fl-column" style="--gap:4"><div class="fl-styled s1"><div class="fl-column" style="--gap:4"><label class="fl-field"><span class="fl-label">Kite</span><span class="fl-select"><select data-set="0"><option value="0" selected>Heron</option><option value="1">Kestrel</option><option value="2">Wren</option></select></span></label><fieldset class="fl-choose"><legend class="fl-label">Sail</legend><label class="fl-choice"><input type="radio" class="fl-radio" name="fl-choose-1" value="0" data-set="1" checked><span>Ripstop</span></label><label class="fl-choice"><input type="radio" class="fl-radio" name="fl-choose-1" value="1" data-set="1"><span>Silk</span></label></fieldset><div class="fl-segments" role="radiogroup" aria-label="Size"><a class="fl-press fl-segment" role="radio" aria-checked="false" tabindex="0" data-tap="0">Small</a><a class="fl-press fl-segment" role="radio" aria-checked="true" tabindex="0" data-tap="1">Medium</a><a class="fl-press fl-segment" role="radio" aria-checked="false" tabindex="0" data-tap="2">Large</a></div><label class="fl-field fl-slider"><span class="fl-label fl-slider-top"><span>Line</span><output>30 m</output></span><input type="range" min="10" max="60" step="5" value="30" aria-valuetext="30 m" data-set="2"></label><div class="fl-meaning fl-adjust" role="spinbutton" tabindex="0" aria-label="How many" aria-valuetext="1" data-raise="3"><div class="fl-row" style="--gap:2;align-items:center"><div class="fl-expanded" style="flex:1 1 0"><p class="fl-text fl-body">How many</p></div><div class="fl-styled s2"><div class="fl-row" style="--gap:0;align-items:center"><a class="fl-press" role="button" aria-disabled="true"><div class="fl-styled fl-center s3"><h2 class="fl-text fl-heading">−</h2></div></a><div class="fl-styled fl-center s4"><p class="fl-text fl-body">1</p></div><a class="fl-press" role="button" tabindex="0" data-tap="4"><div class="fl-styled fl-center s3"><h2 class="fl-text fl-heading">+</h2></div></a></div></div></div></div><label class="fl-field"><span class="fl-label">Needed by</span><input type="date" value="" data-set="3"></label><div class="fl-styled fl-tile-look b1"><div class="fl-row" style="--gap:2;align-items:center"><div class="fl-expanded" style="flex:1 1 0"><div class="fl-styled s5"><div class="fl-row" style="--gap:0;align-items:center"><div class="fl-expanded" style="flex:1 1 0"><div class="fl-styled s6"><div class="fl-column" style="--gap:0;align-items:flex-start"><p class="fl-text fl-body" style="-webkit-line-clamp:2;" data-clamp>Wrap it as a gift</p></div></div></div></div></div></div><div class="fl-styled"><a class="fl-press" role="switch" aria-checked="false" tabindex="0" data-tap="5" aria-label="Wrap it as a gift"><div class="fl-styled fl-center"><div class="fl-styled fl-center fl-switch-look b2"><div class="fl-styled s7"></div></div></div></a></div></div></div><p class="fl-text fl-caption">1 × Heron, medium, ripstop, 30 m of line</p><a class="fl-press" role="button" tabindex="0" data-tap="6" aria-label="Place the order"><div class="fl-styled fl-center fl-button fl-primary b3"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>Place the order</p></div></a></div></div></div><nav class="fl-tabs" aria-label="Tabs"><a class="fl-brand" href="/kites/shop">Kites</a><a class="fl-tab" href="/kites/shop"><span>Shop</span></a><a class="fl-tab" href="/kites/order" aria-current="page"><span>Order</span></a><a class="fl-tab" href="/kites/more"><span>More</span></a></nav></main></body></html>

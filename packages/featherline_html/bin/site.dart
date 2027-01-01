@@ -5,6 +5,8 @@
 //   dart run featherline_html:site --js <program.dart> <out.js>
 //   dart run featherline_html:site --wasm <program.dart> <out.wasm>
 //
+// After the two file names, `-Dname=value` is passed on to the compiler.
+//
 // It writes a second package map beside the project's own, in which the
 // name `featherline` leads to a small folder made here: its
 // `featherline.dart` is the twins and Featherline's real core, which has
@@ -77,8 +79,19 @@ Future<void> main(List<String> arguments) async {
     ..writeAsStringSync(jsonEncode(<String, Object?>{...config, 'packages': swapped}));
 
   final List<String> command = switch (rest.first) {
-    '--js' => <String>['compile', 'js', '-O2', '--packages=${swappedMap.path}', '-o', rest[2], rest[1]],
-    '--wasm' => <String>['compile', 'wasm', '--packages=${swappedMap.path}', '-o', rest[2], rest[1]],
+    // What follows the two file names is passed on: `-Dname=value`, for
+    // what the app reads with `String.fromEnvironment`.
+    '--js' => <String>[
+      'compile',
+      'js',
+      '-O2',
+      '--packages=${swappedMap.path}',
+      ...rest.skip(3),
+      '-o',
+      rest[2],
+      rest[1],
+    ],
+    '--wasm' => <String>['compile', 'wasm', '--packages=${swappedMap.path}', ...rest.skip(3), '-o', rest[2], rest[1]],
     _ => <String>['--packages=${swappedMap.path}', ...rest],
   };
   final Process run = await Process.start(Platform.resolvedExecutable, command, mode: ProcessStartMode.inheritStdio);

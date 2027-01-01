@@ -58,6 +58,21 @@ fetched only while someone is signed in and forgotten when they sign out.
   </Card>
 </CardGrid>
 
+## The same source is an app and a website
+
+<a href="/kites/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="/gallery/kites-web-dark.webp" />
+    <img src="/gallery/kites-web.webp" alt="The Kites shop as a website: a headline, a drawn kite, three promises and the kites with their prices" style="border:1px solid var(--sl-color-gray-5);border-radius:12px" />
+  </picture>
+</a>
+
+[The Kites shop](/kites/) is an example app, written out as web pages by
+`featherline_html`: each page whole for a search engine, live in the
+browser once its script loads, and moving from page to page without a
+load. The screens, the state and the components are the app's own. It is
+a preview: [what has a page and what has not](/project/web-pages/).
+
 ## Components, and the parts to build your own
 
 Featherline draws its own components: text, buttons, rows, fields, date

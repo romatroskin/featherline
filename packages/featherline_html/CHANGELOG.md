@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.8
+
+* **`runLive(otherwise:)`**: answers what a page does not carry, in place
+  of the network. For a site with nothing behind it, such as a
+  demonstration: its own stand-in server goes on answering in the browser.
+* `dart run featherline_html:site --js <program> <out.js> -Dname=value`
+  passes what follows the file names on to the compiler, for what the app
+  reads with `String.fromEnvironment`: its `base`, say.
+* The Kites example is served as web pages at
+  [featherline.puffpuff.dev/kites](https://featherline.puffpuff.dev/kites/),
+  at an address that is not its host's root.
+
 ## 0.1.7
 
 * **`ListOf(onMove:)` on a page**: each row has a grip at its end. It is
