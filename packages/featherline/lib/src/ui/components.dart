@@ -1339,6 +1339,9 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
                     ),
                   ),
                   child,
+                  // The line under a row is not carried with it: a card
+                  // has no line along its foot.
+                  Positioned(left: 0, right: 0, bottom: 0, height: 1, child: ColoredBox(color: tokens.surface)),
                 ],
               ),
               itemBuilder: (BuildContext context, int index) => ReorderableDelayedDragStartListener(
