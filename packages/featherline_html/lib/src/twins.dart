@@ -1191,7 +1191,7 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('pointerdown',e=>{
   const g=e.target.closest&&e.target.closest('[data-move]');if(!g||!window.flSet||e.button)return;
-  e.preventDefault();g.focus();
+  e.preventDefault();
   flMoving={row:g.closest('.fl-move-row'),grip:g,id:e.pointerId};
   try{g.setPointerCapture(e.pointerId)}catch(_){}
   flMoving.row.classList.add('fl-moving');
@@ -1228,7 +1228,7 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-move-what{flex:1;min-width:0}
 .fl-grip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;border-radius:var(--radius)}
 .fl-grip:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
-.fl-moving{position:relative;z-index:1;box-shadow:0 4px 16px rgb(0 0 0/.16)}
+.fl-moving{position:relative;z-index:1;margin-inline:calc(var(--unit)*-3);padding-inline:calc(var(--unit)*3);border-radius:var(--radius);background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0/.12),0 8px 24px rgb(0 0 0/.18)}
 .fl-moving .fl-grip{cursor:grabbing}
 .fl-pull-x{touch-action:pan-y}
 .fl-pull-y{touch-action:pan-x}

@@ -1315,15 +1315,31 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
             SliverReorderableList(
               itemCount: list.length,
               onReorderItem: onMove,
-              // What is carried floats over the rest, on the page's own colour.
-              proxyDecorator: (Widget child, int index, Animation<double> animation) => DecoratedBox(
-                decoration: BoxDecoration(
-                  color: tokens.background,
-                  boxShadow: const <BoxShadow>[
-                    BoxShadow(color: Color(0x29000000), blurRadius: 16, offset: Offset(0, 4)),
-                  ],
-                ),
-                child: child,
+              // What is carried is a card lifted off the list: on the
+              // surface colour, which stands out from the page in the dark
+              // too, a little wider than the rows so that its edge and its
+              // shadow are whole, with the theme's corners.
+              proxyDecorator: (Widget child, int index, Animation<double> animation) => Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Positioned(
+                    left: -tokens.size(.sm),
+                    right: -tokens.size(.sm),
+                    top: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.surface,
+                        borderRadius: BorderRadius.circular(tokens.radius),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(color: Color(0x1F000000), blurRadius: 2, offset: Offset(0, 1)),
+                          BoxShadow(color: Color(0x2E000000), blurRadius: 24, offset: Offset(0, 8)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  child,
+                ],
               ),
               itemBuilder: (BuildContext context, int index) => ReorderableDelayedDragStartListener(
                 key: ValueKey<T>(list[index]),
