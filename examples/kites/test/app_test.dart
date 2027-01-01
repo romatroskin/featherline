@@ -166,4 +166,28 @@ void main() {
     expect(find.text('Ada'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('a list is put in order by hand', (WidgetTester tester) async {
+    shop.use(server.answer);
+    packing.set(const ['Kite', 'Line', 'Gloves', 'Sunglasses', 'Repair tape']);
+    await tester.pumpWidget(shopApp());
+    await tester.pump(const Duration(milliseconds: 400));
+    bag.go()();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('What to pack'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('Kite')).dy, lessThan(tester.getTopLeft(find.text('Line')).dy));
+    final TestGesture finger = await tester.startGesture(tester.getCenter(find.text('Kite')));
+    await tester.pump(const Duration(milliseconds: 700));
+    final double row = tester.getTopLeft(find.text('Gloves')).dy - tester.getTopLeft(find.text('Line')).dy;
+    for (int step = 0; step < 6; step++) {
+      await finger.moveBy(Offset(0, row * 1.2 / 6));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(packing().take(2), <String>['Line', 'Kite']);
+    expect(tester.takeException(), isNull);
+  });
 }

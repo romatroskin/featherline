@@ -733,6 +733,8 @@ class FeatherlineStrings {
     this.descending = 'Descending',
     this.nothingFoundSoFar = 'Nothing found so far',
     this.searchFurther = 'Search further',
+    this.moveUp = 'Move up',
+    this.moveDown = 'Move down',
   });
 
   final String back;
@@ -762,6 +764,8 @@ class FeatherlineStrings {
   final String descending;
   final String nothingFoundSoFar;
   final String searchFurther;
+  final String moveUp;
+  final String moveDown;
 
   /// The words in English, as the app's.
   static const FeatherlineStrings en = FeatherlineStrings(
@@ -807,6 +811,8 @@ class FeatherlineStrings {
     descending: 'Descendente',
     nothingFoundSoFar: 'Nada encontrado hasta ahora',
     searchFurther: 'Seguir buscando',
+    moveUp: 'Subir',
+    moveDown: 'Bajar',
   );
 
   /// The built-in languages.
@@ -822,10 +828,22 @@ FeatherlineStrings get strings {
 
 /// What only a page says, in the language in effect: the app has no such
 /// words, since there it shows a spinner or scrolls.
-({String showMore, String couldNotLoad, String empty, String tabs}) get _pageWords =>
+({String showMore, String couldNotLoad, String empty, String tabs, String move}) get _pageWords =>
     core.currentLocale().toLowerCase().startsWith('es')
-    ? (showMore: 'Mostrar más', couldNotLoad: 'No se pudo cargar.', empty: 'No hay nada.', tabs: 'Secciones')
-    : (showMore: 'Show more', couldNotLoad: 'Could not load this.', empty: 'Nothing here.', tabs: 'Tabs');
+    ? (
+        showMore: 'Mostrar más',
+        couldNotLoad: 'No se pudo cargar.',
+        empty: 'No hay nada.',
+        tabs: 'Secciones',
+        move: 'Mover: arrastra, o usa las flechas arriba y abajo',
+      )
+    : (
+        showMore: 'Show more',
+        couldNotLoad: 'Could not load this.',
+        empty: 'Nothing here.',
+        tabs: 'Tabs',
+        move: 'Move: drag, or use the up and down arrow keys',
+      );
 
 const List<String> _sizes = <String>['compact', 'medium', 'expanded'];
 

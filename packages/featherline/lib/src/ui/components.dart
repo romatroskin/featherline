@@ -1174,7 +1174,9 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     this.reveal,
     this.section,
     this.sectionHeader,
-  }) : _whenEmpty = null;
+    this.onMove,
+  }) : _whenEmpty = null,
+       assert(onMove == null || section == null, 'A list in sections cannot be reordered.');
 
   /// A list for [PagedList.list], which may have something of its own to
   /// show in place of the message of an empty list.
@@ -1190,10 +1192,29 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
     this.section,
     this.sectionHeader,
     Widget? whenEmpty,
-  }) : _whenEmpty = whenEmpty;
+  }) : _whenEmpty = whenEmpty,
+       onMove = null;
 
   /// Shown in place of [empty] when there are no items.
   final Widget? _whenEmpty;
+
+  /// When set, the rows can be put in another order: a finger held on a
+  /// row picks it up, and it is dropped where it is let go. Called with
+  /// where the row was and where it is now, counted in the new order, so
+  /// the list is changed with:
+  ///
+  /// ```dart
+  /// ListOf(tasks(), taskRow, onMove: (from, to) {
+  ///   final all = [...tasks()];
+  ///   all.insert(to, all.removeAt(from));
+  ///   tasks.set(all);
+  /// })
+  /// ```
+  ///
+  /// The rows are told apart by their items, so no two items may be equal.
+  /// A screen reader is given "Move up" and "Move down" on each row. Not
+  /// for a list in sections.
+  final void Function(int from, int to)? onMove;
 
   /// Names the section an item belongs to. Items next to each other with
   /// the same name form a section under a heading that stays at the top
@@ -1282,7 +1303,67 @@ class ListOf<T> extends StatelessWidget implements Fills, ScrollPart {
         // platform and even when its content is shorter than the screen.
         : const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
 
+    final void Function(int from, int to)? onMove = this.onMove;
     Widget scrollerWith(ScrollController? controller, [Map<int, BuildContext>? rows]) {
+      if (onMove != null) {
+        assert(list.toSet().length == list.length, 'Two items of a list that can be reordered are equal.');
+        return CustomScrollView(
+          controller: controller,
+          physics: physics,
+          slivers: <Widget>[
+            if (header != null) SliverToBoxAdapter(child: header),
+            SliverReorderableList(
+              itemCount: list.length,
+              onReorderItem: onMove,
+              // What is carried is a card lifted off the list: on the
+              // surface colour, which stands out from the page in the dark
+              // too, a little wider than the rows so that its edge and its
+              // shadow are whole, with the theme's corners.
+              proxyDecorator: (Widget child, int index, Animation<double> animation) => Stack(
+                clipBehavior: Clip.none,
+                children: <Widget>[
+                  Positioned(
+                    left: -tokens.size(.sm),
+                    right: -tokens.size(.sm),
+                    top: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: tokens.surface,
+                        borderRadius: BorderRadius.circular(tokens.radius),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(color: Color(0x1F000000), blurRadius: 2, offset: Offset(0, 1)),
+                          BoxShadow(color: Color(0x2E000000), blurRadius: 24, offset: Offset(0, 8)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  child,
+                ],
+              ),
+              itemBuilder: (BuildContext context, int index) => ReorderableDelayedDragStartListener(
+                key: ValueKey<T>(list[index]),
+                index: index,
+                // What a drag does, for a screen reader.
+                child: Semantics(
+                  customSemanticsActions: <CustomSemanticsAction, VoidCallback>{
+                    if (index > 0) CustomSemanticsAction(label: strings.moveUp): () => onMove(index, index - 1),
+                    if (index < list.length - 1)
+                      CustomSemanticsAction(label: strings.moveDown): () => onMove(index, index + 1),
+                  },
+                  child: fl.Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[_rowAt(list, index, rows), if (index < list.length - 1) _line(tokens)],
+                  ),
+                ),
+              ),
+            ),
+            if (footer != null) SliverToBoxAdapter(child: footer),
+            SliverPadding(padding: EdgeInsets.only(bottom: tokens.size(.lg))),
+          ],
+        );
+      }
       if (section != null) {
         return CustomScrollView(
           controller: controller,

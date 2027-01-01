@@ -90,12 +90,34 @@ final Screen0 order = screen(
 );
 
 /// The places that are not tabs, in a drawer from the side.
+/// What goes in the bag, in the order it goes in.
+final Cell<List<String>> packing = state(const ['Kite', 'Line', 'Gloves', 'Sunglasses', 'Repair tape']);
+
+/// A list put in order by hand: a row is held and carried in the app; on
+/// the page it has a grip, which also takes the arrow keys.
+final Screen0 bag = screen(
+  '/bag',
+  () => Page(title: 'What to pack', [
+    ListOf(
+      packing(),
+      (String thing) => Tile(thing),
+      header: const Text('Put it in the order it goes in the bag.', kind: TextKind.caption),
+      onMove: (int from, int to) {
+        final List<String> all = [...packing()];
+        all.insert(to, all.removeAt(from));
+        packing.set(all);
+      },
+    ),
+  ]),
+);
+
 Widget morePlaces() => Column([
   const Text('More', kind: TextKind.heading),
   for (final (String name, VoidCallback go) in [
     ('What flyers say', reviewsScreen.go()),
     ('Ask about a kite', ask.go()),
     ('One of each component', parts.go()),
+    ('What to pack', bag.go()),
   ])
     Tile(
       name,
@@ -112,6 +134,7 @@ final Screen0 more = screen(
     const Text('Three tabs hold the shop. The rest is a drawer away.'),
     Button('Open the drawer', kind: ButtonKind.secondary, onTap: () => drawer<void>(morePlaces)),
     Button('About these pages', kind: ButtonKind.secondary, onTap: about.go()),
+    Button('What to pack', kind: ButtonKind.secondary, onTap: bag.go()),
   ]),
 );
 

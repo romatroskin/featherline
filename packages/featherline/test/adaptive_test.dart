@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:featherline/featherline.dart';
+import 'package:flutter/semantics.dart' show CustomSemanticsAction;
+import 'package:flutter/widgets.dart' show Semantics;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -103,6 +105,87 @@ void main() {
     testWidgets('more columns when there is more room', (WidgetTester tester) async {
       await pumpAt(tester, 1200, grid(fullWidth: true));
       expect(columns(tester), 6);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('a list put in order by hand', () {
+    Screen0 listOf(Cell<List<String>> things, List<(int, int)> moves) => screen(
+      '/',
+      () => Page(title: 'Order', [
+        ListOf(
+          things(),
+          (String one) => Tile(one),
+          header: const Text('Above'),
+          footer: const Text('Below'),
+          onMove: (int from, int to) {
+            moves.add((from, to));
+            final List<String> all = [...things()];
+            all.insert(to, all.removeAt(from));
+            things.set(all);
+          },
+        ),
+      ]),
+    );
+
+    List<String> shown(WidgetTester tester) {
+      final List<String> names = <String>['Alpha', 'Beta', 'Gamma', 'Delta'];
+      names.sort(
+        (String a, String b) => tester.getTopLeft(find.text(a)).dy.compareTo(tester.getTopLeft(find.text(b)).dy),
+      );
+      return names;
+    }
+
+    testWidgets('a row held and carried is dropped where it is let go', (WidgetTester tester) async {
+      final Cell<List<String>> things = state(const <String>['Alpha', 'Beta', 'Gamma', 'Delta']);
+      final List<(int, int)> moves = <(int, int)>[];
+      await pumpAt(tester, 390, listOf(things, moves));
+      expect(tester.takeException(), isNull);
+      expect(shown(tester), <String>['Alpha', 'Beta', 'Gamma', 'Delta']);
+      // The header is above the rows and the footer below them.
+      expect(tester.getTopLeft(find.text('Above')).dy, lessThan(tester.getTopLeft(find.text('Alpha')).dy));
+      expect(tester.getTopLeft(find.text('Below')).dy, greaterThan(tester.getTopLeft(find.text('Delta')).dy));
+
+      final double row = tester.getTopLeft(find.text('Beta')).dy - tester.getTopLeft(find.text('Alpha')).dy;
+      final TestGesture finger = await tester.startGesture(tester.getCenter(find.text('Alpha')));
+      // Held, as a long press is.
+      await tester.pump(const Duration(milliseconds: 700));
+      for (int step = 0; step < 8; step++) {
+        await finger.moveBy(Offset(0, row * 2.2 / 8));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      await finger.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      // Told once, with where it was and where it is in the new order.
+      expect(moves, <(int, int)>[(0, 2)]);
+      expect(things(), <String>['Beta', 'Gamma', 'Alpha', 'Delta']);
+      expect(shown(tester), <String>['Beta', 'Gamma', 'Alpha', 'Delta']);
+    });
+
+    testWidgets('a screen reader is given the moves a drag makes', (WidgetTester tester) async {
+      final Cell<List<String>> things = state(const <String>['Alpha', 'Beta', 'Gamma', 'Delta']);
+      final List<(int, int)> moves = <(int, int)>[];
+      await pumpAt(tester, 390, listOf(things, moves));
+      Map<String, VoidCallback> offered(String name) {
+        final Semantics row = tester
+            .widgetList<Semantics>(find.ancestor(of: find.text(name), matching: find.byType(Semantics)))
+            .firstWhere((Semantics s) => s.properties.customSemanticsActions != null);
+        return <String, VoidCallback>{
+          for (final MapEntry<CustomSemanticsAction, VoidCallback> one
+              in row.properties.customSemanticsActions!.entries)
+            one.key.label!: one.value,
+        };
+      }
+
+      // The first cannot go up, nor the last down.
+      expect(offered('Alpha').keys, <String>['Move down']);
+      expect(offered('Delta').keys, <String>['Move up']);
+      expect(offered('Beta').keys, <String>['Move up', 'Move down']);
+      offered('Gamma')['Move up']!();
+      await tester.pumpAndSettle();
+      expect(moves, <(int, int)>[(2, 1)]);
+      expect(shown(tester), <String>['Alpha', 'Gamma', 'Beta', 'Delta']);
       expect(tester.takeException(), isNull);
     });
   });

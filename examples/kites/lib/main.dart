@@ -18,7 +18,7 @@ void main() {
   runApp(
     App(
       home: front,
-      screens: [home, order, more, kiteScreen, ask, reviewsScreen, about, parts],
+      screens: [home, order, more, kiteScreen, ask, reviewsScreen, about, parts, bag],
       light: lightTheme,
       dark: darkTheme,
     ),

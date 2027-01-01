@@ -760,6 +760,36 @@ Future<void> main(List<String> arguments) async {
       <bool>[true, false],
     );
 
+    // A list put in order by hand: each row has a grip, which takes the
+    // arrow keys and the pointer; the app is told, and the row stays itself.
+    await browser.open('$at/bag/');
+    await browser.until('!!window.flSet', what: 'the packing list to be live');
+    Future<Object?> packed() =>
+        browser.eval('[...document.querySelectorAll(".fl-move-row")].map(r=>r.textContent.trim()).join(",")');
+    check('the list is in the order the app has it', await packed(), 'Kite,Line,Gloves,Sunglasses,Repair tape');
+    await browser.eval(
+      '(()=>{const g=document.querySelector(".fl-grip");g.focus();window.flFirst=g.closest(".fl-move-row");'
+      'g.dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowDown",bubbles:true,cancelable:true}))})()',
+    );
+    check(
+      'the down arrow on a grip moves its row one place, and the keyboard stays with it',
+      await browser.eval(
+        '[[...document.querySelectorAll(".fl-move-row")].map(r=>r.textContent.trim()).join(","),'
+        'document.activeElement.closest(".fl-move-row")===window.flFirst,window.flFirst.isConnected]',
+      ),
+      <Object>['Line,Kite,Gloves,Sunglasses,Repair tape', true, true],
+    );
+    await browser.eval(
+      '(()=>{const g=[...document.querySelectorAll(".fl-grip")],at=e=>{const r=e.getBoundingClientRect();return {clientX:r.left+r.width/2,clientY:r.top+r.height/2}};'
+      'const ev=(k,e,dy)=>{const p=at(e);p.clientY+=dy||0;g[4].dispatchEvent(new PointerEvent(k,{bubbles:true,cancelable:true,pointerId:9,button:0,...p}))};'
+      'ev("pointerdown",g[4]);ev("pointermove",g[3],-2);ev("pointermove",g[2],-2);ev("pointerup",g[2],-2)})()',
+    );
+    check(
+      'a row dragged by its grip past two others lands before them',
+      await packed(),
+      'Line,Kite,Repair tape,Gloves,Sunglasses',
+    );
+
     // Going from page to page of the site loads nothing: the page is
     // written where the reader is, and the app goes on with what it knew.
     await browser.open('$at/');
