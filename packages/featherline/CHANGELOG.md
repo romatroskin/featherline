@@ -2,6 +2,12 @@
 
 ## 0.6.4
 
+* **Fixed: Quill on a screen that is animating.** A command could arrive
+  while a frame was being painted, which an app showing a spinner or a
+  moving picture nearly always is in; `scroll` then failed with Flutter's
+  "a scrollable's position should not change during the build, layout, and
+  paint phases", and a tap or a drag could be lost. What changes the app
+  now waits for the frame to end.
 * **A list put in order by hand**: `ListOf(items, row, onMove: (from, to) {...})`.
   A finger held on a row picks it up, and it is dropped where it is let
   go. `to` is counted in the new order, so
