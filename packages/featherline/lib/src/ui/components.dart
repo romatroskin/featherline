@@ -304,7 +304,42 @@ class _RenderRow extends RenderFlex {
   }
 
   @override
-  void performLayout() => _whereBounded(constraints, super.performLayout);
+  void performLayout() => _whereBounded(constraints, () {
+    super.performLayout();
+    // Text in a row may take a share of the room that is left, and wraps
+    // when it needs it. A short text does not need its share, and what it
+    // leaves would lie empty beside it while a `Spacer` or an `Expanded`
+    // in the same row could use it: `Row([Text('Total'), Spacer(),
+    // Text('€360')])` would put the price two thirds along, not at the
+    // end. So what was offered a share and did not fill it is laid out
+    // again at its own width, and what stretches gets the rest.
+    bool stretches = false;
+    final List<(FlexParentData, int?)> spare = <(FlexParentData, int?)>[];
+    for (RenderBox? child = firstChild; child != null; child = childAfter(child)) {
+      final FlexParentData data = child.parentData! as FlexParentData;
+      if (data.flex == null || data.flex == 0) {
+        continue;
+      }
+      if (data.fit == FlexFit.tight) {
+        stretches = true;
+      } else if (child.size.width < child.constraints.maxWidth - 0.5) {
+        spare.add((data, data.flex));
+      }
+    }
+    if (!stretches || spare.isEmpty) {
+      return;
+    }
+    for (final (FlexParentData data, _) in spare) {
+      data.flex = null;
+    }
+    try {
+      super.performLayout();
+    } finally {
+      for (final (FlexParentData data, int? flex) in spare) {
+        data.flex = flex;
+      }
+    }
+  });
 
   @override
   Size computeDryLayout(covariant BoxConstraints constraints) =>
