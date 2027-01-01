@@ -56,6 +56,7 @@ FEATHERLINE_QUILL {"ok":true,"state":{"period":{"kind":"state","value":"week","i
 | `swipe "<name>" left`, `right`, `up`, `down` | moves a finger across the thing with that name, as a real one would: a row that is swiped away, a carousel. Anything with a name will do. Needs `featherline` 0.6.1 in the app |
 | `hold "<name>"` | a long press on it |
 | `drag "<name>" <dx> <dy>` | drags it by so many pixels, slowly; `drag-held` rests a finger on it first, as moving a row in a list that reorders needs |
+| `carry "<name>" <dx> <dy>` then `let-go` | the same as `drag-held`, but the finger is not lifted: what is carried stays carried, so `picture` and `see` show it in the air. `let-go` lifts the finger (it lifts by itself after half a minute). Needs featherline 0.6.5 in the app |
 | `raise "<name>"`, `lower "<name>"` | steps a stepper or a slider up or down, as a screen reader's swipe does, then shows the screen. Their own buttons are not named to a screen reader, so `tap` cannot reach them; `see` marks what can be stepped with `raise` and `lower`. Needs `featherline` 0.6.1 in the app |
 | `scroll down`, `up`, `left`, `right` | moves the page that way, as a swipe would, then shows the screen. A list builds only the rows near the screen, so what is further down is not there to press until it is scrolled to. Needs `featherline` 0.5.6 in the app |
 | `scroll to "<name>"` | scrolls down, then up, until something with that name is on screen |

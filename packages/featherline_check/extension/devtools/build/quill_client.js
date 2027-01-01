@@ -307,6 +307,10 @@ export class Quill {
   hold(label) { return this.gesture(`quillHold(${literal(label)})`); }
   /** Drags what is named `label` by so many pixels; with `held`, after resting on it. */
   drag(label, dx, dy, held = false) { return this.gesture(`quillDrag(${literal(label)}, ${Number(dx)}, ${Number(dy)}, ${held ? 'true' : 'false'})`); }
+  /** Carries what is named `label`, held, and does not let go: look at it, then `letGo()`. Needs featherline 0.6.5 in the app. */
+  carry(label, dx, dy) { return this.gesture(`quillDrag(${literal(label)}, ${Number(dx)}, ${Number(dy)}, true, true)`); }
+  /** Lifts the finger `carry` left down. */
+  letGo() { return this.gesture('quillLetGo()'); }
   /** A finger takes time: the app answers at once and says how long. */
   async gesture(expression) {
     let done;
