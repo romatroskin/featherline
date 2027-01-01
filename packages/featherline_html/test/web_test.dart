@@ -411,6 +411,52 @@ void main() {
     expect(site.keys, containsAll(<String>['/web/tabs$n', '/web/inbox$n', '/web/search$n']));
   });
 
+  test('a screen that needs something is written as its guard\'s screen until it has it', () async {
+    final int n = _made++;
+    final core.Cell<bool> known = core.Cell<bool>(false);
+    int built = 0;
+    final Screen0 signIn = screen('/web/guard$n/in', () => const Page(title: 'Sign in', <View>[Text('Who are you?')]));
+    final Guard signedIn = guard(known.call, orElse: signIn);
+    final Screen0 mine = screen('/web/guard$n/mine', requires: signedIn, examples: <Example>[example('signed in')], () {
+      built++;
+      return const Page(title: 'Mine', <View>[Text('Only for me')]);
+    });
+    final Screen1<int> one = screenOf<int>(
+      '/web/guard$n/order/:id',
+      requires: signedIn,
+      (int id) => Page(title: 'Order $id', const <View>[Text('An order')]),
+    );
+    final Screen0 home = screen(
+      '/web/guard$n',
+      () => Page(title: 'Home', <View>[
+        Pressable(label: 'Mine', onTap: mine.go(), builder: (_, _) => const Text('Mine')),
+      ]),
+    );
+    // Not allowed: the guard's screen, at the guarded address, and the
+    // guarded screen is not so much as built.
+    Body page = (await settledBody(mine.path, live: true))!;
+    expect(
+      (page.title, page.html.contains('Who are you?'), page.html.contains('Only for me')),
+      ('Sign in', true, false),
+    );
+    expect(built, 0);
+    expect((await settledBody('/web/guard$n/order/7', live: true))!.title, 'Sign in');
+    // Allowed: itself.
+    known.set(true);
+    page = (await settledBody(mine.path, live: true))!;
+    expect((page.title, page.html.contains('Only for me')), ('Mine', true));
+    expect((await settledBody('/web/guard$n/order/7', live: true))!.title, 'Order 7');
+    known.set(false);
+    // A site is written signed out: the guarded page is there, as the sign-in,
+    // and a screen no link leads to is written when it is named.
+    final Site site = await renderSite(home, also: <Object>[signIn]);
+    expect(site['/web/guard$n/mine'], contains('Who are you?'));
+    expect(site['/web/guard$n/mine'], isNot(contains('Only for me')));
+    expect(site.keys, contains('/web/guard$n/in'));
+    expect((await renderSite(home)).keys, isNot(contains('/web/guard$n/in')));
+    expect(one.path, '/web/guard$n/order/:id');
+  });
+
   test('a live site has, beside each page, the little another page needs to show it', () async {
     final int n = _made++;
     final core.Api api = core.api('https://shop$n.example');

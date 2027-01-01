@@ -48,6 +48,12 @@ Future<void> main(List<String> arguments) async {
       if (url.contains('/orders')) {
         return '{"number":1042}';
       }
+      if (url.contains('/checkout')) {
+        return '{"number":2042}';
+      }
+      if (url.contains('/session')) {
+        return '{"token":"from-the-browser"}';
+      }
       return '{"ok":true}';
     });
     // Counts every change made to a page from the moment it is read.
@@ -169,7 +175,7 @@ Future<void> main(List<String> arguments) async {
       await browser.eval(
         '[...document.querySelectorAll(".fl-tabs .fl-tab")].map(t=>t.textContent+(t.hasAttribute("aria-current")?"*":"")+" "+new URL(t.href).pathname).join(", ")',
       ),
-      'Shop* /shop, Order /order, More /more',
+      'Shop* /shop, Order /order, Cart /cart, More /more',
     );
     // In a wide window the tabs are the site's header: its name, which
     // leads home, and the links; it stays at the top, on every page.
@@ -815,6 +821,85 @@ Future<void> main(List<String> arguments) async {
       await packed(),
       'Line,Kite,Repair tape,Gloves,Sunglasses',
     );
+
+    // The shop as a shop: a cart the browser keeps, a checkout behind a
+    // sign-in, and the customer's own order.
+    await browser.open('$at/kites/heron/');
+    await browser.until('!!window.flGo', what: 'the kite to be live');
+    await browser.eval('localStorage.clear()');
+    await browser.open('$at/kites/heron/');
+    await browser.until('!!window.flGo', what: 'the kite to be live');
+    await browser.click('.fl-press[aria-label="Add to cart"]');
+    await browser.click('.fl-press[aria-label="Add to cart"]');
+    await browser.until(
+      'document.querySelector(".fl-tab[href\$=\\"/cart\\"]").textContent==="Cart (2)"',
+      what: 'the tab to say how many are in the cart',
+    );
+    await browser.open('$at/cart/');
+    await browser.until('!!window.flGo', what: 'the cart to be live');
+    await browser.until(
+      'document.querySelector("main").textContent.includes("2 × €180")',
+      what: 'the cart the browser kept to be shown',
+    );
+    check(
+      'the cart is kept by the browser: it is there on another page, loaded afresh',
+      await browser.eval(
+        '[document.querySelector(".fl-tab[aria-current]").textContent,document.querySelector("main").textContent.includes("€360")]',
+      ),
+      <Object>['Cart (2)', true],
+    );
+    await browser.click('.fl-press[aria-label="One fewer Heron"]');
+    await browser.until('document.querySelector("main").textContent.includes("1 × €180")', what: 'one fewer');
+    await browser.click('.fl-press[aria-label="Check out"]');
+    await browser.until('document.querySelector("h1").textContent === "Sign in"', what: 'the sign-in to show');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'the checkout needs a customer: the sign-in is written in its place, at its address',
+      await browser.eval('[location.pathname.replace(/\\/\$/,""),document.title]'),
+      <String>['/checkout', 'Sign in · Kites'],
+    );
+    await browser.click('.fl-field input');
+    await browser.type('Ada');
+    await browser.click('.fl-field input[type=email]');
+    await browser.type('ada@example.com');
+    await browser.click('.fl-press[aria-label="Sign in"]');
+    await browser.until('document.querySelector("h1").textContent === "Check out"', what: 'the checkout to show');
+    check(
+      'signed in, the same address is the checkout, and the title says so',
+      await browser.eval('[location.pathname.replace(/\\/\$/,""),document.title]'),
+      <String>['/checkout', 'Check out · Kites'],
+    );
+    for (final (int at, String text) in <(int, String)>[(0, 'Quay 4'), (1, 'Whitby'), (2, 'YO21')]) {
+      await browser.eval('document.querySelectorAll("main .fl-field input")[$at].focus()');
+      await browser.type(text);
+    }
+    await browser.click('.fl-press[aria-label="Place the order"]');
+    await browser.until('document.querySelector("h1").textContent === "Order 2042"', what: 'the order to be placed');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    check(
+      'the order has its own page, which the host has no file for, and the cart is empty',
+      await browser.eval(
+        '[/^\\/orders\\/\\d+\$/.test(location.pathname),document.querySelector("main").textContent.includes("To Quay 4, Whitby"),'
+        'document.querySelector(".fl-tab[href\$=\\"/cart\\"]").textContent]',
+      ),
+      <Object>[true, true, 'Cart'],
+    );
+    await browser.open('$at/account/');
+    await browser.until('!!window.flGo', what: 'the account to be live');
+    await browser.until('document.querySelector("h1").textContent === "Account"', what: 'the customer to be known');
+    check(
+      'the customer and their order are kept: the account page, loaded afresh, is theirs',
+      await browser.eval(
+        '[document.querySelector("main").textContent.includes("Ada"),document.querySelectorAll(".fl-tile-look .fl-press[href^=\\"/orders/\\"]").length]',
+      ),
+      <Object>[true, 1],
+    );
+    await browser.click('.fl-press[aria-label="Sign out"]');
+    await browser.until(
+      'document.querySelector("h1").textContent === "Sign in"',
+      what: 'signing out to hide the account',
+    );
+    await browser.eval('localStorage.clear()');
 
     // Going from page to page of the site loads nothing: the page is
     // written where the reader is, and the app goes on with what it knew.

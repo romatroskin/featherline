@@ -7,14 +7,33 @@ import 'package:kites_example/order.dart';
 import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
 import 'package:kites_example/server.dart';
+import 'package:kites_example/store.dart';
 import 'package:kites_example/theme.dart';
 
 /// The shop as it starts: its tabs, and the screens they lead to.
 App shopApp() => App(
   home: front,
-  screens: [home, order, more, kiteScreen, ask, reviewsScreen, about, parts],
+  screens: [
+    home,
+    order,
+    cartScreen,
+    more,
+    kiteScreen,
+    ask,
+    reviewsScreen,
+    about,
+    parts,
+    bag,
+    checkout,
+    signIn,
+    account,
+    orderScreen,
+  ],
   light: lightTheme,
   dark: darkTheme,
+  // Nothing is kept from one test to the next.
+  store: MemoryStore(),
+  secrets: MemoryStore(),
 );
 
 void main() {
@@ -189,5 +208,68 @@ void main() {
     await tester.pumpAndSettle();
     expect(packing().take(2), <String>['Line', 'Kite']);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a kite goes in the cart, the checkout needs a customer, and the order is theirs', (
+    WidgetTester tester,
+  ) async {
+    shop.use(server.answer);
+    await tester.pumpWidget(shopApp());
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 400));
+    Future<void> settle() async {
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      await tester.pump(const Duration(milliseconds: 500));
+    }
+
+    cart.set(const <Line>[]);
+    signOut();
+    history.set(const <Placed>[]);
+    await settle();
+    // Two Herons: the tab says so.
+    const Kite heron = Kite('heron', 'Heron', 'A light-wind delta, 2.1 m', '', true, 180);
+    addToCart(heron);
+    addToCart(heron);
+    await settle();
+    expect(cartCount(), 2);
+    expect(cartTotal(), 360);
+    expect(find.text('Cart (2)'), findsOneWidget);
+    // The toasts go by themselves.
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pump(const Duration(seconds: 5));
+
+    await tester.tap(find.text('Cart (2)'));
+    await settle();
+    expect(find.text('2 × €180'), findsOneWidget);
+    expect(find.text('€360'), findsOneWidget);
+    setCount('heron', 1);
+    await settle();
+    expect(find.text('1 × €180'), findsOneWidget);
+
+    // Checking out needs a customer: the sign-in shows in its place.
+    await tester.tap(find.text('Check out'));
+    await settle();
+    expect(find.text('Your name'), findsOneWidget);
+    expect(find.text('Street and number'), findsNothing);
+    who.set('Ada');
+    whoEmail.set('ada@example.com');
+    signInForm.submit();
+    await settle();
+    // Signed in: the same place is now the checkout.
+    expect(find.text('Street and number'), findsOneWidget);
+    street.set('Quay 4');
+    city.set('Whitby');
+    postcode.set('YO21');
+    checkoutForm.submit();
+    await settle();
+    await settle();
+    // The order is kept, the cart is empty, and the order's page is open.
+    expect(history().single.total, 180);
+    expect(cart(), isEmpty);
+    expect(find.text('Thank you. We cut the sail this week.'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    signOut();
+    await settle();
   });
 }

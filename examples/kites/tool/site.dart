@@ -15,6 +15,7 @@ import 'package:featherline_html/site.dart';
 
 import 'package:kites_example/order.dart';
 import 'package:kites_example/screens.dart';
+import 'package:kites_example/store.dart';
 import 'package:kites_example/server.dart';
 import 'package:kites_example/theme.dart';
 
@@ -37,6 +38,8 @@ Future<void> main(List<String> arguments) async {
   shop.use(recorded(server.answer));
   final Site site = await renderSite(
     front,
+    // What no link leads to while the cart is empty and nobody is signed in.
+    also: <Object>[cartScreen, checkout, signIn, account],
     base: base,
     name: 'Kites',
     script: live ? app : null,

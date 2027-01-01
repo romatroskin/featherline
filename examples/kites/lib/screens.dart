@@ -5,6 +5,7 @@ import 'package:featherline/featherline.dart';
 
 import 'order.dart';
 import 'parts.dart';
+import 'store.dart';
 
 class Kite {
   const Kite(this.id, this.name, this.line, this.notes, this.light, this.price);
@@ -292,7 +293,8 @@ final Screen1<String> kiteScreen = screenOf<String>(
               Text(one.line, kind: TextKind.heading),
               Text('€${one.price}', look: _figure),
               Row(wrap: true, [
-                Button('Order one', onTap: order.go()),
+                Button('Add to cart', onTap: () => addToCart(one)),
+                Button('Made to order', kind: ButtonKind.secondary, onTap: order.go()),
                 Button('All kites', kind: ButtonKind.secondary, onTap: home.go()),
               ]),
             ]),

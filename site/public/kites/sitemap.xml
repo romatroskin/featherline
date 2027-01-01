@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://featherline.puffpuff.dev/kites/</loc></url>
+  <url><loc>https://featherline.puffpuff.dev/kites/cart</loc></url>
+  <url><loc>https://featherline.puffpuff.dev/kites/checkout</loc></url>
+  <url><loc>https://featherline.puffpuff.dev/kites/sign-in</loc></url>
+  <url><loc>https://featherline.puffpuff.dev/kites/account</loc></url>
   <url><loc>https://featherline.puffpuff.dev/kites/order</loc></url>
   <url><loc>https://featherline.puffpuff.dev/kites/reviews</loc></url>
   <url><loc>https://featherline.puffpuff.dev/kites/kites/heron</loc></url>

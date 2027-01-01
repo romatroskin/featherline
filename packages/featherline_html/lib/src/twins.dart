@@ -528,19 +528,61 @@ void Function() _tapTo(String address) {
 final List<_Screen> _screens = <_Screen>[];
 
 abstract class _Screen {
-  _Screen(this.path) {
+  _Screen(this.path, [this.requires]) {
     _screens.add(this);
   }
 
   final String path;
 
+  /// What the screen needs before it shows, as in Featherline: while the
+  /// guard does not allow it, the guard's other screen is written in its
+  /// place, at the same address.
+  final Guard? requires;
+
+  /// Whether [address] is one of this screen's.
+  bool claims(String address);
+
   /// The page at [address], if it is one of this screen's.
   View? at(String address);
 }
 
+/// One state of a screen, as Featherline's `example`. A page is written
+/// from what the app is given, not from its examples: they are taken so
+/// that a screen's declaration is the same here, and are the check tool's.
+class Example {
+  const Example(this.name, {this.overrides = const <core.Override>[], this.arg});
+
+  final String name;
+  final List<core.Override> overrides;
+  final Object? arg;
+}
+
+/// Declares an example of a screen, as in Featherline.
+Example example(String name, [List<core.Override> overrides = const <core.Override>[], Object? arg]) =>
+    Example(name, overrides: overrides, arg: arg);
+
+/// A condition a screen needs, and the screen to show while it is not met,
+/// as Featherline's `Guard`.
+///
+/// On a page a guard decides what is written, as in the app. It hides; it
+/// does not protect: what only a signed-in reader may have is the
+/// server's to refuse. A site is built signed out, so a guarded page is
+/// written as the guard's other screen, and becomes itself in the browser
+/// once the app there says the reader may see it.
+class Guard {
+  Guard(this.allows, this.orElse)
+    : assert(orElse.requires == null, 'The screen a guard falls back to cannot be guarded itself.');
+
+  final bool Function() allows;
+  final Screen0 orElse;
+}
+
+/// Declares a condition for screens, typically "signed in".
+Guard guard(bool Function() allows, {required Screen0 orElse}) => Guard(allows, orElse);
+
 /// A screen with no argument, as Featherline's `screen`.
 final class Screen0 extends _Screen {
-  Screen0._(super.path, this._build);
+  Screen0._(super.path, this._build, [super.requires]);
 
   final View Function() _build;
 
@@ -554,13 +596,16 @@ final class Screen0 extends _Screen {
   Future<void> open() async => _goer?.call(path);
 
   @override
+  bool claims(String address) => address == path;
+
+  @override
   View? at(String address) => address == path ? _build() : null;
 }
 
 /// A screen that takes one argument from its path, as Featherline's
 /// `screenOf`.
 final class Screen1<A> extends _Screen {
-  Screen1._(super.path, this._build, this._parse, this._format);
+  Screen1._(super.path, this._build, this._parse, this._format, [super.requires]);
 
   final View Function(A arg) _build;
   final A Function(String text)? _parse;
@@ -576,6 +621,9 @@ final class Screen1<A> extends _Screen {
 
   /// Opens the screen for [arg] now. A page of HTML has nothing to open it in.
   Future<void> open(A arg) async {}
+
+  @override
+  bool claims(String address) => _pattern.hasMatch(address);
 
   @override
   View? at(String address) {
@@ -595,14 +643,27 @@ final class Screen1<A> extends _Screen {
   }
 }
 
-Screen0 screen(String path, View Function() build) => Screen0._(path, build);
+/// Declares a screen, as in Featherline. [examples] are the check tool's;
+/// [requires] is a guard. [detail] is the screen its items open, which the
+/// app shows beside it on a wide screen; on a page each is its own page.
+Screen0 screen(
+  String path,
+  View Function() build, {
+  List<Example> examples = const <Example>[],
+  Guard? requires,
+  Screen1<Object?>? detail,
+}) => Screen0._(path, build, requires);
 
+/// Declares a screen that takes one argument from its path, as in
+/// Featherline.
 Screen1<A> screenOf<A>(
   String path,
   View Function(A arg) build, {
+  List<Example> examples = const <Example>[],
+  Guard? requires,
   A Function(String text)? parse,
   String Function(A arg)? format,
-}) => Screen1<A>._(path, build, parse, format);
+}) => Screen1<A>._(path, build, parse, format, requires);
 
 // ---------------------------------------------------------------------------
 // The site.
@@ -680,11 +741,20 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   View? view;
   _Screen? found;
   for (final _Screen one in _screens) {
-    view = one.at(address);
-    if (view != null) {
-      found = one;
-      break;
+    if (!one.claims(address)) {
+      continue;
     }
+    // A screen that needs something it has not got is not built: the
+    // guard's other screen is written in its place.
+    final Guard? needs = one.requires;
+    if (needs != null && !needs.allows()) {
+      found = needs.orElse;
+      view = needs.orElse._build();
+    } else {
+      found = one;
+      view = one.at(address);
+    }
+    break;
   }
   if (view == null) {
     return null;
@@ -871,11 +941,18 @@ Future<(String document, List<String> links)?> writeDocument(
 /// code work, and what reads a state follows it. [light] and [dark] are
 /// the app's own themes, the `Tokens` it gives its `App`.
 ///
+/// [also] are screens to write though no link leads to them when the site
+/// is written: a page reached only once something is in a cart, or one
+/// that is behind a sign-in (written as what its guard shows instead). A
+/// screen that takes an argument has a page for each argument a link
+/// leads to, and no others.
+///
 /// [home] is the app's home screen. It is taken as an [Object] because
 /// where this is written the name `Screen0` means Featherline's, and where
 /// it runs it means the one here.
 Future<Site> renderSite(
   Object home, {
+  List<Object> also = const <Object>[],
   String base = '',
   String? name,
   String? script,
@@ -893,7 +970,13 @@ Future<Site> renderSite(
   _kept.clear();
   _keptThings.clear();
   final Site site = <String, String>{};
-  final List<String> waiting = <String>[home.path];
+  // The home, and the screens no link leads to at the time the site is
+  // written: the checkout of an empty cart, a page behind a sign-in.
+  final List<String> waiting = <String>[
+    home.path,
+    for (final Object one in also)
+      if (one is Screen0) one.path,
+  ];
   final Map<String, String> cameFrom = <String, String>{};
   while (waiting.isNotEmpty) {
     final String address = waiting.removeAt(0);
@@ -1104,7 +1187,8 @@ async function flVisit(url,state){
     const doc=await flPage(url);
     // What a page was written with is handed over once: the next visit asks again.
     flAsked.delete(url.origin+url.pathname+url.search);
-    if(!doc||!await window.flGo(url.pathname,doc.answers))return false;
+    // A page the host has no file for may still be one the app has a screen for: an order's own page, say.
+    if(!await window.flGo(url.pathname,doc?doc.answers:null))return false;
     if(turn!==flTurn)return true;
     const from=state?state.from:location.pathname+location.search;
     if(!state){
@@ -1115,15 +1199,16 @@ async function flVisit(url,state){
       flBack=null;
       if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',document.documentElement.dataset.back||'Back');flBack.textContent='\u2039'}
       try{window.flShow()}finally{flBack=undefined}
-      document.title=doc.title;
-      // What the page says of itself goes with it: its description and its own address, and the same for a card.
+      // The title is the app's to say (it follows what the page shows). What the page says of itself goes with it: its description and its own address, and the same for a card.
       const say=(s,make,attr,v)=>{let e=document.head.querySelector(s);if(v==null){if(e)e.remove();return}
         if(!e){e=document.createElement(make[0]);e.setAttribute(make[1],make[2]);document.head.append(e)}e.setAttribute(attr,v)};
+      if(doc){
       say('meta[name=description]',['meta','name','description'],'content',doc.description);
       say('link[rel=canonical]',['link','rel','canonical'],'href',doc.canonical);
       say('meta[property="og:url"]',['meta','property','og:url'],'content',doc.canonical);
       say('meta[property="og:title"]',['meta','property','og:title'],'content',doc.title);
       say('meta[property="og:description"]',['meta','property','og:description'],'content',doc.description);
+      }
       scrollTo(0,state&&state.y||0);
       // The keyboard, and a screen reader, start from the top of the new page.
       const main=document.querySelector('main');if(main){main.tabIndex=-1;main.focus({preventScroll:true})}

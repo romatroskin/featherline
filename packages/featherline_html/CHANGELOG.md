@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.1.11
+
+* **Saved state on a page.** What the app saves with `stored` and `secret`
+  is kept by the browser (its local storage), read before the page is
+  first written in the browser: a cart is there on the next visit, and a
+  reader stays signed in.
+* **Screens that need a sign-in.** `screen(..., requires: guard)`,
+  `screenOf` and `tabs` take the guard the app's do: while it does not
+  allow the screen, the guard's other screen is written in its place, at
+  the same address. A guard hides; it does not protect: see the web pages
+  doc. `guard`, `Guard`, `example` and `Example` are here, and `examples:`
+  and `detail:` are taken, so a screen's declaration is the app's own.
+* **`renderSite(also: [...])`** writes screens no link leads to when the
+  site is written.
+* A page the host has no file for, which the app has a screen for (an
+  order just placed), is shown from within the site.
+* A live page's title follows what it shows.
+
 ## 0.1.10
 
 * **Going to another page is about twice as quick on a slow connection.**

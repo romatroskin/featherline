@@ -11,6 +11,7 @@ import 'order.dart';
 import 'parts.dart';
 import 'screens.dart';
 import 'server.dart';
+import 'store.dart';
 import 'theme.dart';
 
 void main() {
@@ -18,7 +19,22 @@ void main() {
   runApp(
     App(
       home: front,
-      screens: [home, order, more, kiteScreen, ask, reviewsScreen, about, parts, bag],
+      screens: [
+        home,
+        order,
+        cartScreen,
+        more,
+        kiteScreen,
+        ask,
+        reviewsScreen,
+        about,
+        parts,
+        bag,
+        checkout,
+        signIn,
+        account,
+        orderScreen,
+      ],
       light: lightTheme,
       dark: darkTheme,
     ),

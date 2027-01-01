@@ -328,7 +328,8 @@ async function flVisit(url,state){
     const doc=await flPage(url);
     // What a page was written with is handed over once: the next visit asks again.
     flAsked.delete(url.origin+url.pathname+url.search);
-    if(!doc||!await window.flGo(url.pathname,doc.answers))return false;
+    // A page the host has no file for may still be one the app has a screen for: an order's own page, say.
+    if(!await window.flGo(url.pathname,doc?doc.answers:null))return false;
     if(turn!==flTurn)return true;
     const from=state?state.from:location.pathname+location.search;
     if(!state){
@@ -339,15 +340,16 @@ async function flVisit(url,state){
       flBack=null;
       if(from){flBack=document.createElement('a');flBack.className='fl-back';flBack.href=from;flBack.setAttribute('aria-label',document.documentElement.dataset.back||'Back');flBack.textContent='\u2039'}
       try{window.flShow()}finally{flBack=undefined}
-      document.title=doc.title;
-      // What the page says of itself goes with it: its description and its own address, and the same for a card.
+      // The title is the app's to say (it follows what the page shows). What the page says of itself goes with it: its description and its own address, and the same for a card.
       const say=(s,make,attr,v)=>{let e=document.head.querySelector(s);if(v==null){if(e)e.remove();return}
         if(!e){e=document.createElement(make[0]);e.setAttribute(make[1],make[2]);document.head.append(e)}e.setAttribute(attr,v)};
+      if(doc){
       say('meta[name=description]',['meta','name','description'],'content',doc.description);
       say('link[rel=canonical]',['link','rel','canonical'],'href',doc.canonical);
       say('meta[property="og:url"]',['meta','property','og:url'],'content',doc.canonical);
       say('meta[property="og:title"]',['meta','property','og:title'],'content',doc.title);
       say('meta[property="og:description"]',['meta','property','og:description'],'content',doc.description);
+      }
       scrollTo(0,state&&state.y||0);
       // The keyboard, and a screen reader, start from the top of the new page.
       const main=document.querySelector('main');if(main){main.tabIndex=-1;main.focus({preventScroll:true})}
@@ -522,4 +524,4 @@ document.addEventListener('pointerup',flMoved);document.addEventListener('pointe
 document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
-</script><script defer src="/kites/app.js"></script></head><body><main class="fl-page"><style>:where(.b1){background:var(--surface);color:var(--text);--muted:var(--text);padding-inline:calc(var(--unit)*4);padding-block:calc(var(--unit)*2);font-weight:600;}</style><header class="fl-page-top"><h1 class="fl-text fl-title">More</h1></header><div class="fl-column" style="--gap:4"><p class="fl-text fl-body">Three tabs hold the shop. The rest is a drawer away.</p><a class="fl-press" role="button" tabindex="0" data-tap="0" aria-label="Open the drawer"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>Open the drawer</p></div></a><a class="fl-press" href="/kites/about" aria-label="About these pages"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>About these pages</p></div></a><a class="fl-press" href="/kites/bag" aria-label="What to pack"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>What to pack</p></div></a></div><nav class="fl-tabs" aria-label="Tabs"><a class="fl-brand" href="/kites/shop">Kites</a><a class="fl-tab" href="/kites/shop"><span>Shop</span></a><a class="fl-tab" href="/kites/order"><span>Order</span></a><a class="fl-tab" href="/kites/more" aria-current="page"><span>More</span></a></nav></main></body></html>
+</script><script defer src="/kites/app.js"></script></head><body><main class="fl-page"><style>:where(.b1){background:var(--surface);color:var(--text);--muted:var(--text);padding-inline:calc(var(--unit)*4);padding-block:calc(var(--unit)*2);font-weight:600;}:where(.b2){background:var(--primary);color:var(--on-primary);--muted:var(--on-primary);padding-inline:calc(var(--unit)*4);padding-block:calc(var(--unit)*2);font-weight:600;}</style><header class="fl-page-top"><h1 class="fl-text fl-title">More</h1></header><div class="fl-column" style="--gap:4"><p class="fl-text fl-body">Three tabs hold the shop. The rest is a drawer away.</p><a class="fl-press" role="button" tabindex="0" data-tap="0" aria-label="Open the drawer"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>Open the drawer</p></div></a><a class="fl-press" href="/kites/account" aria-label="Your account"><div class="fl-styled fl-center fl-button fl-primary b2"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>Your account</p></div></a><a class="fl-press" href="/kites/about" aria-label="About these pages"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>About these pages</p></div></a><a class="fl-press" href="/kites/bag" aria-label="What to pack"><div class="fl-styled fl-center fl-button fl-secondary b1"><p class="fl-text fl-body" style="-webkit-line-clamp:1;" data-clamp>What to pack</p></div></a></div><nav class="fl-tabs" aria-label="Tabs"><a class="fl-brand" href="/kites/shop">Kites</a><a class="fl-tab" href="/kites/shop"><span>Shop</span></a><a class="fl-tab" href="/kites/order"><span>Order</span></a><a class="fl-tab" href="/kites/cart"><span>Cart</span></a><a class="fl-tab" href="/kites/more" aria-current="page"><span>More</span></a></nav></main></body></html>

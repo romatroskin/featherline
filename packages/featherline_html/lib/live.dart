@@ -7,7 +7,8 @@ import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:js_interop_unsafe';
 
-import 'package:featherline/core.dart' show Api, Cell, Field, Transport, effect, setSystemLocale;
+import 'package:featherline/core.dart'
+    show Api, Cell, Field, Store, Transport, effect, openSecretStore, openStore, setSystemLocale;
 
 import 'src/twins.dart';
 
@@ -37,6 +38,56 @@ external JSObject? _byId(JSString id);
 
 @JS('document.querySelector')
 external JSObject? _first(JSString selector);
+
+@JS('document.title')
+external set _title(JSString title);
+
+@JS('localStorage.getItem')
+external JSString? _kept(JSString key);
+
+@JS('localStorage.setItem')
+external void _keep(JSString key, JSString value);
+
+@JS('localStorage.removeItem')
+external void _forget(JSString key);
+
+/// What the app saves, kept by the browser for this site: the same `stored`
+/// state the app keeps on a device. A browser that refuses (private
+/// browsing, storage turned off) keeps it for the visit only.
+class _BrowserStore implements Store {
+  _BrowserStore(this.prefix);
+
+  final String prefix;
+  final Map<String, String> _held = <String, String>{};
+
+  @override
+  Future<void> load() async {}
+
+  @override
+  String? read(String key) {
+    try {
+      return _kept('$prefix$key'.toJS)?.toDart ?? _held[key];
+    } catch (_) {
+      return _held[key];
+    }
+  }
+
+  @override
+  Future<void> write(String key, String value) async {
+    _held[key] = value;
+    try {
+      _keep('$prefix$key'.toJS, value.toJS);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> delete(String key) async {
+    _held.remove(key);
+    try {
+      _forget('$prefix$key'.toJS);
+    } catch (_) {}
+  }
+}
 
 /// Starts the page the browser is on.
 ///
@@ -113,6 +164,12 @@ Future<void> runLive(
       one.use(otherwise);
     }
   }
+
+  // What the app saved on an earlier visit, before the page is first
+  // written here: a page is built with nothing saved, and becomes the
+  // reader's own once this is read. Secrets are kept apart, as on a device.
+  await openStore(_BrowserStore('fl:$base:'));
+  await openSecretStore(_BrowserStore('fl-secret:$base:'));
 
   // A question, a notice and a passing word are the browser's to show.
   useDialogs(
@@ -204,6 +261,10 @@ Future<void> runLive(
     if (body == null) {
       return;
     }
+    // The title follows what is shown: another page, or the same address
+    // once a guard lets its own screen through.
+    final String? name = siteName;
+    _title = (name == null || name == body.title ? body.title : '${body.title} · $name').toJS;
     taps = body.taps;
     inputs = body.inputs;
     checks = body.checks;
