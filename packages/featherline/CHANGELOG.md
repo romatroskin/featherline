@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.5
+
+* **Four more built-in languages**: Featherline's own texts ("Back", "Try
+  again", "Move up") and the default rule messages ("Required") are now
+  also in French, German, Portuguese and Italian, beside English and
+  Spanish. `FeatherlineStrings.fr`, `.de`, `.pt`, `.it`.
+* **Quill can look at what is being carried.** A drag can leave its
+  finger down (`quillDrag(..., held, kept)`), and `quillLetGo` lifts it,
+  so a picture can be taken of a row in the air. The finger lifts by
+  itself after half a minute.
+
 ## 0.6.4
 
 * **Fixed: Quill on a screen that is animating.** A command could arrive
