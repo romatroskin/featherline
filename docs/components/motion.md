@@ -94,6 +94,48 @@ with `repeat` it runs without end. `ease` says how it gathers speed:
 Only how the child is drawn changes, never the room it takes. With
 reduced motion the child is simply shown in its last pose.
 
+### Following a scroll, a finger or a number
+
+With `follow:` no time runs: the child stands as far along its poses as
+the scroll it is in has gone, or as it has come into sight.
+
+```dart
+// Fades away over the first 200 pixels the page is scrolled.
+Motion(steps: [Pose.rest, Pose(opacity: 0)], follow: Follow.scroll(over: 200), child: hero)
+
+// Rises into place as the page is scrolled to it.
+Motion(from: Pose(opacity: 0, moveY: 24), follow: Follow.entering(), child: card)
+```
+
+`Follow.scroll(from:, over:)` is the first pose while the scroll is at
+`from` or less, and the last once it has gone `over` further.
+`Follow.entering()` is the first pose as the child's edge comes in at the
+far side, and the last once the whole of it is in sight.
+
+With `at:` the child stands where the app says, from 0 (the first pose)
+to 1 (the last). Give it the number of a `Pull` and it follows the
+finger:
+
+```dart
+Pull(
+  axis: Axis.horizontal,
+  stops: const [0, 160],
+  builder: (double pulled) => Motion(
+    steps: [Pose.rest, Pose(moveX: 160, rotate: 8, opacity: 0)],
+    at: pulled / 160,
+    child: card,
+  ),
+)
+```
+
+These go at a steady pace unless `ease:` says otherwise. With reduced
+motion, what follows its way into sight is simply there; what follows
+how far the scroll has gone, or a number, still does, since it moves
+only as the reader moves it. It follows the scroll it is inside, so a
+bar outside the scroll cannot. On a page the browser does the following
+itself; one that cannot yet (no scroll-driven animations) shows the
+child at rest.
+
 Which to use: a look that changes with a state (pressed, hovered,
 selected) already moves by itself, in its `Style`. `Motion` is for
 movement that no state stands for. `Animated`, below, is for a number

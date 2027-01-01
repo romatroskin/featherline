@@ -450,6 +450,11 @@ Layers([
 // Movement no state stands for: comes in, pulses, shakes when `play` changes.
 Motion(from: Pose(opacity: 0, moveY: 16), delay: Duration(milliseconds: 60 * i), child: card)
 Motion(steps: [Pose.rest, Pose(scale: 1.08), Pose.rest], repeat: true, ease: .smooth, child: dot)
+
+// Movement that follows the scroll, or a number, in place of time.
+Motion(from: Pose(opacity: 0, moveY: 24), follow: Follow.entering(), child: card)      // as it comes into sight
+Motion(steps: [Pose.rest, Pose(opacity: 0)], follow: Follow.scroll(over: 200), child: hero)
+Motion(steps: [Pose.rest, Pose(moveX: 160, opacity: 0)], at: pulled / 160, child: card)  // inside a Pull's builder
 ```
 
 `rotate`, `scale`, `moveX`, `moveY` and `Motion` change how a thing is

@@ -351,6 +351,17 @@ class Pose {
   final double shiftX;
   final double shiftY;
 
+  /// The pose [t] of the way from [a] to [b].
+  static Pose between(Pose a, Pose b, double t) => Pose(
+    opacity: a.opacity + (b.opacity - a.opacity) * t,
+    rotate: a.rotate + (b.rotate - a.rotate) * t,
+    scale: a.scale + (b.scale - a.scale) * t,
+    moveX: a.moveX + (b.moveX - a.moveX) * t,
+    moveY: a.moveY + (b.moveY - a.moveY) * t,
+    shiftX: a.shiftX + (b.shiftX - a.shiftX) * t,
+    shiftY: a.shiftY + (b.shiftY - a.shiftY) * t,
+  );
+
   String _along(double share, double pixels, {bool across = false}) {
     if (share == 0) {
       return '${_num(pixels)}px';
@@ -374,6 +385,27 @@ enum Ease {
   const Ease(this._css);
 
   final String _css;
+
+  /// How far along a stretch is at [t] of its time, as the browser would
+  /// have it: for a pose written where it stands, with nothing running.
+  double _at(double t) => switch (this) {
+    Ease.steady => t,
+    Ease.enter => 1 - (1 - t) * (1 - t),
+    Ease.exit => t * t,
+    Ease.smooth => t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t),
+    Ease.spring => 1 + 2.70158 * (t - 1) * (t - 1) * (t - 1) + 1.70158 * (t - 1) * (t - 1),
+  };
+}
+
+/// What a [Motion] keeps pace with in place of time, as Featherline's
+/// `Follow`: the browser's own scroll-driven animation, with no script.
+class Follow {
+  const Follow.scroll({this.from = 0, this.over = 240}) : entering = false;
+  const Follow.entering() : entering = true, from = 0, over = 0;
+
+  final double from;
+  final double over;
+  final bool entering;
 }
 
 /// Movement of your own, as Featherline's `Motion`: the poses become
@@ -385,9 +417,11 @@ class Motion extends View {
     this.steps,
     this.duration,
     this.delay = Duration.zero,
-    this.ease = Ease.enter,
+    this.ease,
     this.repeat = false,
     this.play,
+    this.follow,
+    this.at,
   });
 
   final View child;
@@ -395,9 +429,11 @@ class Motion extends View {
   final List<Pose>? steps;
   final Duration? duration;
   final Duration delay;
-  final Ease ease;
+  final Ease? ease;
   final bool repeat;
   final Object? play;
+  final Follow? follow;
+  final double? at;
 
   List<Pose> get poses => <Pose>[
     ?from,
@@ -414,10 +450,42 @@ class Motion extends View {
       page.out.write('</div>');
       return;
     }
+    final double? at = this.at;
+    if (at != null) {
+      // It stands where it is told: the pose is written as it is there,
+      // and written again when the number changes.
+      final Ease ease = this.ease ?? Ease.steady;
+      final double along = at.clamp(0, 1) * (poses.length - 1);
+      final int stretch = math.min(along.floor(), poses.length - 2);
+      final Pose pose = Pose.between(poses[stretch], poses[stretch + 1], ease._at(along - stretch));
+      page.out.write('<div class="fl-motion" style="${pose._css}">');
+      child._write(page);
+      page.out.write('</div>');
+      return;
+    }
     final StringBuffer frames = StringBuffer();
     for (int i = 0; i < poses.length; i++) {
       frames.write('${_num(i * 100 / (poses.length - 1))}%{${poses[i]._css}}');
     }
+    final Follow? follow = this.follow;
+    if (follow != null) {
+      // The browser moves it as the page is scrolled. One that cannot
+      // (no scroll-driven animations yet) shows it at rest, as it is.
+      final String pace = follow.entering
+          ? 'animation-timeline:view();animation-range:entry 0% entry 100%'
+          : 'animation-timeline:scroll(nearest);animation-range:${_num(follow.from)}px ${_num(follow.from + follow.over)}px';
+      final String name = page.motion(
+        '@keyframes \u0002{$frames}'
+        '@supports (animation-timeline:scroll()){.\u0002{animation:\u0002 ${(this.ease ?? Ease.steady)._css} both;$pace}}'
+        // With reduced motion, what follows its way into sight is simply there.
+        '${follow.entering ? '@media (prefers-reduced-motion:reduce){.\u0002{animation:none;${poses.last._css}}}' : ''}',
+      );
+      page.out.write('<div class="fl-motion $name">');
+      child._write(page);
+      page.out.write('</div>');
+      return;
+    }
+    final Ease ease = this.ease ?? Ease.enter;
     final String time = duration == null ? 'calc(var(--motion)*2)' : '${duration!.inMilliseconds}ms';
     final String name = page.motion(
       '@keyframes \u0002{$frames}'

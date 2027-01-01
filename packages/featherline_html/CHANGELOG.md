@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.12
+
+* **`Motion` follows the scroll.** `follow: Follow.scroll(...)` and
+  `Follow.entering()` are the browser's own scroll-driven animations:
+  keyframes on a scroll or a view timeline, with no script. A browser
+  without them shows the child at rest. `at:` writes the pose where it
+  stands. Needs `featherline` 0.6.7.
+
 ## 0.1.11
 
 * **Saved state on a page.** What the app saves with `stored` and `secret`

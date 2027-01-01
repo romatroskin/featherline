@@ -23,8 +23,25 @@ Page(title: texts().todos, actions: [Button(texts().add, onTap: newTodo.go())], 
 | `gap:` | space between children, `.md` unless given |
 | `fullWidth:` | on a wide window content is kept to a readable width; `true` lets it fill |
 
-A list inside a page fills the space left and scrolls by itself. On a
+A list inside a page fills the space left and scrolls by itself, while
+what is above it stays; so does a list in a `Column` in the page. On a
 phone the page keeps clear of the notch and the home indicator.
+
+Where a list has no room to fill, it is as tall as its rows and scrolls
+with the page:
+
+```dart
+Page(title: 'Order', [
+  Box([ListOf(lines, lineRow)]),     // a card as tall as its rows
+  Button('Pay', onTap: pay),
+])
+```
+
+The same happens by itself on a screen too short to leave the list
+room under what is above it (a small phone, the keyboard up): the page
+scrolls as one instead of overflowing. Every row is built then. For a
+long list that scrolls together with other things, use `Scroll`, below:
+it builds rows only as they come.
 
 ## Column and Row
 

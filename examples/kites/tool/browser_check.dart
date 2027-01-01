@@ -114,6 +114,31 @@ Future<void> main(List<String> arguments) async {
     await browser.size(390, 760);
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
+    // A motion that follows the scroll: the quote is clear below the foot
+    // of the window, and whole once the page is scrolled to it.
+    check(
+      'what follows its way into sight is in its first pose below the window',
+      await browser.eval(
+        '(()=>{const q=[...document.querySelectorAll(".fl-motion")].find(e=>e.textContent.includes("forecast"));'
+        'return [CSS.supports("animation-timeline:scroll()"), getComputedStyle(q).opacity]})()',
+      ),
+      <Object>[true, '0'],
+    );
+    await browser.eval(
+      '(()=>{const q=[...document.querySelectorAll(".fl-motion")].find(e=>e.textContent.includes("forecast"));'
+      'window.scrollTo(0, window.scrollY + q.getBoundingClientRect().bottom - window.innerHeight + 40)})()',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    check(
+      'and at rest once the page is scrolled to it',
+      await browser.eval(
+        '(()=>{const q=[...document.querySelectorAll(".fl-motion")].find(e=>e.textContent.includes("forecast"));'
+        'const out=[getComputedStyle(q).opacity, getComputedStyle(q).translate];window.scrollTo(0,0);return out})()',
+      ),
+      <String>['1', '0px'],
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
     // Typing: the list follows, the field keeps its text, its caret and the focus.
     await browser.click('.fl-field input');
     await browser.type('ren');
