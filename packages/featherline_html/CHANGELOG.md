@@ -6,7 +6,7 @@
   `Follow.entering()` are the browser's own scroll-driven animations:
   keyframes on a scroll or a view timeline, with no script. A browser
   without them shows the child at rest. `at:` writes the pose where it
-  stands. Needs `featherline` 0.6.7.
+  stands. The app's side of it is in `featherline` 0.6.7.
 
 ## 0.1.11
 
