@@ -117,6 +117,9 @@ void bars(Canvas canvas, Size size, Paints paints) {
   }
 }
 
+/// The stop the tray rests on: in, or out.
+final Cell<double> tray = state(0.0);
+
 final Screen0 parts = screen(
   '/parts',
   () => Page(title: 'One of each', [
@@ -336,6 +339,53 @@ final Screen0 parts = screen(
       child: const Tile('A row with things behind it', subtitle: 'Swiped in the app, a mark at its end on a page'),
     ),
     Text('Chosen: ${size()}, ${sail()}, ${view()}, ${lineLength().round()} m'),
+    const Text('Shadows', kind: TextKind.heading),
+    const Row(wrap: true, gap: Gap.lg, [
+      Styled(
+        style: Style(
+          fill: Tint.background,
+          radius: 16,
+          padX: Gap.md,
+          padY: Gap.md,
+          shadows: [
+            Shade(2, y: 1),
+            Shade(24, y: 12, tint: Tint.color(Color(0x26000000))),
+          ],
+        ),
+        child: Text('Two shadows'),
+      ),
+      Styled(
+        style: Style(
+          fill: Tint.surface,
+          radius: 16,
+          padX: Gap.md,
+          padY: Gap.md,
+          shadows: [Shade(6, y: 2, inner: true, tint: Tint.color(Color(0x40000000)))],
+        ),
+        child: Text('Pressed in'),
+      ),
+    ]),
+
+    const Text('A number that follows a drag', kind: TextKind.heading),
+    Text(tray() == 0 ? 'The tray is in' : 'The tray is out', kind: TextKind.caption),
+    Pull(
+      axis: Axis.horizontal,
+      stops: const [0, 120],
+      at: tray,
+      builder: (double pulled) => Styled(
+        style: const Style(fill: Tint.surface, radius: 16, padX: Gap.md, padY: Gap.md),
+        child: Column([
+          Text('Pulled ${pulled.round()} of 120'),
+          Progress(pulled / 120, label: 'How far the tray is out'),
+        ]),
+      ),
+    ),
+    Button(
+      tray() == 0 ? 'Pull it out' : 'Push it back',
+      kind: ButtonKind.secondary,
+      onTap: () => tray.set(tray() == 0 ? 120 : 0),
+    ),
+
     const Text('A table', kind: TextKind.heading),
     DataTable<(String, String, int)>(
       stock,

@@ -453,7 +453,9 @@ void _writeTabs(_Page page, List<TabItem> items, Screen0? here) {
   // A page headed by the site's own name does not say it twice in a wide
   // window, where the name is already at the top.
   final String named = name != null && page.title == name ? ' fl-named' : '';
-  page.out.write('<nav class="${here == null ? 'fl-tabs-wide' : 'fl-tabs'}$named" aria-label="Tabs">');
+  page.out.write(
+    '<nav class="${here == null ? 'fl-tabs-wide' : 'fl-tabs'}$named" aria-label="${_a(_pageWords.tabs)}">',
+  );
   if (name != null) {
     // The site's name, which leads home. Shown in a wide window only.
     page.out.write('<a class="fl-brand" ${page.tap(items.first.screen.go(), role: false)}>${_e(name)}</a>');
@@ -512,7 +514,7 @@ class ListOf<T> extends View implements Fills {
     page.out.write('<div class="fl-column fl-list" style="--gap:0">');
     header?._write(page);
     if (items.isEmpty) {
-      page.out.write('<p class="fl-text fl-caption fl-list-empty">${_e(empty ?? 'Nothing here.')}</p>');
+      page.out.write('<p class="fl-text fl-caption fl-list-empty">${_e(empty ?? _pageWords.empty)}</p>');
     }
     String? under;
     for (final T one in items) {
@@ -715,5 +717,86 @@ class DateRangeInput extends View {
       );
     }
     page.out.write('</div></fieldset>');
+  }
+}
+
+/// Across or down, as Flutter's `Axis`.
+enum Axis { horizontal, vertical }
+
+/// A number that follows a drag, as Featherline's `Pull`: [builder] is
+/// given the number, between the least and the most of [stops], and on
+/// letting go it rests on a stop: the nearest, or the next one the way of a
+/// flick. [at] is the stop it rests on; setting it sends the number there.
+///
+/// On a page the drag is the pointer's, mouse or finger, along [axis];
+/// across it the page scrolls as ever. The number goes to its stop at
+/// once, with no easing. A drag cannot be done from a keyboard, so what is
+/// built on this gives another way to do the same thing.
+class Pull extends View {
+  const Pull({required this.axis, required this.stops, required this.builder, this.at, this.enabled = true});
+
+  final Axis axis;
+  final List<double> stops;
+  final View Function(double pulled) builder;
+  final core.Cell<double>? at;
+  final bool enabled;
+
+  double _nearest(double to) => stops.reduce((double a, double b) => (a - to).abs() <= (b - to).abs() ? a : b);
+
+  @override
+  void _write(_Page page) {
+    final double least = stops.reduce(math.min), most = stops.reduce(math.max);
+    final core.Cell<double>? at = this.at;
+    // Where it is, where the drag began, and the stop it last rested on:
+    // kept from one writing of the page to the next.
+    final ({core.Cell<double> pulled, List<double> marks}) mine = keep(
+      'pull:${page.pulls++}',
+      () => (
+        pulled: core.Cell<double>(_nearest(at?.peek() ?? 0)),
+        marks: <double>[_nearest(at?.peek() ?? 0), _nearest(at?.peek() ?? 0)],
+      ),
+    );
+    // Sent somewhere by the app since it last rested: it goes there.
+    final double? wanted = at?.call();
+    if (wanted != null && _nearest(wanted) != mine.marks[1]) {
+      mine.marks[1] = _nearest(wanted);
+      mine.pulled.set(mine.marks[1]);
+    }
+    final double now = mine.pulled();
+    final int number = page.sets.length;
+    page.sets.add((String text) {
+      final int colon = text.indexOf(':');
+      final double? amount = double.tryParse(text.substring(colon + 1));
+      if (colon < 0 || amount == null) {
+        return;
+      }
+      switch (text.substring(0, colon)) {
+        case 'start':
+          mine.marks[0] = mine.pulled.peek();
+        case 'by':
+          mine.pulled.set((mine.marks[0] + amount).clamp(least, most).toDouble());
+        case 'end':
+          final double value = mine.pulled.peek();
+          double stop = _nearest(value);
+          // A flick carries on to the next stop that way.
+          if (amount.abs() > 300) {
+            final Iterable<double> ahead = stops.where((double s) => amount > 0 ? s > value : s < value);
+            if (ahead.isNotEmpty) {
+              stop = ahead.reduce((double a, double b) => (a - value).abs() <= (b - value).abs() ? a : b);
+            }
+          }
+          mine.marks[1] = stop;
+          mine.pulled.set(stop);
+          if (at != null && at.peek() != stop) {
+            at.set(stop);
+          }
+      }
+    });
+    page.out.write(
+      '<div class="fl-pull fl-pull-${axis == Axis.horizontal ? 'x' : 'y'}"'
+      '${enabled ? ' data-pull="$number"' : ''}>',
+    );
+    builder(now)._write(page);
+    page.out.write('</div>');
   }
 }

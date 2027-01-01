@@ -17,7 +17,6 @@ What this version does not do. Read it before relying on Featherline for an app.
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,
   and the check tool and Plume cannot show a screen folded.
-* A component has one shadow, not several, and none drawn inside it.
 * A list or a `Scroll` cannot be a child of a `Column` that is itself
   inside a scrolling `Page`: it needs a height to fill. A `view` can, as
   `Styled(child: items.view(...))`.

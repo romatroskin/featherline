@@ -700,24 +700,132 @@ class Meaning extends View {
   }
 }
 
-/// Featherline's own words, as its `FeatherlineStrings`. A page is written
-/// in English for now.
+/// Featherline's own words, as its `FeatherlineStrings`: what a page
+/// says that the app did not write, such as "Try again". A page is written
+/// in the site's language (`SiteInfo.language`), in English and Spanish
+/// as the app is; in another language these words are English.
 class FeatherlineStrings {
-  const FeatherlineStrings();
+  const FeatherlineStrings({
+    required this.back,
+    required this.tryAgain,
+    required this.loading,
+    required this.somethingWentWrong,
+    required this.nothingHere,
+    required this.couldNotLoadMore,
+    required this.refresh,
+    required this.nothingSelected,
+    required this.cancel,
+    required this.ok,
+    required this.close,
+    this.cut = 'Cut',
+    this.copy = 'Copy',
+    this.paste = 'Paste',
+    this.selectAll = 'Select all',
+    this.previousMonth = 'Previous month',
+    this.nextMonth = 'Next month',
+    this.clear = 'Clear',
+    this.previous = 'Previous',
+    this.next = 'Next',
+    this.hour = 'Hour',
+    this.minute = 'Minute',
+    this.search = 'Search',
+    this.ascending = 'Ascending',
+    this.descending = 'Descending',
+    this.nothingFoundSoFar = 'Nothing found so far',
+    this.searchFurther = 'Search further',
+  });
 
-  String get back => 'Back';
-  String get tryAgain => 'Try again';
-  String get loading => 'Loading';
-  String get somethingWentWrong => 'Something went wrong';
-  String get nothingHere => 'Nothing here';
-  String get close => 'Close';
-  String get cancel => 'Cancel';
-  String get ok => 'OK';
+  final String back;
+  final String tryAgain;
+  final String loading;
+  final String somethingWentWrong;
+  final String nothingHere;
+  final String couldNotLoadMore;
+  final String refresh;
+  final String nothingSelected;
+  final String cancel;
+  final String ok;
+  final String close;
+  final String cut;
+  final String copy;
+  final String paste;
+  final String selectAll;
+  final String previousMonth;
+  final String nextMonth;
+  final String clear;
+  final String previous;
+  final String next;
+  final String hour;
+  final String minute;
+  final String search;
+  final String ascending;
+  final String descending;
+  final String nothingFoundSoFar;
+  final String searchFurther;
+
+  /// The words in English, as the app's.
+  static const FeatherlineStrings en = FeatherlineStrings(
+    back: 'Back',
+    tryAgain: 'Try again',
+    loading: 'Loading',
+    somethingWentWrong: 'Something went wrong',
+    nothingHere: 'Nothing here yet',
+    couldNotLoadMore: 'Could not load more',
+    refresh: 'Refresh',
+    nothingSelected: 'Nothing selected',
+    cancel: 'Cancel',
+    ok: 'OK',
+    close: 'Close',
+  );
+
+  /// The words in Spanish, as the app's.
+  static const FeatherlineStrings es = FeatherlineStrings(
+    back: 'Atrás',
+    tryAgain: 'Reintentar',
+    loading: 'Cargando',
+    somethingWentWrong: 'Algo salió mal',
+    nothingHere: 'Aún no hay nada',
+    couldNotLoadMore: 'No se pudo cargar más',
+    refresh: 'Actualizar',
+    nothingSelected: 'Nada seleccionado',
+    cancel: 'Cancelar',
+    ok: 'Aceptar',
+    close: 'Cerrar',
+    cut: 'Cortar',
+    copy: 'Copiar',
+    paste: 'Pegar',
+    selectAll: 'Seleccionar todo',
+    previousMonth: 'Mes anterior',
+    nextMonth: 'Mes siguiente',
+    clear: 'Borrar',
+    previous: 'Anterior',
+    next: 'Siguiente',
+    hour: 'Hora',
+    minute: 'Minuto',
+    search: 'Buscar',
+    ascending: 'Ascendente',
+    descending: 'Descendente',
+    nothingFoundSoFar: 'Nada encontrado hasta ahora',
+    searchFurther: 'Seguir buscando',
+  );
+
+  /// The built-in languages.
+  static const Map<String, FeatherlineStrings> builtIn = <String, FeatherlineStrings>{'en': en, 'es': es};
 }
 
-/// Featherline's own words, for a component that says what a built-in one
-/// says: `strings.loading`.
-FeatherlineStrings get strings => const FeatherlineStrings();
+/// Featherline's own words in the language in effect, for a component that
+/// says what a built-in one says: `strings.loading`.
+FeatherlineStrings get strings {
+  final String tag = core.currentLocale().replaceAll('_', '-').toLowerCase();
+  return FeatherlineStrings.builtIn[tag] ?? FeatherlineStrings.builtIn[tag.split('-').first] ?? FeatherlineStrings.en;
+}
+
+/// What only a page says, in the language in effect: the app has no such
+/// words, since there it shows a spinner or scrolls.
+({String showMore, String couldNotLoad, String empty, String tabs}) get _pageWords =>
+    core.currentLocale().toLowerCase().startsWith('es')
+    ? (showMore: 'Mostrar más', couldNotLoad: 'No se pudo cargar.', empty: 'No hay nada.', tabs: 'Secciones')
+    : (showMore: 'Show more', couldNotLoad: 'Could not load this.', empty: 'Nothing here.', tabs: 'Tabs');
 
 const List<String> _sizes = <String>['compact', 'medium', 'expanded'];
 

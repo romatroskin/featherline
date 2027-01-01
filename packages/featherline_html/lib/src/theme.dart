@@ -126,6 +126,19 @@ class Texts {
       '${caption == null ? '' : '.fl-caption{${caption!.css}}'}';
 }
 
+/// One shadow of a box, as Featherline's `Shade`: a stylesheet's own
+/// `box-shadow`, and `inset` when it falls inside.
+class Shade {
+  const Shade(this.blur, {this.x = 0, this.y = 0, this.spread = 0, this.tint, this.inner = false});
+
+  final double blur;
+  final double x;
+  final double y;
+  final double spread;
+  final Tint? tint;
+  final bool inner;
+}
+
 /// A colour by its role in the theme, or one given outright.
 class Tint {
   const Tint.color(Color color) : _color = color, _dark = null, _role = null;
@@ -211,6 +224,7 @@ class Style {
     this.shadowTint,
     this.shadowX,
     this.shadowY,
+    this.shadows,
     this.opacity,
     this.weight,
     this.uppercase,
@@ -265,6 +279,7 @@ class Style {
   final bool? gradientRound;
   final Edges? borderEdges;
   final Tint? shadowTint;
+  final List<Shade>? shadows;
   final double? shadowX;
   final double? shadowY;
   final Style? hovered;
@@ -366,7 +381,14 @@ class Style {
     if (aspect != null) out.write('aspect-ratio:${_num(aspect!)};');
     if (width != null || height != null || maxWidth != null) out.write('box-sizing:border-box;');
     if (gap != null) out.write('gap:calc(var(--unit)*${gap!.units});');
-    if (shadow != null) {
+    if (shadows != null) {
+      // Each as a stylesheet says it, the first on top.
+      out.write(
+        shadows!.isEmpty
+            ? 'box-shadow:none;'
+            : 'box-shadow:${shadows!.map((Shade one) => '${one.inner ? 'inset ' : ''}${px(one.x)} ${px(one.y)} ${px(one.blur)} ${px(one.spread)} ${one.tint?.css ?? 'rgb(0 0 0/.16)'}').join(',')};',
+      );
+    } else if (shadow != null) {
       // As the app draws it: twice as soft as it is deep, and a sixth dark.
       out.write(
         shadow == 0
@@ -418,6 +440,7 @@ class Style {
           gap: over.gap ?? gap,
           shadow: over.shadow ?? shadow,
           shadowTint: over.shadowTint ?? shadowTint,
+          shadows: over.shadows ?? shadows,
           shadowX: over.shadowX ?? shadowX,
           shadowY: over.shadowY ?? shadowY,
           opacity: over.opacity ?? opacity,
