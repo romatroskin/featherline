@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.4
+
+* **A site with tabs has a header in a wide window**: the site's name,
+  which leads home, and the tabs' links, kept at the top as the page
+  scrolls, on every page of the site and not only the tabs. The name is
+  the `name:` given to `renderSite`. A page headed by that same name does
+  not say it twice. On a phone nothing changes: the tabs are along the
+  foot, and a page that is not a tab has its way back.
+* **Fixed:** a page's description, when it is taken from the page's own
+  words, no longer includes the labels of the tabs.
+
 ## 0.1.3
 
 * **`Grid(fill: true)`**: a few children share the whole width, with no

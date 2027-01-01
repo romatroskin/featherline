@@ -35,6 +35,9 @@ external JSString get _pathname;
 @JS('document.getElementById')
 external JSObject? _byId(JSString id);
 
+@JS('document.querySelector')
+external JSObject? _first(JSString selector);
+
 /// Starts the page the browser is on.
 ///
 /// [screens] are the app's screens. They are named so that they exist: a
@@ -61,6 +64,14 @@ Future<void> runLive(List<Object> screens, {List<Api> apis = const <Api>[], Stri
   }
   if (address.isEmpty) {
     address = '/';
+  }
+
+  // The site's header is the tabs of its home, the first of the screens.
+  siteOf(screens);
+  // The site's name, as the page it is on was given it.
+  final JSObject? named = _first('meta[name=application-name]'.toJS);
+  if (named != null) {
+    siteName = (named['content']! as JSString).toDart;
   }
 
   final JSObject? carried = _byId('fl-answers'.toJS);

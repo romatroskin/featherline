@@ -651,6 +651,25 @@ class Body {
 /// code. With [live] it is numbered, for the script in the page to call;
 /// without, it is marked as needing the app. It is never called here, so
 /// nothing it does can happen while a page is written.
+/// The site's name, which heads its pages in a wide window. The site's
+/// build sets it; a live page reads it back from the page it is on.
+String? siteName;
+
+/// The tabs that head every page of the site, when its home is tabs.
+List<TabItem>? _siteTabs;
+
+/// Says which screens the site is made of, home first: the first of them
+/// that is tabs gives every page its header.
+void siteOf(Iterable<Object> screens) {
+  _siteTabs = null;
+  for (final Object one in screens) {
+    if (one is Screen0 && one._tabs != null) {
+      _siteTabs = one._tabs;
+      return;
+    }
+  }
+}
+
 Body? writeBody(String address, {String base = '', bool live = false}) {
   // What a screen keeps is told apart by its address.
   _keepAt = address;
@@ -672,6 +691,13 @@ Body? writeBody(String address, {String base = '', bool live = false}) {
   final int end = page.out.length;
   if (found is Screen0 && found._tabs != null) {
     _writeTabs(page, found._tabs!, found);
+  } else {
+    // A page that is not a tab still has the site's header in a wide
+    // window: its name, and the way to every tab.
+    final List<TabItem>? all = _siteTabs;
+    if (all != null) {
+      _writeTabs(page, all, null);
+    }
   }
   if (live) {
     _writeSheets(page);
@@ -784,6 +810,7 @@ Future<(String document, List<String> links)?> writeDocument(
   bool afresh = false,
   SiteInfo info = const SiteInfo(),
 }) async {
+  siteName = name;
   if (afresh) {
     _kept.clear();
     // One visitor's page keeps nothing of another's.
@@ -815,10 +842,11 @@ Future<(String document, List<String> links)?> writeDocument(
     from == null ? '' : '<a class="fl-back" href="${_a('$base$from')}" aria-label="Back">&#8249;</a>',
   );
   final String title = name == null || name == body.title ? body.title : '${body.title} · $name';
+  final String named = name == null ? '' : '<meta name="application-name" content="${_a(name)}">';
   return (
     '<!doctype html>\n<html lang="${_a(info.language)}"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
-        '<title>${_e(title)}</title>'
+        '<title>${_e(title)}</title>$named'
         '${info._head(address, title, html, base)}'
         '<style>${info._fontFaces(base)}${themeCss(light, dark, base: _style)}</style>'
         '${script == null ? (html.contains('fl-fit') ? '<script>$_fitScript</script>' : '') : '<script>$_liveScript</script>${_start('$base$script')}'}'
@@ -854,6 +882,7 @@ Future<Site> renderSite(
       'renderSite has to run through `dart run featherline_html:site`, which builds against the HTML twins.',
     );
   }
+  siteOf(<Object>[home]);
   // One build: what is fetched for one page is the same on the next.
   _kept.clear();
   _keptThings.clear();
@@ -1197,8 +1226,10 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-tabs{position:sticky;bottom:0;z-index:5;display:flex;justify-content:space-around;margin:auto calc(var(--unit)*-4) calc(var(--unit)*-6);padding:var(--unit) 0;background:var(--background);border-top:1px solid var(--border)}
 .fl-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:64px;min-height:48px;padding:0 calc(var(--unit)*3);color:var(--muted);text-decoration:none;font-size:13px}
 .fl-tab[aria-current]{color:var(--primary);font-weight:600}
+.fl-brand,.fl-tabs-wide{display:none}
+@media(min-width:600px){.fl-page:has(>.fl-tabs-wide){display:flex;flex-direction:column;box-sizing:border-box}}
 .fl-tab:focus-visible{outline:2px solid var(--text);outline-offset:-2px;border-radius:var(--radius)}
-@media(min-width:600px){.fl-tabs{position:static;order:-1;justify-content:flex-start;gap:calc(var(--unit)*2);margin:0 0 calc(var(--unit)*4);border-top:0;border-bottom:1px solid var(--border)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2)}}
+@media(min-width:600px){.fl-tabs,.fl-tabs-wide{position:sticky;top:0;bottom:auto;order:-1;display:flex;justify-content:flex-end;align-items:center;gap:calc(var(--unit)*2);margin:calc(var(--unit)*-2) 0 calc(var(--unit)*4);padding:calc(var(--unit)*2) 0;border-top:0;border-bottom:1px solid var(--border);background:color-mix(in srgb,var(--background) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.fl-tab{flex-direction:row;gap:calc(var(--unit)*2);font-size:15px}.fl-brand{display:block;margin-right:auto;color:var(--text);text-decoration:none;font-size:19px;font-weight:800;letter-spacing:-.02em}.fl-brand:focus-visible{outline:2px solid var(--text);outline-offset:2px;border-radius:var(--radius)}.fl-page:has(>.fl-named)>.fl-page-top:not(:has(.fl-actions,.fl-back)){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
 .fl-sheet.fl-drawer{margin:0 auto 0 0;height:100vh;max-height:100vh;width:min(320px,85vw);border-radius:0 calc(var(--radius)*2) calc(var(--radius)*2) 0}
 .fl-anchored{position:relative;display:flex;flex-direction:column}
 .fl-panel{position:absolute;z-index:20;width:max-content;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);display:flex;flex-direction:column}
@@ -1359,6 +1390,8 @@ class SiteInfo {
     String text = (from < 0 ? html : html.substring(from))
         .replaceAll(RegExp(r'<style>.*?</style>', dotAll: true), ' ')
         .replaceAll(RegExp(r'<svg.*?</svg>', dotAll: true), ' ')
+        // The links to the site's other pages are not what this one says.
+        .replaceAll(RegExp(r'<nav class="fl-tabs.*?</nav>', dotAll: true), ' ')
         .replaceAll(RegExp(r'<[^>]*>'), ' ')
         .replaceAll('&amp;', '&')
         .replaceAll('&lt;', '<')
