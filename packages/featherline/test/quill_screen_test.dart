@@ -300,19 +300,20 @@ void main() {
     final arrive = state(false);
     await tester.pumpWidget(
       App(
-        home: screen(
-          '/',
-          () => Page(title: 'Long', [
+        home: screen('/', () {
+          // Read here, so that the screen is built, and the drawing painted, again.
+          final bool now = arrive();
+          return Page(title: 'Long', [
             Draw(width: 10, height: 10, label: null, (Canvas canvas, Size size, Paints paints) {
-              if (arrive()) {
+              if (now && answers.isEmpty) {
                 answers.add(quillScroll('down'));
                 answers.add(quillTap('Press me'));
               }
             }),
             Button('Press me', onTap: () => taps.update((int n) => n + 1)),
             for (int i = 1; i <= 40; i++) Tile('Row $i', onTap: () {}),
-          ]),
-        ),
+          ]);
+        }),
       ),
     );
     await tester.pump(const Duration(milliseconds: 400));
@@ -327,7 +328,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     // Nothing was thrown, both were answered, and both were done after the frame.
     expect(tester.takeException(), isNull);
-    expect(answers.take(2).map((String a) => (jsonDecode(a) as Map<String, Object?>)['ok']), <Object?>[true, true]);
+    expect(answers, hasLength(2), reason: 'the drawing was painted with the commands in it');
+    expect(
+      <Object?>[for (final String a in answers) (jsonDecode(a) as Map<String, Object?>)['ok']],
+      <Object?>[true, true],
+    );
     expect(taps.peek(), greaterThanOrEqualTo(1));
     expect(shows('Row 1'), isFalse);
     quillRest();
