@@ -496,6 +496,7 @@ class ListOf<T> extends View implements Fills {
     this.reveal,
     this.section,
     this.sectionHeader,
+    this.onMove,
   });
 
   final List<T> items;
@@ -509,8 +510,32 @@ class ListOf<T> extends View implements Fills {
   final String Function(T item)? section;
   final View Function(String name)? sectionHeader;
 
+  /// When set, the rows can be put in another order, as in Featherline.
+  /// On a page each row has a grip at its end: dragged with the pointer,
+  /// or moved with the arrow keys while it has the keyboard.
+  final void Function(int from, int to)? onMove;
+
   @override
   void _write(_Page page) {
+    final void Function(int from, int to)? onMove = this.onMove;
+    int? moves;
+    if (onMove != null) {
+      moves = page.sets.length;
+      page.sets.add((String text) {
+        final List<String> parts = text.split(':');
+        final int? from = parts.length == 2 ? int.tryParse(parts[0]) : null;
+        final int? to = parts.length == 2 ? int.tryParse(parts[1]) : null;
+        if (from != null &&
+            to != null &&
+            from != to &&
+            from >= 0 &&
+            to >= 0 &&
+            from < items.length &&
+            to < items.length) {
+          onMove(from, to);
+        }
+      });
+    }
     page.out.write('<div class="fl-column fl-list" style="--gap:0">');
     header?._write(page);
     if (items.isEmpty) {
@@ -527,7 +552,18 @@ class ListOf<T> extends View implements Fills {
           page.out.write('<h3 class="fl-text fl-caption fl-section">${_e(name)}</h3>');
         }
       }
-      item(one)._write(page);
+      if (moves == null) {
+        item(one)._write(page);
+      } else {
+        // Known by its item, so that a row that moves is the same row.
+        page.out.write('<div class="fl-move-row" data-key="m${one.hashCode}"><div class="fl-move-what">');
+        item(one)._write(page);
+        page.out.write(
+          '</div><button type="button" class="fl-grip" data-move="$moves" aria-label="${_a(_pageWords.move)}" '
+          'title="${_a(_pageWords.move)}"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">'
+          '<path fill="currentColor" d="M5 3h2v2H5zM9 3h2v2H9zM5 7h2v2H5zM9 7h2v2H9zM5 11h2v2H5zM9 11h2v2H9z"/></svg></button></div>',
+        );
+      }
     }
     footer?._write(page);
     page.out.write('</div>');

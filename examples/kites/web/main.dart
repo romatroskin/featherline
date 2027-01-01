@@ -12,4 +12,4 @@ import 'package:kites_example/parts.dart';
 import 'package:kites_example/screens.dart';
 
 void main() =>
-    runLive(<Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts], apis: <Api>[shop]);
+    runLive(<Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts, bag], apis: <Api>[shop]);

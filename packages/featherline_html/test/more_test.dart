@@ -63,6 +63,55 @@ void main() {
     expect((await now(only.path)).html, contains('at 0'));
   });
 
+  test('a list put in order by hand has a grip on each row, and the app is told of a move', () async {
+    final core.Cell<List<String>> things = core.Cell<List<String>>(const <String>['Kite', 'Line', 'Tape']);
+    final List<(int, int)> moves = <(int, int)>[];
+    final Screen0 only = screen(
+      '/more/move${_made++}',
+      () => Page(title: 'T', <View>[
+        ListOf<String>(
+          things(),
+          Text.new,
+          onMove: (int from, int to) {
+            moves.add((from, to));
+            final List<String> all = <String>[...things()];
+            all.insert(to, all.removeAt(from));
+            things.set(all);
+          },
+        ),
+      ]),
+    );
+    Body page = (await settledBody(only.path, live: true))!;
+    expect(RegExp('class="fl-move-row"').allMatches(page.html), hasLength(3));
+    expect(
+      page.html,
+      contains(
+        '<div class="fl-move-row" data-key="m${'Kite'.hashCode}"><div class="fl-move-what"><p class="fl-text fl-body">Kite</p></div>'
+        '<button type="button" class="fl-grip" data-move="0" aria-label="Move: drag, or use the up and down arrow keys"',
+      ),
+    );
+    // The first row to the end: where it was, and where it is in the new order.
+    page.sets[0]('0:2');
+    expect(moves, <(int, int)>[(0, 2)]);
+    expect(things(), <String>['Line', 'Tape', 'Kite']);
+    page = (await settledBody(only.path, live: true))!;
+    expect(page.html.indexOf('>Line<'), lessThan(page.html.indexOf('>Kite<')));
+    // A row keeps its key wherever it goes, so it is the same row in the page.
+    expect(page.html, contains('data-key="m${'Kite'.hashCode}"'));
+    // What makes no sense is not passed on.
+    for (final String bad in <String>['1:1', '0:9', '-1:0', 'x', '1:']) {
+      page.sets[0](bad);
+    }
+    expect(moves, hasLength(1));
+    // A list that cannot be reordered has no grips.
+    expect(
+      await written(const <View>[
+        ListOf<String>(<String>['a'], Text.new),
+      ]),
+      isNot(contains('fl-grip')),
+    );
+  });
+
   test('a page in Spanish says its own words in Spanish', () async {
     final Screen0 only = screen(
       '/more/es${_made++}',

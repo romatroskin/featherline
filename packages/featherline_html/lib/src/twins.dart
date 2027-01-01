@@ -1175,6 +1175,36 @@ const flPulled=e=>{const p=flPulls;if(!p||e.pointerId!==p.id)return;flPulls=null
     // What was dragged is not also pressed.
     const stop=c=>{c.stopPropagation();c.preventDefault()};addEventListener('click',stop,{capture:true,once:true});setTimeout(()=>removeEventListener('click',stop,true),60)}};
 document.addEventListener('pointerup',flPulled);document.addEventListener('pointercancel',flPulled);
+// A row put elsewhere in its list (onMove), by the grip at its end: dragged with the pointer, past the middle of the
+// row before or after it, or moved one place with the up and down arrow keys. The app is told where it was and where
+// it is now; the row is the same element after, so the pointer and the keyboard stay with it.
+const flRows=r=>[...r.parentElement.querySelectorAll(':scope>.fl-move-row')];
+let flMoving=null;
+document.addEventListener('keydown',e=>{
+  const g=e.target.closest&&e.target.closest('[data-move]');if(!g||!window.flSet)return;
+  const d=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(!d)return;
+  e.preventDefault();
+  const row=g.closest('.fl-move-row'),rows=flRows(row),at=rows.indexOf(row),to=at+d;
+  if(to<0||to>=rows.length)return;
+  window.flSet(+g.dataset.move,at+':'+to);
+  const again=row.isConnected&&row.querySelector('[data-move]');if(again)again.focus();
+});
+document.addEventListener('pointerdown',e=>{
+  const g=e.target.closest&&e.target.closest('[data-move]');if(!g||!window.flSet||e.button)return;
+  e.preventDefault();g.focus();
+  flMoving={row:g.closest('.fl-move-row'),grip:g,id:e.pointerId};
+  try{g.setPointerCapture(e.pointerId)}catch(_){}
+  flMoving.row.classList.add('fl-moving');
+});
+document.addEventListener('pointermove',e=>{
+  const m=flMoving;if(!m||e.pointerId!==m.id)return;
+  e.preventDefault();
+  const rows=flRows(m.row),at=rows.indexOf(m.row),mid=r=>{const b=r.getBoundingClientRect();return b.top+b.height/2};
+  const to=at>0&&e.clientY<mid(rows[at-1])?at-1:at<rows.length-1&&e.clientY>mid(rows[at+1])?at+1:at;
+  if(to!==at){window.flSet(+m.grip.dataset.move,at+':'+to);m.row.classList.add('fl-moving')}
+},{passive:false});
+const flMoved=e=>{const m=flMoving;if(!m||e.pointerId!==m.id)return;flMoving=null;m.row.classList.remove('fl-moving')};
+document.addEventListener('pointerup',flMoved);document.addEventListener('pointercancel',flMoved);
 document.addEventListener('change',e=>{const c=e.target.closest('[data-check]');if(c&&window.flCheck)window.flCheck(+c.dataset.check,c.checked)});
 document.addEventListener('input',e=>{const f=e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'input',f.value)});
 document.addEventListener('focusout',e=>{const f=e.target.closest&&e.target.closest('[data-input]');if(f&&window.flField)window.flField(+f.dataset.input,'left','')});
@@ -1194,6 +1224,12 @@ body{margin:0;background:var(--background);color:var(--text);font:16px/1.3 var(-
 .fl-actions{display:flex;gap:calc(var(--unit)*2)}
 .fl-column{display:flex;flex-direction:column;gap:calc(var(--unit)*var(--gap));min-width:0}
 .fl-text{margin:0}
+.fl-move-row{display:flex;align-items:center;background:var(--background)}
+.fl-move-what{flex:1;min-width:0}
+.fl-grip{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;border-radius:var(--radius)}
+.fl-grip:focus-visible{outline:2px solid var(--text);outline-offset:-2px}
+.fl-moving{position:relative;z-index:1;box-shadow:0 4px 16px rgb(0 0 0/.16)}
+.fl-moving .fl-grip{cursor:grabbing}
 .fl-pull-x{touch-action:pan-y}
 .fl-pull-y{touch-action:pan-x}
 .fl-pull[data-pull]{user-select:none;-webkit-user-select:none}

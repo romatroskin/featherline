@@ -25,6 +25,7 @@ const order = {
     'lists-in-sections',
     'different-content-in-one-scroll',
     'scrolling-a-list-to-an-item',
+    'lists-put-in-order-by-hand',
     'forms',
     'how-long-state-lives',
     'the-signed-in-user',

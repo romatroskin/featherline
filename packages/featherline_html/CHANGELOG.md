@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.7
+
+* **`ListOf(onMove:)` on a page**: each row has a grip at its end. It is
+  dragged with the pointer, past the middle of the row before or after
+  it; with the keyboard on it, the up and down arrow keys move the row
+  one place. The row is the same element after a move, so the pointer
+  and the keyboard stay with it.
+* `FeatherlineStrings` has `moveUp` and `moveDown`, as the app's.
+
 ## 0.1.6
 
 * **`Pull` on a page**: a number that follows the pointer's drag, mouse or

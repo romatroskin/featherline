@@ -22,7 +22,7 @@ Future<void> main(List<String> arguments) async {
   final int port = check ? 0 : int.parse(arguments.firstOrNull ?? '8080');
   shop.use(recorded(server.answer));
   final HttpServer site = await serveSite(
-    <Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts],
+    <Object>[front, home, order, more, kiteScreen, about, ask, reviewsScreen, parts, bag],
     port: port,
     name: 'Kites',
     script: '/app.js',

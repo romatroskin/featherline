@@ -37,6 +37,8 @@ class FeatherlineStrings {
     this.descending = 'Descending',
     this.nothingFoundSoFar = 'Nothing found so far',
     this.searchFurther = 'Search further',
+    this.moveUp = 'Move up',
+    this.moveDown = 'Move down',
   });
 
   /// Shown by a filtered list when nothing loaded so far passes the filter
@@ -122,6 +124,13 @@ class FeatherlineStrings {
   /// Shown beside a list on a wide screen before an item is picked.
   final String nothingSelected;
 
+  /// What a screen reader is offered on a row of a list that can be
+  /// reordered, to move it one place earlier.
+  final String moveUp;
+
+  /// The same, one place later.
+  final String moveDown;
+
   /// The texts in English.
   static const FeatherlineStrings en = FeatherlineStrings(
     back: 'Back',
@@ -166,6 +175,8 @@ class FeatherlineStrings {
     descending: 'Descendente',
     nothingFoundSoFar: 'Nada encontrado hasta ahora',
     searchFurther: 'Seguir buscando',
+    moveUp: 'Subir',
+    moveDown: 'Bajar',
   );
 
   /// The built-in languages.

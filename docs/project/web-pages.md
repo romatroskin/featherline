@@ -95,7 +95,7 @@ one source. The rest are the browser's own elements:
 | `DataTable` | `<table>`; a heading puts the rows in order |
 | `Accordion` | `<details>`, which opens with no script |
 | `tabs` | each tab is a page, and every one links to the others: along the foot on a phone; in a wide window, a header with the site's name on every page |
-| `ListOf` | a column, with its sections |
+| `ListOf` | a column, with its sections; with `onMove`, a grip on each row, for the pointer and the arrow keys |
 | `Pager` | a strip that scrolls sideways and stops at each thing |
 | `Swipe` | the row, with its actions under a mark at its end |
 | `Menu`, `Tooltip`, `Anchored` | a panel beside its anchor; a tooltip needs no script |

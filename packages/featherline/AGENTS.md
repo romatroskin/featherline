@@ -433,6 +433,7 @@ Style(corners: Corners.top(20), clip: true)
 Style(fill: Tint.color(Color(0x40FFFFFF)), blur: 10)
 Style(gradient: [.primary, .surface], gradientAngle: 180, gradientStops: [0, 1])
 Style(shadow: 8, shadowTint: accent, shadowY: 6, border: .border, borderEdges: Edges(bottom: 1))
+// (A list the user puts in order: ListOf(items, row, onMove: (from, to) { ... }); `to` is counted in the new order.)
 // Several shadows, or one inside the box: each a Shade(blur, x:, y:, spread:, tint:, inner:).
 Style(shadows: [Shade(2, y: 1), Shade(24, y: 12), Shade(4, y: 2, inner: true)])
 
