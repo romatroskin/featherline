@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.15
+
+* **`Markdown`**, as the app's: words set where the text says
+  (`align=`, `<center>`), words in `<sup>` and `<sub>` as those tags, and
+  a footnote's mark as a link to its note, each text's notes its own on
+  the page.
+
 ## 0.1.14
 
 * **`Animated.loop` goes round** on a live page, with the browser's

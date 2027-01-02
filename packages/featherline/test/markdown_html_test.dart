@@ -239,4 +239,31 @@ alt="✅"> <a href="https://dash.x.dev/b">Build</a> succeeded</td>
         (parseMarkdown('<img src="https://x.test/shot.png" width="600" alt="">').single as MdParagraph).spans;
     expect(large.single.image, 'https://x.test/shot.png');
   });
+
+  group('where words are set', () {
+    MdAlign? of(MdBlock block) => switch (block) {
+      MdParagraph(:final MdAlign? align) || MdHeading(:final MdAlign? align) => align,
+      _ => null,
+    };
+
+    test('a wrapper says where what is inside it is set, until it closes', () {
+      final List<MdBlock> blocks = parseMarkdown(
+        '<div align="center">\n\n# Kites\n\nSewn by the sea.\n\n</div>\n\nAfter it.',
+      );
+      expect(blocks.map(of), <MdAlign?>[MdAlign.center, MdAlign.center, null]);
+    });
+
+    test('a paragraph and a heading say it for themselves', () {
+      final List<MdBlock> blocks = parseMarkdown(
+        '<p align="right">To the end.</p>\n\n<h2 align="center">In the middle</h2>\n\n'
+        '<p align="center">\n  <img src="https://x.test/a.png" alt="A">\n</p>\n\n<center>Old style</center>\n\nPlain.',
+      );
+      expect(blocks.map(of), <MdAlign?>[MdAlign.end, MdAlign.center, MdAlign.center, MdAlign.center, null]);
+      expect((blocks[0] as MdParagraph).spans.single.text, 'To the end.');
+    });
+
+    test('text that says nothing is set where reading starts', () {
+      expect(parseMarkdown('# Title\n\nWords.').map(of), <MdAlign?>[null, null]);
+    });
+  });
 }

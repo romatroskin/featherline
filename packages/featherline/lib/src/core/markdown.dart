@@ -26,6 +26,8 @@ class MdSpan {
     this.image,
     this.lineBreak = false,
     this.small = false,
+    this.raised = false,
+    this.lowered = false,
   });
 
   /// A line break inside a paragraph.
@@ -51,7 +53,15 @@ class MdSpan {
   /// letters of its own (`<sub>Updated today</sub>`).
   final bool small;
 
-  /// Where a tap leads, if this run is a link.
+  /// Whether the run sits above the line, as `<sup>` puts words. Numbers
+  /// and signs have raised letters of their own and are not marked.
+  final bool raised;
+
+  /// Whether the run sits below the line, as `<sub>` puts words.
+  final bool lowered;
+
+  /// Where a tap leads, if this run is a link. A footnote's mark leads to
+  /// its note: `#note-1` for the first, which is not an address.
   final String? link;
 
   /// The address of the picture, if this run is an image.
@@ -60,7 +70,16 @@ class MdSpan {
   /// Whether this run is a line break and nothing else.
   final bool lineBreak;
 
-  MdSpan _with({bool? bold, bool? italic, bool? strike, String? link, bool? small, String? text}) => MdSpan(
+  MdSpan _with({
+    bool? bold,
+    bool? italic,
+    bool? strike,
+    String? link,
+    bool? small,
+    bool? raised,
+    bool? lowered,
+    String? text,
+  }) => MdSpan(
     text ?? this.text,
     bold: bold ?? this.bold,
     italic: italic ?? this.italic,
@@ -70,6 +89,8 @@ class MdSpan {
     image: image,
     lineBreak: lineBreak,
     small: small ?? this.small,
+    raised: raised ?? this.raised,
+    lowered: lowered ?? this.lowered,
   );
 
   @override
@@ -80,6 +101,8 @@ class MdSpan {
       if (strike) 's',
       if (code) 'c',
       if (small) 'small',
+      if (raised) 'raised',
+      if (lowered) 'lowered',
       if (link != null) 'link=$link',
       if (image != null) 'image=$image',
     ].join(',');
@@ -92,10 +115,26 @@ sealed class MdBlock {
   const MdBlock();
 }
 
+/// Where a heading or a paragraph is set across the page, when the text
+/// says: `<p align="center">`, `<div align="right">`, `<center>`.
+enum MdAlign {
+  /// Where reading starts.
+  start,
+
+  /// In the middle.
+  center,
+
+  /// Where reading ends.
+  end,
+}
+
 /// A heading.
 class MdHeading extends MdBlock {
   /// A heading of [level] made of [spans].
-  const MdHeading(this.level, this.spans);
+  const MdHeading(this.level, this.spans, {this.align});
+
+  /// Where it is set across the page, when the text says.
+  final MdAlign? align;
 
   /// 1 for the largest, down to 6.
   final int level;
@@ -107,7 +146,10 @@ class MdHeading extends MdBlock {
 /// A paragraph.
 class MdParagraph extends MdBlock {
   /// A paragraph made of [spans].
-  const MdParagraph(this.spans);
+  const MdParagraph(this.spans, {this.align});
+
+  /// Where it is set across the page, when the text says.
+  final MdAlign? align;
 
   /// The text of the paragraph.
   final List<MdSpan> spans;
@@ -138,7 +180,11 @@ class MdQuote extends MdBlock {
 /// A bulleted or numbered list.
 class MdList extends MdBlock {
   /// A list of [items], numbered from [start] when [ordered].
-  const MdList(this.items, {this.ordered = false, this.start = 1});
+  const MdList(this.items, {this.ordered = false, this.start = 1, this.notes = false});
+
+  /// Whether these are the text's footnotes, which its marks lead to: the
+  /// mark that links to `#note-2` leads to the second item.
+  final bool notes;
 
   /// The items, in order.
   final List<MdItem> items;
@@ -227,7 +273,7 @@ List<MdBlock> parseMarkdown(
     for (int i = 0; i < notes.used.length; i++) {
       items.add(MdItem(_Blocks(notes.footnotes[notes.used[i]]!.split('\n'), lineBreaks).parse()));
     }
-    return items.isEmpty ? blocks : <MdBlock>[...blocks, const MdRule(), MdList(items, ordered: true)];
+    return items.isEmpty ? blocks : <MdBlock>[...blocks, const MdRule(), MdList(items, ordered: true, notes: true)];
   } finally {
     _notes = before;
     _names = leadsBefore.$1;
@@ -385,6 +431,28 @@ final RegExp _wrapperLine = RegExp(
   r'^\s*(?:</?(?:p|div|center|section|article|header|footer|main|nav|figure|picture|html|body)(?:\s[^<>]*)?>\s*)+$',
   caseSensitive: false,
 );
+
+/// A wrapper's closing tag, and the opening tags a line begins with.
+final RegExp _wrapperCloses = RegExp(r'</(?:p|div|center)\s*>', caseSensitive: false);
+final RegExp _openingTags = RegExp(r'^\s*(?:<(?:p|div|center)(?:\s[^<>]*)?>\s*)+', caseSensitive: false);
+final RegExp _alignSaid = RegExp(
+  r'''<(?:center\b|[a-z][a-z0-9]*\s[^<>]*?\balign\s*=\s*["']?(left|center|right|start|end)\b)''',
+  caseSensitive: false,
+);
+
+/// Where the tags in [html] say their words are set, if they do.
+MdAlign? _alignOf(String html) {
+  final RegExpMatch? said = _alignSaid.firstMatch(html);
+  if (said == null) {
+    return null;
+  }
+  return switch (said[1]?.toLowerCase()) {
+    'left' || 'start' => MdAlign.start,
+    'right' || 'end' => MdAlign.end,
+    _ => MdAlign.center,
+  };
+}
+
 final RegExp _row = RegExp(r'<tr(?:\s[^<>]*)?>(.*?)(?=</tr\s*>|<tr[\s>]|$)', caseSensitive: false, dotAll: true);
 final RegExp _cell = RegExp(
   r'<(t[hd])(?:\s[^<>]*)?>(.*?)(?=</t[hd]\s*>|<t[hd][\s>]|$)',
@@ -503,8 +571,13 @@ class _Blocks {
         continue;
       }
       // A line that is only the tags of a wrapper with no look of its own
-      // (`<div align="center">`, `</p>`) is a gap between blocks.
+      // (`<div align="center">`, `</p>`) is a gap between blocks. It may
+      // say where what is inside it is set, until the wrapper closes.
       if (_wrapperLine.hasMatch(line)) {
+        if (_wrapperCloses.hasMatch(line)) {
+          _align = null;
+        }
+        _align = _alignOf(line) ?? _align;
         at++;
         continue;
       }
@@ -517,15 +590,30 @@ class _Blocks {
           _listAt() ??
           _tableAt() ??
           _indented();
+      // A paragraph may open with the tag that says where it is set, on
+      // its own first line: `<p align="center">Words</p>`.
+      final MdAlign? own = block == null ? _alignOf(_openingTags.stringMatch(line) ?? '') : null;
       final MdBlock found = block ?? _paragraph();
       // Nothing to read: a paragraph that was only tags.
       if (found is MdParagraph && found.spans.every((MdSpan s) => s.image == null && s.text.trim().isEmpty)) {
         continue;
       }
-      out.add(found);
+      final MdAlign? align = own ?? _align;
+      out.add(switch (found) {
+        MdParagraph(:final List<MdSpan> spans) when align != null => MdParagraph(spans, align: align),
+        MdHeading(:final int level, :final List<MdSpan> spans, align: null) when align != null => MdHeading(
+          level,
+          spans,
+          align: align,
+        ),
+        _ => found,
+      });
     }
     return out;
   }
+
+  /// Where the wrapper that is open now sets what is inside it.
+  MdAlign? _align;
 
   MdBlock? _fenced(String line) {
     final RegExpMatch? open = _fence.firstMatch(line);
@@ -577,7 +665,7 @@ class _Blocks {
       'pre' => _htmlPre(inner),
       'ul' || 'ol' => _htmlList(inner, ordered: name == 'ol'),
       'blockquote' => MdQuote(_inside(inner)),
-      _ => MdHeading(int.parse(name.substring(1)), _inline(_oneLine(inner), false)),
+      _ => MdHeading(int.parse(name.substring(1)), _inline(_oneLine(inner), false), align: _alignOf(open[0]!)),
     };
     if (block == null) {
       return null;
@@ -991,7 +1079,10 @@ MdSpan _shifted(MdSpan span, String signs) {
       ]),
     );
   }
-  return span._with(small: true);
+  // The innermost of `<sub>` and `<sup>` says where the words sit.
+  return span.raised || span.lowered
+      ? span._with(small: true)
+      : span._with(small: true, raised: signs == _raisedSigns, lowered: signs == _loweredSigns);
 }
 
 List<MdSpan> _inline(String text, bool lineBreaks) {
@@ -1085,7 +1176,8 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
           _notes.used.add(name);
         }
         flush();
-        out.add(_raised(MdSpan('${_notes.used.indexOf(name) + 1}')));
+        final int number = _notes.used.indexOf(name) + 1;
+        out.add(_raised(MdSpan('$number', link: '#note-$number')));
         i = end + 1;
         continue;
       }

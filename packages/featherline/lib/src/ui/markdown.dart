@@ -80,6 +80,25 @@ class Markdown extends StatefulWidget {
 class _MarkdownState extends State<Markdown> {
   late List<MdBlock> _blocks = _read();
   final List<TapGestureRecognizer> _taps = <TapGestureRecognizer>[];
+
+  /// Where each footnote is, by its number, for the mark that leads to it.
+  final Map<int, GlobalKey> _notes = <int, GlobalKey>{};
+
+  /// Brings the note with that number into view.
+  void _toNote(int number) {
+    final BuildContext? note = _notes[number]?.currentContext;
+    if (note == null) {
+      return;
+    }
+    final bool still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    Scrollable.ensureVisible(
+      note,
+      alignment: 0.1,
+      duration: still ? Duration.zero : TokenTheme.of(context).motion,
+      curve: Curves.easeOut,
+    );
+  }
+
   final FocusNode _selection = FocusNode(debugLabel: 'Markdown selection');
 
   @override
@@ -166,7 +185,7 @@ class _MarkdownState extends State<Markdown> {
           fontSize: base.fontSize! * scale,
           fontWeight: level <= 2 ? FontWeight.w700 : FontWeight.w600,
         );
-        return Semantics(header: true, child: _text(tokens, spans, style));
+        return Semantics(header: true, child: _text(tokens, spans, style, align: block.align));
       case MdParagraph(:final List<MdSpan> spans):
         if (spans.isNotEmpty && spans.every((MdSpan s) => s.image != null || s.lineBreak || s.text.trim().isEmpty)) {
           final List<MdSpan> pictures = <MdSpan>[
@@ -179,12 +198,12 @@ class _MarkdownState extends State<Markdown> {
             children: <Widget>[
               for (int i = 0; i < pictures.length; i++) ...<Widget>[
                 if (i > 0) SizedBox(height: tokens.size(Gap.sm)),
-                _picture(tokens, pictures[i], base),
+                _picture(tokens, pictures[i], base, align: block.align),
               ],
             ],
           );
         }
-        return _text(tokens, spans, base);
+        return _text(tokens, spans, base, align: block.align);
       case MdCode(:final String text, :final String? language):
         final Color wash = tokens.muted.withValues(alpha: 0.12);
         // The parts are worked out once for a block, not on every build.
@@ -229,7 +248,7 @@ class _MarkdownState extends State<Markdown> {
           gap: tokens.size(Gap.sm),
           child: _column(context, tokens, blocks, base, tokens.size(Gap.sm)),
         );
-      case MdList(:final List<MdItem> items, :final bool ordered, :final int start):
+      case MdList(:final List<MdItem> items, :final bool ordered, :final int start, :final bool notes):
         final double gap = tokens.size(Gap.sm);
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -238,6 +257,8 @@ class _MarkdownState extends State<Markdown> {
             for (int i = 0; i < items.length; i++) ...<Widget>[
               if (i > 0) SizedBox(height: gap),
               Row(
+                // A footnote is found by the mark that leads to it.
+                key: notes ? _notes.putIfAbsent(start + i, GlobalKey.new) : null,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   if (items[i].checked != null)
@@ -283,8 +304,13 @@ class _MarkdownState extends State<Markdown> {
     }
   }
 
-  Widget _text(Tokens tokens, List<MdSpan> spans, TextStyle base) => Text.rich(
+  Widget _text(Tokens tokens, List<MdSpan> spans, TextStyle base, {MdAlign? align}) => Text.rich(
     TextSpan(style: base, children: <InlineSpan>[for (final MdSpan span in spans) _span(tokens, span, base)]),
+    textAlign: switch (align) {
+      MdAlign.center => TextAlign.center,
+      MdAlign.end => TextAlign.end,
+      MdAlign.start || null => null,
+    },
   );
 
   InlineSpan _span(Tokens tokens, MdSpan span, TextStyle base) {
@@ -305,7 +331,9 @@ class _MarkdownState extends State<Markdown> {
       style = style.copyWith(fontStyle: FontStyle.italic);
     }
     final ValueChanged<String>? onLink = widget.onLink;
-    final bool tappable = link != null && onLink != null;
+    // A footnote's mark leads to its note, in this text: the app is not asked.
+    final int? note = link != null && link.startsWith('#note-') ? int.tryParse(link.substring(6)) : null;
+    final bool tappable = note != null || (link != null && onLink != null);
     if (link != null) {
       style = style.copyWith(color: tokens.primary);
     }
@@ -318,16 +346,29 @@ class _MarkdownState extends State<Markdown> {
     }
     TapGestureRecognizer? tap;
     if (tappable) {
-      tap = TapGestureRecognizer()..onTap = () => onLink(link);
+      tap = TapGestureRecognizer()..onTap = note != null ? () => _toNote(note) : () => onLink!(link!);
       _taps.add(tap);
     }
-    return TextSpan(text: text, style: style, recognizer: tap);
+    final TextSpan words = TextSpan(text: text, style: style, recognizer: tap);
+    if (span.raised || span.lowered) {
+      // Words above or below the line: set at the top or the foot of it.
+      // Numbers have raised and lowered letters of their own instead.
+      return WidgetSpan(
+        alignment: span.raised ? PlaceholderAlignment.top : PlaceholderAlignment.bottom,
+        child: Text.rich(words),
+      );
+    }
+    return words;
   }
 
-  Widget _picture(Tokens tokens, MdSpan span, TextStyle base) {
-    final Widget described = _text(tokens, <MdSpan>[span], base);
+  Widget _picture(Tokens tokens, MdSpan span, TextStyle base, {MdAlign? align}) {
+    final Widget described = _text(tokens, <MdSpan>[span], base, align: align);
     return Align(
-      alignment: AlignmentDirectional.centerStart,
+      alignment: switch (align) {
+        MdAlign.center => AlignmentDirectional.center,
+        MdAlign.end => AlignmentDirectional.centerEnd,
+        MdAlign.start || null => AlignmentDirectional.centerStart,
+      },
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxHeight: 360),
         child: ClipRRect(

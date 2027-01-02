@@ -57,13 +57,14 @@ common kinds are read:
 | `<ul>`, `<ol>`, `<li>`, `<blockquote>`, `<pre>`, `<h1>` to `<h6>`, `<hr>` | what Markdown would give |
 | `<b>`, `<strong>`, `<i>`, `<em>`, `<s>`, `<del>`, `<code>`, `<kbd>` | bold, italics, struck through, code |
 | `<a href>`, `<img src alt>`, `<br>` | a link, a picture's link, a line break |
-| `<sub>`, `<sup>` | numbers and signs lowered or raised (H₂O, x²); words set smaller |
+| `<sub>`, `<sup>` | lowered or raised: numbers and signs as letters of their own (H₂O, x²), words set small below or above the line |
+| `align=` on `<p>`, `<div>`, `<h1>` to `<h6>`; `<center>` | the words, or a picture, set in the middle or at the end |
 | `&amp;`, `&lt;`, `&nbsp;`, `&#39;` and their kind | what they stand for |
 
 Markdown inside these is still read. A tag with no look of its own
-(`<span>`, `<small>`, `<div align="center">`) is dropped and its words
-kept; `<script>` and `<style>` are left out with what is in them. Sizes,
-colours and alignment are not followed. Angle brackets that are not HTML,
+(`<span>`, `<small>`) is dropped and its words kept; `<script>` and
+`<style>` are left out with what is in them. Sizes and colours are not
+followed. Angle brackets that are not HTML,
 as in `List<T>`, stay as written, and so does HTML inside code.
 
 Two things are left out because they are not for reading. A small picture
@@ -88,7 +89,8 @@ stay as written.
 
 A footnote's mark, `[^1]`, becomes a raised number, and the notes it
 points to are listed under a rule at the end, numbered in the order they
-are first used. A note that nothing points to is left out.
+are first used. A note that nothing points to is left out. A tap on the
+mark brings its note into view.
 
 The text can be selected and copied: a long press selects a word and
 shows handles and a menu with Copy and Select all where text is selected
