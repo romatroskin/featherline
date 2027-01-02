@@ -131,6 +131,10 @@ final Stored<String?> token = secret('kites-token');
 /// Who is signed in.
 final Stored<String> customer = stored('customer', '');
 
+/// When the app last did its work in the background, as the device's
+/// clock read it. Empty until it has, and always on the website.
+final Stored<String> lastTidied = stored('tidied', '');
+
 final Field<String> who = field('', [required('Your name')]);
 final Field<String> whoEmail = field('', [required('Your email'), validEmail('That is not an address')]);
 

@@ -71,6 +71,7 @@ const documents = [
   { from: 'packages/featherline_check/README.md', section: 'Checking the platform files', group: 'check', order: 26 },
   { from: 'packages/featherline_plume/README.md', group: 'check', title: 'Plume, the gallery', until: '## Licence', order: 25 },
   { from: 'packages/featherline_notifications/README.md', group: 'device', title: 'Notifications on the device', until: '## Licence', order: 20 },
+  { from: 'packages/featherline_background/README.md', group: 'device', title: 'Work in the background', order: 21 },
   { from: 'packages/featherline/AGENTS.md', group: 'agents', title: 'The agent guide', order: 1 },
   { from: 'docs/agent-runs/star.md', group: 'agents', order: 2 },
   { from: 'docs/agent-runs/migrate.md', group: 'agents', order: 3 },
@@ -222,7 +223,7 @@ for (const doc of documents) {
 // What changed: what waits for the next release, then the releases so far.
 {
   const waiting = [];
-  for (const pkg of ['featherline', 'featherline_check', 'featherline_notifications', 'featherline_plume']) {
+  for (const pkg of ['featherline', 'featherline_background', 'featherline_check', 'featherline_notifications', 'featherline_plume']) {
     const folder = join(repo, 'packages', pkg, 'changes');
     if (!existsSync(folder)) continue;
     for (const file of readdirSync(folder).sort()) {

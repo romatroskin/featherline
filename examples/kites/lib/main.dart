@@ -6,7 +6,9 @@
 // The same screens, theme and data as the website. The shop's server is
 // the stand-in.
 import 'package:featherline/featherline.dart';
+import 'package:flutter/widgets.dart' show WidgetsFlutterBinding;
 
+import 'background.dart';
 import 'order.dart';
 import 'parts.dart';
 import 'screens.dart';
@@ -14,8 +16,10 @@ import 'server.dart';
 import 'store.dart';
 import 'theme.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
   shop.use(server.answer);
+  await startBackground();
   runApp(
     App(
       home: front,

@@ -2,6 +2,9 @@
 
 ## 0.6.10
 
+* **`whenSaved`** completes when everything saved so far (`stored`,
+  `secret`) has reached its store, for work that ends as soon as it is
+  done: a task run in the background.
 * **`onCallsUnderWay`** tells a listener how many calls to servers are
   under way. It is what the new `featherline_background` package goes by
   to ask the system for more time when the app is left mid-call.

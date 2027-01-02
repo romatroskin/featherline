@@ -257,7 +257,7 @@ Future<void> useBackground({Function? tasks, bool finishCalls = true, Background
 /// That function is started on its own, without `main` having run: what a
 /// task needs, it makes ready itself. Saved state and secrets (`stored`,
 /// `secret`) are opened here first, so a task can read a token and send
-/// what is waiting.
+/// what is waiting; and what it saves is on the disk before it is done.
 ///
 /// A task that throws is tried again later on Android. A task this does
 /// not know is taken as done.
@@ -284,6 +284,9 @@ Future<bool> runTask(Map<String, BackgroundTask> tasks, String task, {bool open 
       await openSecretStore(SecretStore());
     }
     await run();
+    // What the task saved has to reach the disk before the system is told
+    // it is done, and may end the work there and then.
+    await whenSaved();
     return true;
   } on Object {
     return false;
