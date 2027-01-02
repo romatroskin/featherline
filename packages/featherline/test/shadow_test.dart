@@ -17,7 +17,7 @@ Future<int Function(int x, int y)> painted(WidgetTester tester, BoxDecoration bo
     const Offset(40, 30),
     const ImageConfiguration(size: Size(120, 40), textDirection: TextDirection.ltr),
   );
-  final ByteData bytes = (await tester.runAsync(() async {
+  final ByteData bytes = (await tester.runAsync<ByteData?>(() async {
     final ui.Image image = await recorder.endRecording().toImage(200, 120);
     return image.toByteData();
   }))!;
