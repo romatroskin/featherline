@@ -1171,9 +1171,43 @@ T keep<T>(String name, T Function() create) {
 }
 
 /// The theme, as Featherline's `tokens`. A page is written once for light
-/// and dark together, so this is the light theme: its measures are right
-/// for both, and its colours for light only. For a colour, say a `Tint`.
-Tokens get tokens => _siteTokens;
+/// and dark together, so its colours are written as the theme's own names
+/// (`var(--primary)`), which the browser reads for the scheme it shows:
+/// a colour from here is right in light and in dark. Its number
+/// (`Color.value`) is the light theme's.
+Tokens get tokens {
+  final Tokens site = _siteTokens;
+  if (!identical(site, _namedFrom)) {
+    _namedFrom = site;
+    _named = site.copyWith(
+      background: _ThemeColor(site.background.value, 'background'),
+      surface: _ThemeColor(site.surface.value, 'surface'),
+      text: _ThemeColor(site.text.value, 'text'),
+      muted: _ThemeColor(site.muted.value, 'muted'),
+      primary: _ThemeColor(site.primary.value, 'primary'),
+      onPrimary: _ThemeColor(site.onPrimary.value, 'on-primary'),
+      danger: _ThemeColor(site.danger.value, 'danger'),
+      border: _ThemeColor(site.border.value, 'border'),
+      success: _ThemeColor(site.success.value, 'success'),
+      warning: _ThemeColor(site.warning.value, 'warning'),
+    );
+  }
+  return _named!;
+}
+
+Tokens? _namedFrom;
+Tokens? _named;
+
+/// One of the theme's colours, written by its name so that it follows
+/// light and dark.
+class _ThemeColor extends Color {
+  const _ThemeColor(super.value, this.name);
+
+  final String name;
+
+  @override
+  String get css => 'var(--$name)';
+}
 
 /// A marker Featherline gives what takes the room that is left in a
 /// column. A page scrolls as a whole, so here it says nothing.

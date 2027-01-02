@@ -78,7 +78,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 |---|---|
 | Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Panes`, `Layers`, `Layer`, `Motion`, `Expanded`, `Spacer`, `SizedBox`, `Text` and `Text.rich`, `Markdown`, `Image` |
 | Rows and actions | `Accordion` |
-| Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` (shows its value, without easing) |
+| Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` (eases on a live page; `Animated.loop` stands still) |
 | Labels and reports | `Message` |
 | Input | `Input` with `field` and `form` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
@@ -157,14 +157,14 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
   twin yet.
 * **`confirm`, `alert`, `toast`, `sheet` and `drawer` need a live page.**
   On a page with no script nobody is asked and nothing opens.
-* **`tabs` takes no `requires`**, and a `Pager` does not say which of its
-  things is in sight: `page` and `dots` do nothing.
-  A `Select`'s `search` does nothing: a browser's select finds an option
+* A `Select`'s `search` does nothing: a browser's select finds an option
   as its name is typed.
-* **`tokens` in a component is the light theme.** A `Tint` follows light
-  and dark; a colour read from `tokens` does not.
-* **Drawings that move every frame.** `Animated` shows its value at once,
-  and `Animated.loop` stands still. `Motion` moves on the web as in the app.
+* **A colour's number from `tokens` is the light theme's.** The colour
+  itself is written by its name and follows light and dark; code that
+  reckons with `Color.value` gets the light one.
+* **A drawing that moves without end.** `Animated.loop` stands still.
+  `Animated` eases to a new value on a live page, and `Motion` moves on
+  the web as in the app.
 * **A drawing with no size** is made for 320 by 160 and scaled to fit.
 * **`Adaptive` writes every layout it is given**, and the browser shows
   the one that fits, so what is in two layouts is in the page twice.

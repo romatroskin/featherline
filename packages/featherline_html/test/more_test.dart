@@ -472,6 +472,44 @@ void main() {
     expect(css, contains('.fl-title{font-size:34px;letter-spacing:-0.5px;}.fl-caption{text-transform:uppercase;}'));
   });
 
+  test('on a live page a number let go eases to its stop, and a new drag takes it from where it is', () async {
+    final List<void Function(double)> asked = <void Function(double)>[];
+    nextFrame = asked.add;
+    addTearDown(() => nextFrame = null);
+    final Screen0 only = screen(
+      '/more/glide${_made++}',
+      () => Page(title: 'T', <View>[
+        Pull(
+          axis: Axis.horizontal,
+          stops: const <double>[0, 120],
+          builder: (double pulled) => Text('at ${pulled.round()}'),
+        ),
+      ]),
+    );
+    Future<Body> now() async => (await settledBody(only.path, live: true))!;
+    Body page = await now();
+    page.sets[0]('start:0');
+    page.sets[0]('by:100');
+    page.sets[0]('end:0');
+    // Let go at 100: still there, on its way to 120.
+    page = await now();
+    expect(page.html, contains('at 100'));
+    asked.removeAt(0)(0);
+    asked.removeAt(0)(100);
+    page = await now();
+    // Half the time gone, easing out: 100 + 20 * 0.875.
+    expect(page.html, contains('at 118'));
+    // Caught on the way: the drag goes on from where it is.
+    page.sets[0]('start:0');
+    page.sets[0]('by:-18');
+    page = await now();
+    expect(page.html, contains('at 100'));
+    // The ease that was under way does nothing more.
+    asked.removeAt(0)(200);
+    expect((await now()).html, contains('at 100'));
+    expect(asked, isEmpty);
+  });
+
   test('a motion that follows the scroll is the browser\'s own scroll-driven animation', () async {
     final Body page = await body(const <View>[
       Motion(

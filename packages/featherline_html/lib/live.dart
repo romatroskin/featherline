@@ -30,6 +30,12 @@ external JSPromise<JSBoolean> _toast(JSString text, JSString? action, JSNumber m
 @JS('flOpen')
 external void _goTo(JSString address);
 
+@JS('requestAnimationFrame')
+external void _nextFrame(JSFunction frame);
+
+@JS('matchMedia')
+external JSObject _media(JSString query);
+
 @JS('location.pathname')
 external JSString get _pathname;
 
@@ -181,6 +187,12 @@ Future<void> runLive(
     // for a link.
     go: (String to) => _goTo('$base$to'.toJS),
   );
+
+  // A number that eases (`Animated`, a `Pull` let go) moves with the
+  // browser's frames, and not at all for a reader who asked for less.
+  nextFrame = (void Function(double milliseconds) frame) =>
+      _nextFrame(((JSNumber milliseconds) => frame(milliseconds.toDartDouble)).toJS);
+  reducedMotion = (_media('(prefers-reduced-motion: reduce)'.toJS)['matches']! as JSBoolean).toDart;
 
   // Escape, or a press beside a sheet, closes it.
   globalContext['flCloseSheet'] = (() => close<Object?>()).toJS;

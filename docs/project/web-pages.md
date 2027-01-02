@@ -140,8 +140,9 @@ one source. The rest are the browser's own elements:
 
 * A `Motion` that follows the scroll, in a browser without scroll-driven
   animations (Firefox, at the time of writing): the child is at rest.
-* A drawing that moves every frame; `Animated` shows its value at once.
-  `Pull` follows the pointer, and goes to its stop at once, with no easing.
+* A drawing that moves without end: `Animated.loop` stands still.
+  (`Animated` eases to a new value, and a `Pull` let go eases to its
+  stop, on a live page.)
 * Featherline's own words in a language the app has no words for: they are
   English. (English, Spanish, French, German, Portuguese and Italian are
   built in, as in the app.)
