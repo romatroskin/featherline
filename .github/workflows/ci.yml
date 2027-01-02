@@ -61,6 +61,14 @@ jobs:
             packages/*/build/test_report.json
             examples/*/build/test_report.json
 
+      - name: Keep the pictures of the screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures-${{ matrix.name }}
+          if-no-files-found: ignore
+          path: examples/*/build/pictures
+
   rest:
     name: Analyze, the website and the check
     runs-on: ubuntu-latest
