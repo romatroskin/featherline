@@ -123,9 +123,19 @@ The answer is written to the disk as it arrives, so a large file is never
 held in memory.
 
 * The file appears under its name only when all of it is there. Until
-  then it is `export.zip.part`, which is removed when the download is
-  cancelled, the connection is lost or the server refuses. A file already
-  at that path stays as it was until a whole new one takes its place.
+  then it is `export.zip.part`. A file already at that path stays as it
+  was until a whole new one takes its place.
+* **A download that stops goes on from where it stopped.** When the
+  connection is lost halfway, what arrived is kept and the rest is asked
+  for: up to three times in the same call, and again by the next
+  `download` to the same file, so a Retry button needs nothing more than
+  the same call. This needs a server that can give a part of a file and
+  says which version it gives (`ETag` or `Last-Modified`, as file servers
+  and storage services do). If the file has changed since, all of it is
+  fetched. With a server that cannot, with `resume: false`, or when it is
+  cancelled, nothing is kept. What is kept is `export.zip.part` and a
+  small `export.zip.part.of`; a download never tried again leaves them
+  for the app to remove.
 * `onProgress` is told how much has arrived, from 0 to 1, when the server
   says how large the file is, and 1 at the end either way.
 * `cancel:` stops it. The timeout covers the wait for the answer to

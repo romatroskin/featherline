@@ -28,7 +28,12 @@ class Request {
     this.saveTo,
     this.cancel,
     this.onProgress,
+    this.resume = true,
   });
+
+  /// Whether a download that stopped goes on from where it stopped. See
+  /// [Api.download].
+  final bool resume;
 
   /// A file sent with the request as a form, when there is one. [body] is
   /// then left out.
@@ -267,16 +272,49 @@ class Upload {
 final http.Client _client = http.Client();
 
 /// Sends [request] over the network.
+///
+/// A download whose connection is lost goes on from where it stopped, up
+/// to three times in one call, when the server can give the rest of the
+/// same file; see [Api.download].
 Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(seconds: 30)}) async {
+  for (int tries = 1; ; tries++) {
+    try {
+      return await _overNetwork(request, timeout);
+    } on Offline {
+      final String? saveTo = request.saveTo;
+      // Only a download that left something to go on from is tried again.
+      if (saveTo == null || !request.resume || tries >= 3 || partOf(saveTo) == null) {
+        rethrow;
+      }
+      if (request.cancel?.isCancelled ?? false) {
+        dropPart(saveTo);
+        throw const Cancelled();
+      }
+      await Future<void>.delayed(Duration(milliseconds: 300 * tries));
+    }
+  }
+}
+
+Future<Reply> _overNetwork(Request request, Duration timeout) async {
   final Future<void>? stop = request.cancel?._done.future;
   final Upload? upload = request.upload;
   final String? saveTo = request.saveTo;
+  // What an earlier try left of this download: the rest is asked for, of
+  // the same version of the file. A try that may not go on starts clean.
+  final ({int bytes, String version})? part = saveTo != null && request.resume ? partOf(saveTo) : null;
+  if (saveTo != null && part == null) {
+    dropPart(saveTo);
+  }
   final http.BaseRequest call;
   if (upload != null) {
     call = await _uploadOf(request, upload, stop);
   } else {
     final http.AbortableRequest plain = http.AbortableRequest(request.method, request.url, abortTrigger: stop)
       ..headers.addAll(request.headers);
+    if (part != null) {
+      plain.headers['range'] = 'bytes=${part.bytes}-';
+      plain.headers['if-range'] = part.version;
+    }
     final Object? body = request.body;
     if (body != null) {
       plain.headers.putIfAbsent('content-type', () => 'application/json; charset=utf-8');
@@ -291,13 +329,33 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
       // A download takes as long as the file is large; only the wait for
       // the answer to begin is held to the timeout.
       final http.StreamedResponse begun = await _client.send(call).timeout(timeout);
+      if (begun.statusCode == 416 && part != null) {
+        // The part kept is not a part of what the server has now: start
+        // over, once.
+        await begun.stream.drain<void>();
+        dropPart(saveTo);
+        return await _overNetwork(request, timeout);
+      }
       if (begun.statusCode >= 300) {
         // A refusal is read like any other answer, and nothing is saved.
         response = await http.Response.fromStream(begun).timeout(timeout);
       } else {
-        final FileTarget target = file = startFile(saveTo);
-        final int? total = begun.contentLength;
-        int arrived = 0;
+        // 206 is the rest of the file, after what is kept; anything else
+        // is the whole of it, from its beginning.
+        final bool rest = part != null && begun.statusCode == 206;
+        final FileTarget target = file = startFile(saveTo, after: rest);
+        // What the server calls this version: what a later try asks the
+        // rest of. A server that names none cannot be asked for a rest.
+        final bool ranges = (begun.headers['accept-ranges'] ?? '').toLowerCase() != 'none';
+        target.versionIs(
+          !request.resume || !ranges
+              ? null
+              : (rest ? part.version : begun.headers['etag'] ?? begun.headers['last-modified']),
+        );
+        final int before = rest ? part.bytes : 0;
+        final int? length = begun.contentLength;
+        final int? total = length == null ? null : before + length;
+        int arrived = before;
         await for (final List<int> chunk in begun.stream) {
           await target.add(chunk);
           arrived += chunk.length;
@@ -317,13 +375,19 @@ Future<Reply> overNetwork(Request request, {Duration timeout = const Duration(se
       response = upload == null ? await answer.timeout(timeout) : await answer;
     }
   } on http.RequestAbortedException {
+    // Given up on: nothing is kept, not even what an earlier try left.
     await file?.abort();
+    if (saveTo != null) {
+      dropPart(saveTo);
+    }
     throw const Cancelled();
   } on http.ClientException catch (error) {
-    await file?.abort();
+    // The connection was lost: what arrived is kept when the rest of the
+    // same file can be asked for later, and removed when it cannot.
+    await (file != null && file.canGoOn ? file.keep() : file?.abort());
     throw Offline(error);
   } on TimeoutException catch (error) {
-    await file?.abort();
+    await (file != null && file.canGoOn ? file.keep() : file?.abort());
     throw Offline(error);
   } on Object {
     // The disk, most likely: full, or the folder cannot be written.
@@ -458,6 +522,7 @@ class Api {
     Upload? upload,
     String? saveTo,
     void Function(double sent)? onProgress,
+    bool resume = true,
   }) async {
     // In a debug build the call is noted for Quill, the inspector.
     QuillCall? note;
@@ -467,10 +532,22 @@ class Api {
     }());
     final QuillCall? noted = note;
     if (noted == null) {
-      return _send(method, path, query, body, headers, cancel, upload, saveTo, onProgress, null);
+      return _send(method, path, query, body, headers, cancel, upload, saveTo, onProgress, null, resume);
     }
     try {
-      final Reply reply = await _send(method, path, query, body, headers, cancel, upload, saveTo, onProgress, noted);
+      final Reply reply = await _send(
+        method,
+        path,
+        query,
+        body,
+        headers,
+        cancel,
+        upload,
+        saveTo,
+        onProgress,
+        noted,
+        resume,
+      );
       noted.done(reply.status);
       return reply;
     } on Object catch (error) {
@@ -490,6 +567,7 @@ class Api {
     String? saveTo,
     void Function(double sent)? onProgress,
     QuillCall? note,
+    bool resume,
   ) async {
     if (cancel != null && cancel.isCancelled) {
       throw const Cancelled();
@@ -512,6 +590,7 @@ class Api {
       saveTo: saveTo,
       cancel: cancel,
       onProgress: onProgress,
+      resume: resume,
     );
     final Transport? transport = _transport;
     Reply reply;
@@ -639,9 +718,26 @@ class Api {
   /// [onProgress] is told how much has arrived, from 0 to 1, when the
   /// server says how large the file is, and 1 at the end either way.
   /// [cancel] stops it. The file appears under its name only when all of
-  /// it is there: until then it is `<to>.part`, which is removed if the
-  /// download stops or fails. The api's timeout covers the wait for the
-  /// answer to begin, not the download itself.
+  /// it is there: until then it is `<to>.part`. The api's timeout covers
+  /// the wait for the answer to begin, not the download itself.
+  ///
+  /// ## A download that stops goes on from where it stopped
+  ///
+  /// When the connection is lost halfway, what arrived is kept, and the
+  /// rest is asked for: up to three times in this call, and again by the
+  /// next call to the same [to], which picks up what the last one left.
+  /// [onProgress] starts from what is already there.
+  ///
+  /// This needs a server that can give a part of a file and says which
+  /// version it is giving (`ETag` or `Last-Modified`, as file servers and
+  /// storage services do). If the file has changed since, the server
+  /// sends all of it and the download starts over. With a server that
+  /// cannot, with [resume] false, or when [cancel] stops it, nothing is
+  /// kept and the next download starts from the beginning.
+  ///
+  /// What is kept is `<to>.part` and a small `<to>.part.of` beside it.
+  /// Both go when the download finishes; a download never tried again
+  /// leaves them, for the app to remove.
   ///
   /// Where the file goes is the app's to say; `path_provider` names the
   /// folders a device offers. Not available on the web.
@@ -653,6 +749,7 @@ class Api {
     Map<String, String>? headers,
     void Function(double arrived)? onProgress,
     Cancel? cancel,
+    bool resume = true,
   }) async {
     await send(
       method,
@@ -663,6 +760,7 @@ class Api {
       saveTo: to,
       onProgress: onProgress,
       cancel: cancel,
+      resume: resume,
     );
   }
 

@@ -13,9 +13,12 @@ void main() {
   late Directory folder;
   Completer<void> hold = Completer<void>();
   final List<int> big = List<int>.generate(300000, (int i) => i % 251);
+  final List<int> other = List<int>.generate(120000, (int i) => i % 7);
+  final List<String> asked = <String>[];
 
   setUp(() async {
     hold = Completer<void>();
+    asked.clear();
     folder = await Directory.systemTemp.createTemp('featherline_files');
     local = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     server = api('http://127.0.0.1:${local.port}');
@@ -60,6 +63,36 @@ void main() {
           await response.flush();
           unawaited(response.done.catchError((Object _) => response));
           await hold.future;
+        case '/files/flaky' || '/files/stubborn' || '/files/changed':
+          // A file server that can give the rest of a file, and says which
+          // version it gives. `flaky` hangs up after every 100000 bytes,
+          // `stubborn` after 50000 for its first three calls, and `changed`
+          // has another version of the file than the part that is kept.
+          asked.add(request.headers.value('range') ?? 'all');
+          final String version = request.uri.path == '/files/changed' ? '"v2"' : '"v1"';
+          final List<int> whole = request.uri.path == '/files/changed' ? other : big;
+          final RegExpMatch? range = RegExp(r'bytes=(\d+)-').firstMatch(request.headers.value('range') ?? '');
+          final bool rest = range != null && request.headers.value('if-range') == version;
+          final int from = rest ? int.parse(range[1]!) : 0;
+          final bool cut = switch (request.uri.path) {
+            '/files/flaky' => whole.length - from > 100000,
+            '/files/stubborn' => asked.length <= 3,
+            _ => false,
+          };
+          final Socket socket = await response.detachSocket(writeHeaders: false);
+          socket
+            ..write(rest ? 'HTTP/1.1 206 Partial Content\r\n' : 'HTTP/1.1 200 OK\r\n')
+            ..write('content-type: application/octet-stream\r\netag: $version\r\naccept-ranges: bytes\r\n')
+            ..write(rest ? 'content-range: bytes $from-${whole.length - 1}/${whole.length}\r\n' : '')
+            ..write('content-length: ${whole.length - from}\r\n\r\n')
+            ..add(
+              cut
+                  ? whole.sublist(from, from + (request.uri.path == '/files/stubborn' ? 50000 : 100000))
+                  : whole.sublist(from),
+            );
+          await socket.flush();
+          socket.destroy();
+          return;
         case '/files/cut':
           // Says how much is coming, sends part of it, and hangs up.
           final Socket socket = await response.detachSocket(writeHeaders: false);
@@ -190,6 +223,70 @@ void main() {
     expect(old.readAsStringSync(), 'old');
     await server.download('/files/big', to: old.path);
     expect(old.lengthSync(), big.length);
+  });
+
+  group('a download that stops goes on from where it stopped', () {
+    test('in the same call, when the server can give the rest', () async {
+      final String to = '${folder.path}/export.bin';
+      final progress = <double>[];
+      await server.download('/files/flaky', to: to, onProgress: progress.add);
+      expect(File(to).readAsBytesSync(), big);
+      // Asked for all of it once, then twice for the rest of the same file.
+      expect(asked, ['all', 'bytes=100000-', 'bytes=200000-']);
+      expect(names(), ['export.bin']);
+      expect(progress.last, 1);
+      for (var i = 1; i < progress.length; i++) {
+        expect(progress[i], greaterThanOrEqualTo(progress[i - 1]));
+      }
+    });
+
+    test('and in the next call, which picks up what the last one left', () async {
+      final String to = '${folder.path}/export.bin';
+      await expectLater(server.download('/files/stubborn', to: to), throwsA(isA<Offline>()));
+      expect(names(), ['export.bin.part', 'export.bin.part.of']);
+      expect(File('$to.part').lengthSync(), 150000);
+      final int kept = File('$to.part').lengthSync();
+      final progress = <double>[];
+      await server.download('/files/stubborn', to: to, onProgress: progress.add);
+      expect(File(to).readAsBytesSync(), big);
+      expect(asked.last, 'bytes=$kept-');
+      // It starts from what was already there, not from nothing.
+      expect(progress.first, greaterThan(kept / big.length - 0.01));
+      expect(names(), ['export.bin']);
+    });
+
+    test('a file that changed since is fetched whole, not joined to the old part', () async {
+      final String to = '${folder.path}/export.bin';
+      await expectLater(server.download('/files/stubborn', to: to), throwsA(isA<Offline>()));
+      expect(names(), contains('export.bin.part'));
+      // The same place now has another version of the file.
+      File('${folder.path}/changed.bin.part').writeAsBytesSync(File('$to.part').readAsBytesSync());
+      File('${folder.path}/changed.bin.part.of').writeAsStringSync('"v1"');
+      await server.download('/files/changed', to: '${folder.path}/changed.bin');
+      expect(File('${folder.path}/changed.bin').readAsBytesSync(), other);
+    });
+
+    test('with resume off, or cancelled, nothing is kept', () async {
+      final String to = '${folder.path}/export.bin';
+      await expectLater(server.download('/files/stubborn', to: to, resume: false), throwsA(isA<Offline>()));
+      expect(names(), isEmpty);
+      expect(asked, ['all']);
+      // What an earlier try left goes when the download is given up on.
+      asked.clear();
+      await expectLater(server.download('/files/stubborn', to: to), throwsA(isA<Offline>()));
+      expect(names(), isNotEmpty);
+      final cancel = Cancel();
+      final Future<void> again = server.download('/files/slow', to: to, cancel: cancel);
+      Object? failure;
+      unawaited(again.then<void>((_) {}, onError: (Object error) => failure = error));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      cancel();
+      for (var i = 0; i < 100 && failure == null; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(failure, isA<Cancelled>());
+      expect(names(), isEmpty);
+    });
   });
 
   group('with a stand-in server', () {

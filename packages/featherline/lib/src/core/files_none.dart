@@ -13,7 +13,13 @@ Stream<List<int>> openFile(String path) => _none();
 Future<int> fileLength(String path) => _none();
 
 /// Not available without a file system.
-FileTarget startFile(String path) => _none();
+FileTarget startFile(String path, {bool after = false}) => _none();
+
+/// Not available without a file system.
+({int bytes, String version})? partOf(String path) => _none();
+
+/// Not available without a file system.
+void dropPart(String path) => _none();
 
 /// A file being written. Not available without a file system.
 abstract class FileTarget {
@@ -25,4 +31,13 @@ abstract class FileTarget {
 
   /// Gives up: what was written is removed.
   Future<void> abort();
+
+  /// Notes what the server calls this version of the file.
+  void versionIs(String? version);
+
+  /// Whether a later try could go on from what is written.
+  bool get canGoOn;
+
+  /// Stops for now: what was written stays.
+  Future<void> keep();
 }
