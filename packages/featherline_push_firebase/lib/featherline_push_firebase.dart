@@ -12,8 +12,10 @@
 library;
 
 import 'dart:async';
+import 'dart:ui' show PluginUtilities;
 
 import 'package:featherline/core.dart';
+import 'package:featherline/featherline.dart' show apart, keepEntry, keptEntry;
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -53,13 +55,38 @@ abstract interface class FirebaseLine {
   Future<void> unfollow(String topic);
 }
 
+/// The part of Firebase that starts the app's code while the app is not
+/// running. Apart from [FirebaseLine] so that one stays as it was.
+abstract interface class FirebaseBackground {
+  /// Has [handler] run for a push that arrives while the app is behind or
+  /// closed.
+  void whenClosed(Future<void> Function(RemoteMessage message) handler);
+}
+
+/// What an app does with a push that arrives while it is behind or closed:
+/// see [FirebaseCarrier.whenClosed].
+typedef ClosedPush = FutureOr<void> Function(PushMessage push);
+
+const String _entry = 'push.firebase';
+
+/// What Firebase starts for a push that arrives while the app is behind or
+/// closed. It finds the app's own function and runs it. Not for an app to
+/// call.
+@pragma('vm:entry-point')
+Future<void> firebasePushWhenClosed(RemoteMessage message) async {
+  final Function? entry = await keptEntry(_entry);
+  if (entry is ClosedPush) {
+    await apart(() => entry(pushFromFirebase(message)));
+  }
+}
+
 // Firebase has two ways to address a device and an app uses one of them.
 // The token way works with no further setup and is what `byInstallation:
 // false` uses; Firebase marks its calls deprecated in favour of the
 // installation way, which an app has to switch on in its platform files.
 // ignore_for_file: deprecated_member_use
 
-class _Firebase implements FirebaseLine {
+class _Firebase implements FirebaseLine, FirebaseBackground {
   _Firebase(this.options, {required this.byInstallation});
 
   final FirebaseOptions? options;
@@ -74,6 +101,10 @@ class _Firebase implements FirebaseLine {
       await Firebase.initializeApp(options: options);
     }
   }
+
+  @override
+  void whenClosed(Future<void> Function(RemoteMessage message) handler) =>
+      FirebaseMessaging.onBackgroundMessage(handler);
 
   @override
   Stream<String> get tokens => byInstallation ? _messaging.onRegistered : _messaging.onTokenRefresh;
@@ -135,12 +166,60 @@ class FirebaseCarrier implements PushCarrier {
   /// app switches on in its platform files. Pass [byInstallation] as true
   /// for an app that has switched it on; `push.token` is then that ID. The
   /// package's README has the setting.
-  FirebaseCarrier({FirebaseOptions? options, bool byInstallation = false, this.appleWait = const Duration(seconds: 10)})
-    : _line = _Firebase(options, byInstallation: byInstallation);
+  ///
+  /// [whenClosed] is what the app does with a push that arrives while it is
+  /// behind or closed: see the field.
+  FirebaseCarrier({
+    FirebaseOptions? options,
+    bool byInstallation = false,
+    this.appleWait = const Duration(seconds: 10),
+    this.whenClosed,
+  }) : _line = _Firebase(options, byInstallation: byInstallation) {
+    _checkClosed();
+  }
 
   /// A carrier over another [line], for tests.
   @visibleForTesting
-  FirebaseCarrier.over(FirebaseLine line, {this.appleWait = const Duration(seconds: 10)}) : _line = line;
+  FirebaseCarrier.over(FirebaseLine line, {this.appleWait = const Duration(seconds: 10), this.whenClosed})
+    : _line = line {
+    _checkClosed();
+  }
+
+  /// Run for a push that arrives while the app is behind or closed, before
+  /// anyone taps it: to save what it brought, or fetch what is new, so it
+  /// is there when the app is opened.
+  ///
+  /// The system starts it on its own, without `main` and without a screen.
+  /// So it is a function at the top of a file, marked
+  /// `@pragma('vm:entry-point')`, and what it needs it makes ready itself.
+  /// Saved state and secrets (`stored`, `secret`) are open, and what it
+  /// saves is on the disk when it is done. The open app sees that the next
+  /// time it starts.
+  ///
+  /// ```dart
+  /// @pragma('vm:entry-point')
+  /// Future<void> whenClosed(PushMessage push) async {
+  ///   unread.update((int n) => n + 1);
+  /// }
+  ///
+  /// await usePush(FirebaseCarrier(whenClosed: whenClosed));
+  /// ```
+  ///
+  /// A push that arrives while the app is open still comes to `push.last`.
+  /// The package's README says what a server has to send for iOS to start
+  /// this at all.
+  final ClosedPush? whenClosed;
+
+  void _checkClosed() {
+    final ClosedPush? closed = whenClosed;
+    if (closed != null && PluginUtilities.getCallbackHandle(closed) == null) {
+      throw ArgumentError.value(
+        closed,
+        'whenClosed',
+        "has to be a function at the top of a file, marked @pragma('vm:entry-point'): it runs while the app is closed",
+      );
+    }
+  }
 
   /// How long [register] waits for Apple to give the device its address
   /// before it gives up. Apple answers within a second or two on a device
@@ -157,6 +236,12 @@ class FirebaseCarrier implements PushCarrier {
   Future<void> start(PushEvents events) async {
     await _line.open();
     await stop();
+    final ClosedPush? closed = whenClosed;
+    final FirebaseLine line = _line;
+    if (closed != null && !kIsWeb && line is FirebaseBackground) {
+      await keepEntry(_entry, closed);
+      line.whenClosed(firebasePushWhenClosed);
+    }
     _listening
       ..add(_line.tokens.listen(events.token))
       ..add(_line.arriving.listen((RemoteMessage message) => events.arrived(pushFromFirebase(message))))

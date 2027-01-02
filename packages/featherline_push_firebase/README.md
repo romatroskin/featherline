@@ -123,11 +123,47 @@ without it the installation calls do.
   `toast`.
 * **Behind or closed.** The system shows a push that has a `notification`
   part, and a tap opens its `open` screen.
-* **Data-only pushes** reach the app only while it is in front. Work in
-  the background is not part of Featherline yet.
+* **Data-only pushes** reach the app while it is in front, and, with
+  `whenClosed`, while it is behind or closed: see below.
 * **The iOS simulator** receives pushes on a Mac with Apple silicon. If
   `push.enable()` answers `false` there, Apple gave the device no address:
   check the capability in step 3.
+
+## A push while the app is closed
+
+A push can do work before anyone taps it: save what it brought, fetch
+what is new, so it is there when the app is opened.
+
+```dart
+@pragma('vm:entry-point')
+Future<void> whenClosed(PushMessage push) async {
+  unread.update((int n) => n + 1);          // a `stored`
+}
+
+await usePush(FirebaseCarrier(
+  options: DefaultFirebaseOptions.currentPlatform,
+  whenClosed: whenClosed,
+));
+```
+
+The system starts that function on its own, without `main` and without a
+screen. So it is a function at the top of a file, marked
+`@pragma('vm:entry-point')`; anything else is refused when the carrier is
+made. Saved state and secrets are open in it, and what it saves is on the
+disk when it is done. The open app sees that the next time it starts.
+
+What a server has to send:
+
+* **Android.** Any push starts it; a data-only one with
+  `"priority": "high"` starts it soonest.
+* **iOS.** Only a push with `"content-available": 1` in its `apns`
+  payload, and *Background Modes → Background fetch* ticked beside *Remote
+  notifications* (step 3). iOS decides how often it allows this, gives the
+  function about thirty seconds, and does not start it at all for an app
+  the user has swiped away.
+
+It is not the place to show anything: a push with a `notification` part
+is shown by the system, as before.
 
 ## In tests
 

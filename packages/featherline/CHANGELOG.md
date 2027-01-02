@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.11
+
+* `apart(work)` runs code the system started on its own, without `main`
+  (a push that arrives while the app is closed): saved state and secrets
+  are opened first, and what the work saves is on the disk before it is
+  done. `keepEntry(name, function)` and `keptEntry(name)` let such code
+  find a function of the app again. The push packages use them; an app
+  seldom does.
+
 ## 0.6.10
 
 * **`whenSaved`** completes when everything saved so far (`stored`,

@@ -5,9 +5,16 @@ import 'package:featherline_push_firebase/featherline_push_firebase.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
+import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 /// Firebase, played by the test.
-class FakeLine implements FirebaseLine {
+class FakeLine implements FirebaseLine, FirebaseBackground {
+  Future<void> Function(RemoteMessage message)? background;
+
+  @override
+  void whenClosed(Future<void> Function(RemoteMessage message) handler) => background = handler;
+
   final StreamController<String> renewed = StreamController<String>.broadcast(sync: true);
   final StreamController<RemoteMessage> front = StreamController<RemoteMessage>.broadcast(sync: true);
   final StreamController<RemoteMessage> taps = StreamController<RemoteMessage>.broadcast(sync: true);
@@ -54,7 +61,14 @@ class FakeLine implements FirebaseLine {
   Future<void> unfollow(String topic) async => topics.remove(topic);
 }
 
+final List<PushMessage> whileClosed = <PushMessage>[];
+
+@pragma('vm:entry-point')
+Future<void> closed(PushMessage push) async => whileClosed.add(push);
+
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late FakeLine firebase;
   late List<String> screens;
 
@@ -71,6 +85,35 @@ void main() {
     debugDefaultTargetPlatformOverride = null;
     onNoticeTapped(null);
     await usePush(MemoryPush());
+  });
+
+  test('a push that arrives while the app is closed reaches the app\'s own function', () async {
+    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    whileClosed.clear();
+    addTearDown(() {
+      useStore(MemoryStore());
+      useSecretStore(MemoryStore());
+    });
+
+    expect(await usePush(FirebaseCarrier.over(firebase, whenClosed: closed)), true);
+    expect(firebase.background, same(firebasePushWhenClosed));
+
+    // Firebase starts it on its own: nothing of the app is there.
+    await firebase.background!(const RemoteMessage(data: <String, dynamic>{'open': '/roasts/12', 'batch': '12'}));
+    expect(whileClosed.single.open, '/roasts/12');
+    expect(whileClosed.single.data['batch'], '12');
+  });
+
+  test('without it nothing is started while the app is closed', () async {
+    await usePush(FirebaseCarrier.over(firebase));
+    expect(firebase.background, isNull);
+  });
+
+  test('a function that cannot run while the app is closed is refused when the carrier is made', () {
+    expect(
+      () => FirebaseCarrier.over(firebase, whenClosed: (PushMessage push) {}),
+      throwsA(isA<ArgumentError>().having((ArgumentError e) => '${e.message}', 'message', contains('top of a file'))),
+    );
   });
 
   test('a Firebase push becomes a Featherline push', () {

@@ -8,8 +8,8 @@ What this version does not do. Read it before relying on Featherline for an app.
   Nothing runs at a set time, and a large transfer is not carried on
   while the app is closed.
 * Push notifications are delivered on iOS, Android and macOS; not yet on
-  the web or Windows, and a push is not handled while the app is closed
-  until the user taps it.
+  the web or Windows. A push does work while the app is closed with
+  Firebase (`whenClosed`); not yet with the Apple or OneSignal carriers.
 * An upload that stops starts over: going on with one needs a server that
   takes a file in parts, and there is no one way servers do that. (A
   download goes on from where it stopped.)
@@ -34,6 +34,8 @@ What this version does not do. Read it before relying on Featherline for an app.
 
 Written and tested, but not yet seen on the device that matters:
 
+* A Firebase push running `whenClosed` on a device, Android and iOS: it
+  is tested with Firebase played by the test.
 * A task scheduled with `featherline_background` running on a real iPhone
   (a simulator schedules nothing), with `every` and with `soon`.
 * A call to a server finishing after the app is left, on iOS and Android.
