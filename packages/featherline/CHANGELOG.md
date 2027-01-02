@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.9
+
+* **`Markdown` sets words where the text says.** `<p align="center">`,
+  `<div align="right">` around blocks, `<h2 align="center">` and
+  `<center>` are followed, for headings, paragraphs and pictures.
+* **Words in `<sup>` and `<sub>` sit above and below the line.** They were
+  only set smaller. Numbers and signs keep their own raised and lowered
+  letters.
+* **A footnote's mark leads to its note.** A tap brings the note into
+  view; the app's `onLink` is not asked.
+* **A lens over the text.** While a finger drags the caret or a handle in
+  an `Input`, or a handle in selected `Markdown`, the line under it is
+  shown a little larger just above: the finger hides what it points at.
+  On iOS and Android; where text is selected with a pointer there is none.
+
 ## 0.6.8
 
 * **`Markdown` links `@name` and `#123` where the app says they lead.**

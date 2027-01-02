@@ -421,6 +421,8 @@ final Cell<int> _locked = state(1);
 const String cuppingNotes = '''
 ## Night Heron, batch 12
 
+<p align="center"><i>The 2<sup>nd</sup> roast of the week</i></p>
+
 Dropped at **208 °C** after 9:40. First crack came *early*, so the
 development time ran a little long.
 
