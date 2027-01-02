@@ -12,6 +12,7 @@ dependencies:
   flutter:
     sdk: flutter
   featherline: ^0.6.0
+  featherline_background: ^0.1.0
   featherline_html: ^0.1.0
 
 dev_dependencies:

@@ -62,6 +62,7 @@ boundaries, `const`, keys, disposal and the inspector.
 | `packages/featherline/lib/src/composed` | components built only from primitives: one source for app and web |
 | `packages/featherline_html` | writes an app out as web pages (a preview) |
 | `packages/featherline_check` | the check tool and Quill (inspector) |
+| `packages/featherline_background` | work when the app is not in front, over the `workmanager` plugin; its iOS side is Swift |
 | `packages/featherline_plume` | Plume (gallery); Preen is the theme designer |
 | `examples/showroom`, `triage`, `todo`, `kites`, `compare` | example apps; `kites` is also a website, served from `site/public/kites` |
 | `docs/` | the manual; the site is built from it on every merge |

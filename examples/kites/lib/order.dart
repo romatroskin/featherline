@@ -137,6 +137,8 @@ final Screen0 more = screen(
     Button('Your account', onTap: account.go()),
     Button('About these pages', kind: ButtonKind.secondary, onTap: about.go()),
     Button('What to pack', kind: ButtonKind.secondary, onTap: bag.go()),
+    // The app does a little work when it is not in front: see background.dart.
+    if (lastTidied().isNotEmpty) Text('Tidied in the background at ${lastTidied()}', kind: TextKind.caption),
   ]),
 );
 

@@ -107,14 +107,30 @@ void useSecretStore(Store store) => _secrets.use(store);
 /// fails; read this to tell the user or to report it.
 final Cell<Object?> storeError = Cell<Object?>(null);
 
+final Set<Future<void>> _writing = <Future<void>>{};
+
 void _guard(Future<void> Function() work) {
-  () async {
+  late final Future<void> done;
+  done = () async {
     try {
       await work();
     } catch (error) {
       storeError.set(error);
     }
-  }();
+  }().whenComplete(() => _writing.remove(done));
+  _writing.add(done);
+}
+
+/// Completes when everything saved so far has reached its store.
+///
+/// Saved state is written as it changes, without anything waiting for the
+/// disk. That is right for an app that stays open. Work that ends as soon
+/// as it is done (a task run in the background) waits for this before it
+/// says so, or what it saved last may be lost.
+Future<void> whenSaved() async {
+  while (_writing.isNotEmpty) {
+    await Future.wait(_writing.toList());
+  }
 }
 
 /// A piece of state that is saved whenever it changes and restored when the

@@ -3,13 +3,16 @@
 What this version does not do. Read it before relying on Featherline for an app.
 
 * `Markdown` reads the common HTML but does not follow sizes or colours.
-* No background work. Push notifications are delivered on iOS, Android and
-  macOS; not yet on the web or Windows, and a push is not handled while
-  the app is closed until the user taps it.
+* Work in the background is `featherline_background`: a call under way
+  gets time to finish, and tasks run later, at a moment the system picks.
+  Nothing runs at a set time, and a large transfer is not carried on
+  while the app is closed.
+* Push notifications are delivered on iOS, Android and macOS; not yet on
+  the web or Windows, and a push is not handled while the app is closed
+  until the user taps it.
 * An upload that stops starts over: going on with one needs a server that
   takes a file in parts, and there is no one way servers do that. (A
-  download goes on from where it stopped.) Neither goes on while the app
-  is in the background.
+  download goes on from where it stopped.)
 * Folding phones: `Panes` puts one pane on each side of a fold or hinge
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,
@@ -26,3 +29,19 @@ What this version does not do. Read it before relying on Featherline for an app.
 * A screen takes zero or one argument. A screen that needs more takes a
   record or a small class, so its address and its argument stay one
   thing to pass and test.
+
+## To check on devices before 0.7
+
+Written and tested, but not yet seen on the device that matters:
+
+* A task scheduled with `featherline_background` running on a real iPhone
+  (a simulator schedules nothing), with `every` and with `soon`.
+* A call to a server finishing after the app is left, on iOS and Android.
+* A download going on from where it stopped, on a device and against a
+  real storage service.
+* On Android, one debug run stopped answering right after a task ran while
+  the app was open; later runs, debug and release, did not. Not explained.
+* Safari on a real iPhone and Firefox, for the web pages: motion that
+  follows scroll, easing, dragging by touch.
+* An iPad and an Android tablet; Android and macOS with a list anywhere in
+  a page.

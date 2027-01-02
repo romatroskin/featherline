@@ -870,6 +870,21 @@ void main() {
   });
 
   group('saved state', () {
+    test('whenSaved waits until what was saved has reached the store', () async {
+      final _SlowStore slow = _SlowStore();
+      useStore(slow);
+      addTearDown(() => useStore(MemoryStore()));
+      final note = stored('t.slow', '');
+      note.set('kept');
+      // Saved in the app at once, on its way to the store.
+      expect(note(), 'kept');
+      expect(slow.contents, isEmpty);
+      await whenSaved();
+      expect(slow.contents['t.slow'], '"kept"');
+      // With nothing on its way, there is nothing to wait for.
+      await whenSaved();
+    });
+
     test('starts from what the store holds, and saves changes', () async {
       final store = MemoryStore({'t.count': '5'});
       await openStore(store);
@@ -1150,4 +1165,13 @@ class _BrokenStore implements Store {
 class _FullStore extends MemoryStore {
   @override
   Future<void> write(String key, String value) async => throw StateError('disk full');
+}
+
+/// A store whose writes take a moment, as a disk's do.
+class _SlowStore extends MemoryStore {
+  @override
+  Future<void> write(String key, String value) async {
+    await Future<void>.delayed(const Duration(milliseconds: 30));
+    contents[key] = value;
+  }
 }
