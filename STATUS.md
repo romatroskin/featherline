@@ -31,8 +31,9 @@ move it between the sections below, with the evidence.
 * **The framework** (`packages/featherline`): state, computed values and
   effects; resources, lists that load page by page and one resource per
   key; forms; saved state and secrets; the signed-in scope; the server
-  client with a stand-in, cancelling, uploads, and downloads that go on
-  from where they stopped; queued writes that work offline; permissions;
+  client with a stand-in, cancelling, uploads and downloads, both of which
+  go on from where they stopped (an upload with a server that speaks
+  tus); queued writes that work offline; permissions;
   screens, guards, tabs, dialogs, sheets, drawer and toast; the
   primitives in `docs/project/primitives.md` and the components built
   from them; tokens and styles; motion, also led by a scroll; Markdown;

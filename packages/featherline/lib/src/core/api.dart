@@ -3,6 +3,8 @@ library;
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart' show MediaType;
@@ -248,6 +250,37 @@ class Upload {
     return _open?.call() ?? Stream<List<int>>.value(bytes);
   }
 
+  /// The bytes from [start] up to [end], for a file sent in parts. A file
+  /// by path is read there and nowhere else; one that arrives in pieces is
+  /// opened again and read up to [end].
+  Future<Uint8List> part(int start, int end) async {
+    final String? path = this.path;
+    final BytesBuilder out = BytesBuilder(copy: false);
+    if (path != null) {
+      await for (final List<int> chunk in openFile(path, start, end)) {
+        out.add(chunk);
+      }
+      return out.takeBytes();
+    }
+    final Stream<List<int>> Function()? open = _open;
+    if (open == null) {
+      return Uint8List.fromList(bytes.sublist(start, end));
+    }
+    int at = 0;
+    await for (final List<int> chunk in open()) {
+      final int from = math.max(start - at, 0);
+      final int to = math.min(end - at, chunk.length);
+      if (to > from) {
+        out.add(chunk.sublist(from, to));
+      }
+      at += chunk.length;
+      if (at >= end) {
+        break;
+      }
+    }
+    return out.takeBytes();
+  }
+
   /// How many bytes the file holds.
   Future<int> size() async {
     final String? path = this.path;
@@ -337,7 +370,11 @@ Future<Reply> _overNetwork(Request request, Duration timeout) async {
       plain.headers['if-range'] = part.version;
     }
     final Object? body = request.body;
-    if (body != null) {
+    if (body is Uint8List) {
+      // Bytes as they are: a part of a file, not JSON.
+      plain.headers.putIfAbsent('content-type', () => 'application/octet-stream');
+      plain.bodyBytes = body;
+    } else if (body != null) {
       plain.headers.putIfAbsent('content-type', () => 'application/json; charset=utf-8');
       plain.body = body is String ? body : jsonEncode(body);
     }
@@ -747,6 +784,180 @@ class Api {
     Cancel? cancel,
   }) async =>
       _read(await send(method, path, query: query, upload: file, onProgress: onProgress, cancel: cancel), shape);
+
+  /// Sends a file in parts to a server that takes one that way, so an
+  /// upload that stops goes on from where it stopped. Gives the address
+  /// the server keeps the file at.
+  ///
+  /// ```dart
+  /// final sending = stored<String?>('video.sending', null);   // where an upload is, across starts
+  /// final sent = state(0.0);
+  ///
+  /// await server.uploadInParts(
+  ///   '/files',
+  ///   Upload.file(picked.path, contentType: 'video/mp4'),
+  ///   from: sending(),
+  ///   onStart: sending.set,
+  ///   onProgress: sent.set,
+  /// );
+  /// sending.set(null);
+  /// ```
+  ///
+  /// The server speaks [tus](https://tus.io), the open protocol for this
+  /// (version 1.0.0, with its creation extension): many storage services
+  /// and servers do, and there are libraries for the rest. A server that
+  /// only takes a form wants [upload].
+  ///
+  /// The file goes up [part] bytes at a time. When the connection is lost
+  /// the server is asked how much it has, and the rest is sent: up to
+  /// three times in this call. To go on after the app was closed, keep
+  /// what [onStart] is told (the file's address at the server) and give it
+  /// back as [from]: the next call sends only what is missing. If the
+  /// server no longer has it, the upload starts over.
+  ///
+  /// [about] is sent along as the file's description, beside its name and
+  /// kind. [onProgress] is told how much the server has, from 0 to 1,
+  /// after each part. [cancel] stops it; what was sent stays at the
+  /// server, and a later call with [from] goes on.
+  Future<String> uploadInParts(
+    String path,
+    Upload file, {
+    String? from,
+    void Function(String place)? onStart,
+    int part = 5 * 1024 * 1024,
+    Map<String, String> about = const <String, String>{},
+    void Function(double sent)? onProgress,
+    Cancel? cancel,
+  }) async {
+    assert(part > 0, 'A part holds at least one byte');
+    const Map<String, String> tus = <String, String>{'tus-resumable': '1.0.0'};
+    final int size = await file.size();
+
+    // How much the server has of the upload at [place]: null when it has
+    // none of it any more.
+    Future<int?> has(String place) async {
+      try {
+        final Reply reply = await send('HEAD', place, headers: tus, cancel: cancel);
+        return int.tryParse(reply.headers['upload-offset'] ?? '');
+      } on Rejected {
+        return null;
+      }
+    }
+
+    Future<String> start() async {
+      final String? kind = file.contentType;
+      final Reply reply = await send(
+        'POST',
+        path,
+        headers: <String, String>{
+          ...tus,
+          'upload-length': '$size',
+          'upload-metadata': <String>[
+            for (final MapEntry<String, String> entry in <String, String>{
+              'filename': file.filename,
+              'filetype': ?kind,
+              ...about,
+            }.entries)
+              '${entry.key} ${base64.encode(utf8.encode(entry.value))}',
+          ].join(','),
+        },
+        cancel: cancel,
+      );
+      final String? location = reply.headers['location'];
+      if (location == null || location.isEmpty) {
+        throw ServerError(reply.status, 'The server did not say where the upload is kept', reply.body);
+      }
+      // The address may be given from the server's root or in full.
+      final String place = _url(path, null).resolve(location).toString();
+      onStart?.call(place);
+      return place;
+    }
+
+    int tries = 0;
+    // Tried again when there is no connection, a little later each time.
+    Future<T> patiently<T>(Future<T> Function() work) async {
+      while (true) {
+        try {
+          return await work();
+        } on Offline {
+          if (++tries > 3) {
+            rethrow;
+          }
+          await Future<void>.delayed(Duration(milliseconds: 300 * tries));
+        }
+      }
+    }
+
+    String? place = from;
+    int? offset = place == null ? null : await patiently(() => has(place!));
+    if (place == null || offset == null) {
+      place = await patiently(start);
+      offset = 0;
+    }
+    tries = 0;
+    bool lost = false;
+    bool startedOver = false;
+    while (offset! < size || lost) {
+      if (lost) {
+        // The connection went, or the server and the app disagree: the
+        // server says how much it has.
+        final int? there;
+        try {
+          there = await has(place!);
+        } on Offline {
+          if (++tries > 3) {
+            rethrow;
+          }
+          await Future<void>.delayed(Duration(milliseconds: 300 * tries));
+          continue;
+        }
+        lost = false;
+        if (there == null) {
+          if (startedOver) {
+            throw const Rejected('The server does not keep the upload');
+          }
+          startedOver = true;
+          place = await patiently(start);
+          offset = 0;
+        } else {
+          offset = there;
+        }
+        continue;
+      }
+      onProgress?.call(size == 0 ? 1 : offset / size);
+      final int end = math.min(offset + part, size);
+      final Uint8List bytes = await file.part(offset, end);
+      try {
+        final Reply reply = await send(
+          'PATCH',
+          place!,
+          headers: <String, String>{
+            ...tus,
+            'upload-offset': '$offset',
+            'content-type': 'application/offset+octet-stream',
+          },
+          body: bytes,
+          cancel: cancel,
+        );
+        offset = int.tryParse(reply.headers['upload-offset'] ?? '') ?? end;
+        tries = 0;
+      } on Offline {
+        if (++tries > 3) {
+          rethrow;
+        }
+        await Future<void>.delayed(Duration(milliseconds: 300 * tries));
+        lost = true;
+      } on Rejected {
+        // The server has another count than the app, or has let go of it.
+        if (++tries > 3) {
+          rethrow;
+        }
+        lost = true;
+      }
+    }
+    onProgress?.call(1);
+    return place!;
+  }
 
   /// Saves what [path] answers with to the file [to] on the device, as it
   /// arrives, so a large one is never held in memory.

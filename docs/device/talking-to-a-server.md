@@ -111,6 +111,35 @@ A stand-in route receives the file as `call.request.upload`, with its
 `filename` and `fields`; `await upload.read()` gives its contents,
 however it was given.
 
+### An upload that goes on from where it stopped
+
+A form is sent in one go: if the connection is lost, it starts over. A
+server that takes a file in parts lets it go on. The open protocol for
+that is [tus](https://tus.io); many storage services speak it, and there
+are server libraries for the rest.
+
+```dart
+final sending = stored<String?>('video.sending', null);   // where an upload is, kept across starts
+final sent = state(0.0);
+
+await server.uploadInParts(
+  '/files',
+  Upload.file(video.path, contentType: 'video/mp4'),
+  from: sending(),          // an earlier try, if there was one
+  onStart: sending.set,     // the file's address at the server
+  onProgress: sent.set,
+);
+sending.set(null);
+```
+
+The file goes up five megabytes at a time (`part:` says otherwise). When
+the connection is lost, the server is asked how much it has and the rest
+is sent, up to three times in one call. Given `from`, a later call, also
+after the app was closed, sends only what is missing; if the server no
+longer has the upload, it starts over and `onStart` is told the new
+address. `about:` sends a description along, beside the file's name and
+kind. What the call gives back is the file's address at the server.
+
 ## Saving an answer to a file
 
 ```dart
