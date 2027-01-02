@@ -69,6 +69,26 @@ final showArrived = effect(() {
 
 `message.data` has everything the server sent along.
 
+## A push while the app is closed
+
+With Firebase, a push can do work before anyone taps it: save what it
+brought, or fetch what is new.
+
+```dart
+@pragma('vm:entry-point')
+Future<void> whenClosed(PushMessage push) async {
+  unread.update((int n) => n + 1);
+}
+
+await usePush(FirebaseCarrier(whenClosed: whenClosed));
+```
+
+The system starts the function on its own, without `main` and without a
+screen: it is a function at the top of a file, and saved state and secrets
+are open in it. What a server has to send, and what iOS allows, is in
+[the Firebase package's README](https://pub.dev/packages/featherline_push_firebase).
+The Apple and OneSignal carriers do not have this yet.
+
 ## Topics
 
 Services that deliver by topic take `push.follow('roasts')` and
