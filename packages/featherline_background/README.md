@@ -147,7 +147,8 @@ e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWith
   bring back saved secrets it can no longer read. They are dropped, and
   the person signs in again. This is the secure storage, not this package.
 * On an iOS simulator the system schedules nothing: a task is tried on a
-  real device.
+  real device. On an iPhone a debug build's Dart code reports itself as
+  `simarm64`: that is how Flutter runs it there, not the simulator.
 
 ## What it does not do
 

@@ -1,6 +1,6 @@
 # Featherline status
 
-Last updated: 2027-01-01.
+Last updated: 2027-01-02.
 
 The handover note for whoever, person or agent, picks the project up
 next. Keep it current: when something here is confirmed or disproved,
@@ -65,7 +65,9 @@ move it between the sections below, with the evidence.
 | On an Android emulator | Kites: the whole shop in light and dark, the cart and the sign-in kept across a restart; a debug and a release build. Firebase push with a real project: the token, a push in front and behind, a tap that opens its screen. |
 | As a macOS app | Kites, in light and dark. |
 | In headless Chrome | The Kites site: every check in `examples/kites/tool/browser_check.dart`, among them motion that follows the scroll, a tray that is pulled, rows moved by dragging, orders kept across reloads. |
-| Work in the background | Android emulator: a task ran on its own, what it saved was on the disk, and the app went on answering, in a debug and a release build. iPhone simulator: the Swift side builds and the app runs with the setup in the README. |
+| Work in the background | A real Android phone: a task ran on its own, what it saved was on the disk at the next start, and the app went on answering. A real iPhone (iOS 27.3): the app runs with the setup in the README, and a task asked for with `every`, started from Xcode's debugger, ran in 1.3 seconds and saved what it does. Before that, the same on an Android emulator, debug and release. |
+| On real phones | Kites on an Android phone, light and dark: the shop to a placed order, the pages of parts. Kites on an iPhone: the front page, the cart, the More tab. |
+| A screen that folds | A foldable emulator, half open: `Panes` puts a pane on each side of the fold, and a dialog opens on one side. |
 | Found by looking, not by any check | A row's total that sat mid-row, a carried row cut off, a spinner stretched in a header, labels missing beside checks and switches, a chip's words off-centre. Each was fixed and looked at again. |
 | Push through Apple's own service | On the iOS simulator: a push in front, behind, and one whose tap starts the app. |
 | Performance | One iPhone: `docs/project/performance.md`. The Bench workflow writes what 300 rows cost to build, next to published versions, on every change to the framework. |
@@ -77,7 +79,8 @@ move it between the sections below, with the evidence.
 The list to go through on devices before 0.7 is at the end of
 `docs/project/known-gaps.md`. Beside it:
 
-* A real phone, of either kind, for anything.
+* On real phones: Triage, Todo and the Showroom; how a swipe and the
+  animations feel; release builds.
 * VoiceOver and TalkBack. On the simulator, presses made through
   accessibility inside an open sheet once landed on its barrier; raw taps
   worked. Not looked at since.
@@ -85,10 +88,10 @@ The list to go through on devices before 0.7 is at the end of
 * An iPad and an Android tablet.
 * Push through OneSignal at all; Firebase push on iOS; a device token
   from Apple (the simulator run had no Push Notifications capability).
-* A scheduled task on iOS: a simulator schedules nothing.
-* One Android debug run stopped answering right after a task ran while
-  the app was open. Two later runs, debug and release, did not. Not
-  explained.
+* A task on iOS run by the system itself, and one asked for with `soon`.
+* One debug run on an Android emulator stopped answering right after a
+  task ran while the app was open. Not seen again, there or on a real
+  phone. Not explained.
 * How a swipe and the animations feel under a finger.
 * Performance beyond one iPhone: an Android phone, an older phone.
 * The built-in words in French, German, Portuguese and Italian, by

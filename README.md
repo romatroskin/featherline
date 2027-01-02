@@ -171,8 +171,8 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 Version 0.6, not yet stable: the API can still change, and what is
 planned on the way to 1.0 is in [the roadmap](docs/project/roadmap.md).
 Every component has been looked at on the iOS simulator, in light and
-dark; the Kites example on an Android emulator and as a macOS app too. No
-real phone yet. Read
+dark; the Kites example on a real iPhone and a real Android phone, on a
+foldable emulator and as a macOS app too. Read
 [the known gaps](docs/project/known-gaps.md) and
 [what is verified](STATUS.md) before relying on it.
 
