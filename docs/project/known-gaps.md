@@ -39,19 +39,23 @@ Written and tested, but not yet seen on the device that matters:
 
 * A Firebase push running `whenClosed` on a device, Android and iOS: it
   is tested with Firebase played by the test.
-* A task scheduled with `featherline_background` running on a real iPhone
-  (a simulator schedules nothing), with `every` and with `soon`.
+* A task asked for with `soon` on a real iPhone. (One asked for with
+  `every` has been seen to run there, started from Xcode's debugger; and
+  on a real Android phone by itself.) How often iOS runs one when left to
+  itself has not been watched.
 * A call to a server finishing after the app is left, on iOS and Android.
 * A download going on from where it stopped, on a device and against a
   real storage service.
 * `uploadInParts` against a real storage service: it is tested against a
   server on the test's own machine that speaks tus.
-* A fold on an emulator or a device: folds are played by tests, the
-  check and Plume.
+* A fold that runs across the screen, and a hinge with a width: tests
+  only. (A fold down the screen, half open, has been seen on a foldable
+  emulator: a pane on each side, a dialog on one.)
 * Firefox itself, for motion that follows the scroll: what the page's
   script does there is tried in Chrome, told that it is such a browser.
-* On Android, one debug run stopped answering right after a task ran while
-  the app was open; later runs, debug and release, did not. Not explained.
+* On an Android emulator, one debug run stopped answering right after a
+  task ran while the app was open. It has not happened again, on the
+  emulator or on a real phone. Not explained.
 * Safari on a real iPhone and Firefox, for the web pages: motion that
   follows scroll, easing, dragging by touch.
 * An iPad and an Android tablet; Android and macOS with a list anywhere in
