@@ -93,6 +93,7 @@ void pictureScreens(
                   '${locale == null ? '' : ' $locale'}', (WidgetTester tester) async {
                 tester.view.devicePixelRatio = scale;
                 tester.view.physicalSize = Size(size.width * scale, size.height * scale);
+                tester.view.displayFeatures = size.displayFeatures;
                 addTearDown(tester.view.reset);
                 // Tests draw shadows as solid blocks unless told otherwise.
                 debugDisableShadows = false;

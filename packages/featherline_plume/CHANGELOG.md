@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.4
+
+* A screen folded: the **Book** size shows a phone that opens like a
+  book, held half open, with the fold drawn. `PlumeSize.tabletop` folds
+  across; `PlumeSize(name, size, fold, hinge)` makes others. Needs
+  `featherline` 0.6.13.
+
 ## 0.2.3
 
 * Works with Featherline 0.6.

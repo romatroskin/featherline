@@ -220,7 +220,8 @@ void main() => pictureScreens(allScreens);
 every screen to `build/pictures`, with an `index.html` that shows them
 all. A reviewer, or an agent that has just built a screen, can then look
 at it without a device. Pass `dark:`, `sizes:` or `locales:` for more
-pictures of each example. A picture shows an example as it starts,
+pictures of each example; `CheckSize.book`, `.tabletop` and `.twoScreens`
+are screens that fold. A picture shows an example as it starts,
 before the steps of its walk-through; to picture a later state, give the
 example that state with its overrides.
 

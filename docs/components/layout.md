@@ -151,14 +151,30 @@ Panes(
   was chosen from it take turns on a phone.
 
 For the fold, `Panes` takes itself to be in the middle of the screen, as
-the content of a full-width page is. A fold that runs across the screen,
-as on a phone stood up like a laptop, is not handled: there it goes by
-width.
+the content of a full-width page is. Where the fold runs across the
+screen, as on a phone stood half open on a table, `start` is above it and
+`end` below, when the panes have a height to fill (in a box with a
+height); in a page that scrolls they go by width.
 
-In a test, a fold is given to the view:
+### A fold in a layout of your own
 
 ```dart
-tester.view.displayFeatures = [
-  DisplayFeature(bounds: Rect.fromLTWH(480, 0, 40, 800), type: .hinge, state: .unknown),
-];
+final Fold? fold = Fold.of(context);          // null on a screen that is one
+if (fold != null && fold.way == FoldWay.across) {
+  // the picture above fold.bounds.top, the controls below fold.bounds.bottom
+}
+```
+
+There is a fold when two screens are joined by a hinge (`fold.isHinge`:
+nothing shows under it), and when a folding screen is held half open. A
+folding screen that lies flat is one screen. A dialog opens on one side of
+a fold; a sheet, a drawer and a toast span it.
+
+To see a screen folded without a device: the check's sizes
+`CheckSize.book`, `.tabletop` and `.twoScreens`, and Plume's **Book** size
+(`PlumeSize.tabletop` can be added to its `sizes`). In a test of your own,
+a fold is given to the view:
+
+```dart
+tester.view.displayFeatures = [Fold.middle(FoldWay.down, const Size(720, 840)).feature];
 ```

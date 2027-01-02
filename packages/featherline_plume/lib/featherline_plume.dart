@@ -27,7 +27,14 @@ export 'src/states.dart';
 /// A device size to preview at. A null [size] fills the available space.
 class PlumeSize {
   /// A size called [name]; without [size], the screen fills the window.
-  const PlumeSize(this.name, [this.size]);
+  const PlumeSize(this.name, [this.size, this.fold, this.hinge = 0]);
+
+  /// Which way the screen is folded through its middle, held half open,
+  /// or null for one that is not.
+  final FoldWay? fold;
+
+  /// How wide the hinge is, for two screens joined by one.
+  final double hinge;
 
   /// What the size is called in the gallery.
   final String name;
@@ -44,6 +51,13 @@ class PlumeSize {
   /// A tablet held upright, 820 by 1180.
   static const PlumeSize tablet = PlumeSize('Tablet', Size(820, 1180));
 
+  /// A phone that opens like a book, held half open: 720 by 840, folded
+  /// down the middle.
+  static const PlumeSize book = PlumeSize('Book', Size(720, 840), FoldWay.down);
+
+  /// A phone that folds across, stood half open on a table: 412 by 900.
+  static const PlumeSize tabletop = PlumeSize('Tabletop', Size(412, 900), FoldWay.across);
+
   /// The whole window.
   static const PlumeSize fill = PlumeSize('Fill');
 }
@@ -56,7 +70,7 @@ class Plume extends StatefulWidget {
     super.key,
     this.light = Tokens.light,
     this.dark = Tokens.dark,
-    this.sizes = const <PlumeSize>[PlumeSize.phone, PlumeSize.small, PlumeSize.tablet, PlumeSize.fill],
+    this.sizes = const <PlumeSize>[PlumeSize.phone, PlumeSize.small, PlumeSize.tablet, PlumeSize.book, PlumeSize.fill],
     this.textScales = const <double>[1, 1.3, 2],
     this.locales = const <String>[],
   });
@@ -311,6 +325,9 @@ class _PlumeState extends State<Plume> {
   }
 
   Widget _frame(Tokens chrome, Screen screen, Example example, PlumeSize size) {
+    final Size? box = size.size;
+    final FoldWay? way = size.fold;
+    final Fold? fold = box == null || way == null ? null : Fold.middle(way, box, width: size.hinge);
     Widget content;
     try {
       content = screen.preview(example);
@@ -329,6 +346,7 @@ class _PlumeState extends State<Plume> {
           tokens: _dark ? widget.dark : widget.light,
           textScale: widget.textScales[_textScale],
           framed: true,
+          fold: fold,
           child: content,
         ),
       ),
@@ -336,9 +354,21 @@ class _PlumeState extends State<Plume> {
     final Widget bordered = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(border: Border.all(color: chrome.border)),
-      child: ClipRect(child: live),
+      child: ClipRect(
+        child: fold == null
+            ? live
+            : fl.Stack(
+                children: <Widget>[
+                  Positioned.fill(child: live),
+                  // Where it folds: a line, or the hinge itself.
+                  Positioned.fromRect(
+                    rect: fold.isHinge ? fold.bounds : fold.bounds.inflate(0.5),
+                    child: IgnorePointer(child: ColoredBox(color: chrome.border)),
+                  ),
+                ],
+              ),
+      ),
     );
-    final Size? box = size.size;
     if (box == null) {
       return bordered;
     }

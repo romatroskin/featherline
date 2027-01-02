@@ -3,7 +3,8 @@
 Plume is the gallery for [Featherline](https://pub.dev/packages/featherline) apps. Give it an app's
 screens and it shows every example of every screen:
 
-* at a device size (phone, small phone, tablet, or filling the window)
+* at a device size (phone, small phone, tablet, a phone folded like a
+  book, or filling the window)
 * in light or dark
 * at normal, larger or double text size
 * in each of the app's languages, with `Plume(allScreens, locales: ['en', 'es'])`

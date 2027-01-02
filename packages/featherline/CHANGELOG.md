@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.13
+
+* **A fold, anywhere**: `Fold.of(context)` is the fold or hinge that parts
+  the screen (where it is, which way it runs, whether it is a hinge), for
+  a layout of your own. `Panes` now also parts at a fold that runs across
+  the screen, where it has a height to fill, and a dialog opens on one
+  side of a fold, not across it. `Preview(fold:)` shows a screen folded.
+* **An upload goes on from where it stopped**: `server.uploadInParts(path,
+  file, from:, onStart:, onProgress:)` sends a file in parts to a server
+  that speaks tus, the open protocol for this. When the connection is lost
+  the server is asked how much it has and the rest is sent; given where an
+  earlier try left it (`from`), a later call sends only what is missing,
+  also after the app was closed. `Upload.part(start, end)` reads a stretch
+  of a file, and a request's body may be bytes (`Uint8List`), sent as
+  they are.
+
 ## 0.6.12
 
 * **`Markdown` follows colours and sizes among words**: `<font color>`

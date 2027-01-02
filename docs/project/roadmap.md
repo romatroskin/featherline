@@ -8,7 +8,7 @@ people outside the project using it.
 
 Additive work, released as patch versions as it is done. What is left is
 the list in [Known gaps](known-gaps.md): a push that does work while the
-app is closed for every carrier, and a fold anywhere but in `Panes`. A
+app is closed for every carrier. A
 list with no height that builds only the rows in sight comes with the
 page that scrolls as one, in 0.7.
 
