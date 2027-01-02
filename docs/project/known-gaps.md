@@ -43,6 +43,8 @@ Written and tested, but not yet seen on the device that matters:
 * A call to a server finishing after the app is left, on iOS and Android.
 * A download going on from where it stopped, on a device and against a
   real storage service.
+* Firefox itself, for motion that follows the scroll: what the page's
+  script does there is tried in Chrome, told that it is such a browser.
 * On Android, one debug run stopped answering right after a task ran while
   the app was open; later runs, debug and release, did not. Not explained.
 * Safari on a real iPhone and Firefox, for the web pages: motion that

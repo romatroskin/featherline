@@ -280,7 +280,7 @@ function flMorph(html){
   const now=t.content.firstElementChild,old=document.body.firstElementChild;
   // Another page is put in whole: nothing of the page before it is kept.
   if(flBack===undefined&&old&&now&&flSame(old,now))flPatch(old,now);else document.body.replaceChildren(...t.content.childNodes);
-  flFit();flSheets();flPanels();flPagers();
+  flFit();flSheets();flPanels();flPagers();flScrub();
 }
 // Going to another page of the site without loading it. The page is asked
 // for, as a browser would; what it was written with (its answers) is
@@ -418,6 +418,31 @@ function flPagers(){for(const p of document.querySelectorAll('.fl-pager[data-at]
   if(flSlideAt(p)===at)continue;
   const s=p.children[at];if(s)p.scrollTo({left:p.scrollLeft+s.getBoundingClientRect().left-p.getBoundingClientRect().left,behavior:first||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})}}
 addEventListener('DOMContentLoaded',flPagers);
+// A motion that follows the scroll, in a browser that has no scroll-driven
+// animations: its keyframes stand paused (html.fl-scrub) and each is set
+// to where the scroll is. For one that follows its own way into sight, that
+// is how much of it has come over the foot of the window.
+function flScrub(){
+  const root=document.documentElement;
+  if(!root.classList.contains('fl-scrub')){if(CSS.supports('animation-timeline:scroll()'))return;root.classList.add('fl-scrub')}
+  for(const e of document.querySelectorAll('[data-follow]')){
+    const f=e.dataset.follow;let at;
+    if(f==='e'){
+      // Where it lies, not where its pose has moved it to.
+      let y=0;for(let n=e;n;n=n.offsetParent)y+=n.offsetTop;
+      const whole=Math.min(e.offsetHeight,innerHeight)||1;at=(scrollY+innerHeight-y)/whole;
+    }else{
+      const[from,over]=f.split(',').map(Number);
+      let s=e.parentElement;
+      while(s&&s!==document.body){const o=getComputedStyle(s).overflowY;if((o==='auto'||o==='scroll')&&s.scrollHeight>s.clientHeight)break;s=s.parentElement}
+      const top=!s||s===document.body?scrollY:s.scrollTop;at=over>0?(top-from)/over:(top>=from?1:0);
+    }
+    // Its keyframes are a second long: the time is how far along it is.
+    const t=Math.max(0,Math.min(1,at))*1000;
+    for(const a of e.getAnimations())if(a.currentTime!==t)a.currentTime=t;
+  }
+}
+addEventListener('DOMContentLoaded',flScrub);addEventListener('resize',flScrub);addEventListener('scroll',flScrub,{capture:true,passive:true});
 document.addEventListener('scroll',e=>{const p=e.target;if(!p.classList||!p.classList.contains('fl-pager')||p.dataset.page===undefined)return;
   clearTimeout(p.flWait);p.flWait=setTimeout(()=>{const at=flSlideAt(p);
     // The dots follow at once; the app is told, and says the same back.

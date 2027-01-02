@@ -9,9 +9,8 @@ people outside the project using it.
 Additive work, released as patch versions as it is done. What is left is
 the list in [Known gaps](known-gaps.md): a push that does work while the
 app is closed for every carrier, a fold anywhere but in `Panes`, a list
-with no height that builds only the rows in sight, an upload that goes on
-from where it stopped, and on the web motion that follows the scroll in
-every browser and more languages.
+with no height that builds only the rows in sight, and an upload that goes
+on from where it stopped.
 
 ## 0.7: the one planned breaking release
 

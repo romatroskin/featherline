@@ -144,8 +144,9 @@ These go at a steady pace unless `ease:` says otherwise. With reduced
 motion, what follows its way into sight is simply there; what follows
 how far the scroll has gone, or a number, still does, since it moves
 only as the reader moves it. On a page the browser does the following
-itself; one that cannot yet (no scroll-driven animations) shows the
-child at rest.
+itself; in one that cannot yet (no scroll-driven animations) a live
+page's script does it, and a page with no script shows the child at
+rest.
 
 Which to use: a look that changes with a state (pressed, hovered,
 selected) already moves by itself, in its `Style`. `Motion` is for

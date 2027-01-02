@@ -139,6 +139,41 @@ Future<void> main(List<String> arguments) async {
     );
     await Future<void>.delayed(const Duration(milliseconds: 100));
 
+    // The same in a browser with no scroll-driven animations, played here
+    // by telling the page it is one: its script sets the motion to where
+    // the scroll is.
+    const String quote =
+        'const q=[...document.querySelectorAll(".fl-motion")].find(e=>e.textContent.includes("forecast"));';
+    check(
+      'where the browser cannot follow the scroll, the page does: first pose below the window',
+      await browser.eval(
+        '(()=>{$quote document.documentElement.classList.add("fl-scrub");flScrub();'
+        'return [getComputedStyle(q).animationPlayState, getComputedStyle(q).opacity]})()',
+      ),
+      <String>['paused', '0'],
+    );
+    await browser.eval(
+      '(()=>{$quote let y=0;for(let n=q;n;n=n.offsetParent)y+=n.offsetTop;'
+      'window.scrollTo(0, y - window.innerHeight + q.offsetHeight/2)})()',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    final Object? half = await browser.eval('(()=>{$quote return Number(getComputedStyle(q).opacity)})()');
+    check('half in sight, it is part of the way', half is num && half > 0.3 && half < 0.7, true);
+    await browser.eval(
+      '(()=>{$quote let y=0;for(let n=q;n;n=n.offsetParent)y+=n.offsetTop;'
+      'window.scrollTo(0, y - window.innerHeight + q.offsetHeight + 40)})()',
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    check(
+      'and at rest once it is all in sight',
+      await browser.eval(
+        '(()=>{$quote const out=[getComputedStyle(q).opacity, getComputedStyle(q).translate];'
+        'document.documentElement.classList.remove("fl-scrub");window.scrollTo(0,0);return out})()',
+      ),
+      <String>['1', '0px'],
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
     // Typing: the list follows, the field keeps its text, its caret and the focus.
     await browser.click('.fl-field input');
     await browser.type('ren');
