@@ -191,6 +191,8 @@ Future<void> main(List<String> arguments) async {
     await browser.click('.fl-press[href="/kites/heron"]');
     await browser.until('location.pathname.startsWith("/kites/heron")', what: 'the kite\'s page');
     await browser.until('window.flTap');
+    // The address changes before the page is shown: wait for the page.
+    await browser.until('document.querySelector("h1").textContent === "Heron"', what: 'the kite\'s page to be shown');
     check('a row leads to its page', await browser.eval('document.querySelector("h1").textContent'), 'Heron');
 
     // The shop is tabs: each a page of its own, with the same links to the others.
