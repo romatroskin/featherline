@@ -55,7 +55,7 @@ void main() {
     });
 
     test('a tag with no look of its own is dropped and its words kept', () {
-      expect(para('<span style="color:red">red</span> <small>small</small> <u>u</u>'), '"red" " " "small" " " "u"');
+      expect(para('<span class="note">note</span> <u>u</u> <abbr title="x">abbr</abbr>'), '"note" " " "u" " " "abbr"');
       expect(para('<relative-time datetime="2026-12-29T18:58:25Z">Dec 29</relative-time>'), '"Dec 29"');
     });
 
@@ -264,6 +264,61 @@ alt="✅"> <a href="https://dash.x.dev/b">Build</a> succeeded</td>
 
     test('text that says nothing is set where reading starts', () {
       expect(parseMarkdown('# Title\n\nWords.').map(of), <MdAlign?>[null, null]);
+    });
+  });
+
+  group('colours and sizes among words', () {
+    test('a colour by name, by number, and in a style', () {
+      expect(para('A <font color="red">warm</font> day'), '"A " "warm"[color=#ff0000] " day"');
+      expect(para('<span style="color: #0a7">sea</span>'), '"sea"[color=#00aa77]');
+      expect(
+        para('<span style="background-color: red; color: rgb(10, 20, 30) !important">ink</span>'),
+        '"ink"[color=#0a141e]',
+      );
+      expect(mdColor('#336699cc'), 0xFF336699);
+      expect(mdColor('RebeccaPurple'), 0xFF663399);
+      expect(mdColor('rgb(0 128 255 / 50%)'), 0xFF0080FF);
+    });
+
+    test('a colour this does not read is left out, and the words stay', () {
+      expect(para('<font color="var(--ink)">plain</font>'), '"plain"');
+      expect(para('<span style="color: rgb(300, 0, 0)">plain</span>'), '"plain"');
+      expect(mdColor('#12'), isNull);
+    });
+
+    test('the colour nearest the words is theirs', () {
+      expect(
+        para('<font color="red">a <font color="blue">b</font> c</font>'),
+        '"a "[color=#ff0000] "b"[color=#0000ff] " c"[color=#ff0000]',
+      );
+    });
+
+    test('larger and smaller, by tag, by font size and in a style', () {
+      expect(para('<big>loud</big> and <small>quiet</small>'), '"loud"[x1.20] " and " "quiet"[x0.85]');
+      expect(
+        para('<font size="5">five</font> <font size="+1">up</font> <font size="-1">down</font>'),
+        '"five"[x1.50] " " "up"[x1.13] " " "down"[x0.82]',
+      );
+      expect(
+        para(
+          '<span style="font-size: 24px">a</span><span style="font-size:150%">b</span>'
+          '<span style="font-size: 0.8em">c</span><span style="font-size: x-large">d</span>',
+        ),
+        '"a"[x1.50] "b"[x1.50] "c"[x0.80] "d"[x1.50]',
+      );
+    });
+
+    test('sizes inside each other multiply, within bounds', () {
+      expect(para('<big><big>very</big></big>'), '"very"[x1.44]');
+      expect(para('<span style="font-size: 900px">huge</span>'), '"huge"[x3.00]');
+      expect(para('<span style="font-size: 1px">tiny</span>'), '"tiny"[x0.50]');
+    });
+
+    test('with the other looks, and on a link', () {
+      expect(
+        para('<font color="green">**bold** and [a link](https://x.dev)</font>'),
+        '"bold"[b,color=#008000] " and "[color=#008000] "a link"[color=#008000,link=https://x.dev]',
+      );
     });
   });
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16
+
+* **`Markdown`** follows colours and sizes among words, as the app's:
+  `<font color size>`, `<big>`, `<small>`, and `color` and `font-size` in
+  a `style`. Needs `featherline` 0.6.12.
+
 ## 0.1.15
 
 * **`Markdown`**, as the app's: words set where the text says

@@ -462,6 +462,15 @@ class Markdown extends View {
       } else if (span.small) {
         inner = '<small>$inner</small>';
       }
+      final int? color = span.link == null ? span.color : null;
+      final double? scale = span.scale;
+      if (color != null || scale != null) {
+        final String looks = <String>[
+          if (color != null) 'color:#${(color & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
+          if (scale != null) 'font-size:${_n(scale)}em',
+        ].join(';');
+        inner = '<span style="$looks">$inner</span>';
+      }
       final String? link = span.link;
       if (link != null) {
         final String to = link.startsWith('#note-') ? '#$_notesAs${link.substring(6)}' : link;

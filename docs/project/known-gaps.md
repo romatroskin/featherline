@@ -2,7 +2,9 @@
 
 What this version does not do. Read it before relying on Featherline for an app.
 
-* `Markdown` reads the common HTML but does not follow sizes or colours.
+* `Markdown` follows a colour or a size asked for among words
+  (`<font>`, `<big>`, `<small>`, a `style`), not one set on a whole
+  paragraph or heading, and no background colour.
 * Work in the background is `featherline_background`: a call under way
   gets time to finish, and tasks run later, at a moment the system picks.
   Nothing runs at a set time, and a large transfer is not carried on
