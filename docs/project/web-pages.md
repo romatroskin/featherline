@@ -140,15 +140,15 @@ one source. The rest are the browser's own elements:
 
 * A `Motion` that follows the scroll, in a browser without scroll-driven
   animations (Firefox, at the time of writing): the child is at rest.
-* A drawing that moves without end: `Animated.loop` stands still.
-  (`Animated` eases to a new value, and a `Pull` let go eases to its
-  stop, on a live page.)
 * Featherline's own words in a language the app has no words for: they are
   English. (English, Spanish, French, German, Portuguese and Italian are
   built in, as in the app.)
 * A fold: `Panes` goes by width.
-* `tokens` gives the light theme, so its colours are right in light only;
-  a `Tint` follows both.
+* A colour's number read from `tokens` (`Color.value`) is the light
+  theme's; the colour itself is written by name and follows both.
+* `Animated` and `Animated.loop` move on a live page, which is written
+  again for each frame: fine for a page, heavy for a long one that loops
+  without end. With no script they stand still.
 
 See `examples/kites` for an app that is also a website, with a test that
 uses the written site in a real browser.

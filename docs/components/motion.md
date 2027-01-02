@@ -112,6 +112,18 @@ Motion(from: Pose(opacity: 0, moveY: 24), follow: Follow.entering(), child: card
 `Follow.entering()` is the first pose as the child's edge comes in at the
 far side, and the last once the whole of it is in sight.
 
+What is on a page but not in what scrolls follows the page: an action
+beside the title, or a bar above a list that fills the page.
+
+```dart
+Page(
+  title: 'Roasts',
+  // Appears once the list has moved.
+  actions: [Motion(from: Pose(opacity: 0), follow: Follow.scroll(over: 120), child: toTop)],
+  [ListOf(roasts, roastRow)],
+)
+```
+
 With `at:` the child stands where the app says, from 0 (the first pose)
 to 1 (the last). Give it the number of a `Pull` and it follows the
 finger:
@@ -131,8 +143,7 @@ Pull(
 These go at a steady pace unless `ease:` says otherwise. With reduced
 motion, what follows its way into sight is simply there; what follows
 how far the scroll has gone, or a number, still does, since it moves
-only as the reader moves it. It follows the scroll it is inside, so a
-bar outside the scroll cannot. On a page the browser does the following
+only as the reader moves it. On a page the browser does the following
 itself; one that cannot yet (no scroll-driven animations) shows the
 child at rest.
 
@@ -158,7 +169,8 @@ what the number is applied to.)
 
 * A change halfway through another sets off from where the number is, so
   nothing jumps.
-* It takes `Tokens.motion`, or `duration:`, and `curve:` if you want
+* It takes `Tokens.motion`, or `duration:`, and `ease:` (as `Motion`
+  does: `.enter`, `.exit`, `.smooth`, `.steady`, `.spring`) if you want
   another.
 * When the device asks for reduced motion it takes no time: the number is
   simply the new value. You write nothing for that.

@@ -157,7 +157,7 @@ void main() {
     asked.removeAt(0)(1000);
     asked.removeAt(0)(1100);
     // Half the time gone, easing out: most of the way there.
-    expect(await now(), contains('at 0.875'));
+    expect(await now(), contains('at 0.750'));
     asked.removeAt(0)(1200);
     expect(await now(), contains('at 1.000'));
     // There: no more frames are asked for.
@@ -168,6 +168,48 @@ void main() {
     level.set(0);
     expect(await now(), contains('at 0.000'));
     expect(asked, isEmpty);
+  });
+
+  test('on a live page a loop goes round with the frames, and a number eases as it is told to', () async {
+    final List<void Function(double)> asked = <void Function(double)>[];
+    nextFrame = asked.add;
+    addTearDown(() => nextFrame = null);
+    final core.Cell<double> level = core.Cell<double>(0);
+    final Screen0 only = screen(
+      '/draw/round',
+      () => Page(title: 'T', <View>[
+        Animated.loop(
+          period: const Duration(milliseconds: 1200),
+          builder: (double round) => Text('round ${round.toStringAsFixed(2)}'),
+        ),
+        Animated(
+          value: level(),
+          duration: const Duration(milliseconds: 200),
+          ease: Ease.steady,
+          builder: (double shown) => Text('steady ${shown.toStringAsFixed(2)}'),
+        ),
+      ]),
+    );
+    Future<String> now() async => (await settledBody(only.path, live: true))!.html;
+    expect(await now(), contains('round 0.00'));
+    // One frame is asked for, however often the page is written meanwhile.
+    await now();
+    expect(asked, hasLength(1));
+    asked.removeAt(0)(1000);
+    expect(await now(), contains('round 0.00'));
+    asked.removeAt(0)(1300);
+    expect(await now(), contains('round 0.25'));
+    asked.removeAt(0)(2500);
+    // Round again: a quarter of the way through the second round.
+    expect(await now(), contains('round 0.25'));
+    // At a steady pace, half the time is half the way.
+    asked.clear();
+    level.set(1);
+    await now();
+    final void Function(double) ease = asked.removeLast();
+    ease(0);
+    asked.removeLast()(100);
+    expect(await now(), contains('steady 0.50'));
   });
 
   test('a colour from tokens is written by its name, so it follows light and dark', () async {

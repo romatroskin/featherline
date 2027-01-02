@@ -497,11 +497,11 @@ void main() {
     asked.removeAt(0)(0);
     asked.removeAt(0)(100);
     page = await now();
-    // Half the time gone, easing out: 100 + 20 * 0.875.
-    expect(page.html, contains('at 118'));
+    // Half the time gone, easing out: 100 + 20 * 0.75.
+    expect(page.html, contains('at 115'));
     // Caught on the way: the drag goes on from where it is.
     page.sets[0]('start:0');
-    page.sets[0]('by:-18');
+    page.sets[0]('by:-15');
     page = await now();
     expect(page.html, contains('at 100'));
     // The ease that was under way does nothing more.

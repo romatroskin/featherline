@@ -21,8 +21,6 @@ What this version does not do. Read it before relying on Featherline for an app.
   scrolls, or on a screen too short to leave it room) is as tall as its
   rows, and builds them all. `Scroll` keeps a long list building its rows
   as they come.
-* A `Motion` that follows a scroll follows the one it is inside: a bar
-  outside the scroll cannot follow it.
 * Writing an app out as web pages (`featherline_html`) is a preview. What
   has no page yet is listed in [An app as web pages](web-pages.md).
 

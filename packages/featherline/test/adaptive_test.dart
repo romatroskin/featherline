@@ -489,6 +489,64 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('a bar above a list that fills the page follows the list', (WidgetTester tester) async {
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(
+            title: 'Bar',
+            actions: const [Motion(from: Pose(opacity: 0), follow: Follow.scroll(over: 200), child: Text('Top'))],
+            [
+              const Motion(steps: [Pose.rest, Pose(opacity: 0)], follow: Follow.scroll(over: 200), child: Text('Bar')),
+              ListOf([for (int i = 0; i < 60; i++) 'Item $i'], (String s) => Tile(s)),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(opacityOf(tester, 'Bar'), 1);
+      expect(opacityOf(tester, 'Top'), 0);
+      // The list is the second scroll: the page's own stands still around it.
+      final ScrollableState list = tester.state<ScrollableState>(find.byType(Scrollable).at(1));
+      list.position.jumpTo(100);
+      await tester.pump();
+      expect(opacityOf(tester, 'Bar'), closeTo(0.5, 0.001));
+      // An action beside the title follows it too.
+      expect(opacityOf(tester, 'Top'), closeTo(0.5, 0.001));
+      list.position.jumpTo(500);
+      await tester.pump();
+      expect(opacityOf(tester, 'Bar'), 0);
+      expect(opacityOf(tester, 'Top'), 1);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('a number eases as an Ease says', (WidgetTester tester) async {
+      final Cell<double> level = state(0);
+      await pumpAt(
+        tester,
+        390,
+        screen(
+          '/',
+          () => Page(title: 'Eased', [
+            Animated(
+              value: level(),
+              duration: const Duration(milliseconds: 200),
+              ease: Ease.steady,
+              builder: (double shown) => Text('at ${shown.toStringAsFixed(2)}'),
+            ),
+          ]),
+        ),
+      );
+      level.set(1);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(find.text('at 0.50'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(find.text('at 1.00'), findsOneWidget);
+    });
+
     testWidgets('with no scroll around it, what follows its way into sight is there', (WidgetTester tester) async {
       await pumpAt(
         tester,

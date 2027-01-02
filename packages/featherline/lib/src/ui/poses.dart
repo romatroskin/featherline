@@ -5,6 +5,7 @@ import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:flutter/scheduler.dart' show SchedulerBinding, SchedulerPhase;
 import 'package:flutter/widgets.dart';
 
+import 'screen_scroll.dart';
 import 'tokens.dart';
 
 /// How a thing is drawn at one moment of a [Motion]: how clear, how
@@ -118,6 +119,10 @@ class Follow {
   /// How far the scroll it is in has gone: the first pose while the scroll
   /// is at [from] logical pixels or less, the last once it has gone [over]
   /// pixels further, and in between on the way.
+  ///
+  /// What is on a page but not in what scrolls (an action beside the
+  /// title, a bar above a list that fills the page) follows how far the
+  /// page's scroll, or that list, has gone.
   const Follow.scroll({this.from = 0, this.over = 240}) : entering = false, assert(over > 0, 'Over some distance.');
 
   /// Its own way into sight: the first pose as its leading edge comes in
@@ -272,6 +277,10 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
 
   /// The scroll followed, and how far along the poses it puts the child.
   ScrollableState? _scroll;
+
+  /// How far the screen has scrolled, for a child that is not in a scroll
+  /// that moves.
+  ValueNotifier<double>? _screen;
   final ValueNotifier<double> _share = ValueNotifier<double>(0);
 
   /// The motions that follow their way into sight. A scroll tells them
@@ -342,6 +351,12 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
       _scroll = scroll;
       scroll?.position.addListener(_followed);
     }
+    final ValueNotifier<double>? screen = widget.follow == null ? null : ScreenScroll.maybeOf(context);
+    if (!identical(screen, _screen)) {
+      _screen?.removeListener(_followed);
+      _screen = screen;
+      screen?.addListener(_followed);
+    }
     if (widget.follow?.entering ?? false) {
       _entering.add(this);
       _lookAfterFrames();
@@ -367,15 +382,22 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
       return;
     }
     final ScrollableState? scroll = _scroll;
+    if (!follow.entering) {
+      // The scroll it is in, while that one can move; otherwise how far
+      // the screen around it has scrolled.
+      final bool moves =
+          scroll != null &&
+          scroll.position.hasContentDimensions &&
+          scroll.position.maxScrollExtent > scroll.position.minScrollExtent;
+      final double pixels = moves ? scroll.position.pixels : (_screen?.value ?? 0);
+      _share.value = ((pixels - follow.from) / follow.over).clamp(0, 1);
+      return;
+    }
     if (scroll == null || !scroll.position.hasPixels) {
-      _share.value = follow.entering ? 1 : 0;
+      _share.value = 1;
       return;
     }
     final ScrollPosition position = scroll.position;
-    if (!follow.entering) {
-      _share.value = ((position.pixels - follow.from) / follow.over).clamp(0, 1);
-      return;
-    }
     if (_reduced) {
       _share.value = 1;
       return;
@@ -445,6 +467,7 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
   void dispose() {
     _waiting?.cancel();
     _entering.remove(this);
+    _screen?.removeListener(_followed);
     _scroll?.position.removeListener(_followed);
     _share.dispose();
     _run.dispose();
