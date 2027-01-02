@@ -143,7 +143,8 @@ Panes(
 
 * Where the screen folds down the middle, or two screens are joined by a
   hinge, `start` is on one side and `end` on the other. Nothing is drawn
-  under the hinge.
+  under a hinge; at a fold in one screen the panes have the usual gap
+  between them.
 * Otherwise, from the theme's `expandedFrom` width, they are side by
   side, and `start` takes `startShare` of the width (four tenths, unless
   told).
