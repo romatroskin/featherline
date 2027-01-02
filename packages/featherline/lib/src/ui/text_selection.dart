@@ -260,3 +260,129 @@ class _MenuButtonState extends State<_MenuButton> {
     );
   }
 }
+
+/// The lens over the text while the caret or a handle is dragged with a
+/// finger, which hides what it points at: the line under the finger, shown
+/// a little larger just above it.
+///
+/// Where text is selected with a pointer there is nothing in the way, and
+/// no lens.
+TextMagnifierConfiguration textLens(Tokens tokens) => TextMagnifierConfiguration(
+  magnifierBuilder: (BuildContext context, MagnifierController controller, ValueNotifier<MagnifierInfo> told) {
+    switch (defaultTargetPlatform) {
+      case TargetPlatform.iOS || TargetPlatform.android || TargetPlatform.fuchsia:
+        return _TextLens(told: told, tokens: tokens);
+      case TargetPlatform.linux || TargetPlatform.macOS || TargetPlatform.windows:
+        return null;
+    }
+  },
+);
+
+class _TextLens extends StatefulWidget {
+  const _TextLens({required this.told, required this.tokens});
+
+  /// Where the finger, the caret, the line and the field are.
+  final ValueNotifier<MagnifierInfo> told;
+  final Tokens tokens;
+
+  @override
+  State<_TextLens> createState() => _TextLensState();
+}
+
+class _TextLensState extends State<_TextLens> {
+  static const Size _size = Size(96, 44);
+
+  /// How far above the caret's middle the lens sits, and how much larger
+  /// it shows the text.
+  static const double _above = 22;
+  static const double _larger = 1.25;
+
+  Offset? _at;
+  Offset _look = Offset.zero;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.told.addListener(_place);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _place();
+  }
+
+  @override
+  void didUpdateWidget(_TextLens old) {
+    super.didUpdateWidget(old);
+    if (!identical(old.told, widget.told)) {
+      old.told.removeListener(_place);
+      widget.told.addListener(_place);
+      _place();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.told.removeListener(_place);
+    super.dispose();
+  }
+
+  /// Puts the lens over the caret's line, following the finger along it,
+  /// and keeps it, and what it shows, on the screen and in the field.
+  void _place() {
+    if (!mounted) {
+      return;
+    }
+    final MagnifierInfo info = widget.told.value;
+    final Rect screen = Offset.zero & MediaQuery.sizeOf(context);
+    // Along the line it follows the finger, and stops at the line's ends.
+    final double x = info.globalGesturePosition.dx.clamp(
+      info.currentLineBoundaries.left,
+      math.max(info.currentLineBoundaries.left, info.currentLineBoundaries.right),
+    );
+    final Rect wanted = Offset(x - _size.width / 2, info.caretRect.center.dy - _size.height - _above) & _size;
+    final Rect placed = screen.width >= _size.width && screen.height >= _size.height
+        ? MagnifierController.shiftWithinBounds(rect: wanted, bounds: screen)
+        : wanted;
+    // What it shows stays inside the field: at its middle when the field
+    // is narrower than the lens sees.
+    final double half = _size.width / 2 / _larger;
+    final double lookX = info.fieldBounds.width < half * 2
+        ? info.fieldBounds.center.dx
+        : placed.center.dx.clamp(info.fieldBounds.left + half, info.fieldBounds.right - half);
+    final Offset look = Offset(lookX - placed.center.dx, wanted.top - placed.top);
+    if (placed.topLeft != _at || look != _look) {
+      setState(() {
+        _at = placed.topLeft;
+        _look = look;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final Offset at = _at ?? Offset.zero;
+    final Tokens tokens = widget.tokens;
+    return Positioned(
+      left: at.dx,
+      top: at.dy,
+      child: IgnorePointer(
+        child: RawMagnifier(
+          size: _size,
+          magnificationScale: _larger,
+          // It looks at the line it sits above.
+          focalPointOffset: _look + Offset(0, _above + _size.height / 2),
+          clipBehavior: Clip.hardEdge,
+          decoration: MagnifierDecoration(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(_size.height / 2),
+              side: BorderSide(color: tokens.border),
+            ),
+            shadows: const <BoxShadow>[BoxShadow(color: Color(0x33000000), blurRadius: 8, offset: Offset(0, 2))],
+          ),
+        ),
+      ),
+    );
+  }
+}

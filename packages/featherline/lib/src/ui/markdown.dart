@@ -154,6 +154,7 @@ class _MarkdownState extends State<Markdown> {
       child: SelectableRegion(
         focusNode: _selection,
         selectionControls: SelectionHandles(tokens.primary),
+        magnifierConfiguration: textLens(tokens),
         contextMenuBuilder: (BuildContext _, SelectableRegionState region) =>
             SelectionMenu.reading(region: region, tokens: tokens, strings: strings),
         child: content,

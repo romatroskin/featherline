@@ -113,6 +113,47 @@ void main() {
     semantics.dispose();
   });
 
+  testWidgets('a finger that drags the caret gets a lens over the line, which goes when it lifts', (
+    WidgetTester tester,
+  ) async {
+    await open(tester);
+    final Offset start = tester.getTopLeft(find.byType(EditableText)) + const Offset(24, 8);
+    final TestGesture finger = await tester.startGesture(start);
+    await tester.pump(const Duration(milliseconds: 700));
+    await finger.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tester.takeException(), isNull);
+    expect(find.byType(fl.RawMagnifier), findsOneWidget);
+    // It sits above the finger, clear of it, and on the screen.
+    final Rect lens = tester.getRect(find.byType(fl.RawMagnifier));
+    expect(lens.bottom, lessThan(start.dy));
+    expect(lens.left, greaterThanOrEqualTo(0));
+    await finger.moveBy(const Offset(60, 0));
+    await tester.pump();
+    expect(tester.getRect(find.byType(fl.RawMagnifier)).left, greaterThan(lens.left));
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.byType(fl.RawMagnifier), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('where text is selected with a pointer there is no lens', (WidgetTester tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+    await open(tester);
+    final TestGesture finger = await tester.startGesture(
+      tester.getTopLeft(find.byType(EditableText)) + const Offset(24, 8),
+    );
+    await tester.pump(const Duration(milliseconds: 700));
+    await finger.moveBy(const Offset(30, 0));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(fl.RawMagnifier), findsNothing);
+    await finger.up();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(tester.takeException(), isNull);
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   testWidgets('on an iPhone the handles are bars and nothing throws', (WidgetTester tester) async {
     debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
     await open(tester);
