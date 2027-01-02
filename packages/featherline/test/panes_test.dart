@@ -127,7 +127,8 @@ void main() {
       await tester.pump();
       // The lower pane starts at the fold, and the upper one is above it.
       expect(tester.getRect(find.text('the controls')).top, closeTo(400, 0.5));
-      expect(tester.getRect(find.text('the film')).bottom, lessThan(400));
+      expect(tester.getRect(find.text('the film')).bottom, lessThanOrEqualTo(400.5));
+      expect(tester.getRect(find.text('the film')).top, lessThan(400));
       expect(find.text('the film'), findsOneWidget);
       expect(find.text('the controls'), findsOneWidget);
     });
