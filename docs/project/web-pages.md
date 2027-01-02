@@ -139,7 +139,10 @@ one source. The rest are the browser's own elements:
 ## What has no page yet
 
 * A `Motion` that follows the scroll, in a browser without scroll-driven
-  animations (Firefox, at the time of writing): the child is at rest.
+  animations (Firefox, at the time of writing), on a page with no script:
+  the child is at rest. On a live page the page's script moves it. One
+  that follows its way into sight inside a part that scrolls by itself
+  goes by the page's scroll there.
 * Featherline's own words in a language the app has no words for: they are
   English. (English, Spanish, French, German, Portuguese and Italian are
   built in, as in the app.)

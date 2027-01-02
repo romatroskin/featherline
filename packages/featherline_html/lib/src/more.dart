@@ -469,18 +469,22 @@ class Motion extends View {
     }
     final Follow? follow = this.follow;
     if (follow != null) {
-      // The browser moves it as the page is scrolled. One that cannot
-      // (no scroll-driven animations yet) shows it at rest, as it is.
+      // The browser moves it as the page is scrolled. In one that cannot
+      // (no scroll-driven animations yet) a live page's script does it
+      // (flScrub): the same keyframes, a second long and paused, and set to
+      // where the scroll is. With no script there it is at rest, as it is.
       final String pace = follow.entering
           ? 'animation-timeline:view();animation-range:entry 0% entry 100%'
           : 'animation-timeline:scroll(nearest);animation-range:${_num(follow.from)}px ${_num(follow.from + follow.over)}px';
       final String name = page.motion(
         '@keyframes \u0002{$frames}'
         '@supports (animation-timeline:scroll()){.\u0002{animation:\u0002 ${(this.ease ?? Ease.steady)._css} both;$pace}}'
+        'html.fl-scrub .\u0002{animation:\u0002 1s ${(this.ease ?? Ease.steady)._css} both paused;animation-timeline:auto}'
         // With reduced motion, what follows its way into sight is simply there.
         '${follow.entering ? '@media (prefers-reduced-motion:reduce){.\u0002{animation:none;${poses.last._css}}}' : ''}',
       );
-      page.out.write('<div class="fl-motion $name">');
+      final String led = follow.entering ? 'e' : '${_num(follow.from)},${_num(follow.over)}';
+      page.out.write('<div class="fl-motion $name" data-follow="$led">');
       child._write(page);
       page.out.write('</div>');
       return;

@@ -524,7 +524,9 @@ void main() {
       page.html,
       contains(
         '@supports (animation-timeline:scroll()){.m1{animation:m1 linear both;'
-        'animation-timeline:scroll(nearest);animation-range:40px 240px}}',
+        'animation-timeline:scroll(nearest);animation-range:40px 240px}}'
+        // For a browser that cannot: the same keyframes, paused, set by the page's script.
+        'html.fl-scrub .m1{animation:m1 1s linear both paused;animation-timeline:auto}',
       ),
     );
     // Its own way into sight, and simply there with reduced motion.
@@ -533,10 +535,12 @@ void main() {
       contains(
         '@supports (animation-timeline:scroll()){.m2{animation:m2 linear both;'
         'animation-timeline:view();animation-range:entry 0% entry 100%}}'
+        'html.fl-scrub .m2{animation:m2 1s linear both paused;animation-timeline:auto}'
         '@media (prefers-reduced-motion:reduce){.m2{animation:none;opacity:1;translate:0px 0px;rotate:0deg;scale:1}}',
       ),
     );
-    expect(page.html, contains('<div class="fl-motion m1">'));
+    expect(page.html, contains('<div class="fl-motion m1" data-follow="40,200">'));
+    expect(page.html, contains('<div class="fl-motion m2" data-follow="e">'));
   });
 
   test('a motion told where it stands is written in that pose', () async {

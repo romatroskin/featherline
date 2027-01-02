@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17
+
+* **A `Motion` that follows the scroll moves in every browser** on a live
+  page. Where the browser has no scroll-driven animations, the page's
+  script sets the same keyframes to where the scroll is. With no script
+  it is at rest there, as before.
+
 ## 0.1.16
 
 * **`Markdown`** follows colours and sizes among words, as the app's:
