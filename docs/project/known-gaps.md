@@ -3,10 +3,8 @@
 What this version does not do. Read it before relying on Featherline for an app.
 
 * `Markdown` reads the common HTML but does not follow sizes, colours or
-  alignment. It does not turn `@name` or `#123` into links, since where
-  they lead depends on the app; a footnote's mark is not a link to its
-  note. Words in `<sub>` and `<sup>` are set smaller, not lowered or
-  raised; numbers are.
+  alignment. A footnote's mark is not a link to its note. Words in `<sub>`
+  and `<sup>` are set smaller, not lowered or raised; numbers are.
 * `Input` has no magnifier while dragging a handle or the caret.
 * No background work. Push notifications are delivered on iOS, Android and
   macOS; not yet on the web or Windows, and a push is not handled while
@@ -21,8 +19,6 @@ What this version does not do. Read it before relying on Featherline for an app.
   scrolls, or on a screen too short to leave it room) is as tall as its
   rows, and builds them all. `Scroll` keeps a long list building its rows
   as they come.
-* A `Motion` that follows a scroll follows the one it is inside: a bar
-  outside the scroll cannot follow it.
 * Writing an app out as web pages (`featherline_html`) is a preview. What
   has no page yet is listed in [An app as web pages](web-pages.md).
 

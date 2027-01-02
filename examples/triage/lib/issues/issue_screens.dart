@@ -63,7 +63,7 @@ Widget issueHeader(Issue issue) => Watch(
     if (issue.body == null || issue.body!.trim().isEmpty)
       Text(texts().noDescription, color: tokens.muted)
     else
-      Markdown(issue.body!, onLink: openLink),
+      Markdown(issue.body!, onLink: openLink, names: profileOf),
     Text(texts().comments(issue.comments), kind: .caption),
   ]),
 );
@@ -75,5 +75,8 @@ Widget commentRow(Comment comment) => Box(fill: .none, padding: .sm, [
     // A comment written offline is marked until it has been sent.
     if (comment.waiting) Badge(texts().waitingToSend) else Text(ago(comment.createdAt), kind: .caption),
   ]),
-  Markdown(comment.body, onLink: openLink),
+  Markdown(comment.body, onLink: openLink, names: profileOf),
 ]);
+
+/// Where `@name` leads in an issue or a comment: that account's page.
+String profileOf(String name) => 'https://github.com/$name';

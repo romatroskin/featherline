@@ -12,6 +12,19 @@ overflows on a narrow phone or with large text. A link is announced as a
 link and calls `onLink` with its address; the app decides what opening
 means (another screen, or the browser).
 
+Where `@ada` and `#123` lead depends on the app, so they are words unless
+it says. Each function answers with the address, or null for one that
+stays a word:
+
+```dart
+Markdown(
+  comment.body,
+  names: (String name) => 'https://github.com/$name',
+  numbers: (int number) => 'https://github.com/$repo/issues/$number',
+  onLink: openLink,
+)
+```
+
 A line end inside a paragraph starts a new line, as in comments and chat.
 Pass `lineBreaks: false` for a document whose lines are wrapped by hand.
 

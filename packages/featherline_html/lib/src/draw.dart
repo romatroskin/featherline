@@ -396,31 +396,35 @@ class Draw extends View {
 /// the page is written again and shows the new one at once, without the
 /// easing the app has. [Animated.loop] shows its first moment, still.
 class Animated extends View {
-  const Animated({required double this.value, required this.builder, this.duration}) : period = null;
+  const Animated({required double this.value, required this.builder, this.duration, this.ease}) : period = null;
 
   const Animated.loop({required this.builder, Duration this.period = const Duration(milliseconds: 1200)})
     : value = null,
-      duration = null;
+      duration = null,
+      ease = null;
 
   final double? value;
   final Duration? period;
   final Duration? duration;
+  final Ease? ease;
   final View Function(double value) builder;
 
   @override
   void _write(_Page page) {
     final double? value = this.value;
     if (value == null) {
-      // A loop would write the page again every frame for as long as it
-      // is open: it stands at its start.
-      builder(0)._write(page);
+      // A loop goes round with the browser's frames on a live page, which
+      // is written again for each. On a page with no script, and for a
+      // reader who asked for less motion, it stands at its start.
+      final _Round mine = keep('loop:${page.animateds++}', _Round.new);
+      builder(mine.read(period!))._write(page);
       return;
     }
     // Where it is, kept from one writing of the page to the next. It is
     // first shown where it is asked to be; a change eases there.
     final _Glide mine = keep('animated:${page.animateds++}', () => _Glide(value));
     if (mine.to != value) {
-      mine.go(value, duration ?? _siteTokens.motion, tell: false);
+      mine.go(value, duration ?? _siteTokens.motion, tell: false, ease: ease ?? Ease.enter);
     }
     builder(mine.read())._write(page);
   }
@@ -433,6 +437,35 @@ void Function(void Function(double milliseconds) frame)? nextFrame;
 /// Whether the reader asked for reduced motion, on a live page: a number
 /// then goes where it is sent at once.
 bool reducedMotion = false;
+
+/// A number that goes round from 0 up to 1, again and again, with the
+/// browser's frames. Each frame it is read in, it asks for the next: once
+/// nothing on the page reads it, it stops by itself.
+class _Round {
+  double? _began;
+  double _now = 0;
+  bool _asked = false;
+  final core.Cell<int> _beat = core.Cell<int>(0);
+
+  double read(Duration period) {
+    final void Function(void Function(double) frame)? ask = nextFrame;
+    if (ask == null || reducedMotion || period.inMicroseconds <= 0) {
+      return 0;
+    }
+    _beat();
+    if (!_asked) {
+      _asked = true;
+      ask((double milliseconds) {
+        _asked = false;
+        _began ??= milliseconds;
+        _now = milliseconds;
+        _beat.set(_beat.peek() + 1);
+      });
+    }
+    final double began = _began ?? _now;
+    return ((_now - began) / period.inMilliseconds) % 1;
+  }
+}
 
 /// A number that eases to where it is sent, frame by frame, as the app's
 /// own does. What reads it is written again as it moves.
@@ -464,10 +497,10 @@ class _Glide {
     _beat.set(_beat.peek() + 1);
   }
 
-  /// Eases to [value] [over] that long, easing out. [tell] is whether the
-  /// page is told when it gets there at once: not while the page is being
-  /// written, which reads it next.
-  void go(double value, Duration over, {bool tell = true}) {
+  /// Eases to [value] [over] that long. [tell] is whether the page is told
+  /// when it gets there at once: not while the page is being written,
+  /// which reads it next.
+  void go(double value, Duration over, {bool tell = true, Ease ease = Ease.enter}) {
     to = value;
     final int run = ++_run;
     final void Function(void Function(double) frame)? ask = nextFrame;
@@ -486,8 +519,7 @@ class _Glide {
       }
       final double start = began ??= milliseconds;
       final double t = ((milliseconds - start) / over.inMilliseconds).clamp(0, 1).toDouble();
-      final double left = 1 - t;
-      at = t >= 1 ? value : from + (value - from) * (1 - left * left * left);
+      at = t >= 1 ? value : from + (value - from) * ease._at(t);
       _beat.set(_beat.peek() + 1);
       if (t < 1) {
         ask(frame);

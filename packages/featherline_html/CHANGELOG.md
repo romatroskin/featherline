@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.14
+
+* **`Animated.loop` goes round** on a live page, with the browser's
+  frames; it stood still. The page is written again for each frame, and
+  the loop stops asking for frames once nothing on the page reads it.
+* **`Animated(ease:)`**, as the app's: how the number gathers and loses
+  speed. Easing out unless given.
+* **`Markdown(names:, numbers:)`**, as the app's: `@name` and `#123` are
+  links where the app says they lead.
+
 ## 0.1.13
 
 * **`Animated` eases.** On a live page a change of its value eases there

@@ -7,6 +7,7 @@ import '../core/reactive.dart';
 import 'components.dart';
 import 'marks.dart';
 import 'style.dart';
+import 'poses.dart';
 import 'tokens.dart';
 import 'watch.dart';
 
@@ -34,7 +35,7 @@ import 'watch.dart';
 /// of.
 class Animated extends StatefulWidget {
   /// A number that eases to [value] whenever it changes.
-  const Animated({super.key, required double this.value, required this.builder, this.duration, this.curve})
+  const Animated({super.key, required double this.value, required this.builder, this.duration, this.ease, this.curve})
     : period = null;
 
   /// A number that runs from 0 up to 1 every [period], again and again.
@@ -44,6 +45,7 @@ class Animated extends StatefulWidget {
   const Animated.loop({super.key, required this.builder, Duration this.period = const Duration(milliseconds: 1200)})
     : value = null,
       duration = null,
+      ease = null,
       curve = null;
 
   /// Where the number should be.
@@ -58,8 +60,12 @@ class Animated extends StatefulWidget {
   /// How long a change takes. The theme's `Tokens.motion` when left out.
   final Duration? duration;
 
-  /// How the number speeds up and slows down. Slowing to a stop when left
-  /// out.
+  /// How the number gathers and loses speed, as for a `Motion`. Slowing
+  /// to a stop ([Ease.enter]) when left out.
+  final Ease? ease;
+
+  /// The same, as one of Flutter's own curves, for an app that reaches
+  /// for raw Flutter. It is used in place of [ease] when both are given.
   final Curve? curve;
 
   @override
@@ -118,7 +124,7 @@ class _AnimatedState extends State<Animated> with SingleTickerProviderStateMixin
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: widget.value),
       duration: _reduced ? Duration.zero : (widget.duration ?? TokenTheme.of(context).motion),
-      curve: widget.curve ?? Curves.easeOut,
+      curve: widget.curve ?? widget.ease?.curve ?? Curves.easeOut,
       builder: (_, double value, _) => widget.builder(value),
     );
   }

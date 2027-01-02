@@ -78,7 +78,7 @@ editor, the analyzer and the app go on seeing Featherline itself.
 |---|---|
 | Layout and text | `Page`, `Column`, `Row`, `Grid`, `Box`, `Adaptive`, `Panes`, `Layers`, `Layer`, `Motion`, `Expanded`, `Spacer`, `SizedBox`, `Text` and `Text.rich`, `Markdown`, `Image` |
 | Rows and actions | `Accordion` |
-| Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` (eases on a live page; `Animated.loop` stands still) |
+| Drawing | `Draw` with `Canvas`, `Paints`, `Path`, `Rect`, `RRect`, `Offset`, `Size`; `Animated` and `Animated.loop` (they move on a live page) |
 | Labels and reports | `Message` |
 | Input | `Input` with `field` and `form` |
 | Data | `resource.view`, `paged.list` (with "Show more") |
@@ -162,9 +162,9 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 * **A colour's number from `tokens` is the light theme's.** The colour
   itself is written by its name and follows light and dark; code that
   reckons with `Color.value` gets the light one.
-* **A drawing that moves without end.** `Animated.loop` stands still.
-  `Animated` eases to a new value on a live page, and `Motion` moves on
-  the web as in the app.
+* **A number that moves writes the page again each frame.** `Animated`
+  and `Animated.loop` move on a live page; with no script they stand
+  still. `Motion` is the browser's own and costs nothing.
 * **A drawing with no size** is made for 320 by 160 and scaled to fit.
 * **`Adaptive` writes every layout it is given**, and the browser shows
   the one that fits, so what is in two layouts is in the page twice.

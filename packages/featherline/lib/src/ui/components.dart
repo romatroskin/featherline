@@ -1,3 +1,5 @@
+import 'screen_scroll.dart';
+
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -2291,47 +2293,51 @@ class Page extends StatelessWidget {
             child: Padding(
               // The bottom inset keeps content above the on-screen keyboard.
               padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-              child: fl.Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: <Widget>[
-                  SizedBox(height: tokens.size(.sm)),
-                  Padding(
-                    padding: EdgeInsets.symmetric(horizontal: side),
-                    child: fl.Row(
-                      children: <Widget>[
-                        if (canGoBack) ...<Widget>[const BackButton(), SizedBox(width: tokens.size(.xs))],
-                        Expanded(
-                          child: Semantics(header: true, child: Text(title, kind: .title, maxLines: 2)),
-                        ),
-                        for (final Widget action in actions) ...<Widget>[SizedBox(width: tokens.size(.sm)), action],
-                      ],
+              // What is on the page but not in its scroll (an action, a bar
+              // above a list) can follow how far the page has scrolled.
+              child: ScreenScroll(
+                child: fl.Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: <Widget>[
+                    SizedBox(height: tokens.size(.sm)),
+                    Padding(
+                      padding: EdgeInsets.symmetric(horizontal: side),
+                      child: fl.Row(
+                        children: <Widget>[
+                          if (canGoBack) ...<Widget>[const BackButton(), SizedBox(width: tokens.size(.xs))],
+                          Expanded(
+                            child: Semantics(header: true, child: Text(title, kind: .title, maxLines: 2)),
+                          ),
+                          for (final Widget action in actions) ...<Widget>[SizedBox(width: tokens.size(.sm)), action],
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: tokens.size(.md)),
-                  Expanded(
-                    // A page scrolls. With a list in it, the list fills
-                    // the room that is left and is what scrolls, while
-                    // there is room for it: see [_RenderColumn.room].
-                    child: LayoutBuilder(
-                      builder: (BuildContext context, BoxConstraints given) => SingleChildScrollView(
-                        // With a list, the list is the screen's own scroll.
-                        primary: fills ? false : null,
-                        // The margins at the sides are part of what scrolls,
-                        // so a shadow or a highlight that reaches into them
-                        // is not cut off, and a drag there scrolls.
-                        padding: EdgeInsets.symmetric(horizontal: side),
-                        child: _ColumnFlex(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
-                          spacing: tokens.size(gap),
-                          room: fills ? given.maxHeight : null,
-                          foot: tokens.size(.lg),
-                          children: _layOut(children, Axis.vertical),
+                    SizedBox(height: tokens.size(.md)),
+                    Expanded(
+                      // A page scrolls. With a list in it, the list fills
+                      // the room that is left and is what scrolls, while
+                      // there is room for it: see [_RenderColumn.room].
+                      child: LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints given) => SingleChildScrollView(
+                          // With a list, the list is the screen's own scroll.
+                          primary: fills ? false : null,
+                          // The margins at the sides are part of what scrolls,
+                          // so a shadow or a highlight that reaches into them
+                          // is not cut off, and a drag there scrolls.
+                          padding: EdgeInsets.symmetric(horizontal: side),
+                          child: _ColumnFlex(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            mainAxisSize: fills ? MainAxisSize.max : MainAxisSize.min,
+                            spacing: tokens.size(gap),
+                            room: fills ? given.maxHeight : null,
+                            foot: tokens.size(.lg),
+                            children: _layOut(children, Axis.vertical),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
