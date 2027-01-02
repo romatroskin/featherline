@@ -918,7 +918,7 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
       colors: <Color>[for (final Tint tint in blend) tint.of(tokens) ?? const Color(0x00000000)],
     );
   }
-  return BoxDecoration(
+  final BoxDecoration box = BoxDecoration(
     color: look.fill?.of(tokens),
     gradient: gradient,
     borderRadius: cornersOf(look, tokens, radius: radius),
@@ -944,6 +944,81 @@ BoxDecoration decorationOf(Style look, Tokens tokens, {double? radius, double bo
             ),
           ],
   );
+  // A shadow lies around a box, not under it: through a fill that can be
+  // seen through it would show as a grey smear, so there it is cut to the
+  // outside, as a stylesheet's is.
+  final Color? fill = box.color;
+  final bool seenThrough = gradient == null && (fill == null || fill.a < 1);
+  return seenThrough && (box.boxShadow?.isNotEmpty ?? false) ? _OpenBox(box) : box;
+}
+
+/// A box whose fill can be seen through: its shadows are drawn around it
+/// only.
+class _OpenBox extends BoxDecoration {
+  _OpenBox(BoxDecoration box)
+    : super(
+        color: box.color,
+        image: box.image,
+        border: box.border,
+        borderRadius: box.borderRadius,
+        boxShadow: box.boxShadow,
+        gradient: box.gradient,
+        backgroundBlendMode: box.backgroundBlendMode,
+        shape: box.shape,
+      );
+
+  @override
+  BoxPainter createBoxPainter([VoidCallback? onChanged]) =>
+      _OpenBoxPainter(this, copyWith(boxShadow: const <BoxShadow>[]).createBoxPainter(onChanged));
+
+  // On the way from or to another look it is still a box seen through.
+  @override
+  BoxDecoration? lerpFrom(Decoration? a, double t) {
+    final BoxDecoration? between = super.lerpFrom(a, t);
+    return between == null ? null : _OpenBox(between);
+  }
+
+  @override
+  BoxDecoration? lerpTo(Decoration? b, double t) {
+    final BoxDecoration? between = super.lerpTo(b, t);
+    return between == null ? null : _OpenBox(between);
+  }
+}
+
+class _OpenBoxPainter extends BoxPainter {
+  _OpenBoxPainter(this.box, this.rest);
+
+  final BoxDecoration box;
+  final BoxPainter rest;
+
+  @override
+  void paint(Canvas canvas, Offset offset, ImageConfiguration configuration) {
+    final Size? size = configuration.size;
+    final List<BoxShadow>? shadows = box.boxShadow;
+    if (size != null && shadows != null && shadows.isNotEmpty) {
+      final Rect rect = offset & size;
+      final BorderRadius corners = (box.borderRadius ?? BorderRadius.zero).resolve(configuration.textDirection);
+      canvas.save();
+      canvas.clipPath(
+        Path.combine(
+          PathOperation.difference,
+          Path()..addRect(rect.inflate(4096)),
+          Path()..addRRect(corners.toRRect(rect)),
+        ),
+      );
+      for (final BoxShadow shadow in shadows) {
+        canvas.drawRRect(corners.toRRect(rect.shift(shadow.offset).inflate(shadow.spreadRadius)), shadow.toPaint());
+      }
+      canvas.restore();
+    }
+    rest.paint(canvas, offset, configuration);
+  }
+
+  @override
+  void dispose() {
+    rest.dispose();
+    super.dispose();
+  }
 }
 
 /// [child] with the shadows of [look] that fall inside the box drawn behind
