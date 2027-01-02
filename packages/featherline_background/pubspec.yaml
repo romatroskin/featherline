@@ -1,0 +1,32 @@
+name: featherline_background
+description: Work that goes on when a Featherline app is not in front. A call under way gets time to finish when the app is left, and tasks run later, once or again and again, on iOS and Android.
+version: 0.1.0
+homepage: https://featherline.puffpuff.dev
+repository: https://github.com/romatroskin/featherline/tree/main/packages/featherline_background
+issue_tracker: https://github.com/romatroskin/featherline/issues
+topics:
+  - background
+  - sync
+  - framework
+
+environment:
+  sdk: ^3.13.0
+  flutter: ">=3.47.0"
+
+resolution: workspace
+
+dependencies:
+  flutter:
+    sdk: flutter
+  featherline: ^0.6.10
+  workmanager: ^0.10.10
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: FeatherlineBackgroundPlugin

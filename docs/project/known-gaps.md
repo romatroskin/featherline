@@ -3,13 +3,16 @@
 What this version does not do. Read it before relying on Featherline for an app.
 
 * `Markdown` reads the common HTML but does not follow sizes or colours.
-* No background work. Push notifications are delivered on iOS, Android and
-  macOS; not yet on the web or Windows, and a push is not handled while
-  the app is closed until the user taps it.
+* Work in the background is `featherline_background`: a call under way
+  gets time to finish, and tasks run later, at a moment the system picks.
+  Nothing runs at a set time, and a large transfer is not carried on
+  while the app is closed.
+* Push notifications are delivered on iOS, Android and macOS; not yet on
+  the web or Windows, and a push is not handled while the app is closed
+  until the user taps it.
 * An upload that stops starts over: going on with one needs a server that
   takes a file in parts, and there is no one way servers do that. (A
-  download goes on from where it stopped.) Neither goes on while the app
-  is in the background.
+  download goes on from where it stopped.)
 * Folding phones: `Panes` puts one pane on each side of a fold or hinge
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,

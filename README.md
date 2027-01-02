@@ -153,6 +153,7 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 | [`packages/featherline`](packages/featherline) | The framework: state, resources, screens, forms, the server client, saved state, components. |
 | [`packages/featherline_check`](packages/featherline_check) | The check, plus Quill (the inspector for a running app), Preen (the theme designer) and commands for pictures of every screen, a map of an app, the rules, platform files and sizing a migration. |
 | [`packages/featherline_notifications`](packages/featherline_notifications) | Local notifications on the device. |
+| [`packages/featherline_background`](packages/featherline_background) | Work that goes on when the app is not in front: a call gets time to finish, tasks run later. |
 | [`packages/featherline_push_firebase`](packages/featherline_push_firebase) | Push notifications through Firebase. |
 | [`packages/featherline_push_onesignal`](packages/featherline_push_onesignal) | Push notifications through OneSignal. |
 | [`packages/featherline_push_apple`](packages/featherline_push_apple) | Push notifications straight from Apple, iOS only. |

@@ -225,6 +225,25 @@ void main() {
     expect(old.lengthSync(), big.length);
   });
 
+  test('what listens is told how many calls are under way, and when there are none', () async {
+    final List<int> told = <int>[];
+    final void Function() stop = onCallsUnderWay(told.add);
+    await Future.wait(<Future<void>>[
+      server.download('/files/big', to: '${folder.path}/one.bin'),
+      server.download('/files/big', to: '${folder.path}/two.bin'),
+    ]);
+    expect(told.first, 1);
+    expect(told, contains(2));
+    expect(told.last, 0);
+    // A call that fails is over too.
+    await expectLater(server.download('/files/missing', to: '${folder.path}/no.bin'), throwsA(isA<ServerError>()));
+    expect(told.last, 0);
+    stop();
+    final int heard = told.length;
+    await server.download('/files/big', to: '${folder.path}/three.bin');
+    expect(told.length, heard);
+  });
+
   group('a download that stops goes on from where it stopped', () {
     test('in the same call, when the server can give the rest', () async {
       final String to = '${folder.path}/export.bin';

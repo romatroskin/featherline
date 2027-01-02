@@ -43,7 +43,8 @@ Cupertino components.
 * **A settled API.** This is version 0.5. Names can still change between
   minor versions; the changelog says what to do each time.
 * **Coverage of every case.** [The known gaps](known-gaps.md) are real:
-  no background work, and an upload that stops starts over.
+  nothing runs in the background at a set time, and an upload that
+  stops starts over.
 
 ## What has and has not been checked
 

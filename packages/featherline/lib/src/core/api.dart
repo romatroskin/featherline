@@ -271,6 +271,27 @@ class Upload {
 
 final http.Client _client = http.Client();
 
+int _callsUnderWay = 0;
+final List<void Function(int underWay)> _callWatchers = <void Function(int underWay)>[];
+
+void _callsNow(int change) {
+  _callsUnderWay += change;
+  for (final void Function(int underWay) told in List<void Function(int)>.of(_callWatchers)) {
+    told(_callsUnderWay);
+  }
+}
+
+/// Tells [listener] how many calls to servers are under way, over every
+/// [Api], each time that changes. What it returns stops the telling.
+///
+/// This is for what has to know that the app is in the middle of something:
+/// `featherline_background` asks the system for a little more time when the
+/// app is left while a call is still under way. An app seldom needs it.
+void Function() onCallsUnderWay(void Function(int underWay) listener) {
+  _callWatchers.add(listener);
+  return () => _callWatchers.remove(listener);
+}
+
 /// Sends [request] over the network.
 ///
 /// A download whose connection is lost goes on from where it stopped, up
@@ -557,6 +578,27 @@ class Api {
   }
 
   Future<Reply> _send(
+    String method,
+    String path,
+    Map<String, Object?>? query,
+    Object? body,
+    Map<String, String>? headers,
+    Cancel? cancel,
+    Upload? upload,
+    String? saveTo,
+    void Function(double sent)? onProgress,
+    QuillCall? note,
+    bool resume,
+  ) async {
+    _callsNow(1);
+    try {
+      return await _sendOne(method, path, query, body, headers, cancel, upload, saveTo, onProgress, note, resume);
+    } finally {
+      _callsNow(-1);
+    }
+  }
+
+  Future<Reply> _sendOne(
     String method,
     String path,
     Map<String, Object?>? query,

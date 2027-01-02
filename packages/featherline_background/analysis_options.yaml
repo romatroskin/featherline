@@ -1,0 +1,14 @@
+# Kept in the package, not only at the repository root, because pub.dev
+# formats and scores the published package by this file.
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+
+formatter:
+  page_width: 120
+
+linter:
+  rules:
+    # Every public name explains itself; pub.dev shows these comments.
+    - public_member_api_docs

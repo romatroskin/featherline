@@ -10,6 +10,7 @@ on:
   push:
     tags:
       - 'featherline-v[0-9]+.[0-9]+.[0-9]+'
+      - 'featherline_background-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_check-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_html-v[0-9]+.[0-9]+.[0-9]+'
       - 'featherline_notifications-v[0-9]+.[0-9]+.[0-9]+'
