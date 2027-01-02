@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.8
+
+* **`Markdown` links `@name` and `#123` where the app says they lead.**
+  `names:` is given a name and `numbers:` a number; each answers with the
+  address, or null for one that stays a word. Without them they are words,
+  as before. `parseMarkdown` takes the same two.
+* **A `Motion` outside the scroll follows the page.** With
+  `follow: Follow.scroll(...)`, an action beside a page's title, or a bar
+  above a list that fills the page, follows how far the page (or that
+  list) has been scrolled. It used to follow only a scroll it was inside.
+* **`Animated(ease:)`** takes an `Ease`, as `Motion` does, so an app need
+  not reach for Flutter's curves. `curve:` is still there.
+
 ## 0.6.7
 
 * **A list anywhere in a page.** A `ListOf`, a paged list, a `view` or a
