@@ -409,17 +409,19 @@ class Page extends View {
 /// Markdown, read by the same reader the app uses and written as the HTML
 /// it stands for.
 class Markdown extends View {
-  const Markdown(this.data, {this.onLink, this.lineBreaks = true, this.selectable = true});
+  const Markdown(this.data, {this.onLink, this.lineBreaks = true, this.selectable = true, this.names, this.numbers});
 
   final String data;
   final void Function(String address)? onLink;
   final bool lineBreaks;
   final bool selectable;
+  final String? Function(String name)? names;
+  final String? Function(int number)? numbers;
 
   @override
   void _write(_Page page) {
     page.out.write('<div class="fl-markdown">');
-    _blocks(page.out, core.parseMarkdown(data, lineBreaks: lineBreaks));
+    _blocks(page.out, core.parseMarkdown(data, lineBreaks: lineBreaks, names: names, numbers: numbers));
     page.out.write('</div>');
   }
 

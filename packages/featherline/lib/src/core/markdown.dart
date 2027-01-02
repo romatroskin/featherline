@@ -201,11 +201,24 @@ class MdTable extends MdBlock {
 /// With [lineBreaks], a line end inside a paragraph starts a new line, as in
 /// comments on GitHub and in chat apps; without it, lines of a paragraph run
 /// together, as in a document.
-List<MdBlock> parseMarkdown(String text, {bool lineBreaks = true}) {
+///
+/// Where `@ada` and `#123` lead depends on the app, so they are words
+/// unless it says: [names] is given a name (`ada`, or `team/name`) and
+/// [numbers] a number, and each answers with the address it links to, or
+/// null for one that stays a word.
+List<MdBlock> parseMarkdown(
+  String text, {
+  bool lineBreaks = true,
+  String? Function(String name)? names,
+  String? Function(int number)? numbers,
+}) {
   final String cleaned = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll(_htmlComment, '');
   final List<String> lines = cleaned.split('\n');
   final _Notes before = _notes;
   final _Notes notes = _notes = _Notes()..takeFrom(lines);
+  final (String? Function(String)?, String? Function(int)?) leadsBefore = (_names, _numbers);
+  _names = names;
+  _numbers = numbers;
   try {
     final List<MdBlock> blocks = _Blocks(lines, lineBreaks).parse();
     // The footnotes that were pointed to, in the order they first were.
@@ -217,8 +230,18 @@ List<MdBlock> parseMarkdown(String text, {bool lineBreaks = true}) {
     return items.isEmpty ? blocks : <MdBlock>[...blocks, const MdRule(), MdList(items, ordered: true)];
   } finally {
     _notes = before;
+    _names = leadsBefore.$1;
+    _numbers = leadsBefore.$2;
   }
 }
+
+/// Where a name and a number lead, for the text being read now.
+String? Function(String name)? _names;
+String? Function(int number)? _numbers;
+
+/// `@ada`, `@ada-l` or `@team/name`, and `#123`.
+final RegExp _atName = RegExp(r'^@([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:/[A-Za-z0-9._-]*[A-Za-z0-9])?)');
+final RegExp _hashNumber = RegExp(r'^#(\d+)(?![A-Za-z0-9_])');
 
 /// What the text says once and uses elsewhere: the addresses links point
 /// to by name (`[docs]: https://...`), and its footnotes (`[^1]: ...`).
@@ -1209,6 +1232,28 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
         flush();
         out.add(MdSpan(mail[1]!, link: 'mailto:${mail[1]}'));
         i += mail.end;
+        continue;
+      }
+    }
+
+    // A name or a number, where the app says it leads somewhere.
+    if (c == '@' && _names != null && !isWord(i - 1)) {
+      final RegExpMatch? name = _atName.firstMatch(text.substring(i));
+      final String? to = name == null ? null : _names!(name[1]!);
+      if (name != null && to != null) {
+        flush();
+        out.add(MdSpan(name[0]!, link: to));
+        i += name.end;
+        continue;
+      }
+    }
+    if (c == '#' && _numbers != null && !isWord(i - 1)) {
+      final RegExpMatch? number = _hashNumber.firstMatch(text.substring(i));
+      final String? to = number == null ? null : _numbers!(int.parse(number[1]!));
+      if (number != null && to != null) {
+        flush();
+        out.add(MdSpan(number[0]!, link: to));
+        i += number.end;
         continue;
       }
     }

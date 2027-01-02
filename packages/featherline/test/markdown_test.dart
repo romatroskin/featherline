@@ -52,6 +52,29 @@ void main() {
       expect(para('[not a link] (x)'), '"[not a link] (x)"');
     });
 
+    test('a name and a number are links where the app says they lead', () {
+      String spans(String text) =>
+          (parseMarkdown(
+                    text,
+                    names: (String name) => name == 'nobody' ? null : 'https://x.dev/$name',
+                    numbers: (int number) => 'https://x.dev/issues/$number',
+                  ).single
+                  as MdParagraph)
+              .spans
+              .join(' ');
+      expect(
+        spans('Thanks @ada-l, see #12.'),
+        '"Thanks " "@ada-l"[link=https://x.dev/ada-l] ", see " "#12"[link=https://x.dev/issues/12] "."',
+      );
+      expect(spans('@team/core did it'), '"@team/core"[link=https://x.dev/team/core] " did it"');
+      // One the app does not know stays a word, and so does what only looks like one.
+      expect(spans('@nobody wrote to a@b.dev about C#7 and #12a'), '"@nobody wrote to a@b.dev about C#7 and #12a"');
+      // Unless the app says, they are words.
+      expect((parseMarkdown('@ada #12').single as MdParagraph).spans.join(' '), '"@ada #12"');
+      // In code they are code.
+      expect(spans('`@ada`'), '"@ada"[c]');
+    });
+
     test('bare addresses become links, without the full stop after them', () {
       expect(para('see https://x.dev/a?b=1.'), '"see " "https://x.dev/a?b=1"[link=https://x.dev/a?b=1] "."');
       expect(para('(https://x.dev/a)'), '"(" "https://x.dev/a"[link=https://x.dev/a] ")"');

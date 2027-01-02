@@ -26,9 +26,37 @@ import 'tokens.dart';
 /// A link calls [onLink] with its address when tapped; without [onLink],
 /// links are coloured but do nothing. Wide code and tables scroll sideways,
 /// so the text never overflows its column.
+///
+/// Where `@ada` and `#123` lead depends on the app, so they are words
+/// unless it says:
+///
+/// ```dart
+/// Markdown(
+///   comment.body,
+///   names: (String name) => 'https://github.com/$name',
+///   numbers: (int number) => 'https://github.com/$repo/issues/$number',
+///   onLink: openLink,
+/// )
+/// ```
 class Markdown extends StatefulWidget {
   /// Shows [data], written in Markdown.
-  const Markdown(this.data, {super.key, this.onLink, this.lineBreaks = true, this.selectable = true});
+  const Markdown(
+    this.data, {
+    super.key,
+    this.onLink,
+    this.lineBreaks = true,
+    this.selectable = true,
+    this.names,
+    this.numbers,
+  });
+
+  /// The address `@name` links to, given the name (`ada`, or
+  /// `team/name`), or null for one that stays a word.
+  final String? Function(String name)? names;
+
+  /// The address `#123` links to, given the number, or null for one that
+  /// stays a word.
+  final String? Function(int number)? numbers;
 
   /// Whether the text can be selected and copied: by a long press with
   /// handles and a menu where text is selected by touch, by dragging with a
@@ -50,23 +78,31 @@ class Markdown extends StatefulWidget {
 }
 
 class _MarkdownState extends State<Markdown> {
-  late List<MdBlock> _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+  late List<MdBlock> _blocks = _read();
   final List<TapGestureRecognizer> _taps = <TapGestureRecognizer>[];
   final FocusNode _selection = FocusNode(debugLabel: 'Markdown selection');
 
   @override
   void didUpdateWidget(Markdown old) {
     super.didUpdateWidget(old);
-    if (old.data != widget.data || old.lineBreaks != widget.lineBreaks) {
-      _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+    // Where names and numbers lead is usually written in place, and so
+    // is another function each time: only whether there is one is looked at.
+    if (old.data != widget.data ||
+        old.lineBreaks != widget.lineBreaks ||
+        (old.names == null) != (widget.names == null) ||
+        (old.numbers == null) != (widget.numbers == null)) {
+      _blocks = _read();
     }
   }
+
+  List<MdBlock> _read() =>
+      parseMarkdown(widget.data, lineBreaks: widget.lineBreaks, names: widget.names, numbers: widget.numbers);
 
   @override
   void reassemble() {
     super.reassemble();
     // A hot reload may have changed how markdown is read.
-    _blocks = parseMarkdown(widget.data, lineBreaks: widget.lineBreaks);
+    _blocks = _read();
   }
 
   @override
