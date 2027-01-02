@@ -18,7 +18,7 @@ resolution: workspace
 dependencies:
   flutter:
     sdk: flutter
-  featherline: ^0.6.1
+  featherline: ^0.6.12
 
 dev_dependencies:
   flutter_test:

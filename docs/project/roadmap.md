@@ -39,8 +39,45 @@ every browser and more languages.
 
 * Some months of real use with no change that breaks.
 * Every public name documented.
+* **The manual read line by line against the code.** Every page of
+  `docs/`, every README and the agents' guide: each example compiled and
+  run, each argument and default checked where it is declared, each claim
+  either shown to hold or taken out. The examples in the docs become
+  tests, so a page cannot fall behind again.
+* **The sources read line by line.** Every file of every package, for
+  what tests do not show: a public name that should be private, two ways
+  to do one thing, an error swallowed, a listener never removed, a
+  comment that no longer holds, a dependency not needed. What is found is
+  mended or written down.
 * A written rule for what stable means: what can change in a patch
   release, in a minor one, and what waits for 2.0.
+
+## After 1.0
+
+Ideas, not promises. Which come first depends on what people building
+with it ask for.
+
+* **More of the platform with no plugin under it.** Work in the
+  background, notifications and saved state with code of our own on each
+  side, so a missing line of setup is an error that says what to do, and
+  a plugin's release cannot break an app.
+* **The web as a first target.** Forms posted to a server with no script,
+  pages written on a server for each reader, a smaller script, and a
+  service worker so a site opens with no connection.
+* **Desktop as more than a wide phone.** Menus in the menu bar, keyboard
+  shortcuts, several windows, drag and drop from other apps.
+* **More primitives, so fewer components are special.** A table, a
+  select and a date field built from primitives in the app, as they are
+  the browser's own on a page.
+* **Tools.** Plume showing several sizes side by side and a screen
+  folded; Quill recording what was done as a test; Preen for type and
+  spacing as well as colour; the check run against a screen reader.
+* **For agents.** A server that gives an agent the guide, the map of an
+  app and Quill as tools; runs of agents building whole apps, kept as
+  tests of the guide itself.
+* **Data.** A local database behind `resource` for apps that hold a lot
+  offline, and changes from a server as they happen.
+* **Watches, televisions and cars**, where Flutter reaches them.
 
 ## What could change this
 

@@ -426,6 +426,8 @@ const String cuppingNotes = '''
 Dropped at **208 °C** after 9:40. First crack came *early*, so the
 development time ran a little long.
 
+Score: <big><font color="seagreen">**86**</font></big> <small>out of 100</small>, <span style="color:#c2410c">a touch dark</span>.
+
 - Blueberry and dark chocolate up front
 - A dry, tea-like finish
 - [x] Rested four days
