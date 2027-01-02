@@ -100,7 +100,8 @@ void main() {
       ];
       await pumpAt(tester, 700, panes('/p/e'));
       expect(find.text('the list'), findsOneWidget);
-      expect(tester.getTopLeft(find.text('the order')).dx, closeTo(350, 0.5));
+      // The usual room between them, half on each side of the crease.
+      expect(tester.getTopLeft(find.text('the order')).dx, closeTo(358, 0.5));
     });
 
     testWidgets('where the screen folds across, and there is a height to fill, one is above the fold and one below', (
@@ -126,8 +127,9 @@ void main() {
       // One more frame: the panes learn where on the screen they are.
       await tester.pump();
       // The lower pane starts at the fold, and the upper one is above it.
-      expect(tester.getRect(find.text('the controls')).top, closeTo(400, 0.5));
-      expect(tester.getRect(find.text('the film')).bottom, lessThanOrEqualTo(400.5));
+      // With the usual room between them, half on each side of the crease.
+      expect(tester.getRect(find.text('the controls')).top, closeTo(408, 0.5));
+      expect(tester.getRect(find.text('the film')).bottom, lessThanOrEqualTo(392.5));
       expect(tester.getRect(find.text('the film')).top, lessThan(400));
       expect(find.text('the film'), findsOneWidget);
       expect(find.text('the controls'), findsOneWidget);

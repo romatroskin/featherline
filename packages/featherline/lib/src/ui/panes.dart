@@ -109,8 +109,9 @@ enum PanesShow {
 /// ```
 ///
 /// * Where the screen folds down the middle, or two screens are joined by
-///   a hinge, [start] is on one side and [end] on the other, and nothing
-///   is drawn under the hinge.
+///   a hinge, [start] is on one side and [end] on the other. Nothing is
+///   drawn under a hinge; at a fold in one screen the panes have [gap]
+///   between them.
 /// * Where it folds across, and the panes have a height to fill, [start]
 ///   is above the fold and [end] below it.
 /// * Otherwise, from the theme's `expandedFrom` width, they are side by
@@ -164,16 +165,17 @@ class Panes extends StatelessWidget {
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
         if (parted != null && parted.way == FoldWay.across && constraints.hasBoundedHeight) {
-          return _Across(fold: parted, height: constraints.maxHeight, start: start, end: end);
+          return _Across(fold: parted, height: constraints.maxHeight, gap: tokens.size(gap), start: start, end: end);
         }
         if (fold != null) {
           // One pane on each side, and the hinge's own width left empty
-          // between them. A fold with no width still parts them.
+          // between them. A fold with no width is a crease: the panes have
+          // the usual room between them, half on each side of it.
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Expanded(child: start()),
-              SizedBox(width: fold.$2 - fold.$1),
+              SizedBox(width: fold.$2 > fold.$1 ? fold.$2 - fold.$1 : tokens.size(gap)),
               Expanded(child: end()),
             ],
           );
@@ -201,10 +203,13 @@ class Panes extends StatelessWidget {
 /// frame parts the height in the middle, and the next puts the parting on
 /// the fold.
 class _Across extends StatefulWidget {
-  const _Across({required this.fold, required this.height, required this.start, required this.end});
+  const _Across({required this.fold, required this.height, required this.gap, required this.start, required this.end});
 
   final Fold fold;
   final double height;
+
+  /// The room between the panes where the fold is a crease with no height.
+  final double gap;
   final Widget Function() start;
   final Widget Function() end;
 
@@ -231,9 +236,13 @@ class _AcrossState extends State<_Across> {
   @override
   Widget build(BuildContext context) {
     WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
-    final double hinge = widget.fold.bounds.height;
+    final bool crease = widget.fold.bounds.height <= 0;
+    final double hinge = crease ? widget.gap : widget.fold.bounds.height;
     final double? top = _top;
-    final double above = top == null ? (widget.height - hinge) / 2 : widget.fold.bounds.top - top;
+    // At a crease the room between the panes lies half on each side of it.
+    final double above = top == null
+        ? (widget.height - hinge) / 2
+        : widget.fold.bounds.top - top - (crease ? hinge / 2 : 0);
     // With the fold above these panes, or too near an edge to leave a pane
     // room, they share the height evenly.
     final bool fits = above >= 48 && widget.height - above - hinge >= 48;
