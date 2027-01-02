@@ -237,7 +237,7 @@ class FirebaseCarrier implements PushCarrier {
     await _line.open();
     await stop();
     final ClosedPush? closed = whenClosed;
-    final FirebaseLine line = _line;
+    final Object line = _line;
     if (closed != null && !kIsWeb && line is FirebaseBackground) {
       await keepEntry(_entry, closed);
       line.whenClosed(firebasePushWhenClosed);
