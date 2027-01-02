@@ -99,4 +99,28 @@ void main() {
 
     await tester.pumpWidget(const SizedBox.shrink());
   });
+
+  testWidgets('shows a screen folded, with a pane on each side of the fold', (WidgetTester tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1400, 1000);
+    addTearDown(tester.view.reset);
+
+    final orders = screen(
+      '/orders',
+      () => Page(title: 'Orders', fullWidth: true, [
+        Panes(start: () => const Text('the list'), end: () => const Text('the order')),
+      ]),
+    );
+    await tester.pumpWidget(Plume([orders]));
+    await tester.pump(const Duration(milliseconds: 300));
+    // On a phone there is room for one pane.
+    expect(find.text('the order'), findsNothing);
+
+    await tester.tap(find.text('Book'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('the list'), findsOneWidget);
+    expect(find.text('the order'), findsOneWidget);
+    expect(tester.getTopLeft(find.text('the list')).dx, lessThan(tester.getTopLeft(find.text('the order')).dx));
+  });
 }

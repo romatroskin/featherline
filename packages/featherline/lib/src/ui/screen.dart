@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ui' show DisplayFeature;
 
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -18,6 +19,7 @@ import 'device_permissions.dart';
 import 'device_store.dart';
 // Imported so the inspector's functions are in every app that runs.
 // ignore: unused_import
+import 'panes.dart';
 import 'quill.dart';
 import 'quill_panel.dart';
 import 'strings.dart';
@@ -559,7 +561,10 @@ Future<T?> _overlay<T>({
       barrierLabel: FeatherlineStrings.of(host).close,
       barrierColor: const Color(0x73000000),
       transitionDuration: still ? Duration.zero : const Duration(milliseconds: 200),
-      pageBuilder: (BuildContext context, _, _) => builder(context),
+      // On a screen parted by a fold or a hinge, a dialog is on one side of
+      // it. What comes up from the foot or in from the side spans it.
+      pageBuilder: (BuildContext context, _, _) =>
+          bottom || side ? builder(context) : DisplayFeatureSubScreen(child: builder(context)),
       transitionBuilder: (BuildContext context, Animation<double> animation, _, Widget child) {
         final Animation<double> curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
         return FadeTransition(
@@ -1390,7 +1395,12 @@ class Preview extends StatefulWidget {
     this.textScale,
     this.framed = false,
     this.strings = const <String, FeatherlineStrings>{},
+    this.fold,
   });
+
+  /// The fold the screen is shown as having, for a preview in a frame: a
+  /// framed preview has none of the real screen's.
+  final Fold? fold;
 
   /// The theme the screen is drawn in.
   final Tokens tokens;
@@ -1451,7 +1461,12 @@ class _PreviewState extends State<Preview> {
             media = media.copyWith(textScaler: TextScaler.linear(textScale));
           }
           if (widget.framed) {
-            media = media.copyWith(padding: EdgeInsets.zero, viewPadding: EdgeInsets.zero, viewInsets: EdgeInsets.zero);
+            media = media.copyWith(
+              padding: EdgeInsets.zero,
+              viewPadding: EdgeInsets.zero,
+              viewInsets: EdgeInsets.zero,
+              displayFeatures: <DisplayFeature>[?widget.fold?.feature],
+            );
           }
           return MediaQuery(
             data: media,

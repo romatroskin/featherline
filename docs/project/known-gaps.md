@@ -15,10 +15,11 @@ What this version does not do. Read it before relying on Featherline for an app.
 * An upload goes on from where it stopped with a server that takes a
   file in parts by the tus protocol (`uploadInParts`). One sent as a form
   (`upload`) starts over. (A download goes on from where it stopped.)
-* Folding phones: `Panes` puts one pane on each side of a fold or hinge
-  that runs down the screen. Nothing else knows about a fold: `Adaptive`
-  and `Grid` go by width alone, a fold across the screen is not handled,
-  and the check tool and Plume cannot show a screen folded.
+* Folding phones: `Panes` puts a pane on each side of a fold or hinge, a
+  dialog opens on one side of it, and `Fold.of(context)` tells an app's
+  own layout where it is. `Adaptive` and `Grid` still go by width alone,
+  `Panes` parts at a fold across the screen only where it has a height
+  to fill, and a sheet, a drawer and a toast span a fold.
 * A list where there is no height to fill (in a `Box` on a page that
   scrolls, or on a screen too short to leave it room) is as tall as its
   rows, and builds them all. `Scroll` keeps a long list building its rows
@@ -45,6 +46,8 @@ Written and tested, but not yet seen on the device that matters:
   real storage service.
 * `uploadInParts` against a real storage service: it is tested against a
   server on the test's own machine that speaks tus.
+* A fold on an emulator or a device: folds are played by tests, the
+  check and Plume.
 * Firefox itself, for motion that follows the scroll: what the page's
   script does there is tried in Chrome, told that it is such a browser.
 * On Android, one debug run stopped answering right after a task ran while

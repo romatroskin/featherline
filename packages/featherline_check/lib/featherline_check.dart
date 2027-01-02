@@ -13,6 +13,7 @@ library;
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show DisplayFeature;
 
 import 'package:featherline/featherline.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -37,7 +38,15 @@ import 'package:flutter_test/flutter_test.dart';
 /// A screen size to check, in logical pixels.
 class CheckSize {
   /// A size called [name], [width] by [height] in logical pixels.
-  const CheckSize(this.name, this.width, this.height);
+  const CheckSize(this.name, this.width, this.height, {this.fold, this.hinge = 0});
+
+  /// Which way the screen is folded through its middle, or null for one
+  /// that is not: a screen folded is checked as one held half open.
+  final FoldWay? fold;
+
+  /// How wide the hinge is, for two screens joined by one. Zero for a
+  /// fold in one screen.
+  final double hinge;
 
   /// What the size is called in reports.
   final String name;
@@ -53,6 +62,23 @@ class CheckSize {
 
   /// A tablet held upright, 820 by 1180.
   static const CheckSize tablet = CheckSize('tablet', 820, 1180);
+
+  /// A phone that opens like a book, held half open: 720 by 840, folded
+  /// down the middle.
+  static const CheckSize book = CheckSize('book', 720, 840, fold: FoldWay.down);
+
+  /// A phone that folds across, stood half open on a table: 412 by 900.
+  static const CheckSize tabletop = CheckSize('tabletop', 412, 900, fold: FoldWay.across);
+
+  /// Two screens joined by a hinge 28 wide: 1108 by 720 in all.
+  static const CheckSize twoScreens = CheckSize('two screens', 1108, 720, fold: FoldWay.down, hinge: 28);
+
+  /// What the system would report for this size's fold: nothing when it
+  /// has none.
+  List<DisplayFeature> get displayFeatures {
+    final FoldWay? way = fold;
+    return <DisplayFeature>[if (way != null) Fold.middle(way, Size(width, height), width: hinge).feature];
+  }
 }
 
 /// The line prefix that carries the JSON report in the test output.
@@ -506,6 +532,7 @@ void checkScreens(
                 final SemanticsHandle semantics = tester.ensureSemantics();
                 tester.view.devicePixelRatio = 1;
                 tester.view.physicalSize = Size(size.width, size.height);
+                tester.view.displayFeatures = size.displayFeatures;
                 addTearDown(tester.view.reset);
 
                 // Whatever this case changes, by override, typing, tapping or

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.8
+
+* Screens that fold: `CheckSize.book`, `.tabletop` and `.twoScreens` (or
+  `CheckSize(…, fold:, hinge:)`) check and picture a screen as it is on a
+  folded phone. Needs `featherline` 0.6.13.
+
 ## 0.4.7
 
 * **`quill carry "<name>" <dx> <dy>` and `quill let-go`**: a held drag

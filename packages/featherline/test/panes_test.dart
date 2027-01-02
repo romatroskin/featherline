@@ -103,6 +103,93 @@ void main() {
       expect(tester.getTopLeft(find.text('the order')).dx, closeTo(350, 0.5));
     });
 
+    testWidgets('where the screen folds across, and there is a height to fill, one is above the fold and one below', (
+      WidgetTester tester,
+    ) async {
+      tester.view.displayFeatures = <DisplayFeature>[
+        const DisplayFeature(
+          bounds: Rect.fromLTWH(0, 400, 700, 0),
+          type: DisplayFeatureType.fold,
+          state: DisplayFeatureState.postureHalfOpened,
+        ),
+      ];
+      final Screen0 home = screen(
+        '/p/across',
+        () => Page(title: 'Film', fullWidth: true, [
+          SizedBox(
+            height: 600,
+            child: Panes(
+              start: () => const ColoredBox(
+                color: Color(0xFF112233),
+                child: Center(child: Text('the film')),
+              ),
+              end: () => const ColoredBox(
+                color: Color(0xFF332211),
+                child: Center(child: Text('the controls')),
+              ),
+            ),
+          ),
+        ]),
+      );
+      await pumpAt(tester, 700, home);
+      // One more frame: the panes learn where on the screen they are.
+      await tester.pump();
+      final Rect film = tester.getRect(find.byType(ColoredBox).first);
+      final Rect controls = tester.getRect(find.byType(ColoredBox).last);
+      expect(film.bottom, closeTo(400, 0.5));
+      expect(controls.top, closeTo(400, 0.5));
+      expect(film.top, lessThan(400));
+      expect(find.text('the film'), findsOneWidget);
+      expect(find.text('the controls'), findsOneWidget);
+    });
+
+    testWidgets('a dialog on a screen parted by a hinge is on one side of it', (WidgetTester tester) async {
+      tester.view.displayFeatures = <DisplayFeature>[
+        const DisplayFeature(
+          bounds: Rect.fromLTWH(480, 0, 40, 800),
+          type: DisplayFeatureType.hinge,
+          state: DisplayFeatureState.unknown,
+        ),
+      ];
+      final Screen0 home = screen(
+        '/p/dialog',
+        () => Page(title: 'Orders', [Button('Ask', onTap: () => confirm('Send the order now?'))]),
+      );
+      await pumpAt(tester, 1000, home);
+      await tester.tap(find.text('Ask'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      final Rect words = tester.getRect(find.text('Send the order now?'));
+      expect(words.right <= 480 || words.left >= 520, isTrue, reason: 'The dialog lies at $words, across the hinge');
+    });
+
+    test('a fold says which way it runs, and a flat one is no fold', () {
+      const Size screen = Size(700, 800);
+      DisplayFeature feature(Rect bounds, DisplayFeatureType type, DisplayFeatureState state) =>
+          DisplayFeature(bounds: bounds, type: type, state: state);
+      final Fold? across = Fold.from([
+        feature(const Rect.fromLTWH(0, 400, 700, 0), DisplayFeatureType.fold, DisplayFeatureState.postureHalfOpened),
+      ], screen);
+      expect(across?.way, FoldWay.across);
+      expect(across?.isHinge, isFalse);
+      final Fold? down = Fold.from([
+        feature(const Rect.fromLTWH(336, 0, 28, 800), DisplayFeatureType.hinge, DisplayFeatureState.unknown),
+      ], screen);
+      expect(down?.way, FoldWay.down);
+      expect(down?.isHinge, isTrue);
+      expect(
+        Fold.from([
+          feature(const Rect.fromLTWH(350, 0, 0, 800), DisplayFeatureType.fold, DisplayFeatureState.postureFlat),
+        ], screen),
+        isNull,
+      );
+      // One made for the tools is read back as the same fold.
+      final Fold made = Fold.middle(FoldWay.down, screen, width: 28);
+      expect(made.bounds, const Rect.fromLTWH(336, 0, 28, 800));
+      expect(Fold.from([made.feature], screen)?.bounds, made.bounds);
+      expect(Fold.from([Fold.middle(FoldWay.across, screen).feature], screen)?.way, FoldWay.across);
+    });
+
     test('a fold divides a screen only from top to bottom, with screen on both sides', () {
       const Size screen = Size(1000, 800);
       DisplayFeature feature(Rect bounds, DisplayFeatureType type, DisplayFeatureState state) =>
