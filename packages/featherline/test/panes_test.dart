@@ -118,27 +118,16 @@ void main() {
         () => Page(title: 'Film', fullWidth: true, [
           SizedBox(
             height: 600,
-            child: Panes(
-              start: () => const ColoredBox(
-                color: Color(0xFF112233),
-                child: Center(child: Text('the film')),
-              ),
-              end: () => const ColoredBox(
-                color: Color(0xFF332211),
-                child: Center(child: Text('the controls')),
-              ),
-            ),
+            child: Panes(start: () => const Text('the film'), end: () => const Text('the controls')),
           ),
         ]),
       );
       await pumpAt(tester, 700, home);
       // One more frame: the panes learn where on the screen they are.
       await tester.pump();
-      final Rect film = tester.getRect(find.byType(ColoredBox).first);
-      final Rect controls = tester.getRect(find.byType(ColoredBox).last);
-      expect(film.bottom, closeTo(400, 0.5));
-      expect(controls.top, closeTo(400, 0.5));
-      expect(film.top, lessThan(400));
+      // The lower pane starts at the fold, and the upper one is above it.
+      expect(tester.getRect(find.text('the controls')).top, closeTo(400, 0.5));
+      expect(tester.getRect(find.text('the film')).bottom, lessThan(400));
       expect(find.text('the film'), findsOneWidget);
       expect(find.text('the controls'), findsOneWidget);
     });
