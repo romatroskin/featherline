@@ -225,4 +225,36 @@ void html() {
     await tester.tapOnText(find.textRange.ofSubstring('site'));
     expect(opened, ['https://x.dev/site']);
   });
+
+  testWidgets('a footnote\'s mark brings its note into view, and the app is not asked', (WidgetTester tester) async {
+    final List<String> opened = <String>[];
+    final String long = List<String>.generate(40, (int i) => 'Line $i of the text.').join('\n\n');
+    await show(
+      tester,
+      Markdown('Roasted light[^a].\n\n$long\n\n[^a]: City roast, dropped at 205.', onLink: opened.add),
+    );
+    final fl.ScrollableState page = tester.state<fl.ScrollableState>(find.byType(fl.Scrollable).first);
+    expect(page.position.pixels, 0);
+    await tester.tapOnText(find.textRange.ofSubstring('¹'));
+    await tester.pumpAndSettle();
+    // The note is far below: the page has gone there.
+    expect(page.position.pixels, greaterThan(400));
+    expect(opened, isEmpty);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('words are set where the text says, and raised where it says', (WidgetTester tester) async {
+    await show(
+      tester,
+      const Markdown('<h2 align="center">Kites</h2>\n\n<p align="right">By the sea</p>\n\nThe 2<sup>nd</sup> sail.'),
+    );
+    fl.TextAlign? of(String words) =>
+        tester.widget<fl.RichText>(find.textContaining(words, findRichText: true).first).textAlign;
+    expect(of('Kites'), fl.TextAlign.center);
+    expect(of('By the sea'), fl.TextAlign.end);
+    expect(of('sail'), fl.TextAlign.start);
+    // The raised word is a text of its own, set at the top of the line.
+    expect(find.text('nd', findRichText: true), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -73,6 +73,13 @@ void main() {
       expect(one.any((MdSpan s) => s.text == '²'), isTrue);
     });
 
+    test('a mark leads to its note, and the list of notes says it is one', () {
+      final List<MdBlock> blocks = parseMarkdown('One[^a] and two[^b].\n\n[^a]: First.\n[^b]: Second.');
+      expect(spans(first('One[^a] and two[^b].\n\n[^a]: First.\n[^b]: Second.')), contains('"²"[link=#note-2]'));
+      expect((blocks.last as MdList).notes, isTrue);
+      expect((parseMarkdown('1. One\n2. Two').single as MdList).notes, isFalse);
+    });
+
     test('a mark with no note stays as written, and text without notes gets no list', () {
       expect(spans(first('Nothing here[^9].')), '"Nothing here[^9]."');
       expect(parseMarkdown('Plain.').length, 1);
@@ -90,6 +97,16 @@ void main() {
         spans(first('H<sub>2</sub>O and x<sup>2</sup> and 10<sup>-3</sup>')),
         '"H" "₂" "O and x" "²" " and 10" "⁻³"',
       );
+    });
+
+    test('words sit above or below the line; numbers have letters of their own and do not', () {
+      final List<MdSpan> s = first('2<sup>nd</sup> and CO<sub>two</sub> and x<sup>2</sup>');
+      expect(s[1].text, 'nd');
+      expect(s[1].raised && s[1].small && !s[1].lowered, isTrue);
+      expect(s[3].text, 'two');
+      expect(s[3].lowered && !s[3].raised, isTrue);
+      expect(s.last.text, '²');
+      expect(s.last.raised, isFalse);
     });
 
     test('words are set smaller, with their marks kept', () {

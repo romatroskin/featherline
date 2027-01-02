@@ -109,6 +109,9 @@ class _Page {
   /// How many things that follow a drag the page has, to tell them apart.
   int pulls = 0;
 
+  /// How many texts in Markdown the page has, so that the notes of each are its own.
+  int markdowns = 0;
+
   /// How many `Animated` the page has, so that each keeps its own place.
   int animateds = 0;
 
@@ -421,9 +424,21 @@ class Markdown extends View {
   @override
   void _write(_Page page) {
     page.out.write('<div class="fl-markdown">');
+    // A footnote's mark is a link to its note, which is told apart from
+    // the notes of other texts on the page.
+    _notesAs = 'fl-note-${page.markdowns++}-';
     _blocks(page.out, core.parseMarkdown(data, lineBreaks: lineBreaks, names: names, numbers: numbers));
     page.out.write('</div>');
   }
+
+  /// What the notes of the text being written are called on the page.
+  static String _notesAs = 'fl-note-';
+
+  static String _set(core.MdAlign? align) => switch (align) {
+    core.MdAlign.center => ' style="text-align:center"',
+    core.MdAlign.end => ' style="text-align:end"',
+    core.MdAlign.start || null => '',
+  };
 
   static void _spans(StringBuffer out, List<core.MdSpan> spans) {
     for (final core.MdSpan span in spans) {
@@ -440,8 +455,18 @@ class Markdown extends View {
       if (span.bold) inner = '<strong>$inner</strong>';
       if (span.italic) inner = '<em>$inner</em>';
       if (span.strike) inner = '<del>$inner</del>';
-      if (span.small) inner = '<small>$inner</small>';
-      if (span.link != null) inner = '<a href="${_a(span.link!)}">$inner</a>';
+      if (span.raised) {
+        inner = '<sup>$inner</sup>';
+      } else if (span.lowered) {
+        inner = '<sub>$inner</sub>';
+      } else if (span.small) {
+        inner = '<small>$inner</small>';
+      }
+      final String? link = span.link;
+      if (link != null) {
+        final String to = link.startsWith('#note-') ? '#$_notesAs${link.substring(6)}' : link;
+        inner = '<a href="${_a(to)}">$inner</a>';
+      }
       out.write(inner);
     }
   }
@@ -452,11 +477,11 @@ class Markdown extends View {
         case core.MdHeading(:final int level, :final List<core.MdSpan> spans):
           // The page's own title is the one h1.
           final int tag = (level + 1).clamp(2, 6);
-          out.write('<h$tag>');
+          out.write('<h$tag${_set(block.align)}>');
           _spans(out, spans);
           out.write('</h$tag>');
         case core.MdParagraph(:final List<core.MdSpan> spans):
-          out.write('<p>');
+          out.write('<p${_set(block.align)}>');
           _spans(out, spans);
           out.write('</p>');
         case core.MdCode(:final String text, :final String? language):
@@ -467,10 +492,11 @@ class Markdown extends View {
           out.write('<blockquote>');
           _blocks(out, blocks);
           out.write('</blockquote>');
-        case core.MdList(:final List<core.MdItem> items, :final bool ordered, :final int start):
+        case core.MdList(:final List<core.MdItem> items, :final bool ordered, :final int start, :final bool notes):
           out.write(ordered ? '<ol${start == 1 ? '' : ' start="$start"'}>' : '<ul>');
-          for (final core.MdItem item in items) {
-            out.write(item.checked == null ? '<li>' : '<li class="fl-task">');
+          for (final (int i, core.MdItem item) in items.indexed) {
+            final String id = notes ? ' id="$_notesAs${start + i}"' : '';
+            out.write(item.checked == null ? '<li$id>' : '<li$id class="fl-task">');
             if (item.checked != null) {
               // Said as a tick box, drawn as Featherline's, and not for changing.
               out.write('<input type="checkbox" class="fl-check" disabled${item.checked! ? ' checked' : ''}> ');

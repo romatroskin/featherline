@@ -172,6 +172,24 @@ void main() {
       expect(html, contains('<details><summary>More</summary><p>Inside.</p></details>'));
     });
 
+    test('where words are set, raised words, and a footnote\'s mark that leads to its note', () async {
+      final String html = await written(const <View>[
+        Markdown(
+          '<h2 align="center">Kites</h2>\n\n<p align="right">By the sea</p>\n\n'
+          'The 2<sup>nd</sup> sail, CO<sub>two</sub> and x<sup>2</sup>[^a].\n\n[^a]: City roast.',
+        ),
+        Markdown('Another[^b].\n\n[^b]: Its own note.'),
+      ]);
+      expect(html, contains('<h3 style="text-align:center">Kites</h3>'));
+      expect(html, contains('<p style="text-align:end">By the sea</p>'));
+      expect(html, contains('2<sup>nd</sup> sail, CO<sub>two</sub> and x²'));
+      // Each text's notes are its own on the page.
+      expect(html, contains('<a href="#fl-note-0-1">¹</a>'));
+      expect(html, contains('<li id="fl-note-0-1"><p>City roast.</p></li>'));
+      expect(html, contains('<a href="#fl-note-1-1">¹</a>'));
+      expect(html, contains('<li id="fl-note-1-1"><p>Its own note.</p></li>'));
+    });
+
     test('markup in the text is text', () async {
       final String html = await written(const <View>[Markdown('A <script>alert(1)</script> and `<b>`')]);
       expect(html, isNot(contains('<script>')));
