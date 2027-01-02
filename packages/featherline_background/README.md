@@ -89,14 +89,18 @@ A task's name is an identifier the app declares. In `ios/Runner/Info.plist`:
 <key>BGTaskSchedulerPermittedIdentifiers</key>
 <array>
   <string>dev.example.roasts.sync</string>
+  <string>dev.example.roasts.send</string>
 </array>
 ```
 
 The name given to `every` and `soon` must be exactly one of these.
 
-A task runs apart from the app's screen, and the plugins it uses (saved
-state, the network) have to be made known to it. In
-`ios/Runner/AppDelegate.swift`:
+Each name is also made known when the app starts, in
+`ios/Runner/AppDelegate.swift`: one line per name, for `every` and for
+`soon`. **Without its line the app stops the moment the task is asked
+for**: iOS ends an app that schedules a task it was not told about at the
+start, and Dart cannot catch that. The same place makes the plugins a
+task uses (saved state, the network) known to it:
 
 ```swift
 import Flutter
@@ -109,6 +113,10 @@ import workmanager_apple
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    // A name given to `every`:
+    WorkmanagerPlugin.registerPeriodicTask(withIdentifier: "dev.example.roasts.sync", earliestBeginInSeconds: nil)
+    // A name given to `soon`:
+    WorkmanagerPlugin.registerBGProcessingTask(withIdentifier: "dev.example.roasts.send")
     WorkmanagerPlugin.registerLaunchHandlers()
     WorkmanagerPlugin.setPluginRegistrantCallback { registry in
       GeneratedPluginRegistrant.register(with: registry)

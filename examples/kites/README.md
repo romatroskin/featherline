@@ -32,8 +32,9 @@ The app also does a little work when it is not in front
 (`lib/background.dart`, with `featherline_background`): a call under way
 gets time to finish, and every few hours it notes that it ran, which the
 More tab then shows. On Android that needs nothing. On iOS the task's
-name goes in `ios/Runner/Info.plist`, and `AppDelegate.swift` makes the
-plugins known to it: both are in
+name goes in `ios/Runner/Info.plist` and in `AppDelegate.swift`, which
+also makes the plugins known to it. Without the line in `AppDelegate.swift`
+the app stops at the start. Both are in
 [the package's README](../../packages/featherline_background/README.md),
 with `dev.puffpuff.kites.tidy` as the name.
 
