@@ -558,13 +558,27 @@ Future<void> main(List<String> arguments) async {
     await point('pointermove', 90);
     await Future<void>.delayed(const Duration(milliseconds: 200));
     await point('pointerup', 90);
-    check('let go, it rests on the nearest stop, and the app knows', await tray(), <String>[
-      'Pulled 120 of 120',
+    // It eases to its stop: the app knows at once where it will rest, and
+    // the number is there a moment later.
+    check(
+      'let go, the app knows its stop at once',
+      await browser.eval(
+        '[...document.querySelectorAll(".fl-caption")].map(e=>e.textContent).find(t=>t.includes("tray"))',
+      ),
       'The tray is out',
-    ]);
+    );
+    await browser.until(
+      'document.querySelector(".fl-pull").textContent.startsWith("Pulled 120 of 120")',
+      what: 'the number to ease to its stop',
+    );
+    check('and it comes to rest on the nearest stop', await tray(), <String>['Pulled 120 of 120', 'The tray is out']);
     // A real drag ends in a press, which is not the app's: the page waits a moment for it.
     await Future<void>.delayed(const Duration(milliseconds: 120));
     await browser.click('.fl-press[aria-label="Push it back"]');
+    await browser.until(
+      'document.querySelector(".fl-pull").textContent.startsWith("Pulled 0 of 120")',
+      what: 'the number to ease back',
+    );
     check('the app sends it back', await tray(), <String>['Pulled 0 of 120', 'The tray is in']);
     // Across its axis is the page's to scroll: nothing is pulled.
     await point('pointerdown', 0);

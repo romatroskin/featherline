@@ -408,5 +408,92 @@ class Animated extends View {
   final View Function(double value) builder;
 
   @override
-  void _write(_Page page) => builder(value ?? 0)._write(page);
+  void _write(_Page page) {
+    final double? value = this.value;
+    if (value == null) {
+      // A loop would write the page again every frame for as long as it
+      // is open: it stands at its start.
+      builder(0)._write(page);
+      return;
+    }
+    // Where it is, kept from one writing of the page to the next. It is
+    // first shown where it is asked to be; a change eases there.
+    final _Glide mine = keep('animated:${page.animateds++}', () => _Glide(value));
+    if (mine.to != value) {
+      mine.go(value, duration ?? _siteTokens.motion, tell: false);
+    }
+    builder(mine.read())._write(page);
+  }
+}
+
+/// Asks the browser for its next frame, on a live page. Where a page is
+/// only being written there are no frames, and nothing eases.
+void Function(void Function(double milliseconds) frame)? nextFrame;
+
+/// Whether the reader asked for reduced motion, on a live page: a number
+/// then goes where it is sent at once.
+bool reducedMotion = false;
+
+/// A number that eases to where it is sent, frame by frame, as the app's
+/// own does. What reads it is written again as it moves.
+class _Glide {
+  _Glide(this.at) : to = at;
+
+  /// Where it is.
+  double at;
+
+  /// Where it is going, or has come to rest.
+  double to;
+
+  int _run = 0;
+  final core.Cell<int> _beat = core.Cell<int>(0);
+
+  /// Where it is; the page that reads this follows it.
+  double read() {
+    _beat();
+    return at;
+  }
+
+  /// Stops where it is, for a drag to take over.
+  void hold() => _run++;
+
+  /// Puts it at [value] at once.
+  void put(double value) {
+    _run++;
+    at = to = value;
+    _beat.set(_beat.peek() + 1);
+  }
+
+  /// Eases to [value] [over] that long, easing out. [tell] is whether the
+  /// page is told when it gets there at once: not while the page is being
+  /// written, which reads it next.
+  void go(double value, Duration over, {bool tell = true}) {
+    to = value;
+    final int run = ++_run;
+    final void Function(void Function(double) frame)? ask = nextFrame;
+    if (ask == null || reducedMotion || over.inMicroseconds <= 0 || at == value) {
+      at = value;
+      if (tell) {
+        _beat.set(_beat.peek() + 1);
+      }
+      return;
+    }
+    final double from = at;
+    double? began;
+    void frame(double milliseconds) {
+      if (run != _run) {
+        return;
+      }
+      final double start = began ??= milliseconds;
+      final double t = ((milliseconds - start) / over.inMilliseconds).clamp(0, 1).toDouble();
+      final double left = 1 - t;
+      at = t >= 1 ? value : from + (value - from) * (1 - left * left * left);
+      _beat.set(_beat.peek() + 1);
+      if (t < 1) {
+        ask(frame);
+      }
+    }
+
+    ask(frame);
+  }
 }

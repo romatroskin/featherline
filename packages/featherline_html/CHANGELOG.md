@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.13
+
+* **`Animated` eases.** On a live page a change of its value eases there
+  over `duration` (the theme's `motion` unless given), easing out, frame
+  by frame; it was shown at once. With reduced motion, and on a page with
+  no script, it still is. `Animated.loop` stands still as before.
+* **A `Pull` let go eases to its stop**, and so does one the app sends
+  somewhere; a new drag takes it from where it is.
+* **A colour read from `tokens` follows light and dark.** It is written by
+  the theme's own name (`var(--primary)`), where it was the light
+  theme's value.
+
 ## 0.1.12
 
 * **`Motion` follows the scroll.** `follow: Follow.scroll(...)` and

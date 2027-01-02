@@ -109,6 +109,9 @@ class _Page {
   /// How many things that follow a drag the page has, to tell them apart.
   int pulls = 0;
 
+  /// How many `Animated` the page has, so that each keeps its own place.
+  int animateds = 0;
+
   /// The movements used, each with the name of its keyframes. The same
   /// movement given twice is one set of keyframes.
   final Map<String, String> motions = <String, String>{};

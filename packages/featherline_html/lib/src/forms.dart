@@ -784,9 +784,9 @@ enum Axis { horizontal, vertical }
 /// flick. [at] is the stop it rests on; setting it sends the number there.
 ///
 /// On a page the drag is the pointer's, mouse or finger, along [axis];
-/// across it the page scrolls as ever. The number goes to its stop at
-/// once, with no easing. A drag cannot be done from a keyboard, so what is
-/// built on this gives another way to do the same thing.
+/// across it the page scrolls as ever. On letting go the number eases to
+/// its stop, on a live page. A drag cannot be done from a keyboard, so
+/// what is built on this gives another way to do the same thing.
 class Pull extends View {
   const Pull({required this.axis, required this.stops, required this.builder, this.at, this.enabled = true});
 
@@ -804,20 +804,20 @@ class Pull extends View {
     final core.Cell<double>? at = this.at;
     // Where it is, where the drag began, and the stop it last rested on:
     // kept from one writing of the page to the next.
-    final ({core.Cell<double> pulled, List<double> marks}) mine = keep(
+    final ({_Glide pulled, List<double> marks}) mine = keep(
       'pull:${page.pulls++}',
       () => (
-        pulled: core.Cell<double>(_nearest(at?.peek() ?? 0)),
+        pulled: _Glide(_nearest(at?.peek() ?? 0)),
         marks: <double>[_nearest(at?.peek() ?? 0), _nearest(at?.peek() ?? 0)],
       ),
     );
-    // Sent somewhere by the app since it last rested: it goes there.
+    // Sent somewhere by the app since it last rested: it eases there.
     final double? wanted = at?.call();
     if (wanted != null && _nearest(wanted) != mine.marks[1]) {
       mine.marks[1] = _nearest(wanted);
-      mine.pulled.set(mine.marks[1]);
+      mine.pulled.go(mine.marks[1], _siteTokens.motion, tell: false);
     }
-    final double now = mine.pulled();
+    final double now = mine.pulled.read();
     final int number = page.sets.length;
     page.sets.add((String text) {
       final int colon = text.indexOf(':');
@@ -827,11 +827,13 @@ class Pull extends View {
       }
       switch (text.substring(0, colon)) {
         case 'start':
-          mine.marks[0] = mine.pulled.peek();
+          // Caught on its way to a stop, it is taken from where it is.
+          mine.pulled.hold();
+          mine.marks[0] = mine.pulled.at;
         case 'by':
-          mine.pulled.set((mine.marks[0] + amount).clamp(least, most).toDouble());
+          mine.pulled.put((mine.marks[0] + amount).clamp(least, most).toDouble());
         case 'end':
-          final double value = mine.pulled.peek();
+          final double value = mine.pulled.at;
           double stop = _nearest(value);
           // A flick carries on to the next stop that way.
           if (amount.abs() > 300) {
@@ -841,7 +843,7 @@ class Pull extends View {
             }
           }
           mine.marks[1] = stop;
-          mine.pulled.set(stop);
+          mine.pulled.go(stop, _siteTokens.motion);
           if (at != null && at.peek() != stop) {
             at.set(stop);
           }

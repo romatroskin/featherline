@@ -1,6 +1,7 @@
 // What a drawing is written as.
 import 'dart:math' as math;
 
+import 'package:featherline/core.dart' as core;
 import 'package:featherline_html/src/twins.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -128,6 +129,59 @@ void main() {
     ]);
     expect(html, contains('at 0.25'));
     expect(html, contains('round 0.0'));
+  });
+
+  test('on a live page a number eases to where it is sent, frame by frame', () async {
+    final List<void Function(double)> asked = <void Function(double)>[];
+    nextFrame = asked.add;
+    addTearDown(() => nextFrame = null);
+    final core.Cell<double> level = core.Cell<double>(0);
+    final Screen0 only = screen(
+      '/draw/eases',
+      () => Page(title: 'T', <View>[
+        Animated(
+          value: level(),
+          duration: const Duration(milliseconds: 200),
+          builder: (double shown) => Text('at ${shown.toStringAsFixed(3)}'),
+        ),
+      ]),
+    );
+    Future<String> now() async => (await settledBody(only.path, live: true))!.html;
+    // First shown where it is asked to be.
+    expect(await now(), contains('at 0.000'));
+    expect(asked, isEmpty);
+    // Sent elsewhere: it sets off from where it is, and asks for a frame.
+    level.set(1);
+    expect(await now(), contains('at 0.000'));
+    expect(asked, hasLength(1));
+    asked.removeAt(0)(1000);
+    asked.removeAt(0)(1100);
+    // Half the time gone, easing out: most of the way there.
+    expect(await now(), contains('at 0.875'));
+    asked.removeAt(0)(1200);
+    expect(await now(), contains('at 1.000'));
+    // There: no more frames are asked for.
+    expect(asked, isEmpty);
+    // With reduced motion it is there at once.
+    reducedMotion = true;
+    addTearDown(() => reducedMotion = false);
+    level.set(0);
+    expect(await now(), contains('at 0.000'));
+    expect(asked, isEmpty);
+  });
+
+  test('a colour from tokens is written by its name, so it follows light and dark', () async {
+    final String html = await written(<View>[
+      Styled(
+        style: Style(fill: Tint.color(tokens.danger), ink: Tint.color(tokens.onPrimary)),
+        child: const Text('Named'),
+      ),
+    ]);
+    expect(html, contains('var(--danger)'));
+    expect(html, contains('var(--on-primary)'));
+    // Its number is still the light theme's, for what reckons with it.
+    expect(tokens.danger.value, Tokens.light.danger.value);
+    expect(tokens.size(Gap.md), Tokens.light.size(Gap.md));
   });
 
   test('the geometry answers as Flutter\'s does', () {
