@@ -96,9 +96,9 @@ FEATHERLINE_CHECK {"ok":true,"screens":7,"cases":200,"problems":[]}
 
 ## Status
 
-Version 0.5. The API can still change. Every component has been looked
-at on the iOS simulator in light and dark; Android was run in earlier
-versions and for push notifications; no real phone yet. See
+Version 0.6. The API can still change. Every component has been looked
+at on the iOS simulator in light and dark, and an example app on an
+Android emulator and as a macOS app; no real phone yet. See
 [what is verified](https://github.com/romatroskin/featherline/blob/main/STATUS.md) and the known gaps before relying on
 it.
 

@@ -263,7 +263,8 @@ above the list, read the value in the page's children instead:
 Files: `server.upload(path, Upload.file(file.path), onProgress: sent.set)`
 sends one from the disk as a form; `server.download(path, to: filePath,
 onProgress: got.set)` saves an answer to the disk. Neither holds the file
-in memory.
+in memory. A download that stopped goes on from where it stopped when it
+is asked for again; `resume: false` starts it over.
 
 Failures: a GET that fails throws `ServerError(status, ...)`, also on
 404. A write the server refuses for good (400, 403, 404, 409, 410, 422)
@@ -584,6 +585,22 @@ A push whose data has `open` opens that screen on a tap. In a test,
 await useDeviceNotifications();                   // main, once; package:featherline_notifications
 await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');   // a tap opens that screen
 ```
+
+### Work while the app is not in front
+
+```dart
+await useBackground(tasks: inBackground);         // main, once; package:featherline_background
+await background.every('dev.example.app.sync', const Duration(hours: 4));   // the system picks the moment
+
+@pragma('vm:entry-point')                         // at the top of a file: started without main
+void inBackground() => runBackground({'dev.example.app.sync': () => outbox.flush()});
+```
+
+`useBackground()` alone gives a call under way time to finish when the app
+is left. On iOS each task's name also goes in `Info.plist` and
+`AppDelegate.swift`, as the package's README shows: without them the app
+stops when the task is asked for. Say so in your report; do not leave it
+out. What a task saves shows in the open app at its next start.
 
 ### The same app as a website
 

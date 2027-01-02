@@ -1,6 +1,6 @@
 # Featherline status
 
-Last updated: 2026-12-28.
+Last updated: 2027-01-01.
 
 The handover note for whoever, person or agent, picks the project up
 next. Keep it current: when something here is confirmed or disproved,
@@ -11,77 +11,87 @@ move it between the sections below, with the evidence.
 * Repository: `romatroskin/featherline` on GitHub, public. It was created
   as `romatroskin/kite`, and the owner's local folder is still named `kite`.
 * Website: `https://featherline.puffpuff.dev`, built from `docs/` by
-  `site/` and served by Cloudflare.
-* Published on pub.dev under the verified publisher `puffpuff.dev`:
-  `featherline`, `featherline_check`, `featherline_notifications` and
-  `featherline_plume`. Each package's `CHANGELOG.md` has its versions.
+  `site/` and served by Cloudflare. The Kites example is served from it
+  at `/kites`.
+* Published on pub.dev under the verified publisher `puffpuff.dev`, nine
+  packages: `featherline`, `featherline_check`, `featherline_html`,
+  `featherline_plume`, `featherline_notifications`,
+  `featherline_background`, `featherline_push_apple`,
+  `featherline_push_firebase` and `featherline_push_onesignal`. Each
+  package's `CHANGELOG.md` has its versions.
 * A release is a version bump merged to `main` and a tag
-  `<package>-v<version>` pushed by the owner; `.github/workflows/publish.yml`
-  publishes it. `CONTRIBUTING.md` has the steps.
-* Developed against Flutter 3.50.4 and Dart 3.14.5, pinned in `.fvmrc`.
+  `<package>-v<version>` pushed by the owner, one tag per push;
+  `.github/workflows/publish.yml` publishes it. `CONTRIBUTING.md` has the
+  steps.
+* Developed against Flutter 3.50.4 and Dart 3.14, pinned in `.fvmrc`.
+* Where it is going: `docs/project/roadmap.md`.
 
 ## What is built
 
 * **The framework** (`packages/featherline`): state, computed values and
   effects; resources, lists that load page by page and one resource per
   key; forms; saved state and secrets; the signed-in scope; the server
-  client with a stand-in, cancelling and uploads; queued writes that work
-  offline; permissions; screens, guards, tabs, dialogs, sheets, drawer and
-  toast; the components listed in `docs/components`; tokens and styles;
+  client with a stand-in, cancelling, uploads, and downloads that go on
+  from where they stopped; queued writes that work offline; permissions;
+  screens, guards, tabs, dialogs, sheets, drawer and toast; the
+  primitives in `docs/project/primitives.md` and the components built
+  from them; tokens and styles; motion, also led by a scroll; Markdown;
   languages and formatting.
+* **The same app as web pages** (`packages/featherline_html`): each
+  primitive has a twin that writes HTML, a site is written out or served,
+  and a page is live in the browser. Still called a preview.
 * **The tools** (`packages/featherline_check`): the check over every
   example of every screen, pictures of them, the rules, a map of an app,
-  the doctor for platform files, the survey for a migration, and Quill,
-  which reads and changes an app while it runs.
-* **Plume** (`packages/featherline_plume`), the gallery, and
-  **notifications** (`packages/featherline_notifications`).
+  the doctor for platform files, the survey for a migration, Preen, and
+  Quill, which reads and drives an app while it runs.
+* **Plume** (`packages/featherline_plume`), the gallery;
+  **notifications** (`packages/featherline_notifications`); **work in the
+  background** (`packages/featherline_background`).
 * **Push**: `push` is in the framework, with a stand-in for tests. Three
-  carriers deliver it, each its own package: `featherline_push_apple`
-  (seen working on the iOS simulator: a push in front, behind, and one
-  whose tap starts the app; the device token not yet seen),
-  `featherline_push_firebase` (seen working on an Android emulator with a
-  real Firebase project: token, a push in front and behind, a tap that
-  opens its screen; iOS and macOS not yet seen) and
-  `featherline_push_onesignal` (tests only; held back from pub.dev until
-  a real push is seen through it).
-* **Examples**: Triage (a GitHub client), Todo (the device), Showroom (one
+  carriers deliver it, each its own package: Apple's own service,
+  Firebase and OneSignal.
+* **Examples**: Kites (a shop that is an app and a website from one
+  source), Triage (a GitHub client), Todo (the device), Showroom (one
   screen per kind of component), and Compare (one feature three ways).
 
 ## What is verified, and how
 
 | What | Evidence |
 |---|---|
-| Tests | Continuous integration runs analysis, every package's tests and the check on each pull request, on Linux. It has passed on every merged pull request. |
-| Publishing | Every release since 0.2 was published by tag through the workflow, the last full set being `featherline` 0.5.0 with five packages beside it. A package's first version is published by hand. |
-| On the iOS simulator, seen by operating it | Todo: date chooser, select, pager, back, time wheels. Triage: inbox, pull to refresh. Showroom: every screen in dark, and the newer half in light, on an iPhone 18 Pro: text and buttons, rows, lists, fields, choosing, layout, pictures, menus and a panel, accordion, progress, skeleton, badges, avatars, callouts, swipe (both sides, one row open at a time, delete), rings and a drawing, chips, slider, stepper, dates, table, drawer, toast, segments, a Markdown link. |
-| Found by looking, not by any check | Labels missing beside checks and switches, a selected row's highlight cramped and then cut off, a chip's words off-centre, a chip that did not look chosen, a callout's button that read as text, a focus ring on a menu opened by a tap. All fixed in 0.5.0. |
-| Push | Apple's own service: on the iOS simulator, a push in front, behind, and one whose tap starts the app. Firebase: on an Android emulator with a real project, the token, a push in front and behind, and a tap that opens its screen. |
-| On the iOS simulator, reported by the owner | Selecting and copying Markdown text; dark mode; pasting into a field; a tooltip on a long press. |
-| Quill against a real app | On the simulator: `state`, `see`, `tap`, `set`, `picture` and `panel` against Showroom and Triage, the pictures looked at. The tab inside Flutter DevTools: state listed, the screen pictured, a button pressed. An agent used it to build and try a feature with nobody watching. |
+| Tests | Continuous integration runs analysis, every package's tests, the check, and the written Kites site in a real browser (headless Chrome), on each pull request, on Linux. It has passed on every merged pull request. |
+| Publishing | Every release since 0.2 was published by tag through the workflow. A package's first version is published by hand. |
+| On the iOS simulator, by operating it through Quill | Showroom: every screen, in dark, and a sample in light. Kites: the whole shop, from the front page to a placed order and the account, in light and dark. Triage: inbox, repositories, issues, an issue with comments, a pull request, the profile (looked at, nothing written). Todo: date chooser, select, pager, back, time wheels. |
+| On an Android emulator | Kites: the whole shop in light and dark, the cart and the sign-in kept across a restart; a debug and a release build. Firebase push with a real project: the token, a push in front and behind, a tap that opens its screen. |
+| As a macOS app | Kites, in light and dark. |
+| In headless Chrome | The Kites site: every check in `examples/kites/tool/browser_check.dart`, among them motion that follows the scroll, a tray that is pulled, rows moved by dragging, orders kept across reloads. |
+| Work in the background | Android emulator: a task ran on its own, what it saved was on the disk, and the app went on answering, in a debug and a release build. iPhone simulator: the Swift side builds and the app runs with the setup in the README. |
+| Found by looking, not by any check | A row's total that sat mid-row, a carried row cut off, a spinner stretched in a header, labels missing beside checks and switches, a chip's words off-centre. Each was fixed and looked at again. |
+| Push through Apple's own service | On the iOS simulator: a push in front, behind, and one whose tap starts the app. |
+| Performance | One iPhone: `docs/project/performance.md`. The Bench workflow writes what 300 rows cost to build, next to published versions, on every change to the framework. |
 | Built by agents from the guide | Runs written up in `docs/agent-runs`. |
 | The two stacks compared | `examples/compare`, with what the numbers do and do not show. |
 
 ## Not verified
 
-* A real phone, of either kind.
+The list to go through on devices before 0.7 is at the end of
+`docs/project/known-gaps.md`. Beside it:
+
+* A real phone, of either kind, for anything.
 * VoiceOver and TalkBack. On the simulator, presses made through
   accessibility inside an open sheet once landed on its barrier; raw taps
   worked. Not looked at since.
-* Android since the first versions, apart from Firebase push: the newer
-  components, notifications and the camera permission in Todo.
+* Firefox and Safari, for the web pages: CI uses Chrome.
+* An iPad and an Android tablet.
 * Push through OneSignal at all; Firebase push on iOS; a device token
   from Apple (the simulator run had no Push Notifications capability).
-* The open `Menu` with a screen reader: pointed at by position through
-  the simulator's accessibility, an item reported the text under the
-  menu. Pressing items by name worked.
+* A scheduled task on iOS: a simulator schedules nothing.
+* One Android debug run stopped answering right after a task ran while
+  the app was open. Two later runs, debug and release, did not. Not
+  explained.
 * How a swipe and the animations feel under a finger.
 * Performance beyond one iPhone: an Android phone, an older phone.
-* Spanish on a device.
-* The text field's iOS menu error ("Attempted to show while another
-  instance was still visible"): fixed by keeping one menu per field, and
-  not seen again by the owner, but never reproduced in a test.
-* Quill's panel opened by two fingers on a real phone; on the simulator it
-  was opened by the command.
+* The built-in words in French, German, Portuguese and Italian, by
+  someone who speaks them; Spanish on a device.
 * The star icon shows as a box in pictures drawn by tests: the test font
   lacks the character.
 
@@ -91,21 +101,9 @@ move it between the sections below, with the evidence.
 
 ## Next
 
-1. Push: see the Firebase carrier on iOS; see a real push through the
-   OneSignal carrier and publish it; then the web through Firebase, and
-   macOS for the Apple carrier. Background work is not started.
-2. Preen's colours for success and warning have been seen in a browser,
-   not on a running app through Quill's Theme tab.
-3. Performance: the first numbers are in
-   `docs/project/performance.md` (one iPhone). Still to do: an Android
-   phone, an older phone.
-4. Checks that need a person and a device: VoiceOver on the open `Menu`,
-   how a swipe and the animations feel, Android, a real phone.
-5. A look in dark at what 0.5.1 to 0.5.4 added (seen in light on the iOS
-   simulator: tones, code colours, One scroll, Tabs), and at Triage's
-   search that loads on.
-6. Smaller gaps: the text magnifier; going on with a download or an
-   upload that stopped.
+`docs/project/roadmap.md` is the plan. In short: close the known gaps in
+0.6.x patch releases; go through the device list and make the breaking
+changes in 0.7; then proof from people outside the project before 1.0.
 
 ## How to run
 

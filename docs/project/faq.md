@@ -68,9 +68,10 @@ windows.
 
 ## Is it stable?
 
-Not yet. This is version 0.5: the API can still change between minor
+Not yet. This is version 0.6: the API can still change between minor
 versions, and [the known gaps](known-gaps.md) are real. It has more
-than 500 tests of its own and three example apps held to its own check.
+than 900 tests of its own and its example apps are held to its own check.
+[The way to 1.0](roadmap.md) says what has to be true first.
 
 ## What does it depend on?
 

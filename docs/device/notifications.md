@@ -3,6 +3,7 @@
 ```dart
 await notify('Buy milk', at: tomorrowAt9, id: 'todo-1', open: '/todos/1');
 await cancelNotice('todo-1');
+await cancelAllNotices();            // every one, as when the user signs out
 ```
 
 `notify` shows a notification now, or at a time. `open` is the path of the

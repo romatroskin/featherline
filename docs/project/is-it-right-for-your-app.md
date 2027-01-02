@@ -40,7 +40,7 @@ Cupertino components.
   carry over name for name. The ideas are close (a value that is
   followed, data that loads), and there is a
   [guide for moving an app](../../MIGRATING.md).
-* **A settled API.** This is version 0.5. Names can still change between
+* **A settled API.** This is version 0.6. Names can still change between
   minor versions; the changelog says what to do each time.
 * **Coverage of every case.** [The known gaps](known-gaps.md) are real:
   nothing runs in the background at a set time, and an upload that

@@ -168,10 +168,11 @@ agent [`AGENTS.md`](packages/featherline/AGENTS.md).
 
 ## Status
 
-Version 0.5, not yet stable: the API can still change. Every component
-has been looked at on the iOS simulator, in light and dark. Android has
-been run in earlier versions and for push notifications; no real phone
-yet. Read
+Version 0.6, not yet stable: the API can still change, and what is
+planned on the way to 1.0 is in [the roadmap](docs/project/roadmap.md).
+Every component has been looked at on the iOS simulator, in light and
+dark; the Kites example on an Android emulator and as a macOS app too. No
+real phone yet. Read
 [the known gaps](docs/project/known-gaps.md) and
 [what is verified](STATUS.md) before relying on it.
 

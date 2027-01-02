@@ -98,6 +98,8 @@ change.
    browser's own scroll-driven animation (0.1.12). A page's script takes
    what is chosen through `data-set` and what is pressed through `data-tap`.
 4. Known gaps are listed in `docs/project/known-gaps.md`.
+5. The way to 1.0 is in `docs/project/roadmap.md`; what is and is not
+   verified is in `STATUS.md`. Keep both current.
 
 ## Checking work
 

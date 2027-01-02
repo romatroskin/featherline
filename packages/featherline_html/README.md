@@ -131,7 +131,8 @@ class Chip extends Component {
 `go`), and the box inside follows that element's hover, press, focus
 and chosen state through the stylesheet.
 
-Not yet for a component: `keep` (state of its own) and `tokens`.
+A component's `keep` (state of its own) and `tokens` work on a page as in
+the app.
 
 ## Drawings
 
@@ -153,8 +154,7 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
 
 ## What is not here yet
 
-* **A few components.** `Pull`, `Mark` and dragging to reorder have no
-  twin yet.
+* **`Mark`** has no twin yet.
 * **`confirm`, `alert`, `toast`, `sheet` and `drawer` need a live page.**
   On a page with no script nobody is asked and nothing opens.
 * A `Select`'s `search` does nothing: a browser's select finds an option
@@ -170,9 +170,10 @@ frame with hundreds of shapes wants a canvas, which is not here yet.
   the one that fits, so what is in two layouts is in the page twice.
 * **A server for many people at once.** `serveSite` writes one page at a
   time, because an app's state is one for the whole program.
-* **One page that changes.** Following a link loads a page, and a state
-  lasts as long as its page unless it is stored.
-* **A small script.** The example's is 371 KB, 118 KB sent, with nothing
+* **With no script, a link loads a page**, and a state lasts as long as
+  its page unless it is stored. On a live site a link does not load: the
+  app writes the next page where the reader is and keeps what it knew.
+* **A small script.** The example's is 470 KB, 149 KB sent, with nothing
   yet done to make it smaller.
 * **Featherline's own tools.** Quill, Plume and a screen's examples do not
   know about pages.
