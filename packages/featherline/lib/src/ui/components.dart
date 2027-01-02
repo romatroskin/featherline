@@ -1,5 +1,3 @@
-import 'screen_scroll.dart';
-
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -18,6 +16,7 @@ import '../core/reactive.dart';
 import '../core/resource.dart';
 import '../core/reveal.dart';
 import 'marks.dart';
+import 'screen_scroll.dart';
 import 'strings.dart';
 import 'style.dart';
 import 'text_selection.dart';
@@ -1295,6 +1294,8 @@ class _InputState extends State<Input> implements TextSelectionGestureDetectorBu
                           // Handles at the ends of a selection, where text is
                           // selected by touch.
                           selectionControls: SelectionHandles(tokens.primary),
+                          // A finger hides the caret it drags: a lens shows it.
+                          magnifierConfiguration: textLens(tokens),
                           showSelectionHandles: _handles,
                           onSelectionChanged: _selectionChanged,
                           controller: _controller,
