@@ -29,3 +29,19 @@ What this version does not do. Read it before relying on Featherline for an app.
 * A screen takes zero or one argument. A screen that needs more takes a
   record or a small class, so its address and its argument stay one
   thing to pass and test.
+
+## To check on devices before 0.7
+
+Written and tested, but not yet seen on the device that matters:
+
+* A task scheduled with `featherline_background` running on a real iPhone
+  (a simulator schedules nothing), with `every` and with `soon`.
+* A call to a server finishing after the app is left, on iOS and Android.
+* A download going on from where it stopped, on a device and against a
+  real storage service.
+* On Android, one debug run stopped answering right after a task ran while
+  the app was open; later runs, debug and release, did not. Not explained.
+* Safari on a real iPhone and Firefox, for the web pages: motion that
+  follows scroll, easing, dragging by touch.
+* An iPad and an Android tablet; Android and macOS with a list anywhere in
+  a page.
