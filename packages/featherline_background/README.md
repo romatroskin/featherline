@@ -131,11 +131,24 @@ run in its console:
 e -l objc -- (void)[[BGTaskScheduler sharedScheduler] _simulateLaunchForTaskWithIdentifier:@"dev.example.roasts.sync"]
 ```
 
+## Good to know
+
+* On Android a task that is due can run while the app is open. It runs
+  apart from the screen, in the same process.
+* On Android, when an app is removed and installed again, the system can
+  bring back saved secrets it can no longer read. They are dropped, and
+  the person signs in again. This is the secure storage, not this package.
+* On an iOS simulator the system schedules nothing: a task is tried on a
+  real device.
+
 ## What it does not do
 
 * Carry a large download or upload on while the app is closed. A download
   that stops goes on from where it stopped the next time it is asked for
   (`featherline` 0.6.10); a task can ask for it.
 * Run at a set time, or more often than the system allows.
+* Tell the open app what a task saved. Saved state is read when the app
+  starts: what a task saves while the app is open shows the next time it
+  starts.
 * Anything on the web, macOS, Windows or Linux: there `background.every`
   and `background.soon` do nothing.
