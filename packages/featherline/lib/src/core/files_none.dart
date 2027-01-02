@@ -7,7 +7,7 @@ Never _none() => throw UnsupportedError(
 );
 
 /// Not available without a file system.
-Stream<List<int>> openFile(String path) => _none();
+Stream<List<int>> openFile(String path, [int start = 0, int? end]) => _none();
 
 /// Not available without a file system.
 Future<int> fileLength(String path) => _none();

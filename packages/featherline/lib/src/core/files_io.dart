@@ -3,8 +3,9 @@ library;
 
 import 'dart:io';
 
-/// The contents of the file at [path], read as they are asked for.
-Stream<List<int>> openFile(String path) => File(path).openRead();
+/// The contents of the file at [path], read as they are asked for: all of
+/// them, or the bytes from [start] up to [end].
+Stream<List<int>> openFile(String path, [int start = 0, int? end]) => File(path).openRead(start, end);
 
 /// How many bytes the file at [path] holds.
 Future<int> fileLength(String path) => File(path).length();

@@ -264,7 +264,9 @@ Files: `server.upload(path, Upload.file(file.path), onProgress: sent.set)`
 sends one from the disk as a form; `server.download(path, to: filePath,
 onProgress: got.set)` saves an answer to the disk. Neither holds the file
 in memory. A download that stopped goes on from where it stopped when it
-is asked for again; `resume: false` starts it over.
+is asked for again; `resume: false` starts it over. An upload goes on too
+when the server takes a file in parts (tus):
+`server.uploadInParts(path, file, from: kept(), onStart: kept.set)`.
 
 Failures: a GET that fails throws `ServerError(status, ...)`, also on
 404. A write the server refuses for good (400, 403, 404, 409, 410, 422)

@@ -12,9 +12,9 @@ What this version does not do. Read it before relying on Featherline for an app.
 * Push notifications are delivered on iOS, Android and macOS; not yet on
   the web or Windows. A push does work while the app is closed with
   Firebase (`whenClosed`); not yet with the Apple or OneSignal carriers.
-* An upload that stops starts over: going on with one needs a server that
-  takes a file in parts, and there is no one way servers do that. (A
-  download goes on from where it stopped.)
+* An upload goes on from where it stopped with a server that takes a
+  file in parts by the tus protocol (`uploadInParts`). One sent as a form
+  (`upload`) starts over. (A download goes on from where it stopped.)
 * Folding phones: `Panes` puts one pane on each side of a fold or hinge
   that runs down the screen. Nothing else knows about a fold: `Adaptive`
   and `Grid` go by width alone, a fold across the screen is not handled,
@@ -43,6 +43,8 @@ Written and tested, but not yet seen on the device that matters:
 * A call to a server finishing after the app is left, on iOS and Android.
 * A download going on from where it stopped, on a device and against a
   real storage service.
+* `uploadInParts` against a real storage service: it is tested against a
+  server on the test's own machine that speaks tus.
 * Firefox itself, for motion that follows the scroll: what the page's
   script does there is tried in Chrome, told that it is such a browser.
 * On Android, one debug run stopped answering right after a task ran while
