@@ -9,9 +9,9 @@ chose OneSignal: the same `push` works over
 [other carriers](https://featherline.puffpuff.dev/device/push-notifications/#carriers)
 or one of your own.
 
-> **Not on pub.dev yet.** The carrier is tested with OneSignal played by the
-> tests; it is published once a real push has been seen arriving through
-> it. Until then, depend on it from the repository.
+> **Tests only.** The carrier is tested with OneSignal played by the
+> tests. No real push has been seen arriving through it yet: try it in
+> your app before relying on it.
 
 ## Use
 

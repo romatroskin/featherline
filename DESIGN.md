@@ -10,18 +10,19 @@ The framework is **Featherline**, published by the PuffPuff studio
 package on pub.dev. Names containing "Dart" or "Flutter" were ruled out to
 stay clear of Google's trademarks.
 
-Planned developer tools, each a separate package:
+The developer tools:
 
-* **Plume** (`featherline_plume`, first version built): a gallery of every
+* **Plume** (`featherline_plume`): a gallery of every
   screen and example, with size, theme and text-scale toggles. Built on the
   same previews the check tool renders. It keeps its own choices in plain
   widget state, because the journal that undoes an example's changes would
   otherwise undo the gallery's settings too.
-* **Quill** (`featherline_quill`): an inspector for state, resources and
-  paged lists: current values, a fetch timeline, what changed and what
-  rebuilt. Needs values to carry a name.
-* **Preen** (`featherline_preen`): a token designer that edits colours,
-  spacing and radius live, shows contrast failures, and exports `Tokens`.
+* **Quill** (in `featherline_check`): an inspector for a running app. It
+  reads state, resources and the screen, and presses, types and drags, from
+  a command, from a tab in Flutter DevTools or from a panel in the app.
+* **Preen** (a page on the site, and a command in `featherline_check`): a token designer that
+  edits colours, spacing and radius live, shows contrast failures, and
+  exports `Tokens`.
 
 A drag-and-drop visual designer is out of scope until the framework is
 stable.
@@ -54,7 +55,8 @@ would later have to remove.
 
 Cost: text selection handles and the Flutter-drawn copy/paste toolbar live in
 Material and Cupertino. Featherline's `Input` uses Flutter's own text gesture logic
-and the system context menu on iOS, and has no handles yet.
+and the system context menu on iOS, and draws its own handles and
+magnifier.
 
 ### No code generation
 

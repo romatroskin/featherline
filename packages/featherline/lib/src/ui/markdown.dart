@@ -331,6 +331,15 @@ class _MarkdownState extends State<Markdown> {
     if (span.italic) {
       style = style.copyWith(fontStyle: FontStyle.italic);
     }
+    final double? scale = span.scale;
+    if (scale != null) {
+      style = style.copyWith(fontSize: (style.fontSize ?? 14) * scale);
+    }
+    final int? asked = span.color;
+    if (asked != null) {
+      // As written: a link below still takes the link's colour.
+      style = style.copyWith(color: Color(asked));
+    }
     final ValueChanged<String>? onLink = widget.onLink;
     // A footnote's mark leads to its note, in this text: the app is not asked.
     final int? note = link != null && link.startsWith('#note-') ? int.tryParse(link.substring(6)) : null;

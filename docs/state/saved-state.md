@@ -25,3 +25,7 @@ went wrong.
 
 It is for small things such as settings and drafts. It is not encrypted, so
 do not keep passwords or tokens in it.
+
+A value is written as it changes, and nothing waits for the disk. Work
+that ends as soon as it is done (a task in the background) awaits
+`whenSaved()` first; `featherline_background` does that for its tasks.

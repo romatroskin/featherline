@@ -116,8 +116,8 @@ A release is a version in a `pubspec.yaml`, its notes in the
 3. Tag `main` and push the tag:
 
    ```sh
-   git tag featherline-v0.5.0
-   git push origin featherline-v0.5.0
+   git tag featherline-v0.6.0
+   git push origin featherline-v0.6.0
    ```
 
 The tag is `<package>-v<version>`, and the `Publish` workflow refuses a
@@ -142,10 +142,11 @@ and push it again by itself: `git push origin ":refs/tags/$t"`, then
 tag the framework, wait until that version shows on pub.dev, then tag
 the rest.
 
-**A new minor version of the framework** (0.5 after 0.4) is not accepted
-by packages that ask for `^0.4.x`. Each of them needs its constraint
+**A new minor version of the framework** (0.7 after 0.6) is not accepted
+by packages that ask for `^0.6.x`. Each of them needs its constraint
 raised and a release of its own in the same pull request: the check tool,
-notifications, Plume and the push carriers.
+notifications, Plume, the web pages, work in the background and the push
+carriers.
 
 **A package's first version** cannot be published by tag. That one is
 `dart pub publish` from a computer. Afterwards, in the package's Admin

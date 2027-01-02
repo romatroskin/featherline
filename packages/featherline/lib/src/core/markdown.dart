@@ -28,6 +28,8 @@ class MdSpan {
     this.small = false,
     this.raised = false,
     this.lowered = false,
+    this.color,
+    this.scale,
   });
 
   /// A line break inside a paragraph.
@@ -60,6 +62,17 @@ class MdSpan {
   /// Whether the run sits below the line, as `<sub>` puts words.
   final bool lowered;
 
+  /// The colour the text asks for, as `0xAARRGGBB`, or null for the colour
+  /// of the words around it: `<font color="red">`, or `style="color: …"`
+  /// on a tag among words. It is shown as written, on a light and on a
+  /// dark screen alike.
+  final int? color;
+
+  /// How large the run is next to the words around it (1.2 is a fifth
+  /// larger), or null for their size: `<big>`, `<small>`,
+  /// `<font size="5">`, or `style="font-size: …"`.
+  final double? scale;
+
   /// Where a tap leads, if this run is a link. A footnote's mark leads to
   /// its note: `#note-1` for the first, which is not an address.
   final String? link;
@@ -79,6 +92,8 @@ class MdSpan {
     bool? raised,
     bool? lowered,
     String? text,
+    int? color,
+    double? scale,
   }) => MdSpan(
     text ?? this.text,
     bold: bold ?? this.bold,
@@ -91,6 +106,8 @@ class MdSpan {
     small: small ?? this.small,
     raised: raised ?? this.raised,
     lowered: lowered ?? this.lowered,
+    color: color ?? this.color,
+    scale: scale ?? this.scale,
   );
 
   @override
@@ -103,6 +120,8 @@ class MdSpan {
       if (small) 'small',
       if (raised) 'raised',
       if (lowered) 'lowered',
+      if (color != null) 'color=#${(color! & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
+      if (scale != null) 'x${scale!.toStringAsFixed(2)}',
       if (link != null) 'link=$link',
       if (image != null) 'image=$image',
     ].join(',');
@@ -528,6 +547,167 @@ String? _attribute(String attributes, String name) {
   ).firstMatch(attributes);
   final String? value = found == null ? null : found[1] ?? found[2] ?? found[3];
   return value == null ? null : _entities(value);
+}
+
+const Map<String, int> _colorNames = <String, int>{
+  'black': 0x000000,
+  'silver': 0xC0C0C0,
+  'gray': 0x808080,
+  'grey': 0x808080,
+  'white': 0xFFFFFF,
+  'maroon': 0x800000,
+  'red': 0xFF0000,
+  'purple': 0x800080,
+  'fuchsia': 0xFF00FF,
+  'magenta': 0xFF00FF,
+  'green': 0x008000,
+  'lime': 0x00FF00,
+  'olive': 0x808000,
+  'yellow': 0xFFFF00,
+  'navy': 0x000080,
+  'blue': 0x0000FF,
+  'teal': 0x008080,
+  'aqua': 0x00FFFF,
+  'cyan': 0x00FFFF,
+  'orange': 0xFFA500,
+  'pink': 0xFFC0CB,
+  'brown': 0xA52A2A,
+  'gold': 0xFFD700,
+  'crimson': 0xDC143C,
+  'indigo': 0x4B0082,
+  'violet': 0xEE82EE,
+  'tomato': 0xFF6347,
+  'coral': 0xFF7F50,
+  'salmon': 0xFA8072,
+  'khaki': 0xF0E68C,
+  'darkred': 0x8B0000,
+  'darkgreen': 0x006400,
+  'darkblue': 0x00008B,
+  'darkorange': 0xFF8C00,
+  'darkgray': 0xA9A9A9,
+  'darkgrey': 0xA9A9A9,
+  'lightgray': 0xD3D3D3,
+  'lightgrey': 0xD3D3D3,
+  'dimgray': 0x696969,
+  'dimgrey': 0x696969,
+  'slategray': 0x708090,
+  'slategrey': 0x708090,
+  'royalblue': 0x4169E1,
+  'steelblue': 0x4682B4,
+  'dodgerblue': 0x1E90FF,
+  'skyblue': 0x87CEEB,
+  'forestgreen': 0x228B22,
+  'seagreen': 0x2E8B57,
+  'limegreen': 0x32CD32,
+  'firebrick': 0xB22222,
+  'orangered': 0xFF4500,
+  'hotpink': 0xFF69B4,
+  'rebeccapurple': 0x663399,
+};
+
+final RegExp _rgbColor = RegExp(r'^rgba?\(\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*(?:[,/][^)]*)?\)$');
+
+/// The colour [written] names, as `0xAARRGGBB`, or null when it is none
+/// this reads: a name, `#rgb`, `#rrggbb` or `rgb(r, g, b)`.
+int? mdColor(String written) {
+  final String value = written.trim().toLowerCase();
+  final int? named = _colorNames[value];
+  if (named != null) {
+    return 0xFF000000 | named;
+  }
+  if (value.startsWith('#')) {
+    final String hex = value.substring(1);
+    final int? number = int.tryParse(hex, radix: 16);
+    if (number == null) {
+      return null;
+    }
+    return switch (hex.length) {
+      3 => 0xFF000000 | ((number >> 8 & 0xF) * 0x11 << 16) | ((number >> 4 & 0xF) * 0x11 << 8) | (number & 0xF) * 0x11,
+      6 => 0xFF000000 | number,
+      // With how far it is see-through at the end: left out.
+      8 => 0xFF000000 | (number >> 8),
+      _ => null,
+    };
+  }
+  final RegExpMatch? rgb = _rgbColor.firstMatch(value);
+  if (rgb != null) {
+    final List<int> parts = <int>[for (int i = 1; i <= 3; i++) int.parse(rgb[i]!)];
+    if (parts.every((int part) => part <= 255)) {
+      return 0xFF000000 | parts[0] << 16 | parts[1] << 8 | parts[2];
+    }
+  }
+  return null;
+}
+
+/// What `style` says for [property], or null.
+String? _styled(String attributes, String property) {
+  final String? style = _attribute(attributes, 'style');
+  if (style == null) {
+    return null;
+  }
+  for (final String rule in style.split(';')) {
+    final int colon = rule.indexOf(':');
+    if (colon > 0 && rule.substring(0, colon).trim().toLowerCase() == property) {
+      return rule.substring(colon + 1).replaceAll(RegExp(r'!\s*important', caseSensitive: false), '').trim();
+    }
+  }
+  return null;
+}
+
+int? _colorAsked(String name, String attributes) {
+  final String? written = _styled(attributes, 'color') ?? (name == 'font' ? _attribute(attributes, 'color') : null);
+  return written == null ? null : mdColor(written);
+}
+
+// What <font size="1"> to "7" come to beside the usual size.
+const List<double> _fontSizes = <double>[0.63, 0.82, 1, 1.13, 1.5, 2, 3];
+
+const Map<String, double> _sizeNames = <String, double>{
+  'xx-small': 0.6,
+  'x-small': 0.75,
+  'small': 0.89,
+  'medium': 1,
+  'large': 1.2,
+  'x-large': 1.5,
+  'xx-large': 2,
+  'smaller': 0.83,
+  'larger': 1.2,
+};
+
+final RegExp _sizeWritten = RegExp(r'^(\d*\.?\d+)\s*(px|pt|em|rem|%)$');
+
+double? _scaleAsked(String name, String attributes) {
+  final String? style = _styled(attributes, 'font-size')?.toLowerCase();
+  if (style != null) {
+    final double? named = _sizeNames[style];
+    if (named != null) {
+      return named;
+    }
+    final RegExpMatch? size = _sizeWritten.firstMatch(style);
+    final double? number = size == null ? null : double.tryParse(size[1]!);
+    if (number != null && number > 0) {
+      return switch (size![2]) {
+        'px' => number / 16,
+        'pt' => number / 12,
+        '%' => number / 100,
+        _ => number,
+      }.clamp(0.5, 3.0);
+    }
+  }
+  if (name == 'font') {
+    final String? size = _attribute(attributes, 'size')?.trim();
+    final int? number = size == null ? null : int.tryParse(size.startsWith('+') ? size.substring(1) : size);
+    if (number != null) {
+      // "+1" and "-1" count from 3, the usual size.
+      final bool fromUsual = size!.startsWith('+') || size.startsWith('-');
+      return _fontSizes[((fromUsual ? 3 + number : number) - 1).clamp(0, 6)];
+    }
+  }
+  return switch (name) {
+    'big' => 1.2,
+    'small' => 0.85,
+    _ => null,
+  };
 }
 
 /// Where the tag that closes [name] is, searching from [from] and stepping
@@ -1295,7 +1475,17 @@ List<MdSpan> _inline(String text, bool lineBreaks) {
           out.add(MdSpan(_entities(inner.replaceAll(_anyTag, '')).replaceAll('\n', ' '), code: true));
         } else {
           final String? href = name == 'a' ? _attribute(attributes, 'href') : null;
-          for (final MdSpan span in _inline(inner, lineBreaks)) {
+          final int? color = _colorAsked(name, attributes);
+          final double? scale = _scaleAsked(name, attributes);
+          for (final MdSpan inside in _inline(inner, lineBreaks)) {
+            // The colour nearest the words is theirs; sizes multiply, as
+            // on a page.
+            final MdSpan span = inside.lineBreak || inside.image != null
+                ? inside
+                : inside._with(
+                    color: inside.color ?? color,
+                    scale: scale == null ? null : ((inside.scale ?? 1) * scale).clamp(0.5, 3.0),
+                  );
             out.add(switch (name) {
               'b' || 'strong' => span._with(bold: true),
               'i' || 'em' => span._with(italic: true),

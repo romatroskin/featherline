@@ -172,6 +172,17 @@ void main() {
       expect(html, contains('<details><summary>More</summary><p>Inside.</p></details>'));
     });
 
+    test('colours and sizes among words are written as the text asks', () async {
+      final String html = await written(const <View>[
+        Markdown(
+          'A <font color="red">warm</font> <big>day</big>, <span style="color:#0a7;font-size:80%">by the sea</span>.',
+        ),
+      ]);
+      expect(html, contains('<span style="color:#ff0000">warm</span>'));
+      expect(html, contains('<span style="font-size:1.2em">day</span>'));
+      expect(html, contains('<span style="color:#00aa77;font-size:0.8em">by the sea</span>'));
+    });
+
     test('where words are set, raised words, and a footnote\'s mark that leads to its note', () async {
       final String html = await written(const <View>[
         Markdown(
